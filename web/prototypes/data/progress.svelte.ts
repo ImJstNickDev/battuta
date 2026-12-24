@@ -1,5 +1,5 @@
 /** Where somebody is on the path. It starts from a simulated learner and goes on with what is typed here. */
-import { type Kind, type Stop, UNITS } from "./course";
+import { type Stop, UNITS } from "./course";
 import { type Level, levelOf, nextStanding, speedOf, type Standing } from "./ranks";
 import type { Score } from "./score";
 
@@ -15,6 +15,7 @@ interface Start {
   readonly standing?: Standing;
   /** Keystrokes a minute, as a rule. */
   readonly usual: number;
+  readonly advice?: string;
 }
 
 const STARTS: Record<Stage, Start> = {
@@ -27,6 +28,7 @@ const STARTS: Record<Stage, Start> = {
     today: 3,
     standing: { rank: 0, division: 2 },
     usual: 62,
+    advice: "L’ultima volta hai perso 8 secondi ogni minuto a correggere: parti un po’ più piano.",
   },
   challenge: {
     unit: 5,
@@ -65,6 +67,8 @@ export interface Arrival {
   readonly marks: readonly Mark[];
   readonly before: Level;
   readonly after: Level;
+  /** Days of practice of this week, when this is the first stop of today. */
+  readonly days?: number;
   /** What a won challenge has given, and the letters that come next. */
   readonly opened?: { readonly gain: string; readonly next: string };
   /** Where the space bar goes from here. */
@@ -77,8 +81,6 @@ export interface Arrival {
 
 export const PRECISE = 95;
 const DRY = 0.9;
-
-const whole = new Intl.NumberFormat("it-IT", { useGrouping: "always" });
 
 /** Five keystrokes are a word, everywhere in the world. */
 export const inWords = (keystrokes: number) => Math.round(keystrokes / 5);
@@ -94,11 +96,11 @@ function precision({ accuracy }: Score): Mark {
 }
 
 /** To reach the end, to be precise, to be as fast as usual. */
-function marksFor(kind: Kind, score: Score, usual: number): Mark[] {
-  const { speed, words } = score;
-  const end = kind === "sprint" ? "o secondo" : kind === "rain" ? "a goccia" : "a lettera";
+function marksFor(score: Score, usual: number): Mark[] {
+  const { words } = score;
+  const [speed, rule] = [inWords(score.speed), inWords(usual)];
   return [
-    { name: "Completa", won: true, detail: `fino all’ultim${end}` },
+    { name: "Finita", won: true, detail: "" },
     precision(score),
     words
       ? {
@@ -108,11 +110,14 @@ function marksFor(kind: Kind, score: Score, usual: number): Mark[] {
         }
       : {
           name: "Veloce",
-          won: speed >= usual,
-          detail: `${whole.format(speed)} battute al minuto, di\u00a0solito\u00a0${whole.format(usual)}`,
+          won: speed >= rule,
+          detail: `${speed} parole al minuto, di\u00a0solito\u00a0${rule}`,
         },
   ];
 }
+
+/** How long a stop takes, in words. */
+const lasting = ({ kind, time }: Stop) => (kind === "rain" ? time : `dura ${time}`);
 
 /** Marks of the stops done before today: two or three, always the same. */
 const past = (unit: number, stop: number) => ((unit * 7 + stop * 5) % 4 === 1 ? 2 : 3);
@@ -125,6 +130,8 @@ export class Progress {
   today = $state(0);
   standing = $state.raw<Standing | undefined>();
   usual = $state(0);
+  /** What the last stop has taught, for the next one. */
+  advice = $state("");
   /** Marks won here, by unit and stop. */
   #won = $state.raw<ReadonlyMap<string, number>>(new Map());
 
@@ -133,8 +140,8 @@ export class Progress {
   }
 
   reset(stage: Stage): void {
-    const { unit, stop, points, days, today, standing, usual } = STARTS[stage];
-    Object.assign(this, { unit, stop, points, days, today, standing, usual });
+    const { unit, stop, points, days, today, standing, usual, advice = "" } = STARTS[stage];
+    Object.assign(this, { unit, stop, points, days, today, standing, usual, advice });
     this.#won = new Map();
   }
 
@@ -143,17 +150,11 @@ export class Progress {
   /** The next rank to win. The last one has nothing after it. */
   readonly goal = $derived(this.standing ? nextStanding(this.standing) : { rank: 0, division: 0 });
 
-  /** The letters met so far: the ones of the units behind, and of the stops done in this one. */
-  readonly met: ReadonlySet<string> = $derived.by(() => {
-    const done = UNITS[this.unit]?.stops.slice(0, this.stop) ?? [];
-    const here = done.flatMap(({ fresh }) => Array.from(fresh));
-    return new Set([...(UNITS[this.unit - 1]?.letters ?? []), ...here]);
-  });
+  /** The letters that are yours: the ones of the units whose challenge is won. */
+  readonly letters: ReadonlySet<string> = $derived(UNITS[this.unit - 1]?.letters ?? new Set());
 
-  /** The letters that this unit still has to open. */
-  readonly learning: ReadonlySet<string> = $derived(
-    new Set([...(UNITS[this.unit]?.letters ?? [])].filter((letter) => !this.met.has(letter))),
-  );
+  /** The letters that this unit is about. */
+  readonly learning: ReadonlySet<string> = $derived(UNITS[this.unit]?.letters ?? new Set());
 
   /** A test needs a text never seen before: there are enough after the first challenge. */
   readonly testable = $derived(this.unit > 0 && this.goal !== undefined);
@@ -162,13 +163,17 @@ export class Progress {
     return this.#won.get(`${unit}.${stop}`) ?? past(unit, stop);
   }
 
-  #practise(score: Score): Pick<Arrival, "before" | "after"> {
+  #practise(score: Score): Pick<Arrival, "before" | "after" | "days"> {
     const before = this.level;
     this.points += score.points;
     // In the rain the speed is that of the words, not of the hands.
-    if (!score.words) this.usual = Math.round((2 * this.usual + score.speed) / 3);
-    if (!this.days.includes(this.today)) this.days = [...this.days, this.today];
-    return { before, after: this.level };
+    if (!score.words) {
+      this.usual = Math.round((2 * this.usual + score.speed) / 3);
+      this.advice = score.advice;
+    }
+    if (this.days.includes(this.today)) return { before, after: this.level };
+    this.days = [...this.days, this.today];
+    return { before, after: this.level, days: this.days.length };
   }
 
   /** Takes in a test. One is enough here; in the real thing, two of the last three. */
@@ -196,8 +201,8 @@ export class Progress {
       ...this.#practise(score),
       missed: !promoted,
       next: promoted
-        ? { name: "Gradi", detail: "guarda quanto sei salito" }
-        : { name: stop.name, detail: stop.time },
+        ? { name: "Velocità", detail: "guarda dove sei adesso" }
+        : { name: stop.name, detail: lasting(stop) },
       ...(promoted && { promoted }),
     };
   }
@@ -206,7 +211,7 @@ export class Progress {
   #ahead(): Arrival["next"] {
     const stop = UNITS[this.unit]?.stops[this.stop];
     return stop
-      ? { name: stop.name, detail: `prossima tappa, ${stop.time.replaceAll(" ", "\u00a0")}` }
+      ? { name: stop.name, detail: lasting(stop) }
       : { name: "Un’altra coppia", detail: "la scelgono i tuoi tempi" };
   }
 
@@ -214,7 +219,7 @@ export class Progress {
   arrive(unit: number, stop: number, score: Score): Arrival {
     const current = UNITS[unit]?.stops[stop];
     if (!current) throw new Error(`No stop ${stop} in unit ${unit}`);
-    const marks = marksFor(current.kind, score, this.usual);
+    const marks = marksFor(score, this.usual);
     const missed = current.kind === "challenge" && score.accuracy < PRECISE;
     const levels = this.#practise(score);
     if (!missed) {
@@ -229,7 +234,7 @@ export class Progress {
       else if (door) [this.unit, this.stop] = [unit + 1, 0];
     }
     const opened = door && { gain: UNITS[unit]?.gain ?? "", next: door.title };
-    const next = missed ? { name: current.name, detail: current.time } : this.#ahead();
+    const next = missed ? { name: current.name, detail: lasting(current) } : this.#ahead();
     return { stop: current, score, marks, ...levels, missed, next, ...(opened && { opened }) };
   }
 }

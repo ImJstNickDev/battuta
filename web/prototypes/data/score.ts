@@ -22,7 +22,7 @@ export interface Score {
   readonly speed: number;
   /** One for every letter right at the first strike. */
   readonly points: number;
-  /** One thing to try, or nothing worth saying. */
+  /** One thing to try the next time, or nothing worth saying. */
   readonly advice: string;
   /** Only in the rain: the words that did not touch the ground. */
   readonly words?: { readonly taken: number; readonly all: number };
@@ -74,6 +74,6 @@ function adviceFor({ corrections, pauses }: Record<"corrections" | "pauses", num
   const seconds = Math.round(Math.max(corrections, pauses));
   if (seconds < 4) return "";
   return corrections > pauses
-    ? `Le correzioni ti prendono ${seconds} secondi al minuto: prova a partire un po’ più piano.`
-    : `Le pause ti prendono ${seconds} secondi al minuto: leggi una parola più avanti di quella che scrivi.`;
+    ? `L’ultima volta hai perso ${seconds} secondi ogni minuto a correggere: parti un po’ più piano.`
+    : `L’ultima volta ${seconds} secondi ogni minuto erano pause: leggi una parola più avanti di quella che scrivi.`;
 }

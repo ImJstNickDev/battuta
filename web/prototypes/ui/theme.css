@@ -30,42 +30,51 @@
   --ground: light-dark(#f6c8bf, #34191f);
   --later: light-dark(#e9a79b, #55303a);
   --done: light-dark(#1c1016, #895b65);
-  --hand: light-dark(#d18a7e, #7d525c);
+  --hand: light-dark(#8cc1be, #2c6a72);
 }
 
 .sky {
   --ground: light-dark(#a9d0e8, #12293a);
   --later: light-dark(#7fb2d3, #21465f);
   --done: light-dark(#1c1016, #42708d);
-  --hand: light-dark(#6399bd, #3a6785);
+  --hand: light-dark(#74aebb, #2b6f7c);
 }
 
 .mint {
   --ground: light-dark(#b2ddc3, #12302a);
   --later: light-dark(#86c3a0, #1f4f44);
   --done: light-dark(#1c1016, #3d7768);
-  --hand: light-dark(#6aa986, #356c5e);
+  --hand: light-dark(#79b7ae, #2b6f73);
 }
 
 .lilac {
   --ground: light-dark(#d3c5f0, #271f40);
   --later: light-dark(#b4a0df, #413566);
   --done: light-dark(#1c1016, #6f5da3);
-  --hand: light-dark(#9a84c9, #625192);
+  --hand: light-dark(#8db4c4, #3a6b80);
 }
 
 .lime {
   --ground: light-dark(#d9dd9c, #2b2e12);
   --later: light-dark(#bbc06d, #484c21);
   --done: light-dark(#1c1016, #6a6f35);
-  --hand: light-dark(#a0a653, #5e6230);
+  --hand: light-dark(#8fbdaf, #3c6f6b);
+}
+
+/* The end of a stop is a place apart. */
+.sun {
+  --ground: light-dark(#ffbe2e, #4a3106);
+  --later: light-dark(#e39d00, #745113);
+  --done: light-dark(#1c1016, #a27426);
+  --hand: light-dark(#8cc1be, #2c6a72);
 }
 
 .pink,
 .sky,
 .mint,
 .lilac,
-.lime {
+.lime,
+.sun {
   --on-done: light-dark(var(--ground), #ffffff);
 }
 

@@ -18,7 +18,11 @@ export interface Level {
   readonly missing: number;
   /** How much of the way to the next one is done, from 0 to 1. */
   readonly share: number;
+  /** The name that comes with the next one, when it changes. */
+  readonly opens?: string;
 }
+
+const nameOf = (level: number) => LEVELS.findLast(([first]) => first <= level)?.[1] ?? "";
 
 /** The points that a level takes, from the first day. */
 const pointsFor = (level: number) => 100 * level * level;
@@ -26,11 +30,13 @@ const pointsFor = (level: number) => 100 * level * level;
 export function levelOf(points: number): Level {
   const number = Math.min(100, Math.floor(Math.sqrt(points / 100)));
   const [from, to] = [pointsFor(number), pointsFor(number + 1)];
+  const [name, next] = [nameOf(number), nameOf(number + 1)];
   return {
     number,
-    name: LEVELS.findLast(([first]) => first <= number)?.[1] ?? "",
+    name,
     missing: to - points,
     share: (points - from) / (to - from),
+    ...(next !== name && { opens: next }),
   };
 }
 

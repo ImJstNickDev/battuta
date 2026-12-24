@@ -6,6 +6,8 @@ export type Kind = "letters" | "words" | "sentences" | "sprint" | "rain" | "chal
 export interface Stop {
   readonly kind: Kind;
   readonly name: string;
+  /** Its name in a sentence: "Hai finito le frasi." */
+  readonly called: string;
   readonly time: string;
   /** Letters that have just arrived: the hands show them without waiting. */
   readonly fresh: string;
@@ -16,8 +18,9 @@ export interface Unit {
   /** Its letters, for whoever has not got there yet. */
   readonly title: string;
   readonly heading: string;
-  /** What it gives, in one sentence: before, and once it is done. */
-  readonly promise: string;
+  /** Why it is there, when its name does not say it. */
+  readonly reason?: string;
+  /** What it has given, once it is done. */
   readonly gain: string;
   readonly stops: readonly Stop[];
   /** Every letter known in this unit, the new ones too. */
@@ -39,14 +42,14 @@ const STEPS: readonly [letters: string, share: number][] = [
   ["jkwxy", 100],
 ];
 
-const NAMES: Record<Kind, readonly [name: string, time: string]> = {
-  letters: ["Lettere", "3 minuti"],
-  words: ["Parole", "3 minuti"],
-  sentences: ["Frasi", "4 minuti"],
-  sprint: ["Sprint", "30 secondi"],
-  rain: ["Pioggia", "gioco di un minuto"],
-  challenge: ["Sfida", "2 minuti"],
-  exam: ["Prova", "2 minuti"],
+const NAMES: Record<Kind, readonly [name: string, called: string, time: string]> = {
+  letters: ["Lettere", "le lettere", "3 minuti"],
+  words: ["Parole", "le parole", "3 minuti"],
+  sentences: ["Frasi", "le frasi", "4 minuti"],
+  sprint: ["Sprint", "lo sprint", "30 secondi"],
+  rain: ["Pioggia", "la pioggia", "gioco, 1\u00a0minuto"],
+  challenge: ["Sfida", "la sfida", "2 minuti"],
+  exam: ["Prova", "la prova", "2 minuti"],
 };
 
 const list = (letters: string) => {
@@ -90,18 +93,18 @@ const PAIRS: readonly [letters: string, lines: readonly string[]][] = [
 
 function unit(index: number): Unit {
   const [fresh = "", share = 0] = STEPS[index] ?? [];
-  const before = STEPS[index - 1]?.[1] ?? 0;
   const letters = new Set(STEPS.slice(0, index + 1).flatMap(([some]) => Array.from(some)));
   const words = (seed: number) => wordsWith(letters, fresh, 10 * index + seed);
   const sentences = sentencesWith(letters, fresh);
   const stop = (kind: Kind, lines: readonly string[]): Stop => {
-    const [name, time] = NAMES[kind];
+    const [name, called, time] = NAMES[kind];
     const guided = kind === "challenge" || kind === "sprint" ? "" : fresh;
     const written = TEXTS[index]?.[kind] ?? lines;
     // There may be no sentences yet for so few letters.
     return {
       kind,
       name,
+      called,
       time,
       fresh: guided,
       lines: written.length ? written : linesOf(words(3), 3),
@@ -120,15 +123,11 @@ function unit(index: number): Unit {
   ];
   const opening =
     index > 0
-      ? [
-          {
-            ...stop("letters", linesOf(words(0), 2)),
-            name: fresh.length > 3 ? NAMES.letters[0] : list(fresh),
-          },
-        ]
+      ? [stop("letters", linesOf(words(0), 2))]
       : PAIRS.map(([pair, lines]) => ({
           kind: "letters" as const,
-          name: list(pair),
+          name: Array.from(pair.toUpperCase()).join(", "),
+          called: `le lettere ${list(pair)}`,
           time: "2 minuti",
           // The space bar is new too.
           fresh: `${pair} `,
@@ -137,11 +136,7 @@ function unit(index: number): Unit {
   return {
     title: list(fresh),
     heading: index > 0 ? `Le lettere ${list(fresh)}` : "Le prime sei lettere",
-    promise:
-      index > 0
-        ? `Con ${list(fresh)} saprai scrivere ${share} parole italiane su 100. Ora sono ${before}.`
-        : `Bastano per ${share} parole italiane su 100.`,
-    gain: `Con ${index > 0 ? list(fresh) : "queste"} scrivi ${share} parole italiane su 100.`,
+    gain: `Con ${index > 0 ? list(fresh) : "sei lettere"} sai già scrivere ${share} parole italiane su 100.`,
     letters,
     stops: [
       ...opening,
@@ -181,12 +176,13 @@ function pairUnit(): Unit {
   return {
     title: "GL",
     heading: "La coppia GL",
-    promise: "È la coppia di lettere che ti prende più tempo.",
+    reason: "È la coppia di lettere che ti prende più tempo.",
     gain: "Non è più la coppia che ti prende più tempo.",
     letters: new Set([...letters, ".", ",", ":", "?", "'", "7"]),
-    stops: stops.map(({ kind, name, time, lines: others }) => ({
+    stops: stops.map(({ kind, name, called, time, lines: others }) => ({
       kind,
       name: kind === "letters" ? "La coppia" : name,
+      called: kind === "letters" ? "la coppia" : called,
       time,
       fresh: "",
       lines: lines[kind] ?? others,
@@ -196,9 +192,9 @@ function pairUnit(): Unit {
 
 /** The test for a rank, with everything met so far. */
 export function examOf({ letters }: Unit): Stop {
-  const [name, time] = NAMES.exam;
+  const [name, called, time] = NAMES.exam;
   const lines = sentencesWith(letters, "").slice(0, 4);
-  return { kind: "exam", name, time, fresh: "", lines };
+  return { kind: "exam", name, called, time, fresh: "", lines };
 }
 
 /** Every letter of the path. */

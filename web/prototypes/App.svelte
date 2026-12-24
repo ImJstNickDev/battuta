@@ -84,7 +84,7 @@
       accuracy: 96,
       speed: progress.usual + 4,
       points: Math.floor(0.96 * typed),
-      advice: "Le correzioni ti prendono 8 secondi al minuto: prova a partire un po’ più piano.",
+      advice: progress.advice,
     });
   }
 
@@ -123,7 +123,6 @@
     {:else if view.page === "arrival" && arrival}
       <ArrivalPage
         {arrival}
-        {progress}
         ground={groundOf(progress.unit)}
         onclose={leave}
         onagain={begin}
@@ -145,6 +144,7 @@
             known={place.unit > 0 ? unit.letters : new Set(stop.lines.join(""))}
             first={place.unit === 0 && place.stop === 0}
             pace={60_000 / progress.usual}
+            advice={progress.advice}
             onfinish={(run) => finish(read(run))}
             onleave={leave}
           />

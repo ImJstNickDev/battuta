@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { findKey, KEYS, type Key as KeyPlace } from "../data/keyboard";
+  import { findKey, KEYS, type Key as KeyPlace, REST_KEY } from "../data/keyboard";
   import { LEAN, type Point } from "./stairs";
 
   interface Props {
@@ -17,9 +17,7 @@
   const U = 68;
   const REST = 2;
   const FOOT = 250;
-  /** From the middle of a key to the middle of the fingertip on it. */
-  const TIP = 38;
-  const THICK = 50;
+  const THICK = 54;
   const at = (lane: number, row: number): Point => [
     (lane - 5.5 + (row - REST) * LEAN) * U,
     (row - REST) * U,
@@ -27,12 +25,13 @@
   const placeOf = ({ lane, row }: KeyPlace) => at(lane, row);
 
   /** A key: flat, and leaning like its column. */
-  const shape = (width: number, height = U - 6) =>
+  const shape = (width: number, height = U - 8) =>
     `M${-(width + LEAN * height) / 2} ${-height / 2}h${width}l${LEAN * height} ${height}h${-width}z`;
-  const CAP = shape(U - 6);
+  const CAP = shape(U - 14);
   const BAR = shape(6.2 * U);
   const SHIFT = shape(1.7 * U);
   const BAR_AT = at(4.9, 4);
+  const SHIFTS: readonly [Point, Point] = [at(-2.4, 3), at(11.1, 3)];
 
   /** The digits have a row only when they are needed. */
   const top = $derived(KEYS.some(({ character, row }) => row === 0 && known.has(character)) ? 0 : 1);
@@ -42,71 +41,94 @@
   const mistaken = $derived(slipped === undefined ? undefined : findKey(slipped)?.key);
   const bar = $derived(wanted === " ");
 
-  const SHIFTS: readonly [Point, Point] = [at(-2.4, 3), at(11.1, 3)];
-
   /** Where each finger rests, and where it leaves the window. */
   const HOMES: readonly { lane: number; foot: number }[] = [
     { lane: 0, foot: -334 },
     { lane: 1, foot: -278 },
     { lane: 2, foot: -222 },
     { lane: 3, foot: -166 },
-    { lane: 6, foot: 72 },
-    { lane: 7, foot: 128 },
-    { lane: 8, foot: 184 },
-    { lane: 9, foot: 240 },
+    { lane: 6, foot: 86 },
+    { lane: 7, foot: 142 },
+    { lane: 8, foot: 198 },
+    { lane: 9, foot: 254 },
   ];
-  /** A finger is a line with a round end. It stops on the lower part of its key: the letter stays in sight. */
-  const bend = (foot: number, [x, y]: Point): Point => [x + (foot - x) * 0.3, y + 118];
-  const reach = (foot: number, to: Point) =>
-    `M${foot} ${FOOT + 60}C${foot} 196 ${bend(foot, to).join(" ")} ${to[0]} ${to[1] + TIP}`;
-  /** Its nail, turned like the end of the finger. */
-  const nail = (foot: number, to: Point) => {
-    const [x, y] = [to[0], to[1] + TIP];
-    const [bx, by] = bend(foot, to);
-    const length = Math.hypot(bx - x, by - y);
-    return `M${x} ${y - 1}l${((bx - x) / length) * 9} ${((by - y) / length) * 9}`;
-  };
-
+  /** Where the fingers of a hand part. */
+  const PARTING = 178;
   const cubic = (a: number, b: number, c: number, d: number, t: number) =>
     a * (1 - t) ** 3 + 3 * b * t * (1 - t) ** 2 + 3 * c * t * t * (1 - t) + d * t ** 3;
-
-  /** How far a resting finger is from the left, at some height. */
-  const across = (finger: number, y: number) => {
-    const { lane = 0, foot = 0 } = HOMES[finger] ?? {};
-    const to = at(lane, REST);
-    const [bx, by] = bend(foot, to);
+  type Curve = readonly [Point, Point, Point, Point];
+  const draw = ([from, ...rest]: Curve) => `M${from}C${rest.join(" ")}`;
+  /** How far a curve that goes up is from the left, at some height. */
+  const across = ([a, b, c, d]: Curve, y: number) => {
     let [low, high] = [0, 1];
     for (let step = 0; step < 20; step++) {
       const middle = (low + high) / 2;
-      if (cubic(FOOT + 60, 196, by, to[1] + TIP, middle) > y) low = middle;
+      if (cubic(a[1], b[1], c[1], d[1], middle) > y) low = middle;
       else high = middle;
     }
-    return cubic(foot, foot, bx, to[0], low);
+    return cubic(a[0], b[0], c[0], d[0], low);
   };
 
-  /** Where the fingers of a hand part: the palm goes up to there, and between them it has a round edge. */
-  const PARTING = 184;
-  const HANDS = [
-    { fingers: [0, 1, 2, 3], thumb: "M-112 320C-104 240-94 208-78 172", web: "C-162 246-146 262-116 268" },
-    { fingers: [4, 5, 6, 7], thumb: "M16 320C6 240-2 208-12 172", web: "C70 246 52 262 24 268" },
-  ].map(({ fingers, thumb, web }, hand) => {
-    const places = fingers.map((finger) => across(finger, PARTING));
+  /** A finger is a line with a round end, on the middle of its key. */
+  const FINGERS = HOMES.map(({ lane, foot }) => {
+    const [x, y] = at(lane, REST);
+    const rest: Curve = [[foot, FOOT + 60], [foot, 196], [x + (foot - x) * 0.3, y + 150], [x, y]];
+    return { rest, knuckle: across(rest, PARTING) };
+  });
+  const NOWHERE: Curve = [[0, 0], [0, 0], [0, 0], [0, 0]];
+  const restOf = (finger: number) => FINGERS[finger]?.rest ?? NOWHERE;
+  const knuckleOf = (finger: number) => FINGERS[finger]?.knuckle ?? 0;
+  /** It leaves for another key, but its knuckle stays where it is. */
+  const reach = (finger: number, [x, y]: Point): Curve => {
+    const knuckle = knuckleOf(finger);
+    const long = PARTING + 14 - y;
+    return [
+      [knuckle, PARTING + 14],
+      [knuckle + (knuckle - x) * 0.1, PARTING + 14 - 0.4 * long],
+      [x + (knuckle - x) * 0.25, y + 0.4 * long],
+      [x, y],
+    ];
+  };
+
+  /** Its nail holds the letter of the key, and turns with the finger. */
+  const NAIL = "M-18 11V-3C-18-15-10-21 0-21S18-15 18-3V11Q18 19 10 19H-10Q-18 19-18 11z";
+  const turn = ([, , [bx, by], [x, y]]: Curve) => (Math.atan2(x - bx, by - y) * 180) / Math.PI;
+
+  /** The letters that a finger touches on its way are written again, in another colour where it is. */
+  const touched = (curve: Curve, row: number) =>
+    KEYS.filter((other) => {
+      const [x, y] = placeOf(other);
+      return other.row > row && Math.abs(across(curve, y) - x) < THICK / 2 + 10;
+    });
+
+  /** The palm goes up to where the fingers part, and between them it has a round edge. */
+  const THUMBS = ["M-112 320C-108 262-92 206-74 156", "M36 320C30 262 14 206-6 156"] as const;
+  const WEBS = ["C-162 246-146 262-116 268", "C84 246 66 262 40 268"] as const;
+  const HANDS = [[0, 1, 2, 3] as const, [4, 5, 6, 7] as const].map((fingers, hand) => {
+    const places = fingers.map(knuckleOf);
     const [outer, inner] = hand === 0 ? [places[0], places[3]] : [places[3], places[0]];
     return {
       fingers,
-      thumb,
-      palm: `M${outer} 320V${PARTING}H${inner}V216${web}V320z`,
+      thumb: THUMBS[hand] ?? "",
+      palm: `M${outer} 320V${PARTING}H${inner}V216${WEBS[hand]}V320z`,
       partings: places.slice(1).map((place, index) => {
         const before = places[index] ?? 0;
         return { x: (before + place) / 2, r: (place - before - THICK) / 2 };
       }),
     };
   });
+  const THUMB_ENDS = [
+    { place: [-74, 156], angle: 20 },
+    { place: [-6, 156], angle: -21 },
+  ] as const;
+
+  /** The keys where the fingers rest are always in sight. */
+  const stateOf = ({ character }: KeyPlace) =>
+    known.has(character) || REST_KEY.includes(character) ? "known" : "";
 
   /** The side of the Shift to hold: a little finger does it, of the hand that does not type. */
   const held = $derived(capital && target ? (target.finger < 4 ? 1 : 0) : undefined);
   const LITTLE = [0, 7] as const;
-  const footOf = (finger: number) => HOMES[finger]?.foot ?? 0;
   const away = (finger: number) =>
     finger === target?.finger || (held !== undefined && finger === LITTLE[held]);
 </script>
@@ -123,66 +145,85 @@
         {#each partings as { x, r } (x)}<circle cx={x} cy={PARTING} {r} />{/each}
       </mask>
     {/each}
+    <clipPath id="backs"><path d="M-500 {PARTING + 8}H500V400H-500z" /></clipPath>
   </defs>
 
-  {#each keys as key (key.character)}
-    {@const [x, y] = placeOf(key)}
-    <path class="cap" class:wanted={key === target} class:slipped={key === mistaken} transform="translate({x} {y})" d={CAP} />
-  {/each}
   <path class="cap" class:wanted={bar} class:slipped={slipped === " "} transform="translate({BAR_AT})" d={BAR} />
   {#each SHIFTS as place, side (side)}
-    <path class="cap" class:hidden={!capital} class:wanted={side === held} transform="translate({place})" d={SHIFT} />
+    <g class:hidden={side !== held} transform="translate({place})">
+      <path class="cap wanted" d={SHIFT} />
+    </g>
   {/each}
 
   {#each HANDS as { fingers, thumb, palm }, hand (hand)}
-    <g class="hand" style:stroke-width={THICK}>
+    <g class="hand">
       <path class="palm" d={palm} mask="url(#partings-{hand})" />
-      <path class:hidden={bar && hand === 1} d={thumb} />
+      <g class:hidden={bar && hand === 1}>
+        <path d={thumb} />
+        {@render nail(THUMB_ENDS[hand]?.place ?? [0, 0], THUMB_ENDS[hand]?.angle ?? 0)}
+      </g>
       {#each fingers as finger (finger)}
-        <!-- When it goes, its knuckle stays. -->
-        <path class:hidden={!away(finger)} d="M{across(finger, PARTING)} {PARTING}v60" />
-        <path class:hidden={away(finger)} d={reach(footOf(finger), at(HOMES[finger]?.lane ?? 0, REST))} />
-      {/each}
-    </g>
-    <g class="nails">
-      {#each fingers as finger (finger)}
-        <path class:hidden={away(finger)} d={nail(footOf(finger), at(HOMES[finger]?.lane ?? 0, REST))} />
+        <path clip-path="url(#backs)" d={draw(restOf(finger))} />
+        <g class:hidden={away(finger)}>
+          <path d={draw(restOf(finger))} />
+          {@render nail(restOf(finger)[3], turn(restOf(finger)))}
+        </g>
       {/each}
     </g>
   {/each}
 
   <!-- Above the hands: every letter can always be read. -->
   {#each keys as key (key.character)}
-    {@const [x, y] = placeOf(key)}
-    <text
-      x={x - 5}
-      y={y + 1}
-      class:known={known.has(key.character)}
-      class:wanted={key === target}
-      class:slipped={key === mistaken}>{key.character}</text
-    >
+    {@render letter(key, stateOf(key))}
   {/each}
 
   <!-- A finger for every key, all hidden but one: to show what is already drawn is the least work. -->
   <g class="moving">
-    {#each keys as key (key.character)}
-      {@const foot = footOf(key.finger)}
-      {@render pressing(reach(foot, placeOf(key)), nail(foot, placeOf(key)), key === target)}
+    {#each keys as key, index (key.character)}
+      {@const curve = reach(key.finger, placeOf(key))}
+      <g class:hidden={key !== target}>
+        <mask id="finger-{index}" maskUnits="userSpaceOnUse" x="-500" y="-120" width="1000" height="520">
+          <path stroke="#fff" d={draw(curve)} />
+        </mask>
+        {@render pressing(curve)}
+        {#each touched(curve, key.row) as other (other.character)}
+          {@render letter(other, stateOf(other))}
+          <g mask="url(#finger-{index})">{@render letter(other, "over")}</g>
+        {/each}
+        {@render letter(key, "wanted")}
+      </g>
     {/each}
     {#each SHIFTS as place, side (side)}
-      {@const foot = footOf(LITTLE[side] ?? 0)}
-      {@render pressing(reach(foot, place), nail(foot, place), side === held)}
+      <g class:hidden={side !== held}>{@render pressing(reach(LITTLE[side] ?? 0, place))}</g>
     {/each}
-    {@render pressing(HANDS[1]?.thumb ?? "", "M-12 172l3 9", bar)}
+    <g class:hidden={!bar}>
+      <path d="M22 240C16 214 4 184-6 156" />
+      {@render nail(THUMB_ENDS[1].place, THUMB_ENDS[1].angle)}
+    </g>
   </g>
+
+  {#each keys as key (key.character)}
+    <g class="mistake" class:hidden={key !== mistaken}>
+      <path transform="translate({placeOf(key)})" d={CAP} />
+      {@render letter(key, "")}
+    </g>
+  {/each}
 </svg>
 
-{#snippet pressing(line: string, tip: string, shown: boolean)}
-  <g class:hidden={!shown}>
-    <path class="edge" d={line} />
-    <path d={line} />
-    <path class="nail" d={tip} />
-  </g>
+{#snippet nail(place: Point, angle: number)}
+  <path class="nail" transform="translate({place}) rotate({angle})" d={NAIL} />
+{/snippet}
+
+{#snippet letter(key: KeyPlace, state: string)}
+  {@const [x, y] = placeOf(key)}
+  <text class={state} {x} y={y + 9}>{key.character}</text>
+  <!-- The two keys that can be felt without looking. -->
+  {#if key.character === "f" || key.character === "j"}<path class="ridge {state}" d="M{x - 8} {y + 17}h16" />{/if}
+{/snippet}
+
+{#snippet pressing(curve: Curve)}
+  <path d={draw(curve)} />
+  {@render nail(curve[3], turn(curve))}
 {/snippet}
 
 <style>
@@ -202,16 +243,19 @@
     fill: var(--later);
   }
 
+  /* White is what to strike now, here as everywhere. */
   .cap.wanted {
-    fill: var(--you);
+    fill: var(--strike);
   }
 
-  .cap.slipped {
+  .cap.slipped,
+  .mistake path {
     fill: var(--wrong);
   }
 
   text {
-    fill: color-mix(in oklab, var(--later), var(--ink) 45%);
+    fill: color-mix(in oklab, var(--ground), var(--ink) 50%);
+    stroke: none;
     font-size: 28px;
     font-weight: 600;
     text-anchor: middle;
@@ -221,20 +265,33 @@
     fill: var(--ink);
   }
 
+  .ridge {
+    stroke: var(--ink);
+    stroke-width: 3;
+  }
+
   text.wanted {
+    fill: var(--on-strike);
+  }
+
+  .ridge.wanted {
+    stroke: var(--on-strike);
+  }
+
+  text.over {
     fill: var(--on-you);
   }
 
-  text.slipped {
+  .mistake text {
     fill: #ffffff;
   }
 
+  /* The hands are yours, like the ball: petrol, and the finger that has to move is in full colour. */
   .hand,
-  .nails,
   .moving {
     fill: none;
+    stroke-width: 54;
     stroke-linecap: round;
-    stroke-linejoin: round;
   }
 
   .hand {
@@ -246,23 +303,16 @@
     stroke: none;
   }
 
-  .nails {
-    stroke: color-mix(in oklab, var(--hand), var(--ground) 62%);
-    stroke-width: 24;
-  }
-
   .moving {
-    stroke: var(--ink);
-    stroke-width: 50;
+    stroke: var(--you);
   }
 
-  .edge {
-    stroke: var(--ground);
-    stroke-width: 60;
+  .nail {
+    fill: color-mix(in oklab, var(--hand), var(--ground) 70%);
+    stroke: none;
   }
 
   .moving .nail {
-    stroke: var(--ground);
-    stroke-width: 24;
+    fill: var(--strike);
   }
 </style>

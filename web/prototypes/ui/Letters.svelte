@@ -3,14 +3,14 @@
   import { LEAN } from "./stairs";
 
   interface Props {
-    /** Every letter to learn, and the ones already met. */
+    /** Every letter to learn, and the ones that are yours. */
     all: ReadonlySet<string>;
     known: ReadonlySet<string>;
     /** The ones of the unit of today. */
-    fresh: ReadonlySet<string>;
+    now: ReadonlySet<string>;
   }
 
-  const { all, known, fresh }: Props = $props();
+  const { all, known, now }: Props = $props();
 
   const U = 26;
   const keys = $derived(
@@ -26,9 +26,9 @@
 </script>
 
 <!-- The letters you have, where they are on the keyboard. -->
-<svg viewBox="{-side / 2 - lean} {-side / 2} {11.9 * U} {2 * U + side}" aria-hidden="true">
+<svg viewBox="{-side / 2 - lean} {-side / 2} {(11 + LEAN) * U + side + 2 * lean} {2 * U + side}" aria-hidden="true">
   {#each keys as { character, x, y } (character)}
-    <g class:known={known.has(character)} class:fresh={fresh.has(character)} transform="translate({x} {y})">
+    <g class:now={now.has(character)} class:known={known.has(character)} transform="translate({x} {y})">
       <path d={shape} />
       <text y="4.5">{character}</text>
     </g>
@@ -38,7 +38,7 @@
 <style>
   svg {
     display: block;
-    width: calc(310 * var(--d));
+    width: calc(330 * var(--d));
     overflow: visible;
   }
 
@@ -53,6 +53,14 @@
     text-anchor: middle;
   }
 
+  .now path {
+    fill: var(--strike);
+  }
+
+  .now text {
+    fill: var(--on-strike);
+  }
+
   .known path {
     fill: var(--done);
   }
@@ -61,11 +69,4 @@
     fill: var(--on-done);
   }
 
-  .fresh path {
-    fill: var(--you);
-  }
-
-  .fresh text {
-    fill: var(--on-you);
-  }
 </style>

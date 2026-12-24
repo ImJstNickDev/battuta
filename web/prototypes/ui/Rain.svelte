@@ -3,6 +3,8 @@
   import type { Stop } from "../data/course";
   import type { Score } from "../data/score";
   import { LEAN } from "./stairs";
+  import Upright from "./Upright.svelte";
+  import Way from "./Way.svelte";
   import "./theme.css";
 
   interface Props {
@@ -33,7 +35,8 @@
   /** The word being typed, and how many of its letters are done. */
   let target = $state<number>();
   let typed = $state(0);
-  let taken = $state(0);
+  /** The words that did not touch the ground alive: they lie on it. */
+  let taken = $state.raw<readonly string[]>([]);
   let begun = $state(false);
 
   let opening = 0;
@@ -78,13 +81,13 @@
   /** Down along the slope of the keys. The browser moves it: no work for each frame. */
   function fall(drop: Drop) {
     return (element: HTMLElement) => {
-      const height = field.clientHeight - element.offsetHeight;
+      const height = field.clientHeight;
       const room = field.clientWidth - element.offsetWidth - LEAN * height;
       const left = (Math.max(0, room) * drop.column) / 100;
       const animation = element.animate(
         [
-          { transform: `translate(${left}px, 0)` },
-          { transform: `translate(${left + LEAN * height}px, ${height}px)` },
+          { transform: `translate(${left}px, -100%)` },
+          { transform: `translate(${left + LEAN * height}px, ${height - element.offsetHeight}px)` },
         ],
         { duration: drop.time, fill: "forwards" },
       );
@@ -114,7 +117,7 @@
     typed += 1;
     if (typed < drop.word.length) return;
     letters += drop.word.length;
-    taken += 1;
+    taken = [...taken, drop.word];
     change(drop.id, "taken");
   }
 
@@ -133,7 +136,7 @@
           speed: Math.round(right + wrong),
           points: letters,
           advice: "",
-          words: { taken, all: taken + lost },
+          words: { taken: taken.length, all: taken.length + lost },
         }),
       1200 + SECONDS * 1000,
     );
@@ -155,13 +158,13 @@
 <main class="battuta rain {ground}">
   <header>
     <button type="button" onclick={onleave}>Esc per uscire</button>
-    <div class="bar" class:begun><i style:--time="{SECONDS}s"></i></div>
-    <p class="count"><b>{taken}</b> {taken === 1 ? "parola presa" : "parole prese"}</p>
+    <Way seconds={SECONDS} {begun} />
+    <p class="count">{#key taken}<b>{taken.length}</b>{/key} <span>{taken.length === 1 ? "parola" : "parole"}<br />{taken.length === 1 ? "presa" : "prese"}</span></p>
   </header>
   <h1 class="unseen">{stop.name}</h1>
 
+  {#if !begun}<p class="ready">Scrivi le parole prima che tocchino terra</p>{/if}
   <div class="sky-above" lang="it" bind:this={field}>
-    {#if !begun}<p class="ready">Scrivi le parole prima che tocchino terra</p>{/if}
     {#each drops as drop (drop.id)}
       {@const done = drop.id === target ? typed : drop.fate === "taken" ? drop.word.length : 0}
       <p class="drop {drop.fate}" class:target={drop.id === target} {@attach fall(drop)}>
@@ -169,7 +172,9 @@
       </p>
     {/each}
   </div>
-  <div class="earth"></div>
+  <div class="earth" lang="it">
+    {#each taken as word, index (index)}<span><Upright text={word} /></span>{/each}
+  </div>
 
   <textarea
     aria-label="Scrivi le parole che cadono"
@@ -210,34 +215,33 @@
     text-decoration-thickness: 2px;
   }
 
-  /* The time that is left. */
-  .bar i {
-    background: var(--you);
-  }
-
-  .bar.begun i {
-    animation: run-out var(--time) linear forwards;
-  }
-
-  @keyframes run-out {
-    to {
-      transform: translateX(-100%);
-    }
-  }
-
   .count {
-    text-align: right;
+    display: flex;
+    gap: 0.625rem;
+    justify-content: end;
+    align-items: center;
+    line-height: 1.15;
   }
 
   .count b {
-    font-size: 1.9rem;
+    font-size: 3.25rem;
     font-weight: 800;
+    letter-spacing: -0.03em;
     line-height: 1;
+    animation: count 180ms ease-out;
   }
 
+  @keyframes count {
+    from {
+      transform: scale(1.4);
+    }
+  }
+
+  /* The words come out from under its upper edge. */
   .sky-above {
     position: relative;
     margin: 0 var(--margin);
+    clip-path: inset(0 -100vw -100vh);
   }
 
   .ready {
@@ -259,6 +263,24 @@
     font-kerning: none;
     line-height: 1;
     will-change: transform;
+  }
+
+  /* The way it has come. */
+  .drop::before {
+    position: absolute;
+    bottom: 100%;
+    left: calc(50% - 0.0625em);
+    width: 0.125em;
+    height: 100vh;
+    background: var(--later);
+    transform: skewX(var(--lean));
+    transform-origin: 0 100%;
+    content: "";
+  }
+
+  .drop:not(.falling)::before {
+    opacity: 0;
+    transition: opacity 200ms;
   }
 
   /* A strip that leans like a key. It is white because it has to be typed. */
@@ -359,10 +381,34 @@
     }
   }
 
+  /* What is done lies on the ground, in ink. */
   .earth {
     z-index: 1;
-    height: calc(56 * var(--d));
+    display: flex;
+    flex-wrap: wrap-reverse;
+    gap: 4px;
+    align-content: end;
+    height: calc(88 * var(--d));
+    padding: 0 var(--margin);
+    background: var(--later);
+  }
+
+  .earth span {
+    height: fit-content;
+    padding: 0.2em 0.6em 0.3em;
     background: var(--done);
+    color: var(--on-done);
+    font-size: max(1rem, calc(20 * var(--d)));
+    font-weight: 600;
+    line-height: 1.2;
+    transform: skewX(var(--lean));
+    animation: land 260ms cubic-bezier(0.5, 0, 1, 0.7);
+  }
+
+  @keyframes land {
+    from {
+      transform: translateY(-9rem) skewX(var(--lean));
+    }
   }
 
   textarea {
@@ -401,7 +447,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ball {
+    .ball,
+    .count b,
+    .earth span {
       animation: none;
     }
   }

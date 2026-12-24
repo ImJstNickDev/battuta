@@ -54,11 +54,11 @@
 <svelte:window {onkeydown} />
 
 <main class="battuta page {groundOf(shown)}">
-  <Header here="path" onpath={() => (shown = progress.unit)} {onranks} />
+  <Header here="path" {progress} onpath={() => (shown = progress.unit)} {onranks} />
 
   <div class="told">
     <h1>{unit?.heading}</h1>
-    <p>{past ? unit?.gain : unit?.promise}</p>
+    {#if past || unit?.reason}<p>{past ? unit?.gain : unit?.reason}</p>{/if}
     <nav aria-label="Unità del percorso">
       <span>{shown < ALL ? `Unità ${shown + 1} di ${ALL}` : "Dopo l’alfabeto"}</span>
       <button type="button" aria-label="Unità precedente" disabled={shown === 0} onclick={() => (shown -= 1)}
@@ -84,7 +84,7 @@
         ball={today}
         behind={past ? stops.length - 1 : -1}
         tempo={RANKS[progress.standing?.rank ?? 0]?.tempo ?? 50}
-        dress={(index) => (index === stops.length ? `prize ${groundOf(shown + 1)}` : "")}
+        behindFirst={shown > 0}
       >
         {#snippet step(index, state)}
           {@const stop = stops[index]}
@@ -115,7 +115,8 @@
     {/key}
   </div>
 
-  <Status {progress} />
+  <!-- On the first day there is nothing to count. -->
+  {#if progress.points > 0}<Status {progress} />{/if}
 </main>
 
 <style>
@@ -139,7 +140,7 @@
     grid-area: 2 / 1;
     align-self: start;
     width: fit-content;
-    max-width: min(46rem, 100% - 2 * var(--margin));
+    max-width: min(max(46rem, calc(780 * var(--d))), 100% - 2 * var(--margin));
     margin: calc(12 * var(--d)) var(--margin) 0;
   }
 
@@ -233,7 +234,7 @@
   }
 
   .today {
-    --missing: #dccfca;
+    --missing: light-dark(color-mix(in oklab, var(--strike), var(--later) 55%), #d8c5be);
 
     animation: appear 200ms;
   }

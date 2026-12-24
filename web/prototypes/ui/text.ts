@@ -38,6 +38,7 @@ export class TextPage implements Page {
   readonly #wordOf: number[] = [];
   /** Words with a mistake: there the ball rolls. */
   readonly #stumbled = new Set<number>();
+  readonly #wrong = new Set<number>();
   readonly #resize: ResizeObserver;
   #places: Place[] = [];
   #tops: number[] = [];
@@ -82,10 +83,12 @@ export class TextPage implements Page {
   }
 
   mark(index: number, mark: Mark): void {
-    // The end of the ink crosses the letter just typed: both of its parts have to say it.
     this.#typed[index]?.classList.toggle("wrong", mark === WRONG);
-    this.#lit[index]?.classList.toggle("wrong", mark === WRONG);
-    if (mark !== WRONG) return;
+    if (mark !== WRONG) {
+      this.#wrong.delete(index);
+      return;
+    }
+    this.#wrong.add(index);
     const word = this.#wordOf[index] ?? 0;
     this.#stumbled.add(word);
     this.#parts.jumps.querySelector(`[data-word="${word}"]`)?.classList.add("stumbled");
@@ -127,6 +130,12 @@ export class TextPage implements Page {
     const { later, lit, typed, jumps } = this.#parts;
     const up = (this.#tops[0] ?? 0) - (this.#tops[row] ?? 0);
     for (const sheet of [later, lit, typed]) sheet.style.transform = `translateY(${up}px)`;
+    // The white ends with the row, so the ink can cover all of it.
+    const end =
+      this.#endOf(this.#places.findLastIndex((place) => place.row === row)) + this.#band / 5;
+    const strip = lit.parentElement;
+    if (strip)
+      strip.style.clipPath = `polygon(-100vw 0, ${end}px 0, ${end + LEAN * this.#band}px 100%, -100vw 100%)`;
     jumps.replaceChildren(
       ...this.#words.flatMap((_, word) => {
         const ends = this.#endsOf(word);
@@ -165,12 +174,17 @@ export class TextPage implements Page {
     const place = this.#places[this.#position];
     const left = place?.left ?? this.#endOf(this.#places.length - 1);
     const middle = place?.middle ?? left;
-    // The ink ends in a slope, like the keys. It meets the letter to type only below its line.
-    const head = left - 0.74 * this.#band * LEAN;
-    const foot = left + 0.26 * this.#band * LEAN;
-    const window = typed.parentElement;
-    if (window)
-      window.style.clipPath = `polygon(-100vw 0, ${head}px 0, ${foot}px 100%, -100vw 100%)`;
+    // The ink ends in a slope, like the keys. It meets the letter to type only below its line. After
+    // a mistake it stands up: the wrong letter is all on the ink.
+    const line = 0.74 * this.#band;
+    const head = left - (this.#wrong.has(this.#position - 1) ? 0 : LEAN * line);
+    const foot = left + LEAN * (this.#band - line);
+    const ink = typed.parentElement;
+    if (ink)
+      ink.style.clipPath =
+        this.#position > 0
+          ? `polygon(-100vw 0, ${head}px 0, ${left}px ${line}px, ${foot}px 100%, -100vw 100%)`
+          : "inset(0 100% 0 0)";
     ball.style.transform = `translate(${middle}px, ${this.#heightAt(middle)}px)`;
     jumps.style.clipPath = `inset(-100vh calc(100% - ${middle}px) -100vh -100vw)`;
   }

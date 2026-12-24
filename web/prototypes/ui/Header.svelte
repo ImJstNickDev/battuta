@@ -1,20 +1,27 @@
 <script lang="ts">
+  import type { Progress } from "../data/progress.svelte";
+
   interface Props {
     here: "path" | "ranks";
+    progress: Progress;
     onpath: () => void;
     onranks: () => void;
   }
 
-  const { here, onpath, onranks }: Props = $props();
+  const { here, progress, onpath, onranks }: Props = $props();
+  const { points, level } = $derived(progress);
 </script>
 
 <header>
   <p class="name">batt<span>u</span>ta</p>
   <nav aria-label="Sezioni">
     <button type="button" aria-current={here === "path" ? "page" : undefined} onclick={onpath}>Percorso</button>
-    <button type="button" aria-current={here === "ranks" ? "page" : undefined} onclick={onranks}>Gradi</button>
+    <button type="button" aria-current={here === "ranks" ? "page" : undefined} onclick={onranks}>Velocità</button>
   </nav>
-  <p class="person">Marta</p>
+  <div class="person">
+    <p><b>Andrea</b>{#if points > 0}, {level.name} di livello {level.number}{/if}</p>
+    {#if points > 0}<div class="bar" aria-hidden="true"><i style:transform="translateX({100 * level.share - 100}%)"></i></div>{/if}
+  </div>
 </header>
 
 <style>
@@ -57,26 +64,38 @@
   }
 
   nav button {
-    padding: 0.375rem 0 0.25rem;
-    border-bottom: 5px solid transparent;
+    padding: 0.375rem 0;
   }
 
   nav button:hover {
-    border-color: var(--later);
+    text-decoration: underline 2px;
+    text-underline-offset: 0.3em;
   }
 
   nav button[aria-current] {
-    border-color: var(--you);
-    font-weight: 700;
+    font-weight: 800;
   }
 
   .person {
     margin-left: auto;
+    line-height: 1.2;
+  }
+
+  .person b {
+    font-weight: 700;
+  }
+
+  .bar {
+    --thick: 0.625rem;
+
+    margin: 0.375rem 2px 0;
   }
 
   @media (max-width: 560px) {
     header {
+      flex-wrap: wrap;
       gap: 0 1.25rem;
+      padding-top: 0.875rem;
     }
 
     .name {
@@ -88,7 +107,9 @@
     }
 
     .person {
-      display: none;
+      width: 100%;
+      margin-bottom: 1rem;
+      font-size: 1.0625rem;
     }
   }
 </style>

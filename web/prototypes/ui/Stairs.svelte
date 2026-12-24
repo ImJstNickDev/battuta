@@ -2,7 +2,7 @@
   import { onMount, type Snippet } from "svelte";
   import Ball from "./Ball.svelte";
   import { staged } from "./stage";
-  import { during, mix, play, shiftOf, type Stage, stairs, topOf, trace } from "./stairs";
+  import { during, LEAN, mix, play, shiftOf, type Stage, stairs, topOf, trace } from "./stairs";
 
   interface Props {
     count: number;
@@ -15,11 +15,13 @@
     /** The steps up to here are done, when the ball is not here to say it. */
     behind?: number;
     tempo?: number;
-    /** Height that the wide step needs, in design pixels. */
+    /** Something comes before the first step: the ball has a way behind it. */
+    behindFirst?: boolean;
+    /** Height that the wide step needs, and how much of the last one is in sight, in design pixels. */
     need?: number;
-    step: Snippet<[index: number, state: "done" | "now" | "later"]>;
-    /** A class for the steps that need one of their own. */
-    dress?: (index: number) => string;
+    tail?: number;
+    /** `seen` is how much of the step is in the window, at its top. */
+    step: Snippet<[index: number, state: "done" | "now" | "later", seen: number]>;
   }
 
   const {
@@ -29,9 +31,10 @@
     ball = true,
     behind = here,
     tempo = 0,
+    behindFirst = true,
     need,
+    tail,
     step,
-    dress = () => "",
   }: Props = $props();
 
   let stage = $state.raw<Stage>();
@@ -43,8 +46,8 @@
   const smooth = $derived(share * share * (3 - 2 * share));
   const steps = $derived.by(() => {
     if (!stage) return [];
-    const now = stairs(count, place, stage, need);
-    return share > 0 ? mix(now, stairs(count, here, stage, need), smooth) : now;
+    const now = stairs(count, place, stage, need, tail);
+    return share > 0 ? mix(now, stairs(count, here, stage, need, tail), smooth) : now;
   });
   const shift = $derived.by(() => {
     if (!stage) return 0;
@@ -86,7 +89,9 @@
     <div class="strip" style:transform="translateX({-shift}px)">
       <svg class="jumps" aria-hidden="true">
         {#each tops as top, index (index)}
-          <path class={stateOf(index) === "later" ? "later" : ""} d={trace(tops[index - 1] ?? entry, top, rise)} />
+          {#if index > 0 || behindFirst}
+            <path class={stateOf(index) === "later" ? "later" : ""} d={trace(tops[index - 1] ?? entry, top, rise)} />
+          {/if}
         {/each}
         {#if share > 0}<path d={trace(tops[place] ?? entry, tops[here] ?? entry, rise, share)} />{/if}
       </svg>
@@ -94,11 +99,11 @@
         {#each steps as { x: left, width, height }, index (index)}
           {@const state = stateOf(index)}
           <li
-            class="step {state} {dress(index)}"
+            class="step {state}"
             aria-current={state === "now" ? "step" : undefined}
             style:left="{left}px"
             style:width="{width}px"
-            style:height="{height}px">{@render step(index, state)}</li
+            style:height="{height}px">{@render step(index, state, Math.min(width, stage.width - left + LEAN * height + shift))}</li
           >
         {/each}
       </ol>
@@ -154,11 +159,5 @@
     z-index: 1;
     background: var(--strike);
     color: var(--on-strike);
-  }
-
-  /* What the last stop opens. */
-  .step.prize {
-    background: var(--ground);
-    color: var(--ink);
   }
 </style>

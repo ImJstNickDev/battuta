@@ -1,32 +1,31 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { type Arrival, PRECISE, type Progress } from "../data/progress.svelte";
+  import { type Arrival, GOAL, PRECISE } from "../data/progress.svelte";
   import { nextStanding, speedOf, standingName } from "../data/ranks";
   import Ball from "./Ball.svelte";
   import HighFive from "./HighFive.svelte";
+  import Level from "./Level.svelte";
   import SpaceBar from "./SpaceBar.svelte";
   import { staged } from "./stage";
-  import { during, LEAN, play, type Point, type Stage, topOf, trace } from "./stairs";
-  import Status from "./Status.svelte";
+  import { during, LEAN, play, type Point, type Stage, trace } from "./stairs";
   import Upright from "./Upright.svelte";
   import "./theme.css";
 
   interface Props {
     arrival: Arrival;
-    progress: Progress;
     /** Colour of the unit where the path goes on. */
     ground: string;
     onclose: () => void;
     onagain: () => void;
   }
 
+  const { arrival, ground, onclose, onagain }: Props = $props();
+  const { score, marks, before, after, days, opened, promoted, missed, next, stop } = $derived(arrival);
+
   /** Letters stop shrinking before the drawings do, and the white step has to hold its button. */
   const [WIDE, WIDEST] = [370, 470];
 
-  const { arrival, progress, ground, onclose, onagain }: Props = $props();
-  const { score, marks, before, after, opened, promoted, missed, next, stop } = $derived(arrival);
-
-  /** All the marks: the ball ends in a hand. */
+  /** All the stars: the ball ends in a hand. */
   const five = $derived(!missed && marks.every(({ won }) => won));
 
   const title = $derived.by(() => {
@@ -35,42 +34,52 @@
     if (stop.kind === "challenge") return "Sfida vinta!";
     return five ? "Batti cinque!" : "Tappa finita!";
   });
+  const week = $derived.by(() => {
+    if (days === undefined || days > GOAL) return "";
+    if (days === GOAL) return `E la settimana è completa: ${GOAL} giorni su ${GOAL}.`;
+    return days === 1 ? `È il primo giorno su ${GOAL} di questa settimana.` : `E sono ${days} giorni su ${GOAL} questa settimana.`;
+  });
   const lead = $derived.by(() => {
     if (opened) return `${opened.gain} Adesso tocca a ${opened.next}.`;
     if (missed && stop.kind === "exam") return "Il grado che hai non si perde: riprova quando vuoi.";
     if (missed) return `Per passare servono ${PRECISE} lettere giuste su 100. Riprova con calma.`;
     const higher = promoted && nextStanding(promoted);
     if (higher) return `È il tuo nuovo grado. Per ${standingName(higher)} servono ${speedOf(higher)} parole al minuto.`;
-    return `Hai finito ${stop.name}. ${score.advice}`;
+    if (before.number + before.share === 0) return "Ogni lettera giusta vale un punto.";
+    return `${stop.kind === "rain" ? "Ha smesso di piovere" : `Hai finito ${stop.called}`}. ${week}`;
   });
 
   let stage = $state.raw<Stage>();
-  /** Jumps done, as a number that grows: 1.5 is half way from the first mark to the next. */
+  /** Jumps done, as a number that grows: 1.5 is half way from the first star to the next. */
   let clock = $state(0);
 
-  /** No room for jumps: the marks stand one above the other. */
+  /** No room for jumps: the stars stand one above the other. */
   const small = $derived((stage?.width ?? 1440) < 860);
   const d = $derived(stage?.d ?? 1);
   const rise = $derived(96 * d);
+  /** The stars climb towards the white step, and what they are for is written under them. */
   const layout = $derived.by(() => {
     if (!stage || small) return undefined;
+    const { width, margin } = stage;
     const wide = Math.max(WIDE, WIDEST * d);
-    const [tall, high] = [Math.max(150, 236 * d), Math.max(128, 176 * d)];
-    const start = stage.margin + LEAN * high;
-    const room = stage.width - start - wide - 40 * d;
-    const width = Math.min(340 * d, room / marks.length - 6);
-    const steps = marks.map((_, index) => ({ x: start + index * (width + 6), width, height: high }));
-    const x = Math.max(start + marks.length * (width + 6) + 28 * d, stage.width - 0.6 * stage.margin - wide);
-    return { steps, goal: { x, width: Math.max(wide, stage.width - x + LEAN * tall + 2), height: tall }, wide };
+    const tall = Math.max(150, 236 * d);
+    const goal = width - 0.6 * margin - wide;
+    const column = Math.min(320 * d, (goal - LEAN * tall - 24 * d - margin) / marks.length);
+    const size = Math.min(124 * d, 0.6 * column);
+    const stars = marks.map((_, index) => ({
+      x: margin + index * column,
+      y: Math.max(92, 116 * d) + index * 34 * d,
+    }));
+    return { wide, tall, goal, column, size, stars };
   });
 
-  /** The ball touches the marks that were won, flies over the others, and ends in the hand. */
+  /** The ball touches the stars that were won, flies over the others, and ends in the hand. */
   const landings = $derived.by((): Point[] => {
-    if (!stage || !layout) return [];
-    const won = layout.steps.filter((_, index) => marks[index]?.won).map((step) => topOf(step, stage as Stage));
-    const [x, y] = topOf({ ...layout.goal, width: layout.wide }, stage);
-    const end: Point = five ? [x, y - 70 * d] : [x, y];
-    return [[-110 * d, -0.6 * (layout.steps[0]?.height ?? 0)], ...won, end];
+    if (!layout) return [];
+    const { wide, tall, goal, size, stars } = layout;
+    const tops = stars.map(({ x, y }): Point => [x + size / 2, -y - size]);
+    const end: Point = [goal - LEAN * tall + wide / 2, five ? -tall - 30 * d : -tall];
+    return [[-110 * d, -tall], ...tops.filter((_, index) => marks[index]?.won), end];
   });
   const jump = $derived(Math.min(Math.floor(clock), landings.length - 2));
   const [x, y] = $derived.by((): Point => {
@@ -78,12 +87,9 @@
     return from && to ? during(from, to, rise, clock - jump) : [0, 0];
   });
   const landed = $derived(clock >= landings.length - 1);
-  /** A mark is won when the ball touches it, a missed one when the ball has gone by. */
-  const reached = (index: number) => {
-    if (small) return true;
-    const order = marks.slice(0, index + 1).filter(({ won }) => won).length;
-    return clock >= order + (marks[index]?.won ? 0 : 0.5);
-  };
+  /** A star is won when the ball touches it. */
+  const reached = (index: number) =>
+    small || clock >= marks.slice(0, index + 1).filter(({ won }) => won).length;
 
   onMount(() => {
     let halt: (() => void) | undefined;
@@ -100,15 +106,19 @@
   const focused = (heading: HTMLElement) => heading.focus({ preventScroll: true });
 </script>
 
-<main class="battuta arrival {ground}" class:landed>
+<main class="battuta arrival {missed ? ground : 'sun'}" class:landed>
   <div class="told">
     <h1 tabindex="-1" {@attach focused}>{title}</h1>
     <p>{lead}</p>
-    {#if missed}<button type="button" onclick={onclose}>{stop.kind === "exam" ? "Torna ai gradi" : "Torna al percorso"}</button>{/if}
+    <p class="points" class:unseen={!small}>+{score.points} punti</p>
+    {#if missed}<button type="button" onclick={onclose}>{stop.kind === "exam" ? "Torna alla velocità" : "Torna al percorso"}</button>{/if}
   </div>
 
   <div class="room" class:small {@attach staged((room) => (stage = room))}>
     {#if stage}
+      {#if five && layout}
+        <div class="hand" style:left="{landings.at(-1)?.[0]}px" style:bottom="{layout.tall - 63 * d}px"><HighFive /></div>
+      {/if}
       <svg class="jumps" aria-hidden="true">
         {#each landings.slice(1) as to, index (index)}
           {#if index < jump}<path d={trace(landings[index] ?? to, to, rise)} />
@@ -117,27 +127,24 @@
       </svg>
       <ul>
         {#each marks as { name, won, detail }, index (name)}
-          {@const step = layout?.steps[index]}
+          {@const star = layout?.stars[index]}
           <li
-            class="mark"
             class:won={won && reached(index)}
-            style:left={step && `${step.x}px`}
-            style:width={step && `${step.width}px`}
-            style:height={step && `${step.height}px`}
+            style:left={star && `${star.x}px`}
+            style:width={layout && `${layout.column - 20 * d}px`}
+            style:--size={layout && `${layout.size}px`}
+            style:--y={star && `${star.y}px`}
           >
-            <p class="name"><i class="star"></i><Upright text={name} /><span class="unseen">{won ? ", stella presa" : ", stella mancata"}</span></p>
-            <p class="detail"><Upright text={detail} /></p>
+            <i></i>
+            <p><b>{name}</b><span class="unseen">{won ? ", stella presa. " : ", stella mancata. "}</span><span>{detail}</span></p>
           </li>
         {/each}
       </ul>
-      {#if five && layout}
-        <div class="hand" style:left="{landings.at(-1)?.[0]}px" style:bottom="{layout.goal.height - 70 * d}px"><HighFive /></div>
-      {/if}
       <div
         class="goal"
-        style:left={layout && `${layout.goal.x}px`}
-        style:width={layout && `${layout.goal.width}px`}
-        style:height={layout && `${layout.goal.height}px`}
+        style:left={layout && `${layout.goal}px`}
+        style:width={layout && `${Math.max(layout.wide, stage.width - layout.goal + LEAN * layout.tall + 2)}px`}
+        style:height={layout && `${layout.tall}px`}
       >
         <div class="strike" style:width={layout && `${layout.wide}px`}>
           <h2 style:--letters={next.name.length}><Upright text={next.name} /></h2>
@@ -149,17 +156,17 @@
           />
         </div>
       </div>
-      {#if layout}<Ball {x} {y} />{/if}
+      {#if layout}<Ball {x} y={y + 5 * d} points={score.points} grown={landed} />{/if}
     {/if}
   </div>
 
-  <Status {progress} gained={{ points: score.points, from: before.share, grown: after.number > before.number }} />
+  <Level {before} {after} />
 </main>
 
 <style>
   .arrival {
     display: grid;
-    grid-template-rows: auto minmax(27rem, 1fr) auto;
+    grid-template-rows: auto minmax(28rem, 1fr) auto;
     min-height: var(--height);
   }
 
@@ -168,13 +175,14 @@
     grid-area: 1 / 1 / 3 / 2;
     align-self: start;
     width: fit-content;
-    max-width: min(48rem, 56vw);
+    max-width: min(calc(800 * var(--d)), 56vw);
     margin: calc(44 * var(--d)) var(--margin) 0;
   }
 
   h1 {
-    font-size: min(max(3.5rem, calc(118 * var(--d))), 8.3vw);
+    font-size: min(max(3.5rem, calc(124 * var(--d))), 8.3vw);
     letter-spacing: -0.04em;
+    white-space: nowrap;
   }
 
   h1:focus-visible {
@@ -184,7 +192,14 @@
   .told p {
     max-width: 36em;
     margin-top: calc(14 * var(--d));
-    font-size: max(1.125rem, calc(24 * var(--d)));
+    font-size: max(1.125rem, calc(26 * var(--d)));
+  }
+
+  .told .points {
+    color: var(--you);
+    font-size: 2.25rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
   }
 
   .told button {
@@ -204,6 +219,19 @@
     min-width: 0;
   }
 
+  .hand {
+    --tall: calc(500 * var(--d));
+
+    position: absolute;
+    translate: -50% 0;
+    transform: translateY(105%);
+    transition: transform 260ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+
+  .landed .hand {
+    transform: none;
+  }
+
   .jumps {
     position: absolute;
     bottom: 0;
@@ -215,77 +243,53 @@
     stroke-width: calc(8 * var(--d));
   }
 
-  .mark,
-  .goal {
+  li {
     position: absolute;
     bottom: 0;
+    height: calc(var(--y) + var(--size));
+    font-size: max(1rem, calc(20 * var(--d)));
+    line-height: 1.25;
+  }
+
+  li i {
+    display: block;
+    width: var(--size);
+    height: var(--size);
     background: var(--later);
-    transform: skewX(var(--lean));
-    transform-origin: 0 100%;
+    clip-path: polygon(50% 0, 64.5% 31%, 98% 35%, 73% 58.5%, 79.5% 92%, 50% 75%, 20.5% 92%, 27% 58.5%, 2% 35%, 35.5% 31%);
   }
 
-  .mark {
-    display: grid;
-    align-content: start;
-    container-type: inline-size;
-    padding: calc(20 * var(--d)) 0.5rem 0 max(0.75rem, calc(20 * var(--d)));
-    transition: background-color 120ms;
-  }
-
-  .mark.won {
-    background: var(--done);
-    color: var(--on-done);
-  }
-
-  .name {
-    font-size: min(max(1.375rem, calc(36 * var(--d))), 14cqi);
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
-  }
-
-  .star {
-    display: inline-block;
-    width: 0.86em;
-    height: 0.86em;
-    margin-right: 0.24em;
-    background: color-mix(in oklab, var(--later), var(--ink) 24%);
-    clip-path: polygon(50% 0, 64% 32%, 98% 35%, 72% 58%, 80% 92%, 50% 74%, 20% 92%, 28% 58%, 2% 35%, 36% 32%);
-    transform: skewX(calc(-1 * var(--lean)));
-  }
-
-  .won .star {
-    background: currentcolor;
+  /* Just won, like the points. */
+  li.won i {
+    background: var(--you);
     animation: win 260ms cubic-bezier(0.2, 0.8, 0.4, 1);
   }
 
   @keyframes win {
     40% {
-      transform: skewX(calc(-1 * var(--lean))) scale(1.7);
+      transform: scale(1.25);
     }
   }
 
-  .detail {
-    margin-top: calc(8 * var(--d));
-    font-size: max(1rem, calc(20 * var(--d)));
-    line-height: 1.3;
+  li p {
+    margin-top: calc(6 * var(--d));
   }
 
-  .hand {
-    position: absolute;
-    translate: -50% 0;
-    transform: translateY(105%);
-    transition: transform 260ms cubic-bezier(0.2, 0.7, 0.3, 1);
-  }
-
-  .landed .hand {
-    transform: none;
+  li b {
+    display: block;
+    font-size: max(1.375rem, calc(34 * var(--d)));
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
   }
 
   .goal {
-    z-index: 1;
+    position: absolute;
+    bottom: 0;
     background: var(--strike);
     color: var(--on-strike);
+    transform: skewX(var(--lean));
+    transform-origin: 0 100%;
   }
 
   @media (max-width: 859.98px) {
@@ -311,23 +315,29 @@
       padding: 1.5rem var(--margin) 0;
     }
 
+    li {
+      --size: 3.5rem;
+
+      position: static;
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      height: auto;
+      margin-bottom: 0.75rem;
+    }
+
+    li i {
+      flex: none;
+    }
+
+    li p {
+      margin: 0;
+    }
+
     /* What leans needs room on its left, for the corner at the top. */
-    .mark,
     .goal {
       position: relative;
       max-width: 34rem;
-    }
-
-    .mark {
-      margin: 0 0 6px 1.75rem;
-      padding: 0.75rem 1.25rem;
-    }
-
-    .name {
-      font-size: 1.5rem;
-    }
-
-    .goal {
       height: 12rem;
       margin: 1.5rem 0 0 5rem;
     }
@@ -342,11 +352,10 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .won .star {
+    li.won i {
       animation: none;
     }
 
-    .mark,
     .hand {
       transition: none;
     }

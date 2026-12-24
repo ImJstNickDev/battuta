@@ -1,5 +1,5 @@
-<!-- The hand that waits for the ball, seen from the palm. Every finger is a thick line, as in the
-     lesson, and the fingers part with a round edge. -->
+<!-- The hand that waits for the ball, seen from the palm. It is white, because it is there to be
+     struck. Every finger is a thick line, and the fingers part with a round edge. -->
 <svg viewBox="-210 -250 420 560" aria-hidden="true">
   <g class="hand">
     <path class="finger" d="M-92 90C-96 40-118-40-142-100" />
@@ -24,13 +24,13 @@
 <style>
   svg {
     display: block;
-    height: calc(470 * var(--d));
+    height: var(--tall);
     overflow: visible;
   }
 
   .finger {
     fill: none;
-    stroke: var(--hand);
+    stroke: var(--strike);
     stroke-width: 54;
     stroke-linecap: round;
   }
@@ -40,6 +40,6 @@
   }
 
   .palm {
-    fill: var(--hand);
+    fill: var(--strike);
   }
 </style>

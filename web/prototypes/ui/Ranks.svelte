@@ -29,7 +29,7 @@
 <svelte:window {onkeydown} />
 
 <main class="battuta ranks {ground}">
-  <Header here="ranks" {onpath} onranks={() => {}} />
+  <Header here="ranks" {progress} {onpath} onranks={() => {}} />
 
   <div class="told">
     <h1>{standing ? "Quanto scrivi veloce" : "Ancora senza grado"}</h1>
@@ -38,19 +38,12 @@
   </div>
 
   <div class="stairs">
-    <Stairs count={RANKS.length} {here} {from} tempo={RANKS[here]?.tempo ?? 0} need={330}>
-      {#snippet step(index, state)}
+    <Stairs count={RANKS.length} {here} {from} tempo={RANKS[here]?.tempo ?? 0} behindFirst={here < 0 || from === -1} need={280} tail={190}>
+      {#snippet step(index, state, seen)}
         {@const { name = "", speeds = [] } = RANKS[index] ?? {}}
         {#if state === "now" && standing}
           <div class="strike mine">
             <h2 style:--letters={standingName(standing).length}><Upright text={standingName(standing)} /></h2>
-            {#if speeds.length > 1}
-              <ol>
-                {#each speeds as speed, division (speed)}
-                  <li class:won={division <= standing.division}><Upright text={standingName({ rank: index, division })} /></li>
-                {/each}
-              </ol>
-            {/if}
             <p>
               <Upright text="Ora scrivi {inWords(usual)} parole al minuto." /><br />
               <Upright text={goal ? `Per ${standingName(goal)} ne servono ${speedOf(goal)}.` : "Più su non si può."} />
@@ -58,9 +51,12 @@
             {#if goal}<SpaceBar label="Premi spazio per la prova" onpress={ontest} />{/if}
           </div>
         {:else}
-          <div class="other">
-            <p class="name"><Upright text={name} /></p>
-            <p><Upright text={index > 0 ? `${speeds[0]}\u00a0parole al\u00a0minuto` : "si\u00a0parte da\u00a0qui"} /></p>
+          <div class="other" style:width="{seen}px">
+            <p class="name" style:--letters={name.length}><Upright text={name} /></p>
+            {#if index > 0}
+              <p class="speed"><Upright text={String(speeds[0])} /></p>
+              <p class="unit" class:unseen={index < RANKS.length - 1}><Upright text="parole al minuto" /></p>
+            {:else}<p><Upright text="si parte da qui" /></p>{/if}
             <span class="unseen">{state === "done" ? "superato" : "da raggiungere"}</span>
           </div>
         {/if}
@@ -86,7 +82,7 @@
     z-index: 1;
     grid-area: 2 / 1;
     align-self: start;
-    max-width: min(44rem, 100% - 2 * var(--margin));
+    max-width: min(max(44rem, calc(740 * var(--d))), 100% - 2 * var(--margin));
     margin: calc(12 * var(--d)) var(--margin) 0;
   }
 
@@ -100,39 +96,34 @@
   }
 
   .other {
-    display: grid;
-    gap: calc(4 * var(--d));
-    padding: calc(14 * var(--d)) 0 0 max(0.75rem, calc(16 * var(--d)));
-    font-size: max(1rem, calc(19 * var(--d)));
+    container-type: inline-size;
+    padding: calc(14 * var(--d)) 0.25rem 0 max(0.75rem, calc(16 * var(--d)));
   }
 
-  .name {
-    font-size: max(1.0625rem, calc(22 * var(--d)));
-    font-weight: 700;
-  }
-
-  /* The three divisions of the rank, as far as you have come. */
-  ol {
-    display: flex;
-    gap: 5px;
-  }
-
-  @container (max-width: 18rem) {
-    ol {
-      display: none;
+  /* The last step may be partly, or almost all, out of the window. */
+  @container (max-width: 200px) {
+    .unit {
+      opacity: 0;
     }
   }
 
-  li {
-    padding: calc(5 * var(--d)) calc(12 * var(--d));
-    background: color-mix(in srgb, var(--strike), var(--on-strike) 12%);
-    font-size: max(1rem, calc(19 * var(--d)));
-    font-weight: 600;
+  @container (max-width: 56px) {
+    .other > * {
+      opacity: 0;
+    }
   }
 
-  li.won {
-    background: var(--on-strike);
-    color: var(--strike);
+  .name {
+    font-size: min(max(1.0625rem, calc(23 * var(--d))), calc(100cqi / (0.58 * var(--letters))));
+    font-weight: 700;
+  }
+
+  /* Words a minute, as it says on the white step. */
+  .speed {
+    font-size: max(1.75rem, calc(46 * var(--d)));
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
   }
 
   /* No room for the title beside the steps. */
@@ -147,7 +138,6 @@
   }
 
   .mine {
-    grid-template-rows: auto auto auto minmax(0, 1fr);
     gap: calc(10 * var(--d)) 0;
   }
 </style>

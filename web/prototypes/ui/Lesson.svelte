@@ -5,6 +5,7 @@
   import { directions } from "../data/keyboard";
   import Hands from "./Hands.svelte";
   import { TextPage } from "./text";
+  import Way from "./Way.svelte";
   import "./theme.css";
 
   interface Props {
@@ -16,11 +17,13 @@
     first: boolean;
     /** Milliseconds between two keys, as a rule. */
     pace: number;
+    /** What the last stop has taught. */
+    advice: string;
     onfinish: (run: Run) => void;
     onleave: () => void;
   }
 
-  const { stop, ground, known, first, pace, onfinish, onleave }: Props = $props();
+  const { stop, ground, known, first, pace, advice, onfinish, onleave }: Props = $props();
 
   /** A sprint ends with its time, not with its text. */
   const SPRINT = 30;
@@ -45,11 +48,11 @@
     if (first && mistake) {
       return `Hai premuto ${name(mistake.typed)} invece ${mistake.wanted === " " ? "dello spazio" : `della ${mistake.wanted}`}. Niente di grave: vai avanti.`;
     }
-    if (first && !begun) return "Appoggia le dita come nel disegno: gli indici sentono il rilievo su f e j. Poi guarda qui, non i tasti.";
+    if (first && !begun) return "Metti gli indici su F e J, i tasti con la lineetta in rilievo. Poi guarda la riga bianca, non le mani.";
     if (sprint && !begun) return "Trenta secondi un po’ più veloci del solito. Il tempo parte con la prima lettera.";
     if (stop.kind === "challenge" && !begun) return "Per passare servono 95 lettere giuste su 100. Vai con calma.";
     if (stop.kind === "exam" && !begun) return "Contano la velocità e le lettere giuste: ne servono 95 su 100.";
-    return "";
+    return begun ? "" : advice;
   });
 
   /** What the drawing shows, for who listens. It waits for a pause: writing it takes a layout. */
@@ -97,10 +100,8 @@
 <main class="battuta lesson {ground}">
   <header>
     <button type="button" onclick={onleave}>Esc per uscire</button>
-    <div class="bar" class:sprint class:begun>
-      <i style:transform={sprint ? undefined : `translateX(${100 * share - 100}%)`} style:--time="{SPRINT}s"></i>
-    </div>
-    <p class="run" class:shown={words > 1}><b>{words}</b> parole di fila</p>
+    <Way {share} seconds={sprint ? SPRINT : 0} {begun} />
+    <p class="run" class:shown={words > 1}>{#key words}<b>{words}</b>{/key} <span>parole giuste<br />di fila</span></p>
   </header>
 
   <h1 class="unseen">{stop.name}</h1>
@@ -156,29 +157,13 @@
     text-decoration-thickness: 2px;
   }
 
-  .bar i {
-    transition: transform 200ms ease-out;
-  }
-
-  /* The time that is left. */
-  .sprint i {
-    background: var(--you);
-    transform: none;
-  }
-
-  .sprint.begun i {
-    animation: run-out var(--time) linear forwards;
-  }
-
-  @keyframes run-out {
-    to {
-      transform: translateX(-100%);
-    }
-  }
-
   .run {
+    display: flex;
+    gap: 0.625rem;
+    justify-content: end;
+    align-items: center;
     visibility: hidden;
-    text-align: right;
+    line-height: 1.15;
   }
 
   .run.shown {
@@ -186,9 +171,17 @@
   }
 
   .run b {
-    font-size: 1.9rem;
+    font-size: 3.25rem;
     font-weight: 800;
+    letter-spacing: -0.03em;
     line-height: 1;
+    animation: count 180ms ease-out;
+  }
+
+  @keyframes count {
+    from {
+      transform: scale(1.4);
+    }
   }
 
   .reading {
@@ -273,10 +266,6 @@
   /* The letter to type has the colour of the ball above it, and of its key. */
   .light :global(.now) {
     color: var(--you-on-strike);
-  }
-
-  .light :global(.wrong) {
-    color: var(--wrong);
   }
 
   .dark :global(.wrong) {
@@ -368,9 +357,12 @@
 
   @media (prefers-reduced-motion: reduce) {
     .sheet,
-    .ball,
-    .bar i {
+    .ball {
       transition: none;
+    }
+
+    .run b {
+      animation: none;
     }
 
     .jumps {
