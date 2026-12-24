@@ -1,0 +1,11 @@
+{
+  "firstKeyScripts": {
+    "limitKB": 35,
+    "what": "JavaScript needed before the first key can be typed"
+  },
+  "firstVisit": {
+    "limitKB": 110,
+    "what": "Everything a first visit downloads before the first key"
+  },
+  "fonts": { "limitKB": 40, "what": "Fonts, without the one for the code section" }
+}

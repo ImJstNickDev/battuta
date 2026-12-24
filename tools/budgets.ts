@@ -1,0 +1,61 @@
+/**
+ * Fails when the built app is heavier than `budgets.json` allows.
+ *
+ * Sizes are those of the Brotli copies, which is what browsers download.
+ * 1 KB is 1,000 bytes.
+ */
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { extname, join } from "node:path";
+import budgets from "./budgets.json" with { type: "json" };
+
+interface Chunk {
+  file: string;
+  isEntry?: boolean;
+  imports?: string[];
+  css?: string[];
+  assets?: string[];
+}
+
+const DIST = process.argv[2] ?? "web/dist";
+const manifest: Record<string, Chunk> = JSON.parse(
+  readFileSync(join(DIST, ".vite/manifest.json"), "utf8"),
+);
+
+/** The files behind the entry page: static imports only, since the rest loads later. */
+function firstLoad(): Set<string> {
+  const files = new Set<string>(["index.html"]);
+  const visit = (name: string) => {
+    const chunk = manifest[name];
+    if (!chunk || files.has(chunk.file)) return;
+    for (const file of [chunk.file, ...(chunk.css ?? []), ...(chunk.assets ?? [])]) files.add(file);
+    chunk.imports?.forEach(visit);
+  };
+  for (const [name, chunk] of Object.entries(manifest)) if (chunk.isEntry) visit(name);
+  return files;
+}
+
+function downloadSize(file: string): number {
+  const path = join(DIST, file);
+  return statSync(existsSync(`${path}.br`) ? `${path}.br` : path).size;
+}
+
+const sum = (files: Iterable<string>) =>
+  Array.from(files, downloadSize).reduce((total, size) => total + size, 0);
+
+const loaded = firstLoad();
+const everything = readdirSync(DIST, { recursive: true, encoding: "utf8" });
+const fonts = everything.filter((file) => extname(file) === ".woff2");
+const rows = [
+  { ...budgets.firstKeyScripts, size: sum([...loaded].filter((file) => extname(file) === ".js")) },
+  { ...budgets.firstVisit, size: sum(new Set([...loaded, ...fonts])) },
+  { ...budgets.fonts, size: sum(fonts) },
+];
+
+for (const { what, limitKB, size } of rows) {
+  const kilobytes = size / 1000;
+  const over = kilobytes > limitKB;
+  if (over) process.exitCode = 1;
+  console.log(
+    `${over ? "OVER" : "ok  "} ${kilobytes.toFixed(1).padStart(6)} of ${limitKB} KB  ${what}`,
+  );
+}
