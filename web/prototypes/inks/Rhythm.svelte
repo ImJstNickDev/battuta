@@ -2,6 +2,7 @@
   import { cubicOut } from "svelte/easing";
   import { prefersReducedMotion, Tween } from "svelte/motion";
   import type { Report } from "../data/run";
+  import { spoken } from "../data/spoken";
   import { number, tenths } from "../data/words";
   import { wrap } from "../data/wrap";
   import { draw, HEIGHT, SIDE } from "./letters";
@@ -10,59 +11,50 @@
 
   /** A letter typed at the usual pace is as wide as it was on the sheet, on average. */
   const NATURAL = 470;
-  const WEIGHT = 84;
+  const WEIGHT = 72;
   /** Room at the end of the longest line for its seconds. */
   const LABEL = 1700;
-  /** Height of the bar below a corrected letter. */
-  const MARK = HEIGHT + 60;
-  /** In units of pace. Below, a letter could not be read; above, it would take the whole line. */
-  const [SHORTEST, LONGEST] = [0.25, 4];
+  /** How many waits have their seconds written: the longest of the page. */
+  const WAITS = 5;
+  /** The bar below a corrected letter: its top, and how thick it is. */
+  const [MARK, THICK] = [HEIGHT + 40, 90];
+  /** In units of pace. Above, one letter would take the whole line. */
+  const LONGEST = 3;
+  /** Below this part of its width on the sheet, a letter could not be read. */
+  const NARROWEST = 0.6;
+  /** Words must stay apart. In units of pace. */
+  const SPACE = 0.7;
 
   let host: HTMLElement;
   let column = $state(0);
   let measured = $state(false);
   void document.fonts.load("100px Asap").then(() => (measured = true));
 
+  /** The times that are written in numbers: the drawing is cut there. */
+  const written = $derived(
+    report.lines
+      .flatMap(({ times }) => times)
+      .filter((time) => time > LONGEST * report.pace)
+      .toSorted((a, b) => b - a)
+      .slice(0, WAITS),
+  );
   /** Lines by letter: how much time each one took, in units of pace. */
   const lines = $derived(
-    report.lines.map(({ text, start, times, seconds }) => ({
-      text,
-      seconds,
-      cells: Array.from(text, (character, index) => {
+    report.lines.map((line) => ({
+      line,
+      cells: Array.from(line.text, (character, index) => {
         // Nothing came before the very first key: there is no time to show.
-        const time = start + index === 0 ? report.pace : (times[index] ?? 0);
+        const time = line.start + index === 0 ? report.pace : (line.times[index] ?? 0);
         return {
           character,
-          share: Math.min(LONGEST, Math.max(SHORTEST, time / report.pace)),
-          slip: report.slips.get(start + index),
-          // The drawing is cut there: the time has to be written.
-          wait: time > Math.max(LONGEST * report.pace, 1000) ? time : undefined,
+          share: Math.min(LONGEST, time / report.pace),
+          slip: report.slips.get(line.start + index),
+          wait: written.includes(time) ? time : undefined,
         };
       }),
     })),
   );
   type Cell = (typeof lines)[number]["cells"][number];
-  const total = (cells: readonly Cell[]) => cells.reduce((sum, { share }) => sum + share, 0);
-
-  const rows = $derived.by(() => {
-    if (column === 0 || !measured) return [];
-    const room = (column / parseFloat(getComputedStyle(host).fontSize)) * 1000 - LABEL;
-    const narrow = column < 640;
-    // One scale for the whole page: a shorter line took less time.
-    const longest = Math.max(...lines.map((line) => total(line.cells)));
-    const scale = narrow ? NATURAL : Math.min(NATURAL, room / longest);
-    return lines.flatMap(({ cells, seconds, text }) => {
-      // On a phone a line goes on below: squeezed into one row, it could not be read.
-      const parts = narrow ? wrap(cells, ({ share }) => share, room / scale) : [cells];
-      return parts.map((part, order) => ({
-        cells: part,
-        scale,
-        // It is read once, however many rows it takes.
-        text: order === 0 ? text : undefined,
-        seconds: order === parts.length - 1 ? seconds : undefined,
-      }));
-    });
-  });
 
   const pencil = document.createElement("canvas").getContext("2d");
   const naturals = new Map<string, number>();
@@ -80,6 +72,42 @@
     return width;
   }
 
+  const widthOf = ({ character, share }: Cell, scale: number) =>
+    character === " "
+      ? Math.max(SPACE, share) * scale
+      : Math.max(NARROWEST * natural(character), share * scale);
+  const total = (cells: readonly Cell[], scale: number) =>
+    cells.reduce((sum, cell) => sum + widthOf(cell, scale), 0);
+
+  const rows = $derived.by(() => {
+    if (column === 0 || !measured) return [];
+    const room = (column / parseFloat(getComputedStyle(host).fontSize)) * 1000 - LABEL;
+    const narrow = column < 640;
+    // One scale for the whole page: a shorter line took less time.
+    const fits = (width: number) => lines.every(({ cells }) => total(cells, width) <= room);
+    let scale = NATURAL;
+    if (!narrow && !fits(NATURAL)) {
+      let [low, high] = [0, NATURAL];
+      for (let step = 0; step < 16; step++) {
+        const middle = (low + high) / 2;
+        if (fits(middle)) low = middle;
+        else high = middle;
+      }
+      scale = low;
+    }
+    return lines.flatMap(({ cells, line }) => {
+      // On a phone a line goes on below: squeezed into one row, it could not be read.
+      const parts = narrow ? wrap(cells, (cell) => widthOf(cell, scale), room) : [cells];
+      return parts.map((part, order) => ({
+        cells: part,
+        scale,
+        // It is read once, however many rows it takes.
+        words: order === 0 ? spoken(line, report) : undefined,
+        seconds: order === parts.length - 1 ? line.seconds : undefined,
+      }));
+    });
+  });
+
   /** From the page as it was typed to the page as it was timed. */
   const opening = new Tween(prefersReducedMotion.current ? 1 : 0, {
     delay: 350,
@@ -94,47 +122,53 @@
       let [ink, red] = ["", ""];
       const waits: { x: number; time: number }[] = [];
       const misprints: { x: number; typed: string }[] = [];
-      for (const { character, share, slip, wait } of row.cells) {
+      for (const cell of row.cells) {
+        const { character, slip, wait } = cell;
         const from = natural(character);
-        const width = from + (share * row.scale - from) * opening.current;
+        const width = from + (widthOf(cell, row.scale) - from) * opening.current;
         const path = draw(character, width, WEIGHT, x);
-        if (!slip) {
-          ink += path;
-          if (wait) waits.push({ x, time: wait });
-        } else {
+        if (!slip) ink += path;
+        else {
           red += path;
           // The marks are those of the sheet, for whoever cannot tell red from ink.
-          if (slip.corrected) red += `M${x + SIDE} ${MARK}h${width - 2 * SIDE}v50h${2 * SIDE - width}z`;
-          else misprints.push({ x: x + width / 2, typed: slip.typed });
+          if (slip.corrected) {
+            red += `M${x + SIDE} ${MARK}h${width - 2 * SIDE}v${THICK}h${2 * SIDE - width}z`;
+          } else misprints.push({ x: x + width / 2, typed: slip.typed });
         }
+        if (wait && (slip?.corrected ?? true)) waits.push({ x, time: wait });
         x += width;
       }
-      return { text: row.text, seconds: row.seconds, width: x, ink, red, waits, misprints };
+      return { ...row, width: x, ink, red, waits, misprints };
     }),
   );
 </script>
 
 <ol class="text" bind:this={host} bind:clientWidth={column}>
-  {#each drawn as { text, seconds, width, ink, red, waits, misprints }, line (line)}
+  {#each drawn as { words, seconds, width, ink, red, waits, misprints }, line (line)}
     <li>
+      {#if words}<span class="unseen">{words}</span>{/if}
       <svg
         viewBox="0 0 {width} {HEIGHT}"
         style:width="{width / 1000}em"
         style:height="{HEIGHT / 1000}em"
-        role="img"
-        aria-label={text}
-        aria-hidden={text === undefined}
+        aria-hidden="true"
       >
         <path d={ink} />
         <path class="again" d={red} />
       </svg>
       {#each misprints as { x, typed }, index (index)}
-        <b class="misprint" style:left="{x / 600}em">{typed === " " ? "spazio" : typed}</b>
+        <b class="misprint" class:tray={typed === " "} style:left="{x / 600}em" aria-hidden="true"
+          >{typed === " " ? "" : typed}</b
+        >
       {/each}
       {#each waits as { x, time }, index (index)}
-        <span class="wait soft" style:left="calc({x / 1000} * var(--em))">{tenths(time)} s</span>
+        <span class="wait" style:left="calc({x / 1000} * var(--em))" aria-hidden="true"
+          >{tenths(time)} s</span
+        >
       {/each}
-      {#if seconds !== undefined}<span class="seconds soft">{number(seconds)} s</span>{/if}
+      {#if seconds !== undefined}
+        <span class="seconds soft" aria-hidden="true">{number(seconds)} s</span>
+      {/if}
     </li>
   {/each}
 </ol>
@@ -167,7 +201,7 @@
 
   .seconds {
     margin: calc(1.211 * var(--type) - 0.8em) 0 0 1em;
-    font-size: 0.9375rem;
+    font-size: max(0.9375rem, 0.36em);
     white-space: nowrap;
   }
 
@@ -179,12 +213,20 @@
 
   /* In the same place as when it was typed. */
   .misprint {
-    top: calc(1.5 * var(--type));
+    top: calc(1.44 * var(--type));
     translate: -50%;
   }
 
+  .misprint.tray {
+    width: 0.8em;
+    height: 0.3em;
+    margin-top: 0.35em;
+    border: solid;
+    border-width: 0 0.12em 0.12em;
+  }
+
   .wait {
-    top: calc(1.47 * var(--type));
-    font-size: 0.8125rem;
+    top: calc(1.53 * var(--type));
+    font-size: max(0.9375rem, 0.36em);
   }
 </style>

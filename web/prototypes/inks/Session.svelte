@@ -2,6 +2,7 @@
   import type { Learner } from "../data/learner";
   import type { Run } from "../data/run";
   import { begin, type Slip } from "../data/session";
+  import { aboutSlip } from "../data/slip";
   import Guide from "./Guide.svelte";
   import { InksPage } from "./page";
   import "./theme.css";
@@ -18,9 +19,16 @@
 
   let host: HTMLElement;
   let needed = $state<string>();
+  let begun = $state(false);
   let slip = $state.raw<Slip>();
-  // The very first lessons keep the whole guide on the page.
+  // The very first lessons say where the hands go, and what to do after a mistake.
   const lesson = $derived(learner.letters.size === 0);
+  const note = $derived.by(() => {
+    if (!lesson) return "";
+    if (slip) return aboutSlip(slip);
+    if (begun) return "";
+    return "Appoggia gli indici sui due tasti col rilievo, f e j. Poi guarda qui, non i tasti.";
+  });
 
   function start(field: HTMLTextAreaElement) {
     const cells = lines.map((line, index) =>
@@ -33,7 +41,8 @@
       help: lesson ? Infinity : 3,
       patience: Math.max(700, 2.5 * learner.pace),
       onneed: (character) => (needed = character),
-      onslip: (first) => (slip = lesson ? first : undefined),
+      onbegin: () => (begun = true),
+      onslip: (first) => (slip = first),
       onfinish,
     });
     field.focus();
@@ -60,7 +69,7 @@
       {@attach start}
     ></textarea>
   </div>
-  <Guide {learner} {needed} {lesson} {slip} />
+  <Guide {learner} {needed} {fresh} {lesson} {note} />
 </main>
 
 <style>
@@ -118,7 +127,7 @@
 
   .text :global(.misprint) {
     width: 2em;
-    margin: 2.04em 0 0 -1em;
+    margin: 1.94em 0 0 -1em;
     text-align: center;
   }
 

@@ -135,6 +135,7 @@ const DENSITY: Record<string, number> = {
   t: 0.4,
   f: 0.4,
   r: 0.42,
+  v: 0.28,
 };
 
 /** The outline of a character. Those without a drawing here come back empty. */
@@ -173,16 +174,44 @@ export function draw(character: string, width: number, weight: number, x = 0): s
     );
   const waist = bottom + (top - bottom) * 0.53;
   const belly: Round = { x: Math.min(150, wide * 0.42), y: (waist - bottom) / 2 };
+  const eye: Round = { x: Math.min(170, wide * 0.42), y: 0.24 * height };
+  /** The corners of an m and of a w: two equal arches in the width of one. */
+  const half: Round = { x: wide * 0.26, y: round.y };
+  /** From one stem to the next, as in an n. */
+  const arch = (from: number, to: number, corner: Round) =>
+    stroke(
+      [
+        [from, 0],
+        [from, top],
+        [to, top],
+        [to, 0],
+      ],
+      pen,
+      [flush, corner],
+    );
+  /** An arch turned over, as in a u. */
+  const cup = (from: number, to: number, corner: Round) =>
+    stroke(
+      [
+        [from, height],
+        [from, bottom],
+        [to, bottom],
+        [to, height],
+      ],
+      pen,
+      [corner, flush],
+    );
 
-  /** Down to the right for a grave accent, to the left for an acute one. */
+  /** Half a right angle: down to the right for a grave accent, to the left for an acute one. */
   const accent = (hand: number) => {
-    const [run, rise, thick] = [Math.min(95, width * 0.17), 105, Math.max(across, 14)];
+    const rise = 105;
+    const half = (across * (1 - 0.3 * Math.min(1, up / 130)) * Math.SQRT2) / 2;
     const [low, high] = [X_HEIGHT + 62, X_HEIGHT + 62 + rise];
     return shape(
-      [middle - hand * (run + thick * 0.5), high],
-      [middle - hand * (run - thick * 0.85), high],
-      [middle + hand * (run + thick * 0.35), low],
-      [middle + hand * (run - thick * 0.65), low],
+      [middle - hand * (rise / 2 + half), high],
+      [middle - hand * (rise / 2 - half), high],
+      [middle + hand * (rise / 2 + half), low],
+      [middle + hand * (rise / 2 - half), low],
     );
   };
   /** A point keeps its size, close to the word that it ends. */
@@ -196,8 +225,17 @@ export function draw(character: string, width: number, weight: number, x = 0): s
       [near + point - 0.6 * tail, low - tail],
       [near, low - tail],
     );
-  /** Width, along the line of writing, of a stroke that leans by `run` over `rise`. */
-  const slant = (run: number, rise: number) => (up * Math.hypot(run, rise)) / rise;
+  /**
+   * Width, along the line of writing, of a stroke that goes from corner to corner
+   * of a box. The wider it is, the steeper it runs: a few steps settle both.
+   */
+  const slant = (run: number, rise: number) => {
+    let thick = up;
+    for (let step = 0; step < 12; step++) {
+      thick = (0.92 * up * Math.hypot(run - thick, rise)) / rise;
+    }
+    return thick;
+  };
   /** The stroke of a z, between two heights. */
   const slash = (low: number, high: number) => {
     const thick = slant(x1 - x0, high - low);
@@ -233,13 +271,14 @@ export function draw(character: string, width: number, weight: number, x = 0): s
       ) +
       stroke(
         [
-          [right, waist],
-          [left, waist],
           [left, bottom],
+          [left, waist],
+          [right, waist],
           [right, bottom],
         ],
         pen,
-        belly,
+        [belly, belly, flush, flush],
+        true,
       ),
     b: () => stem(left, 0, ASCENDER) + bowl(flush, round),
     c: () =>
@@ -267,7 +306,7 @@ export function draw(character: string, width: number, weight: number, x = 0): s
         round,
       ) + beam(waist, left, right),
     f: () => {
-      const center = Math.max(left, x0 + 0.16 * wide + up / 2);
+      const center = x0 + Math.max(0.16 * wide, up / 2) + up / 2;
       const high = ASCENDER - across / 2;
       const bend = { x: Math.min(170, (x1 - center) * 0.6), y: 130 };
       return (
@@ -284,16 +323,7 @@ export function draw(character: string, width: number, weight: number, x = 0): s
     },
     g: () => bowl(round, flush) + tail(right, X_HEIGHT),
     h: () =>
-      stem(left, 0, ASCENDER) +
-      stroke(
-        [
-          [left, top],
-          [right, top],
-          [right, 0],
-        ],
-        pen,
-        round,
-      ),
+      stem(left, 0, ASCENDER) + arch(left, right, round),
     i: () =>
       stroke(
         [
@@ -341,58 +371,47 @@ export function draw(character: string, width: number, weight: number, x = 0): s
         pen,
         flush,
       ) + beam(bottom, x0, x1),
-    L: () => stem(left, 0, height) + beam(bottom, left, x1),
+    L: () =>
+      stroke(
+        [
+          [left, height],
+          [left, bottom],
+          [x1, bottom],
+        ],
+        pen,
+        flush,
+      ),
+    // Light, it is two n's. Heavier, the bar closes the notch that would be left between them.
     m: () =>
-      stem(left, 0, height) +
-      stem(middle, 0, height) +
-      stroke(
-        [
-          [left, top],
-          [right, top],
-          [right, 0],
-        ],
-        pen,
-        { x: wide * 0.26, y: round.y },
-      ),
-    n: () =>
-      stem(left, 0, X_HEIGHT) +
-      stroke(
-        [
-          [left, top],
-          [right, top],
-          [right, 0],
-        ],
-        pen,
-        round,
-      ),
+      arch(left, middle, half) + arch(middle, right, half) + (up > 50 ? beam(top, left, middle) : ""),
+    n: () => arch(left, right, round),
     o: () => bowl(round, round),
     p: () => stem(left, DESCENDER, X_HEIGHT) + bowl(flush, round),
     P: () =>
       stem(left, 0, height) +
       stroke(
         [
+          [left, 0.4 * height],
           [left, top],
           [right, top],
           [right, 0.4 * height],
-          [left, 0.4 * height],
         ],
         pen,
-        {
-          x: Math.min(170, wide * 0.42),
-          y: 0.24 * height,
-        },
+        [flush, flush, eye, eye],
+        true,
       ),
     q: () => stem(right, DESCENDER, X_HEIGHT) + bowl(round, flush),
     r: () =>
-      stem(left, 0, X_HEIGHT) +
       stroke(
         [
+          [left, 0],
           [left, top],
           [right, top],
           [right, X_HEIGHT - across - 70],
         ],
         pen,
-        { x: round.x, y: 90 },
+        // Never longer than the end that hangs from it.
+        [flush, { x: round.x, y: Math.min(90, 60 + across / 2) }],
       ),
     s: () => {
       const half = (top - bottom) / 2;
@@ -411,7 +430,7 @@ export function draw(character: string, width: number, weight: number, x = 0): s
       );
     },
     t: () => {
-      const center = Math.max(left, x0 + 0.16 * wide + up / 2);
+      const center = x0 + Math.max(0.16 * wide, up / 2) + up / 2;
       const bend = { x: Math.min(170, (x1 - center) * 0.6), y: 130 };
       return (
         stroke(
@@ -425,25 +444,15 @@ export function draw(character: string, width: number, weight: number, x = 0): s
         ) + beam(top, x0, x1)
       );
     },
-    u: () =>
-      stem(right, 0, X_HEIGHT) +
-      stroke(
-        [
-          [left, X_HEIGHT],
-          [left, bottom],
-          [right, bottom],
-        ],
-        pen,
-        round,
-      ),
+    u: () => cup(left, right, round),
     v: () => {
       const run = middle - x0;
-      const thick = slant(run, height);
-      const foot = Math.min(thick * 0.9, up * 0.95);
+      const thick = (up * Math.hypot(run, height)) / height;
+      const foot = 0.75 * up;
       return shape(
         [x0, height],
         [x0 + thick, height],
-        [middle, (height * (foot * 0.5 + thick * 0.45)) / run],
+        [middle, (height * (foot * 0.5 + thick * 0.3)) / run],
         [x1 - thick, height],
         [x1, height],
         [middle + foot / 2, 0],
@@ -451,31 +460,14 @@ export function draw(character: string, width: number, weight: number, x = 0): s
       );
     },
     w: () =>
-      stem(right, 0, height) +
-      stem(middle, 0, height) +
-      stroke(
-        [
-          [right, bottom],
-          [left, bottom],
-          [left, height],
-        ],
-        pen,
-        { x: wide * 0.26, y: round.y },
-      ),
+      cup(left, middle, half) +
+      cup(middle, right, half) +
+      (up > 50 ? beam(bottom, middle, right) : ""),
     x: () => {
       const thick = slant(x1 - x0, height);
       return slash(0, height) + shape([x0, height], [x0 + thick, height], [x1, 0], [x1 - thick, 0]);
     },
-    y: () =>
-      stroke(
-        [
-          [left, height],
-          [left, bottom],
-          [right, bottom],
-        ],
-        pen,
-        round,
-      ) + tail(right, height),
+    y: () => cup(left, right, round) + tail(right, height),
     z: () => beam(top, x0, x1) + beam(bottom, x0, x1) + slash(across - 1, X_HEIGHT - across + 1),
     "7": () => beam(top, x0, x1) + slash(0, height - across + 1),
     ".": () => dot(0),

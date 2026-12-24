@@ -71,8 +71,9 @@ export class InksPage implements Page {
 
   #print(index: number, typed: string): void {
     const print = this.#prints.get(index) ?? document.createElement("b");
-    print.className = typed === " " ? "misprint tray" : "misprint";
-    print.textContent = typed;
+    const space = typed === " ";
+    print.className = space ? "misprint tray" : "misprint";
+    print.textContent = space ? "" : typed;
     this.#prints.set(index, print);
     this.#place(index);
     if (!print.isConnected) this.#host.append(print);

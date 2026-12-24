@@ -3,7 +3,7 @@ import type { Run } from "./data/run";
 
 const CHOICES = {
   direction: ["inks", "lines"],
-  screen: ["home", "session", "results"],
+  screen: ["home", "session", "results", "done"],
   stage: ["first", "twentieth", "finished", "yours"],
   theme: ["auto", "light", "dark"],
 } as const;

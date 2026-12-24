@@ -3,7 +3,7 @@
   --paper: light-dark(#a8c2d1, #0b2738);
   --ink: light-dark(#081018, #c2d8e0);
   /* Red has one meaning: to be typed again. */
-  --red: light-dark(#9c000a, #f4735a);
+  --red: light-dark(#9c000a, #ff4d3a);
 
   /* Tones are the ink thinned with the paper: there is no third colour. */
   --soft: color-mix(in oklab, var(--ink) 82%, var(--paper));
@@ -127,6 +127,13 @@
 .inks .keyboard-columns {
   display: grid;
   grid-template-columns: 25fr 41.7fr 33.3fr;
+}
+
+/* Whoever types on a computer never reads less than twice the size of a book. */
+@media (min-width: 1000px) {
+  .inks.sheet {
+    --type: clamp(2rem, min(2.75vw, 5.3svh), 3.5rem);
+  }
 }
 
 @media (max-width: 700px) {

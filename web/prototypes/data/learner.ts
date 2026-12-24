@@ -6,15 +6,17 @@
  * times the time it takes beyond the learner's own average.
  */
 
-/** The 21 Italian letters, with the accented keys after their base. */
-export const ALPHABET = Array.from("aàbcdeèfghiìlmnoòpqrstuùvz");
+/** The 21 Italian letters, with the accented ones after their base. */
+export const ALPHABET = Array.from("aàbcdeèéfghiìlmnoòpqrstuùvz");
 
 export interface Letter {
   readonly character: string;
-  /** Typical time since the previous key, in milliseconds. */
-  readonly time: number;
-  /** Share of right first strikes we can count on: the low end of the estimate. */
+  /** Typical time since the previous key, in milliseconds. Missing if never measured. */
+  readonly time?: number;
+  /** Share of right first strikes to expect. With few strikes behind it, it says little. */
   readonly sure: number;
+  /** How often it comes, out of 100 letters: a slow letter costs little when it is rare. */
+  readonly share: number;
   /** What the learner often types instead. */
   readonly instead?: string;
 }
@@ -34,11 +36,17 @@ export interface Learner {
   readonly detail: string;
   /** The part of the session that the prototype lets you type. */
   readonly part: string;
-  readonly week: string;
+  /** How far the course has gone, and what comes next. */
+  readonly road: string;
+  /** Days of practice in the week, before today and with it. */
+  readonly week: readonly [before: string, after: string];
+  /** Level at the end of today. */
   readonly level: string;
-  /** Speed next to the one of before, when there is enough to say so. */
-  readonly trend: string;
+  /** What the speed used to be, when there is enough to say so. */
+  readonly before?: { readonly when: string; readonly speed: number } | undefined;
   readonly tomorrow: string;
+  /** Today's page is typed: the home asks for nothing more. */
+  readonly done?: boolean;
 }
 
 /**
@@ -53,6 +61,7 @@ const LETTERS: Record<string, readonly [share: number, difficulty: number, inste
   d: [3.7, 0.95, "s"],
   e: [11.8, 0.86, "r"],
   è: [0.3, 1.16, "p"],
+  é: [0.15, 1.3, "è"],
   f: [0.95, 1.02, "d"],
   g: [1.6, 1.04, "h"],
   h: [1.5, 1.1, "g"],
@@ -74,10 +83,6 @@ const LETTERS: Record<string, readonly [share: number, difficulty: number, inste
   z: [0.5, 1.28, "x"],
 };
 
-/** Seconds a letter costs on a page of 1,800 keystrokes, compared with the average. */
-export const cost = ({ character, time }: Letter, pace: number) =>
-  ((LETTERS[character]?.[0] ?? 0) / 100) * 1800 * ((time - pace) / 1000);
-
 function letters(
   met: string,
   pace: number,
@@ -91,6 +96,7 @@ function letters(
         character,
         time: pace * (LETTERS[character]?.[1] ?? 1) * (luck[character] ?? 1),
         sure: sure(character),
+        share: LETTERS[character]?.[0] ?? 0,
         instead: LETTERS[character]?.[2] ?? "",
       },
     ]),
@@ -103,12 +109,15 @@ const first: Learner = {
   letters: new Map(),
   pairs: new Map(),
   today: Array.from("isamet"),
-  headline: "Oggi sei lettere: i, s, a, m, e, t.",
+  headline: "Le prime sei lettere: a, s, e, t con la sinistra, i e m con la destra.",
   detail: "Bastano per una settantina di parole vere.",
   part: "Parte 3 di 3: le prime parole",
-  week: "Primo giorno. Per questa settimana ne bastano quattro.",
-  level: "Livello 0, Novizio",
-  trend: "È la tua prima pagina: da qui si comincia a misurare.",
+  road: "6 lettere su 27. Dopo arrivano la o e la r.",
+  week: [
+    "Primo giorno: in una settimana ne bastano quattro.",
+    "Questa settimana un giorno su quattro.",
+  ],
+  level: "Livello 1, Novizio",
   tomorrow: "Domani ritrovi le stesse sei lettere, in parole nuove.",
 };
 
@@ -126,12 +135,13 @@ const twentieth: Learner = {
   pairs: new Map(),
   today: ["g"],
   headline: "Oggi la g: è la lettera che ti fa perdere più tempo.",
-  detail: "Con g e u le parole che sai scrivere sono passate da 60 a 75 su 100.",
+  detail: "Con g e u puoi scrivere 75 parole italiane su 100: prima erano 60.",
   part: "Parte 3 di 5: testo mai visto",
-  week: "Questa settimana due giorni su quattro.",
+  road: "16 lettere su 27. Dopo arrivano la h e la b.",
+  week: ["Questa settimana due giorni su quattro.", "Questa settimana tre giorni su quattro."],
   level: "Livello 10, Novizio",
-  trend: "Due settimane fa erano 48.",
-  tomorrow: "Domani ancora la g. Quando va al tuo passo, arrivano la h e la b.",
+  before: { when: "due settimane fa", speed: 48 },
+  tomorrow: "Domani ancora la g: quando va come le altre, arrivano la h e la b.",
 };
 
 const finished: Learner = {
@@ -144,15 +154,19 @@ const finished: Learner = {
     (character) =>
       "gl".includes(character) ? 0.93 : 0.985 - 0.02 * (LETTERS[character]?.[1] ?? 1),
   ),
-  pairs: new Map([["gl", { character: "gl", time: 430, sure: 0.93 }]]),
+  pairs: new Map([["gl", { character: "gl", time: 430, sure: 0.93, share: 1.8 }]]),
   today: ["gl"],
-  headline: "Oggi la coppia gl: è quella che ti fa perdere più tempo.",
-  detail: "Capita sei volte a pagina, e la l arriva ogni volta due decimi di secondo in ritardo.",
+  headline: "Oggi la coppia «gl»: è quella che ti fa perdere più tempo.",
+  detail: "Due lettere di fila: la l dopo la g ti prende quasi il doppio del tempo delle altre.",
   part: "Parte 3 di 5: testo mai visto",
-  week: "Questa settimana tre giorni su quattro.",
+  road: "Le lettere ci sono tutte. Da qui si lavora sulle coppie, due lettere di fila.",
+  week: [
+    "Questa settimana tre giorni su quattro.",
+    "Questa settimana quattro giorni su quattro: obiettivo raggiunto.",
+  ],
   level: "Livello 41, Scrivano",
-  trend: "Un mese fa erano 185.",
-  tomorrow: "Domani ritrovi gl dentro frasi vere.",
+  before: { when: "un mese fa", speed: 185 },
+  tomorrow: "Domani ritrovi «gl» dentro frasi vere.",
 };
 
 export const LEARNERS = { first, twentieth, finished } as const;

@@ -5,7 +5,7 @@
 </script>
 
 <header>
-  <!-- A word just typed, with the caret after it. -->
+  <!-- A word being typed, with the caret under its last letter. -->
   <p class="name">battuta</p>
   <nav aria-label="Sezioni">
     <ul>
@@ -34,10 +34,11 @@
 
   .name::after {
     position: absolute;
-    inset: 0.1em -0.26em -0.46em -100vw;
+    inset: auto -0.1em -0.46em -100vw;
+    height: 0.5em;
     border: solid var(--ink);
     border-width: 0 3px 4px 0;
-    border-bottom-right-radius: 7px;
+    border-bottom-right-radius: 6px;
     content: "";
   }
 

@@ -37,6 +37,8 @@ export interface Report {
   readonly minute: Readonly<Record<"flowing" | "slow" | "pauses" | "corrections", number>>;
   readonly lines: readonly Line[];
   readonly costliest: { readonly pair: string; readonly time: number } | undefined;
+  /** Average time of the second letter of each pair, in milliseconds. */
+  readonly pairs: ReadonlyMap<string, number>;
   /** Positions typed wrong at least once, and whether they ended up right. */
   readonly slips: ReadonlyMap<number, { readonly typed: string; readonly corrected: boolean }>;
   readonly letters: ReadonlyMap<string, Letter>;
@@ -45,12 +47,8 @@ export interface Report {
 /** The characters of a page: lines are joined by the space that ends each of them. */
 export const cellsOf = (lines: readonly string[]) => characters(lines.join(" "));
 
-/** Low end of the estimate of a share, given `right` out of `all`. */
-function atLeast(right: number, all: number): number {
-  const share = right / all;
-  const spread = Math.sqrt((share * (1 - share)) / all + 1 / (4 * all * all));
-  return (share + 1 / (2 * all) - spread) / (1 + 1 / all);
-}
+/** Share of right strikes to expect. A few say little, so everybody starts from the middle. */
+const expected = (right: number, all: number) => (right + 8.85) / (all + 10);
 
 function median(values: readonly number[]): number {
   const sorted = values.toSorted((a, b) => a - b);
@@ -107,6 +105,7 @@ export function read({ lines, strokes }: Run): Report {
   const minute = { corrections: correcting * share, slow: slow * share, pauses: pauses * share };
 
   const [costliest] = [...pairs]
+    // Once may be chance.
     .filter(([, all]) => all.length > 1)
     .map(([pair, all]) => ({ pair, time: average(all), cost: all.length * (average(all) - pace) }))
     .toSorted((a, b) => b.cost - a.cost);
@@ -120,19 +119,21 @@ export function read({ lines, strokes }: Run): Report {
   });
 
   const letters = new Map<string, Letter>();
+  const count = cells.filter((cell) => LETTER.test(cell)).length;
   for (const character of ALPHABET) {
-    const all = byLetter.get(character);
-    if (!all) continue;
     const places = cells.flatMap((cell, index) =>
       cell.toLowerCase() === character ? [index] : [],
     );
+    if (places.length === 0) continue;
+    const all = byLetter.get(character);
     const right = places.filter((index) => !slips.has(index)).length;
     const instead = places.map((index) => slips.get(index)?.typed).find(Boolean);
     letters.set(character, {
       character,
-      // A few strikes say little: lean on the general pace.
-      time: (all.reduce((sum, time) => sum + time, 0) + 3 * pace) / (all.length + 3),
-      sure: atLeast(right, places.length),
+      // Here too, a few strikes lean on the general pace.
+      ...(all && { time: (all.reduce((sum, time) => sum + time, 0) + 3 * pace) / (all.length + 3) }),
+      sure: expected(right, places.length),
+      share: (100 * places.length) / count,
       ...(instead && { instead }),
     });
   }
@@ -147,6 +148,7 @@ export function read({ lines, strokes }: Run): Report {
     minute: { flowing: 60 - minute.corrections - minute.slow - minute.pauses, ...minute },
     lines: report,
     costliest,
+    pairs: new Map([...pairs].map(([pair, all]) => [pair, average(all)])),
     slips,
     letters,
   };

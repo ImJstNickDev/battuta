@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { advice } from "../data/advice";
+  import { untrack } from "svelte";
+  import { advice, outcome } from "../data/advice";
+  import { closeWithSpace, focused } from "../data/closing";
   import type { Learner } from "../data/learner";
   import type { Report } from "../data/run";
   import { number } from "../data/words";
@@ -9,20 +11,12 @@
   interface Props {
     learner: Learner;
     report: Report;
-    onhome: () => void;
-    onagain: () => void;
+    onclose: () => void;
   }
 
-  const { learner, report, onhome, onagain }: Props = $props();
+  const { learner, report, onclose }: Props = $props();
 
-  const opened = performance.now();
-  function onkeydown(event: KeyboardEvent): void {
-    if (event.target instanceof Element && event.target.closest("form, a, button")) return;
-    if (event.key !== " " || event.repeat) return;
-    event.preventDefault();
-    // One space more, by habit after the last word, does not turn the page.
-    if (event.timeStamp - opened > 1000) onhome();
-  }
+  const onkeydown = closeWithSpace(untrack(() => onclose));
 </script>
 
 <svelte:window {onkeydown} />
@@ -30,31 +24,29 @@
 <main class="lines sheet results">
   <p class="status small soft">
     <span>
-      La linea è spessa dove sei andato veloce, sottile dove hai rallentato.
+      Più la linea è spessa, più tempo ti ha preso la lettera.
       {#if report.slips.size > 0}Si interrompe agli errori.{/if}
     </span>
   </p>
 
   <Track {report} />
 
-  <section aria-live="polite">
-    <h1>
-      {number(report.speed)} battute al minuto, {number(report.accuracy)} giuste su 100 al primo colpo.
+  <section>
+    <h1 tabindex="-1" {@attach focused}>
+      {number(report.speed)} battute al minuto{#if learner.before}, {learner.before.when} erano
+        {number(learner.before.speed)}{/if}.
     </h1>
-    <p>{advice(report)}</p>
-    <p class="soft">{learner.trend}</p>
+    <p>{number(report.accuracy)} giuste su 100 al primo colpo. {outcome(learner, report)}</p>
+    <p>{advice(learner, report)}</p>
+    <p class="small soft">
+      {learner.level}. Il livello sale con la pratica, non con la velocità.
+    </p>
   </section>
 
   <footer class="keyboard-columns">
-    <p class="small soft">{learner.level}. Il livello sale con la pratica, non con la velocità.</p>
-    <button type="button" class="space" onclick={onhome}>
-      <span class="wide">Spazio per tornare alla tastiera</span>
-      <span class="narrow">Torna alla tastiera</span>
+    <button type="button" class="space" onclick={onclose}>
+      <span class="wide">Spazio per chiudere</span><span class="narrow">Chiudi</span>
     </button>
-    <p class="small tomorrow">
-      Per oggi hai finito. {learner.tomorrow}
-      <button type="button" class="action" onclick={onagain}>Ancora una pagina</button>
-    </p>
   </footer>
 </main>
 
@@ -75,19 +67,21 @@
     padding: 1rem 0 1.25rem;
   }
 
+  h1:focus-visible {
+    outline: none;
+  }
+
   section p {
-    max-width: 46rem;
+    max-width: 52rem;
     margin-top: 0.375rem;
   }
 
-  footer > :first-child {
-    max-width: 19rem;
-    padding-right: 1.5rem;
+  section .small {
+    margin-top: 0.75rem;
   }
 
-  .tomorrow {
-    max-width: 24rem;
-    padding-left: 1.5rem;
+  .space {
+    grid-column: 2;
   }
 
   .narrow {
@@ -104,19 +98,17 @@
       margin-top: 1.75rem;
     }
 
-    .tomorrow {
-      padding: 0;
+    .space {
+      grid-column: 1;
     }
   }
 
-  /* A touch screen: nothing to press, nothing to type again. */
   @media (hover: none) and (pointer: coarse) {
     .narrow {
       display: inline;
     }
 
-    .wide,
-    .action {
+    .wide {
       display: none;
     }
   }

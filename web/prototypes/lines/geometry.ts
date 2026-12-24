@@ -17,7 +17,7 @@ const SLOPE = 5 / 12;
 const RADIUS = 0.42;
 
 /** Height at which each finger turns: the little finger first. */
-const TURNS = [3.85, 4.27, 4.69, 5.11];
+const TURNS = [4.25, 4.67, 5.09, 5.51];
 export const turnOf = (finger: Finger) => TURNS[finger < 4 ? finger : 7 - finger] ?? 0;
 
 /** Every lane of a finger, starting with the one where it rests. */
@@ -30,6 +30,10 @@ export const lanesOf = (finger: Finger): readonly number[] => {
 export const laneAt = (lane: number, y: number) => 1.5 + lane + SLOPE * y;
 
 const point = (x: number, y: number) => `${x.toFixed(4)} ${y.toFixed(4)}`;
+
+/** Down a lane, from one row to another. */
+export const between = (lane: number, from: number, to: number) =>
+  `M${point(laneAt(lane, from), from)}L${point(laneAt(lane, to), to)}`;
 
 /** Down a lane from `top`, round the corner, then sideways to the edge of the window. */
 export function lineOf(

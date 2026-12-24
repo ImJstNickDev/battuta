@@ -28,6 +28,8 @@ export interface Session {
   readonly patience: number;
   /** The character the guide has to show, or nothing. */
   onneed(character: string | undefined): void;
+  /** The first key press. */
+  onbegin?(): void;
   /** The first mistake of the page, and nothing again once the text has gone on. */
   onslip?(slip: Slip | undefined): void;
   onfinish(run: Run): void;
@@ -83,6 +85,7 @@ export function begin(field: HTMLTextAreaElement, session: Session): () => void 
       if (typed === " " && strokes.length === 0) return;
       const index = typing.type(typed);
       if (index < 0) return;
+      if (strokes.length === 0) session.onbegin?.();
       strokes.push({ at, index, typed });
       page.mark(index, typing.mark(index), typed);
       const letter = typed.toLowerCase();

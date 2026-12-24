@@ -19,6 +19,7 @@
       <option value="home">Home</option>
       <option value="session">Sessione</option>
       <option value="results">Risultati</option>
+      <option value="done">Home, a pagina finita</option>
     </select>
   </label>
   <label>

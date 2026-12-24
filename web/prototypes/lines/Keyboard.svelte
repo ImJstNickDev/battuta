@@ -1,22 +1,30 @@
 <script lang="ts">
-  import { type Finger, findKey, FINGER_NAMES, type Key, KEYS, REST_LANE } from "../data/keyboard";
+  import {
+    type Finger,
+    findKey,
+    FINGER_NAMES,
+    type Key,
+    KEYS,
+    REST_KEY,
+    REST_LANE,
+  } from "../data/keyboard";
   import type { Learner } from "../data/learner";
-  import { laneAt, lanesOf, lineOf, turnOf } from "./geometry";
+  import { between, laneAt, lanesOf, lineOf, turnOf } from "./geometry";
 
   interface Props {
     learner: Learner;
-    /** Characters to point out, with the finger that types them. */
+    /** Characters to point out, with the line that leads to them. */
     marked: readonly string[];
     /** On the typing page only the line that helps is drawn. */
     guide?: boolean;
     /** Letters to print even if the learner has not met them yet. */
-    printed?: readonly string[];
+    printed?: ReadonlySet<string>;
     /** Letters that can be opened. Without it, they are only drawn. */
     onchoose?: (character: string | undefined) => void;
     describe?: (character: string) => string;
   }
 
-  const { learner, marked, guide = false, printed = [], onchoose, describe }: Props = $props();
+  const { learner, marked, guide = false, printed, onchoose, describe }: Props = $props();
 
   let width = $state(0);
   let height = $state(0);
@@ -31,7 +39,9 @@
   /** Where the guide turns: one line at a time, so there is room for one only. */
   const TURN = 3.85;
   /** From the top of the first row to the lowest line. */
-  const BOTTOM = $derived(guide ? 4.45 : 5.45);
+  const BOTTOM = $derived(guide ? 4.45 : 5.85);
+  /** Smaller than this, in pixels, the keys of the guide could not be read. */
+  const SMALLEST = 26;
 
   /** The keys to mark, with the character asked for: `:` is on the key of the full stop. */
   const asked = $derived(
@@ -53,7 +63,9 @@
   );
 
   const met = (key: Key) =>
-    learner.letters.has(key.character) || asked.has(key) || printed.includes(key.character);
+    learner.letters.has(key.character) || asked.has(key) || printed?.has(key.character) === true;
+  /** Where the fingers rest, for who has not met those letters yet. */
+  const faint = (key: Key) => guide && !met(key) && REST_KEY.includes(key.character);
   const keys = $derived(
     KEYS.filter(
       (key) => key.row > 0 || (!guide && key.character === "ì" && met(key)) || asked.has(key),
@@ -71,21 +83,61 @@
   /** Free room is shared above and below the drawing. */
   const start = $derived(unit > 0 ? top - 0.5 * (height / unit - BOTTOM + top) : top);
 
-  /** Row of the highest key met on a lane. */
-  const topOf = (lane: number) => KEYS.find((key) => key.lane === lane && met(key))?.row;
+  /** Rows of the keys met on a lane, from the top. */
+  const rowsOf = (lane: number) =>
+    KEYS.filter((key) => key.lane === lane && met(key)).map((key) => key.row);
 
-  /** Thickness: speed of the finger, on one scale for a whole life. */
-  function thickness(finger: Finger): number {
-    const times = KEYS.filter((key) => key.finger === finger).flatMap((key) => {
-      const letter = learner.letters.get(key.character);
-      return letter ? [letter.time] : [];
-    });
-    if (times.length === 0) return 0.08;
-    const time = times.reduce((sum, each) => sum + each, 0) / times.length;
-    const speed = Math.min(400, Math.max(40, learner.speed));
-    const general = 0.1 + 0.18 * Math.log10(speed / 40);
-    return Math.min(0.27, Math.max(0.08, general * (learner.pace / time) ** 1.6));
+  interface Line {
+    readonly finger: Finger;
+    readonly lane: number;
+    readonly marked: boolean;
+    readonly path: string;
   }
+  /** One line for each lane, from its lowest letter to the edge, and over the keys not met yet. */
+  const lines = $derived(
+    FINGERS.flatMap((finger) =>
+      lanesOf(finger).flatMap((lane): Line[] => {
+        const rows = rowsOf(lane);
+        const lowest = rows.at(-1);
+        if (lowest === undefined) return [];
+        const pieces = rows.flatMap((row, index) => {
+          const next = rows[index + 1];
+          return next !== undefined && next > row + 1 ? [between(lane, row, next)] : [];
+        });
+        const path = [...pieces, lineOf(finger, lane, lowest, edgeOf(finger))].join("");
+        return [{ finger, lane, marked: ways.some((way) => way.lane === lane), path }];
+      }),
+      // The marked lines lie on the others, where they meet.
+    ).toSorted((a, b) => Number(a.marked) - Number(b.marked)),
+  );
+  /** An unmet key with a line that goes through it. */
+  const crossed = (key: Key) =>
+    !met(key) &&
+    !faint(key) &&
+    (guide
+      ? ways.some(({ lane, row }) => lane === key.lane && row < key.row)
+      : rowsOf(key.lane).some((row) => row < key.row));
+
+  /** Time lost on a lane: how often each of its letters comes, times what it takes more than the average. */
+  function lostOn(lane: number): number {
+    const letters = KEYS.filter((key) => key.lane === lane).flatMap(
+      (key) => learner.letters.get(key.character) ?? [],
+    );
+    const pairs = [...learner.pairs.values()].filter(
+      ({ character }) => findKey(character.slice(-1))?.key.lane === lane,
+    );
+    return [...letters, ...pairs].reduce(
+      (sum, { share, time }) => sum + share * Math.max(0, (time ?? 0) / learner.pace - 1),
+      0,
+    );
+  }
+  /** The most time lost on one lane. When everything goes the same, every line is thin. */
+  const worst = $derived(Math.max(0.6, ...lines.map(({ lane }) => lostOn(lane))));
+  const thickness = (lane: number) =>
+    learner.letters.size === 0 ? 0.085 : 0.1 + 0.17 * (lostOn(lane) / worst);
+  /** Lines of the same finger run together to the edge: the marked one covers the other. */
+  const drawnThick = ({ finger, lane, marked: own }: Line) =>
+    own ? Math.max(...lanesOf(finger).map(thickness)) : thickness(lane);
 
   const weightOf = (key: Key) => {
     const letter = learner.letters.get(key.character);
@@ -114,7 +166,7 @@
   bind:clientWidth={width}
   bind:clientHeight={height}
 >
-  {#if unit > 0}
+  {#if unit > (guide && !narrow ? SMALLEST : 0)}
     <svg
       aria-hidden="true"
       viewBox="{-offset} {start} {width / unit} {height / unit}"
@@ -130,27 +182,26 @@
         {/each}
         {#if marked.includes(" ")}<path class="way" d="M{laneAt(2.6, 4)} 4H{laneAt(7.4, 4)}" />{/if}
       {:else}
-        {#each FINGERS as finger (finger)}
-          <g class="line" class:marked={isMarked(finger)} stroke-width={thickness(finger)}>
-            {#each lanesOf(finger) as lane (lane)}
-              {@const row = topOf(lane)}
-              {#if row !== undefined}<path d={lineOf(finger, lane, row, edgeOf(finger))} />{/if}
-            {/each}
-          </g>
+        {#each lines as line (line.lane)}
+          <path class="line" class:marked={line.marked} stroke-width={drawnThick(line)} d={line.path} />
         {/each}
       {/if}
     </svg>
 
     {#each FINGERS as finger (finger)}
-      {#if guide ? isMarked(finger) : lanesOf(finger).some((lane) => topOf(lane) !== undefined)}
+      {#if guide ? isMarked(finger) : lines.some((line) => line.finger === finger)}
         <p
           class="finger"
           class:right={finger >= 4}
           class:marked={isMarked(finger)}
           style:top="{((guide ? TURN : turnOf(finger)) - start) * unit}px"
-          style:min-height="{(guide ? 0.2 : thickness(finger)) * unit + 4}px"
+          style:min-height="{0.27 * unit + 4}px"
         >
-          {FINGER_NAMES[finger].split(" ")[0]}
+          <span
+            >{FINGER_NAMES[finger].split(" ")[0]}<span class="unseen"
+              >{finger < 4 ? " sinistro" : " destro"}</span
+            ></span
+          >
         </p>
       {/if}
     {/each}
@@ -161,10 +212,14 @@
         this={onchoose ? "button" : "span"}
         class="key"
         class:known
+        class:faint={faint(key)}
         class:marked={asked.has(key)}
         class:rest={rests.includes(key)}
+        class:crossed={crossed(key)}
+        class:wide={key.character === "m"}
         role={onchoose ? "button" : undefined}
         type={onchoose ? "button" : undefined}
+        tabindex={onchoose ? -1 : undefined}
         aria-label={describe?.(key.character)}
         aria-hidden={onchoose ? undefined : "true"}
         data-letter={onchoose ? key.character : undefined}
@@ -177,8 +232,10 @@
         onfocus={() => onchoose?.(key.character)}
         onblur={() => onchoose?.(undefined)}
       >
-        {#if known}<span>{asked.get(key) ?? key.character}</span>{/if}
-        {#if key.character === "f" || key.character === "j"}<i class="ridge"></i>{/if}
+        {#if known || faint(key)}<span>{asked.get(key) ?? key.character}</span>{/if}
+        {#if (key.character === "f" || key.character === "j") && !crossed(key)}
+          <i class="ridge"></i>
+        {/if}
       </svelte:element>
     {/each}
   {/if}
@@ -266,14 +323,18 @@
   /* The line stops for its letter, and goes on below it. */
   .known::before {
     position: absolute;
-    inset: 0;
+    inset: 0.04em 0 0.06em;
     background: var(--ground);
     content: "";
   }
 
-  .key span {
+  .key > span {
     position: relative;
     margin-top: -0.12em;
+  }
+
+  .faint {
+    color: var(--rest);
   }
 
   /* Leaning like the lines: it is the only angle in the drawing. */
@@ -283,33 +344,41 @@
     transform: skewX(22.62deg);
   }
 
+  .marked.wide::before {
+    inset: 0.02em -0.1em;
+  }
+
   .marked {
     color: var(--ground);
   }
 
   .rest::before {
+    position: absolute;
     inset: 0.04em 0.02em;
     border: max(2px, 0.05em) solid var(--today);
+    background: var(--ground);
     transform: skewX(22.62deg);
+    content: "";
   }
 
-  /* A key not met yet is a dot, and it stops the line in the same way. */
-  .key:not(.known)::before {
+  .rest {
+    color: var(--ink);
+  }
+
+  /* A key not met yet is a dot. */
+  .key:not(.known, .faint, .rest)::before {
     width: 0.14em;
     height: 0.14em;
     border-radius: 50%;
     background: var(--rest);
-    box-shadow: 0 0 0 0.14em var(--ground);
     content: "";
   }
 
-  .rest:not(.known)::before {
-    position: absolute;
-    width: auto;
-    height: auto;
-    border-radius: 0;
+  /* A stop on the way: the line goes through it. */
+  .key.crossed::before {
+    width: 0.085em;
+    height: 0.085em;
     background: var(--ground);
-    box-shadow: none;
   }
 
   /* The bump under the index fingers, as on the real keys. */

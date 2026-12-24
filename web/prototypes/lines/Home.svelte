@@ -1,7 +1,7 @@
 <script lang="ts">
   import { directions } from "../data/keyboard";
   import type { Learner } from "../data/learner";
-  import { capital, compared, number } from "../data/words";
+  import { called, capital, number, timing } from "../data/words";
   import Header from "./Header.svelte";
   import Keyboard from "./Keyboard.svelte";
   import "./theme.css";
@@ -11,9 +11,11 @@
     /** What the lines show: for a moment, still the state of before. */
     drawn: Learner;
     onstart: () => void;
+    /** Back to the page of today, once it is typed. */
+    onreview: () => void;
   }
 
-  const { learner, drawn, onstart }: Props = $props();
+  const { learner, drawn, onstart, onreview }: Props = $props();
 
   let chosen = $state<string>();
   const letter = $derived(chosen === undefined ? undefined : learner.letters.get(chosen));
@@ -26,15 +28,16 @@
   function describe(character: string): string {
     const soon = today.includes(character) ? ", da allenare oggi" : "";
     const known = learner.letters.get(character);
-    if (!known) return `${character}, non ancora incontrata${soon}`;
+    if (!known) return `${called(character)}, non ancora incontrata${soon}`;
     const share = number(known.sure * 100);
-    return `${character}, ${compared(known.time, learner.pace)}, almeno ${share} giuste su 100${soon}`;
+    return `${called(character)}, ${timing(known.time, learner.pace)}, circa ${share} giuste su 100${soon}`;
   }
 
   function onkeydown(event: KeyboardEvent): void {
     if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
     if (event.target instanceof Element && event.target.closest("form, header, footer")) return;
     if (event.key === " ") {
+      if (learner.done) return;
       event.preventDefault();
       onstart();
     } else if (event.key === "Escape") {
@@ -56,13 +59,16 @@
       <h1>{learner.headline}</h1>
       <p class="soft">{finger}{learner.detail}</p>
     {:else if letter}
-      <h1>{chosen}: {compared(letter.time, learner.pace)}.</h1>
+      <h1>
+        {capital(called(chosen))}{letter.time === undefined ? ":" : ""}
+        {timing(letter.time, learner.pace)}.
+      </h1>
       <p class="soft">
-        {capital(directions(chosen))}. Almeno {number(letter.sure * 100)} giuste su 100 al primo
+        {capital(directions(chosen))}. Circa {number(letter.sure * 100)} giuste su 100 al primo
         colpo{#if letter.instead}; al suo posto ti scappa la {letter.instead}{/if}.
       </p>
     {:else}
-      <h1>{chosen}: non l’hai ancora incontrata.</h1>
+      <h1>{capital(called(chosen))}: non l’hai ancora incontrata.</h1>
       <p class="soft">{capital(directions(chosen))}.</p>
     {/if}
   </div>
@@ -76,14 +82,25 @@
 
   <footer class="keyboard-columns">
     <p class="small soft">
-      Ogni linea è un dito: più è spessa, più quel dito è veloce.
-      {#if learner.letters.size < 21}I punti sono i tasti che devi ancora incontrare.{/if}
+      {#if learner.letters.size === 0}
+        Ogni linea porta ai tasti di un dito. I punti sono quelli che incontrerai più avanti.
+      {:else}
+        Più una linea è spessa, più tempo ci perdi; più una lettera è nera, meno la sbagli.
+      {/if}
+      <span class="typed">Premi un tasto per vedere la sua.</span>
     </p>
-    <button type="button" class="space" onclick={onstart}>
-      <span>Spazio per cominciare</span><span class="time">12 minuti</span>
-    </button>
-    <p class="keyboard">Per allenarti serve una tastiera vera: riprendi dal computer.</p>
-    <p class="small soft week">{learner.week}</p>
+    {#if learner.done}
+      <p class="after">
+        <button type="button" class="action" onclick={onreview}>Rivedi la pagina di oggi</button>
+        <button type="button" class="action typed" onclick={onstart}>Ancora una pagina</button>
+      </p>
+    {:else}
+      <button type="button" class="space typed" onclick={onstart}>
+        <span>Spazio per cominciare</span><span class="time">12 minuti</span>
+      </button>
+      <p class="keyboard">Per allenarti serve una tastiera vera: riprendi dal computer.</p>
+    {/if}
+    <p class="small soft week">{learner.week[0]} {learner.road}</p>
   </footer>
 </main>
 
@@ -106,7 +123,7 @@
   }
 
   footer > :first-child {
-    max-width: 19rem;
+    max-width: 21rem;
     padding-right: 1.5rem;
   }
 
@@ -119,6 +136,13 @@
 
   .time {
     font-weight: 400;
+  }
+
+  .after {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2.5rem;
+    justify-content: center;
   }
 
   .week {
@@ -144,6 +168,10 @@
       padding-top: 1.75rem;
     }
 
+    .after {
+      justify-content: start;
+    }
+
     .week {
       padding-left: 0;
     }
@@ -151,7 +179,7 @@
 
   /* A touch screen: whoever zooms on a computer still gets the button. */
   @media (hover: none) and (pointer: coarse) {
-    .space {
+    .typed {
       display: none;
     }
 

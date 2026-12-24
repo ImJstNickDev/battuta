@@ -107,6 +107,13 @@
   padding-bottom: 1.75rem;
 }
 
+/* Whoever types on a computer never reads less than twice the size of a book. */
+@media (min-width: 1000px) {
+  .lines.sheet {
+    --type: clamp(2rem, min(2.75vw, 5.05svh), 3.25rem);
+  }
+}
+
 @media (max-width: 700px) {
   .lines .keyboard-columns {
     grid-template-columns: minmax(0, 1fr);
