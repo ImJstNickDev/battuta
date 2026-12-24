@@ -1,0 +1,140 @@
+/** Where every step of a page stands, and how the ball jumps from one to the next. */
+
+/** The rows of a keyboard are shifted: a column leans by 5 parts every 12, top to the left. */
+export const LEAN = 5 / 12;
+
+/** From the left end of the ground line: up is negative. */
+export type Point = readonly [x: number, y: number];
+
+/** A leaning step. It stands on the ground line, and `x` is its left foot. */
+export interface Step {
+  readonly x: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The room for the steps, in pixels. */
+export interface Stage {
+  readonly width: number;
+  readonly height: number;
+  readonly margin: number;
+  /** One design pixel. */
+  readonly d: number;
+}
+
+/** What is written on the wide step of a page needs this height, in design pixels. */
+const NEED = 210;
+
+const GAP = 6;
+/** Heights are shares of the stage. */
+const [LOW, HIGH, FALL] = [0.42, 0.857, 0.082];
+
+/**
+ * Steps that go up. The ones behind are lower, the last one is always as high and leaves the
+ * window. `here` is the wide one, which holds the button, or -1 before the first.
+ */
+export function stairs(count: number, here: number, stage: Stage, need = NEED): Step[] {
+  const { width, margin, d } = stage;
+  // A tall window has air above the steps, not steps as tall as a building.
+  const height = Math.min(stage.height, Math.max(420, 0.62 * width));
+  const last = count - 1;
+  // Letters stop shrinking before the drawings do.
+  const least = Math.min(0.75, (need * (0.72 * d + 0.28)) / height);
+  const low = here < 0 ? 0.24 : Math.max(least, LOW + LOW * Math.max(0, here / last - 1 / 3));
+  const fall = Math.min(FALL, (low - 0.18) / Math.max(1, here));
+  const heightOf = (index: number) =>
+    height *
+    (index <= here
+      ? low - fall * (here - index)
+      : low + (HIGH - low) * ((index - here) / (last - here)) ** 1.15);
+
+  const start = margin + LEAN * heightOf(0);
+  const wide = Math.min(Math.max(330, 460 * d), width - margin - start);
+  const others = here < 0 ? last : last - 1;
+  const room = width - start - (here < 0 ? 0 : wide + GAP) - 100 * d;
+  const narrow = Math.min(Math.max(88, room / others - GAP), 150 * d);
+  let x = start;
+  return Array.from({ length: count }, (_, index) => {
+    const step = {
+      x,
+      width: index === here ? wide : index === last ? width : narrow,
+      height: heightOf(index),
+    };
+    x += step.width + GAP;
+    return step;
+  });
+}
+
+/** Between two stairs with the same steps. */
+export const mix = (from: readonly Step[], to: readonly Step[], share: number): Step[] =>
+  to.map((step, index) => {
+    const start = from[index] ?? step;
+    const between = (a: number, b: number) => a + (b - a) * share;
+    return {
+      x: between(start.x, step.x),
+      width: between(start.width, step.width),
+      height: between(start.height, step.height),
+    };
+  });
+
+/** How far the steps have to move to the left, in a window too narrow for all of them. */
+export function shiftOf(steps: readonly Step[], here: number, { width, margin, d }: Stage): number {
+  const last = steps.at(-1);
+  const step = steps[here];
+  if (!last || !step) return 0;
+  const end = last.x - LEAN * last.height + 100 * d;
+  // A part of the step before stays in sight, if there is room for it.
+  const spare = width - 2 * margin - step.width - LEAN * step.height;
+  const before = Math.max(0, Math.min(spare, 0.5 * (steps[here - 1]?.width ?? 0)));
+  const shift = step.x - LEAN * step.height - margin - before;
+  return Math.max(0, Math.min(shift, end - width));
+}
+
+/** Where the ball touches a step. */
+export function topOf({ x, width, height }: Step, stage: Stage): Point {
+  const left = x - LEAN * height;
+  return [left + Math.min(width, Math.max(150 * stage.d, stage.width - left)) / 2, -height];
+}
+
+/** A jump is a parabola. All of them are as high, because each lasts one beat. */
+const summit = ([ax, ay]: Point, [bx, by]: Point, rise: number): Point => [
+  (ax + bx) / 2,
+  (ay + by) / 2 - 2 * rise,
+];
+
+const between = ([ax, ay]: Point, [bx, by]: Point, share: number): Point => [
+  ax + (bx - ax) * share,
+  ay + (by - ay) * share,
+];
+
+/** Where the ball is after a share of the jump. */
+export function during(from: Point, to: Point, rise: number, share: number): Point {
+  const top = summit(from, to, rise);
+  return between(between(from, top, share), between(top, to, share), share);
+}
+
+/** The line that a jump leaves behind, up to a share of it. */
+export function trace(from: Point, to: Point, rise: number, share = 1): string {
+  const write = ([x, y]: Point) => `${Math.round(x * 10) / 10} ${Math.round(y * 10) / 10}`;
+  const turn = between(from, summit(from, to, rise), share);
+  return `M${write(from)}Q${write(turn)} ${write(during(from, to, rise, share))}`;
+}
+
+/** Calls `frame` with the share of the time that has passed. Without motion, it is all at once. */
+export function play(milliseconds: number, frame: (share: number) => void): () => void {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    frame(1);
+    return () => {};
+  }
+  const begin = performance.now();
+  let next = requestAnimationFrame(function draw(now) {
+    const share = Math.min(1, Math.max(0, (now - begin) / milliseconds));
+    frame(share);
+    if (share < 1) next = requestAnimationFrame(draw);
+  });
+  return () => cancelAnimationFrame(next);
+}
+
+/** The ground of each unit has its own colour, and they come round. */
+const GROUNDS = ["pink", "sky", "mint", "lilac", "lime"] as const;
+export const groundOf = (unit: number) => GROUNDS[unit % GROUNDS.length] ?? "pink";

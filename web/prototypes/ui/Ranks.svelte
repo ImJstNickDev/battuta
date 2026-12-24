@@ -1,22 +1,25 @@
 <script lang="ts">
   import { inWords, type Progress } from "../data/progress.svelte";
-  import { divisionsOf, RANKS, speedOf, standingName } from "../data/ranks";
+  import { RANKS, speedOf, standingName } from "../data/ranks";
   import Header from "./Header.svelte";
-  import Key from "./Key.svelte";
-  import Metronome from "./Metronome.svelte";
   import SpaceBar from "./SpaceBar.svelte";
+  import Stairs from "./Stairs.svelte";
+  import Upright from "./Upright.svelte";
   import "./theme.css";
 
   interface Props {
     progress: Progress;
     ground: string;
+    /** The rank before the test, when the test has just given another one. */
+    from?: number | undefined;
     onpath: () => void;
     ontest: () => void;
   }
 
-  const { progress, ground, onpath, ontest }: Props = $props();
+  const { progress, ground, from, onpath, ontest }: Props = $props();
 
   const { standing, usual, goal, testable } = $derived(progress);
+  const here = $derived(standing?.rank ?? -1);
 
   function onkeydown(event: KeyboardEvent): void {
     if (event.key === "Escape") onpath();
@@ -26,149 +29,109 @@
 <svelte:window {onkeydown} />
 
 <main class="battuta ranks {ground}">
-  <Header here="ranks" {standing} {onpath} onranks={() => {}} />
+  <Header here="ranks" {onpath} onranks={() => {}} />
 
   <div class="told">
-    <h1>{standing ? standingName(standing) : "Ancora senza grado"}</h1>
-    <p>
-      Il grado dice quanto scrivi veloce. Si vince con una prova su un testo mai visto.
-      {#if goal && standing}Per {standingName(goal)} servono {speedOf(goal)} parole al minuto: ora sei intorno a {inWords(usual)}.{/if}
-    </p>
+    <h1>{standing ? "Quanto scrivi veloce" : "Ancora senza grado"}</h1>
+    <p>Il grado si vince con una prova di due minuti, su un testo mai visto.</p>
+    {#if !testable && goal}<p>La prima prova si apre dopo la prima sfida.</p>{/if}
   </div>
 
-  <ol>
-    {#each RANKS as { name, tempo }, rank (name)}
-      {@const now = standing?.rank === rank}
-      {@const won = standing !== undefined && rank < standing.rank}
-      <li class:now class:won>
-        <span class="cap"><Key width={104} height={78} depth={14} radius={11} pressed={won} /></span>
-        <span class="piece"><Metronome size={132} {tempo} beating={now} /></span>
-        <strong>{name}</strong>
-        <span class="divisions" aria-hidden="true">
-          {#each { length: divisionsOf(rank) } as _, division (division)}
-            <i class:has={won || (now && division <= (standing?.division ?? -1))}></i>
-          {/each}
-        </span>
-        <span class="unseen">{won ? "superato" : now && standing ? `sei a ${standingName(standing)}` : "ancora chiuso"}</span>
-      </li>
-    {/each}
-  </ol>
-
-  <div class="press">
-    {#if testable && goal}
-      <SpaceBar onpress={ontest}>Spazio per la prova</SpaceBar>
-    {:else if goal}
-      <p>La prima prova si apre dopo la prima sfida.</p>
-    {/if}
+  <div class="stairs">
+    <Stairs count={RANKS.length} {here} {from} tempo={RANKS[here]?.tempo ?? 0} need={330}>
+      {#snippet step(index, state)}
+        {@const { name = "", speeds = [] } = RANKS[index] ?? {}}
+        {#if state === "now" && standing}
+          <div class="strike mine">
+            <h2 style:--letters={standingName(standing).length}><Upright text={standingName(standing)} /></h2>
+            {#if speeds.length > 1}
+              <ol>
+                {#each speeds as speed, division (speed)}
+                  <li class:won={division <= standing.division}><Upright text={standingName({ rank: index, division })} /></li>
+                {/each}
+              </ol>
+            {/if}
+            <p>
+              <Upright text="Ora scrivi {inWords(usual)} parole al minuto." /><br />
+              <Upright text={goal ? `Per ${standingName(goal)} ne servono ${speedOf(goal)}.` : "Più su non si può."} />
+            </p>
+            {#if goal}<SpaceBar label="Premi spazio per la prova" onpress={ontest} />{/if}
+          </div>
+        {:else}
+          <div class="other">
+            <p class="name"><Upright text={name} /></p>
+            <p><Upright text={index > 0 ? `${speeds[0]}\u00a0parole al\u00a0minuto` : "si\u00a0parte da\u00a0qui"} /></p>
+            <span class="unseen">{state === "done" ? "superato" : "da raggiungere"}</span>
+          </div>
+        {/if}
+      {/snippet}
+    </Stairs>
   </div>
 </main>
 
 <style>
   .ranks {
     display: grid;
-    grid-template-rows: auto 1fr auto;
-    min-height: var(--height);
-    padding: calc(108 * var(--d)) var(--margin) calc(28 * var(--d));
+    grid-template-rows: auto minmax(22rem, 1fr);
+    height: var(--height);
+    min-height: 34rem;
+  }
+
+  .stairs {
+    display: grid;
+    grid-area: 2 / 1;
+    min-width: 0;
+  }
+
+  .told {
+    z-index: 1;
+    grid-area: 2 / 1;
+    align-self: start;
+    max-width: min(44rem, 100% - 2 * var(--margin));
+    margin: calc(12 * var(--d)) var(--margin) 0;
   }
 
   h1 {
-    font-size: calc(84 * var(--d));
+    font-size: max(2.25rem, calc(68 * var(--d)));
   }
 
   .told p {
-    max-width: 38em;
-    margin-top: calc(12 * var(--d));
-    font-size: max(1.125rem, calc(22 * var(--d)));
+    margin-top: calc(10 * var(--d));
+    font-size: max(1.125rem, calc(23 * var(--d)));
   }
 
-  ol {
+  .other {
     display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    align-items: center;
-    padding: calc(60 * var(--d)) 0 calc(24 * var(--d));
+    gap: calc(4 * var(--d));
+    padding: calc(14 * var(--d)) 0 0 max(0.75rem, calc(16 * var(--d)));
+    font-size: max(1rem, calc(19 * var(--d)));
+  }
+
+  .name {
+    font-size: max(1.0625rem, calc(22 * var(--d)));
+    font-weight: 700;
+  }
+
+  /* The three divisions of the rank, as far as you have come. */
+  ol {
+    display: flex;
+    gap: 5px;
   }
 
   li {
-    --face: var(--key);
-    --side: var(--key-side);
-    /* A rank still closed is only a shape. */
-    --case: var(--key-side);
-    --window: var(--key);
-    --rod: color-mix(in oklab, var(--key-side), var(--ink) 35%);
-
-    position: relative;
-    display: grid;
-    justify-items: center;
-    text-align: center;
-  }
-
-  .won {
-    --face: var(--mine);
-    --side: var(--mine-side);
-    --case: var(--on-mine);
-    --window: var(--mine);
-    --rod: var(--mine-side);
-  }
-
-  .now {
-    --face: var(--go);
-    --side: var(--go-side);
-    --case: var(--mine);
-    --window: var(--key);
-    --rod: var(--ink);
-  }
-
-  .piece {
-    position: absolute;
-    z-index: 1;
-    top: calc(-84 * var(--d));
-  }
-
-  strong {
-    margin-top: calc(12 * var(--d));
-    font-size: max(1rem, calc(20 * var(--d)));
+    padding: calc(5 * var(--d)) calc(12 * var(--d));
+    background: #eadfdb;
+    font-size: max(1rem, calc(19 * var(--d)));
     font-weight: 600;
   }
 
-  .now strong {
-    font-weight: 800;
+  li.won {
+    background: var(--on-strike);
+    color: var(--strike);
   }
 
-  .divisions {
-    display: flex;
-    gap: 6px;
-    height: 13px;
-    margin-top: 8px;
-  }
-
-  .divisions i {
-    width: 16px;
-    border-radius: 2px;
-    background: var(--key-side);
-    transform: skewX(22.6deg);
-  }
-
-  .divisions .has {
-    background: light-dark(#00606b, #46b4bf);
-  }
-
-  .press {
-    width: min(35rem, 100%);
-    margin: 0 auto;
-    text-align: center;
-  }
-
-  @media (max-width: 1000px) {
-    ol {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: calc(110 * var(--d)) 0;
-      padding-top: calc(110 * var(--d));
-    }
-  }
-
-  @media (max-width: 560px) {
-    ol {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+  .mine {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    gap: calc(10 * var(--d)) 0;
   }
 </style>

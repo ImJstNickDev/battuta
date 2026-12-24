@@ -1,68 +1,45 @@
-<!-- An open hand, made of the same thick lines as the hands of the lesson. -->
-<svg class="hand" viewBox="0 0 440 560" aria-hidden="true">
-  <g class="open">
-    <path class="palm" d="M166 340L262 330L268 440L254 600H178Z" />
-    <path d="M176 600C176 470 140 370 74 214" />
-    <path d="M184 380L144 126" />
-    <path d="M218 360V84" />
-    <path d="M254 380L298 130" />
-    <path d="M250 600C252 500 330 450 372 330" />
+<!-- The hand that waits for the ball, seen from the palm. Every finger is a thick line, as in the
+     lesson, and the fingers part with a round edge. -->
+<svg viewBox="-210 -250 420 560" aria-hidden="true">
+  <g class="hand">
+    <path class="finger" d="M-92 90C-96 40-118-40-142-100" />
+    <path class="finger" d="M-34 60C-36-10-48-110-56-176" />
+    <path class="finger" d="M27 60C27-20 32-120 36-194" />
+    <path class="finger" d="M88 80C92 10 112-90 126-158" />
+    <path class="finger thumb" d="M66 250C120 210 152 150 186 74" />
   </g>
-  <g class="rays">
-    <path d="M50 134L37 102" />
-    <path d="M128 40L122 6" />
-    <path d="M218 4V-30" />
-    <path d="M316 48L323 14" />
-    <path d="M398 254L410 222" />
-  </g>
+  <path
+    class="palm"
+    mask="url(#folds)"
+    d="M-120 60L-119 24H115L118 84C120 130 128 142 140 148L118 236C104 262 92 280 90 320H-82C-84 250-112 200-118 120z"
+  />
+  <mask id="folds" maskUnits="userSpaceOnUse" x="-210" y="-250" width="420" height="600">
+    <path fill="#fff" d="M-210-250H210V350H-210z" />
+    <circle cx="-69.4" cy="24" r="7.0" />
+    <circle cx="-4.2" cy="24" r="4.8" />
+    <circle cx="60.4" cy="24" r="6.4" />
+  </mask>
 </svg>
 
 <style>
-  .hand {
+  svg {
     display: block;
-    height: calc(600 * var(--d));
+    height: calc(470 * var(--d));
     overflow: visible;
   }
 
-  .open {
+  .finger {
     fill: none;
     stroke: var(--hand);
-    stroke-width: 64;
+    stroke-width: 54;
     stroke-linecap: round;
-    stroke-linejoin: round;
-    transform-origin: 50% 100%;
-    animation: clap 420ms 260ms cubic-bezier(0.2, 0.8, 0.3, 1.25) backwards;
+  }
+
+  .thumb {
+    stroke-width: 58;
   }
 
   .palm {
     fill: var(--hand);
-  }
-
-  .rays {
-    stroke: var(--rays);
-    stroke-width: 18;
-    stroke-linecap: round;
-    transform-origin: 50% 40%;
-    animation: burst 260ms 600ms ease-out backwards;
-  }
-
-  @keyframes clap {
-    from {
-      transform: translateY(70%) rotate(24deg);
-    }
-  }
-
-  @keyframes burst {
-    from {
-      opacity: 0;
-      transform: scale(0.82);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .open,
-    .rays {
-      animation: none;
-    }
   }
 </style>

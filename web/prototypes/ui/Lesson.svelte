@@ -10,7 +10,7 @@
   interface Props {
     stop: Stop;
     ground: string;
-    /** Letters printed on the keys: the ones already met. */
+    /** The letters already met: the others are pale on the keys. */
     known: ReadonlySet<string>;
     /** The first page of all: it says where the hands go, and what a mistake is. */
     first: boolean;
@@ -25,22 +25,27 @@
   /** A sprint ends with its time, not with its text. */
   const SPRINT = 30;
 
-  let sheet: HTMLElement;
+  let later: HTMLElement;
+  let lit: HTMLElement;
+  let typed: HTMLElement;
+  let ball: HTMLElement;
+  let jumps: SVGElement;
+
   let wanted = $state<string>();
   let slipped = $state<string>();
   let begun = $state(false);
   let words = $state(0);
   let share = $state(0);
-  let best = $state(0);
   let mistake = $state.raw<Slip>();
   const sprint = $derived(stop.kind === "sprint");
+  const longest = $derived(Math.max(...stop.lines.map((line) => line.length)));
 
   const name = (character: string) => (character === " " ? "lo spazio" : `la ${character}`);
   const note = $derived.by(() => {
     if (first && mistake) {
       return `Hai premuto ${name(mistake.typed)} invece ${mistake.wanted === " " ? "dello spazio" : `della ${mistake.wanted}`}. Niente di grave: vai avanti.`;
     }
-    if (first && !begun) return "Appoggia gli indici sui due tasti col rilievo, f e j. Poi guarda qui, non i tasti.";
+    if (first && !begun) return "Appoggia le dita come nel disegno: gli indici sentono il rilievo su f e j. Poi guarda qui, non i tasti.";
     if (sprint && !begun) return "Trenta secondi un po’ più veloci del solito. Il tempo parte con la prima lettera.";
     if (stop.kind === "challenge" && !begun) return "Per passare servono 95 lettere giuste su 100. Vai con calma.";
     if (stop.kind === "exam" && !begun) return "Contano la velocità e le lettere giuste: ne servono 95 su 100.";
@@ -52,7 +57,7 @@
     let ending: ReturnType<typeof setTimeout> | undefined;
     const session = begin(field, {
       lines: stop.lines,
-      page: new TextPage(sheet, stop.lines),
+      page: new TextPage({ later, lit, typed, ball, jumps }, stop.lines),
       fresh: new Set(stop.fresh),
       patience: Math.max(900, 3 * pace),
       onneed: (character) => (wanted = character),
@@ -68,7 +73,6 @@
       },
       onword(run, behind) {
         words = run;
-        best = Math.max(best, run);
         share = behind;
       },
       onfinish,
@@ -92,8 +96,14 @@
   </header>
 
   <h1 class="unseen">{stop.name}</h1>
-  <div class="reading">
-    <div class="window" lang="it" aria-hidden="true"><div class="sheet" bind:this={sheet}></div></div>
+  <div class="reading" style:--longest={longest}>
+    <div class="rows" lang="it" aria-hidden="true">
+      <div class="window next"><div class="sheet" bind:this={later}></div></div>
+      <div class="window light"><div class="sheet" bind:this={lit}></div></div>
+      <div class="window dark"><div class="sheet" bind:this={typed}></div></div>
+      <svg class="jumps" bind:this={jumps}></svg>
+      <i class="ball" bind:this={ball}></i>
+    </div>
     <p class="unseen" id="text" lang="it">{stop.lines.join(" ")}</p>
     <textarea
       aria-label="Scrivi qui il testo"
@@ -114,27 +124,18 @@
 
 <style>
   .lesson {
-    /* The hands, the letters already typed. */
-    --hand: light-dark(
-      color-mix(in oklab, var(--ground), var(--shade) 21%),
-      color-mix(in oklab, var(--ground), white 30%)
-    );
-    --typed: color-mix(in oklab, var(--ink), var(--ground) 38%);
-    --type: clamp(2rem, min(3.1vw, 5.5svh), 4rem);
-    --row: 1.64;
-
     display: grid;
-    grid-template-rows: auto auto auto minmax(16rem, 1fr);
+    grid-template-rows: auto auto auto minmax(15rem, 1fr);
     min-height: var(--height);
     padding: 0 var(--margin);
   }
 
   header {
     display: grid;
-    grid-template-columns: 1fr minmax(0, 52rem) 1fr;
+    grid-template-columns: 1fr minmax(0, 40rem) 1fr;
     gap: 2.5rem;
     align-items: center;
-    min-height: calc(88 * var(--d));
+    min-height: 4.5rem;
   }
 
   header button {
@@ -153,7 +154,7 @@
 
   /* The time that is left. */
   .sprint i {
-    background: var(--go);
+    background: var(--you);
     transform: none;
   }
 
@@ -183,54 +184,129 @@
   }
 
   .reading {
+    /* The longest line fits in the window, if its letters stay big enough to read. */
+    --type: clamp(
+      1.75rem,
+      min(calc(54 * var(--d)), calc((100vw - 2 * var(--margin)) / (0.465 * var(--longest)))),
+      4.5rem
+    );
+    --band: calc(1.9 * var(--type));
+    --row: calc(2.45 * var(--type));
+    --ball: calc(1.1 * var(--type));
+
     position: relative;
-    width: fit-content;
-    max-width: min(calc(26.4 * var(--type)), 100%);
-    margin: calc(20 * var(--d)) auto 0;
+    margin: 0 calc(-1 * var(--margin));
+    padding: calc(2.3 * var(--type)) var(--margin) 0;
     font-size: var(--type);
-    line-height: var(--row);
+    font-weight: 500;
+    font-kerning: none;
+    font-variant-ligatures: none;
   }
 
+  .rows {
+    position: relative;
+    height: calc(var(--band) / 2 + 1.5 * var(--row));
+  }
+
+  /* The three windows look on the same text, and each one shows its part. */
   .window {
-    overflow: clip;
-    overflow-clip-margin: 0.1em;
-    height: calc(3 * var(--row) * var(--type));
+    position: absolute;
+    inset: 0;
+    line-height: var(--row);
   }
 
   .sheet {
     position: relative;
     white-space: pre-wrap;
-    font-kerning: none;
-    font-variant-ligatures: none;
     transition: transform 160ms ease-out;
+  }
+
+  .next {
+    clip-path: inset(var(--band) -100vw 0);
+  }
+
+  .next .sheet,
+  .light .sheet,
+  .dark .sheet {
+    margin-top: calc((var(--band) - var(--row)) / 2);
+  }
+
+  .light,
+  .dark {
+    bottom: auto;
+    height: var(--band);
+    clip-path: inset(0 -100vw);
+  }
+
+  .light::before,
+  .dark::before {
+    position: absolute;
+    inset: 0 -100vw;
+    background: var(--strike);
+    content: "";
+  }
+
+  .light {
+    color: var(--on-strike);
+  }
+
+  .dark {
+    color: var(--on-done);
+  }
+
+  .dark::before {
+    background: var(--done);
   }
 
   .sheet :global(p) {
     text-wrap: wrap;
   }
 
-  /* Every letter has a box of its own from the start: Chrome would make one, with a
-     layout, each time a letter gets a background. */
-  .sheet :global(span) {
-    padding-block: 0.06em 0.1em;
+  /* The letter to type has the colour of the ball above it, and of its key. */
+  .light :global(.now) {
+    color: var(--you-on-strike);
   }
 
-  .sheet :global(.done) {
-    color: var(--typed);
+  .light :global(.wrong) {
+    color: var(--wrong);
+  }
+
+  .dark :global(.wrong) {
+    color: var(--wrong-on-done);
   }
 
   .sheet :global(.wrong) {
-    color: var(--wrong);
-    text-decoration: underline 0.11em;
-    text-underline-offset: 0.18em;
+    text-decoration: underline 0.1em;
+    text-underline-offset: 0.2em;
     text-decoration-skip-ink: none;
   }
 
-  /* A colour behind the letter: it takes no room, so nothing moves. */
-  .sheet :global(.now) {
-    border-radius: 0.14em;
-    background: var(--go);
-    color: var(--on-go);
+  .jumps {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    overflow: visible;
+    fill: none;
+    stroke: var(--done);
+    stroke-width: calc(0.125 * var(--type));
+  }
+
+  .jumps :global(.stumbled) {
+    visibility: hidden;
+  }
+
+  .ball {
+    position: absolute;
+    top: calc(-1 * var(--ball));
+    left: calc(var(--ball) / -2);
+    width: var(--ball);
+    height: var(--ball);
+    border-radius: 50%;
+    background: var(--you);
+    transition: transform 90ms ease-out;
+    will-change: transform;
   }
 
   textarea {
@@ -249,7 +325,7 @@
     inset: 0;
     display: grid;
     place-content: center;
-    background: color-mix(in srgb, var(--ground), transparent 12%);
+    background: color-mix(in srgb, var(--ground), transparent 10%);
     font-size: 1.625rem;
     font-weight: 700;
     pointer-events: none;
@@ -261,8 +337,8 @@
 
   .note {
     min-height: 1.75rem;
-    margin: calc(14 * var(--d)) auto calc(10 * var(--d));
-    font-size: 1.375rem;
+    margin: calc(10 * var(--d)) 0;
+    font-size: max(1.125rem, calc(22 * var(--d)));
     line-height: 1.75rem;
     text-align: center;
   }
@@ -284,8 +360,13 @@
 
   @media (prefers-reduced-motion: reduce) {
     .sheet,
+    .ball,
     .bar i {
       transition: none;
+    }
+
+    .jumps {
+      display: none;
     }
   }
 </style>

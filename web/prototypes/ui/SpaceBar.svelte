@@ -1,18 +1,17 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import Upright from "./Upright.svelte";
 
   interface Props {
+    label: string;
     onpress: () => void;
-    children: Snippet;
-    /** The key is down right now. */
-    down?: boolean;
     /** Milliseconds without listening: one more space may be the habit after the last word. */
     deaf?: number;
   }
 
-  let { onpress, children, down = $bindable(false), deaf = 0 }: Props = $props();
+  const { label, onpress, deaf = 0 }: Props = $props();
 
   const born = performance.now();
+  let down = $state(false);
 
   function onkeydown(event: KeyboardEvent): void {
     if (event.key !== " " || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
@@ -31,30 +30,40 @@
 
 <svelte:window {onkeydown} {onkeyup} />
 
-<!-- The only yellow thing to press on a page: it is the space bar. -->
-<button type="button" class:down onclick={onpress}>{@render children()}</button>
+<!-- The one thing to press on a page: it is the space bar. It stands in a box that leans. -->
+<button type="button" class:down onclick={onpress}><span><Upright text={label} /></span></button>
 
 <style>
   button {
-    --depth: calc(10 * var(--d));
-
     display: grid;
     place-content: center;
     width: 100%;
-    min-height: max(3.25rem, calc(72 * var(--d)));
-    margin-bottom: var(--depth);
-    border-radius: 14px;
-    background: var(--go);
-    box-shadow: 0 var(--depth) 0 var(--go-side);
-    color: var(--on-go);
-    font-size: 1.625rem;
+    min-height: max(3rem, calc(66 * var(--d)));
+    padding: 0.375rem 1rem;
+    background: var(--you-on-strike);
+    color: #ffffff;
+    font-size: max(1.125rem, calc(26 * var(--d)));
     font-weight: 700;
+    line-height: 1.2;
     text-align: center;
+    transition: scale 90ms;
+  }
+
+  button:hover {
+    background: #004b54;
   }
 
   button:active,
   .down {
-    box-shadow: 0 2px 0 var(--go-side);
-    translate: 0 calc(var(--depth) - 2px);
+    background: #003a42;
+    scale: 0.97;
+  }
+
+  @media (forced-colors: active) {
+    button {
+      background: ButtonFace;
+      color: ButtonText;
+      outline: 2px solid ButtonText;
+    }
   }
 </style>

@@ -1,5 +1,5 @@
 /** Where somebody is on the path. It starts from a simulated learner and goes on with what is typed here. */
-import { type Stop, type Unit, UNITS } from "./course";
+import { type Kind, type Stop, UNITS } from "./course";
 import { type Level, levelOf, nextStanding, speedOf, type Standing } from "./ranks";
 import type { Score } from "./score";
 
@@ -65,8 +65,10 @@ export interface Arrival {
   readonly marks: readonly Mark[];
   readonly before: Level;
   readonly after: Level;
-  /** The unit that a won challenge has opened. */
-  readonly opened?: Unit;
+  /** What a won challenge has given, and the letters that come next. */
+  readonly opened?: { readonly gain: string; readonly next: string };
+  /** The stop where the path goes on. */
+  readonly next: Pick<Stop, "name" | "time">;
   /** The rank that a won test has given. */
   readonly promoted?: Standing;
   /** A challenge or a test has to be done again. */
@@ -83,18 +85,16 @@ export const inWords = (keystrokes: number) => Math.round(keystrokes / 5);
 
 function precision({ accuracy }: Score): Mark {
   const won = accuracy >= PRECISE;
-  const detail = won
-    ? `${accuracy} lettere giuste su 100`
-    : `${accuracy} su 100, ne servono ${PRECISE}`;
-  return { name: "Precisa", won, detail };
+  const right = `${accuracy} lettere giuste su 100`;
+  return { name: "Precisa", won, detail: won ? right : `${right}, ne\u00a0servono\u00a0${PRECISE}` };
 }
 
 /** To reach the end, to be precise, to be as fast as usual. */
-function marksFor(score: Score, usual: number): Mark[] {
-  const { speed, points, words } = score;
-  const fast = speed >= usual;
+function marksFor(kind: Kind, score: Score, usual: number): Mark[] {
+  const { speed, words } = score;
+  const end = kind === "sprint" ? "o secondo" : kind === "rain" ? "a goccia" : "a lettera";
   return [
-    { name: "Completa", won: true, detail: `${whole.format(points)} lettere giuste` },
+    { name: "Completa", won: true, detail: `fino all’ultim${end}` },
     precision(score),
     words
       ? {
@@ -104,10 +104,8 @@ function marksFor(score: Score, usual: number): Mark[] {
         }
       : {
           name: "Veloce",
-          won: fast,
-          detail: fast
-            ? `${whole.format(speed)} battute al minuto`
-            : `${whole.format(speed)} battute, di solito ${whole.format(usual)}`,
+          won: speed >= usual,
+          detail: `${whole.format(speed)} battute al minuto, di\u00a0solito\u00a0${whole.format(usual)}`,
         },
   ];
 }
@@ -141,15 +139,21 @@ export class Progress {
   /** The next rank to win. The last one has nothing after it. */
   readonly goal = $derived(this.standing ? nextStanding(this.standing) : { rank: 0, division: 0 });
 
+  /** The letters of the unit of today, met or not. */
+  readonly learning: ReadonlySet<string> = $derived.by(() => {
+    const behind = UNITS[this.unit - 1]?.letters;
+    return new Set([...(UNITS[this.unit]?.letters ?? [])].filter((letter) => !behind?.has(letter)));
+  });
+
+  /** The letters met so far: the ones of the units behind, and of the stops done in this one. */
+  readonly met: ReadonlySet<string> = $derived.by(() => {
+    const done = UNITS[this.unit]?.stops.slice(0, this.stop) ?? [];
+    const here = done.flatMap(({ fresh }) => Array.from(fresh));
+    return new Set([...(UNITS[this.unit - 1]?.letters ?? []), ...here]);
+  });
+
   /** A test needs a text never seen before: there are enough after the first challenge. */
   readonly testable = $derived(this.unit > 0 && this.goal !== undefined);
-
-  /** Done, to do now, or still closed. */
-  stateOf(unit: number, stop: number): "done" | "now" | "closed" {
-    const distance = (unit - this.unit) * 10 + stop - this.stop;
-    if (distance === 0) return "now";
-    return distance < 0 ? "done" : "closed";
-  }
 
   marksOf(unit: number, stop: number): number {
     return this.#won.get(`${unit}.${stop}`) ?? past(unit, stop);
@@ -177,7 +181,7 @@ export class Progress {
         won: fast,
         detail: fast
           ? `${speed} parole al minuto`
-          : `${speed} parole al minuto, ne servono ${needed}`,
+          : `${speed} parole al minuto, ne\u00a0servono\u00a0${needed}`,
       },
     ];
     const promoted = marks.every(({ won }) => won) ? goal : undefined;
@@ -188,28 +192,36 @@ export class Progress {
       marks,
       ...this.#practise(score),
       missed: !promoted,
+      next: this.#ahead(),
       ...(promoted && { promoted }),
     };
+  }
+
+  /** Where the path goes on. After the last stop of all, another pair. */
+  #ahead(): Pick<Stop, "name" | "time"> {
+    return UNITS[this.unit]?.stops[this.stop] ?? { name: "Un’altra coppia", time: "" };
   }
 
   /** Takes in what was typed at a stop, and moves on. */
   arrive(unit: number, stop: number, score: Score): Arrival {
     const current = UNITS[unit]?.stops[stop];
     if (!current) throw new Error(`No stop ${stop} in unit ${unit}`);
-    const marks = marksFor(score, this.usual);
+    const marks = marksFor(current.kind, score, this.usual);
     const missed = current.kind === "challenge" && score.accuracy < PRECISE;
     const levels = this.#practise(score);
     if (!missed) {
       const { length: won } = marks.filter((mark) => mark.won);
       this.#won = new Map([...this.#won, [`${unit}.${stop}`, won]]);
     }
-    const here = this.stateOf(unit, stop) === "now";
+    const here = unit === this.unit && stop === this.stop;
     const last = stop === (UNITS[unit]?.stops.length ?? 0) - 1;
-    const opened = here && last && !missed ? UNITS[unit + 1] : undefined;
+    const door = here && last && !missed ? UNITS[unit + 1] : undefined;
     if (here && !missed) {
       if (!last) this.stop += 1;
-      else if (opened) [this.unit, this.stop] = [unit + 1, 0];
+      else if (door) [this.unit, this.stop] = [unit + 1, 0];
     }
-    return { stop: current, score, marks, ...levels, missed, ...(opened && { opened }) };
+    const opened = door && { gain: UNITS[unit]?.gain ?? "", next: door.title };
+    const next = this.#ahead();
+    return { stop: current, score, marks, ...levels, missed, next, ...(opened && { opened }) };
   }
 }

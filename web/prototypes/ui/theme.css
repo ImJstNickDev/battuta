@@ -1,15 +1,19 @@
-/* The look of the path. Flat colours, big shapes, one yellow thing to do on every page. */
+/*
+ * The look: flat leaning shapes, one ball, and one meaning for each colour. Ink is done, white is
+ * what you strike now, a darker ground is still to come, petrol is you.
+ */
 .battuta {
   --ink: light-dark(#1c1016, #f7e4de);
-  /* What you have done, and you. */
-  --mine: light-dark(#00606b, #46b4bf);
-  --mine-side: light-dark(#003f48, #23727b);
-  --on-mine: light-dark(#fde8e2, #10292d);
-  /* What to do now. */
-  --go: #ffc83d;
-  --go-side: light-dark(#d39200, #b57d00);
-  --on-go: #1c1016;
-  --wrong: light-dark(#b3001b, #ff8d7f);
+  --you: light-dark(#00606b, #45bfcb);
+  --on-you: light-dark(#ffffff, #0d2226);
+  --strike: light-dark(#ffffff, #f7e9e3);
+  --on-strike: #1c1016;
+  /* White is white in both themes, and petrol on it too. */
+  --you-on-strike: #00606b;
+  --wrong: #b3001b;
+  --wrong-on-done: light-dark(#ff8f80, #ffc0b6);
+  /* atan(5 / 12), the slope of the columns of a keyboard. */
+  --lean: 22.62deg;
 
   position: relative;
   min-width: 0;
@@ -17,34 +21,44 @@
   background: var(--ground);
   color: var(--ink);
   font:
-    400 1.1875rem / 1.4 "Atkinson Next",
+    500 1.25rem / 1.35 "Atkinson Next",
     sans-serif;
 }
 
-/* Each unit has a ground of its own. What is still closed is a shade of it. */
+/* Each unit has a ground of its own. */
 .pink {
   --ground: light-dark(#f6c8bf, #34191f);
-  --shade: #7a2f22;
+  --later: light-dark(#e9a79b, #55303a);
+  --done: light-dark(#1c1016, #895b65);
+  --hand: light-dark(#d18a7e, #7d525c);
 }
 
 .sky {
   --ground: light-dark(#a9d0e8, #12293a);
-  --shade: #0f3f66;
+  --later: light-dark(#7fb2d3, #21465f);
+  --done: light-dark(#1c1016, #42708d);
+  --hand: light-dark(#6399bd, #3a6785);
 }
 
 .mint {
   --ground: light-dark(#b2ddc3, #12302a);
-  --shade: #0b4a33;
+  --later: light-dark(#86c3a0, #1f4f44);
+  --done: light-dark(#1c1016, #3d7768);
+  --hand: light-dark(#6aa986, #356c5e);
 }
 
 .lilac {
   --ground: light-dark(#d3c5f0, #271f40);
-  --shade: #3b2378;
+  --later: light-dark(#b4a0df, #413566);
+  --done: light-dark(#1c1016, #6f5da3);
+  --hand: light-dark(#9a84c9, #625192);
 }
 
 .lime {
   --ground: light-dark(#d9dd9c, #2b2e12);
-  --shade: #4b4f00;
+  --later: light-dark(#bbc06d, #484c21);
+  --done: light-dark(#1c1016, #6a6f35);
+  --hand: light-dark(#a0a653, #5e6230);
 }
 
 .pink,
@@ -52,15 +66,7 @@
 .mint,
 .lilac,
 .lime {
-  --key: light-dark(
-    color-mix(in oklab, var(--ground), white 58%),
-    color-mix(in oklab, var(--ground), white 13%)
-  );
-  --key-side: light-dark(
-    color-mix(in oklab, var(--ground), var(--shade) 24%),
-    color-mix(in oklab, var(--ground), black 52%)
-  );
-  --on-key: color-mix(in oklab, var(--ink), var(--ground) 14%);
+  --on-done: light-dark(var(--ground), #ffffff);
 }
 
 .battuta ::selection {
@@ -71,7 +77,6 @@
 .battuta :focus-visible {
   outline: 4px solid var(--ink);
   outline-offset: 4px;
-  border-radius: 6px;
 }
 
 .battuta h1 {
@@ -84,35 +89,65 @@
   text-wrap: pretty;
 }
 
+/* What the white step says: a name as big as its step allows, a few words, the space bar. */
+.battuta .strike {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  padding: calc(14 * var(--d)) calc(28 * var(--d)) calc(24 * var(--d));
+  container-type: inline-size;
+}
+
+.battuta .strike h2 {
+  margin-bottom: 0.08em;
+  font-size: min(max(2.5rem, calc(82 * var(--d))), calc(100cqi / (0.56 * var(--letters))));
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.battuta .strike p {
+  font-size: max(1.125rem, calc(26 * var(--d)));
+}
+
+.battuta .strike > button {
+  align-self: end;
+}
+
+/* How much is behind: one leaning bar, with both its ends in sight. */
 .battuta .bar {
-  overflow: hidden;
-  height: 1.125rem;
-  border-radius: 1rem;
-  background: var(--key-side);
+  overflow: clip;
+  height: var(--thick, 1.125rem);
+  background: var(--later);
+  transform: skewX(var(--lean));
 }
 
 .battuta .bar i {
   display: block;
   height: 100%;
-  border-radius: inherit;
-  background: var(--mine);
+  background: var(--done);
 }
 
 @media (forced-colors: active) {
   .battuta,
-  .battuta .unit {
+  .battuta .prize {
     --ground: Canvas;
     --ink: CanvasText;
-    --mine: Highlight;
-    --mine-side: Highlight;
-    --on-mine: HighlightText;
-    --go: ButtonText;
-    --go-side: GrayText;
-    --on-go: ButtonFace;
-    --key: Canvas;
-    --key-side: GrayText;
-    --on-key: CanvasText;
-    --wrong: CanvasText;
+    --you: Highlight;
+    --on-you: HighlightText;
+    --strike: ButtonFace;
+    --on-strike: ButtonText;
+    --you-on-strike: ButtonText;
+    --later: color-mix(in srgb, Canvas, CanvasText 22%);
+    --hand: color-mix(in srgb, Canvas, CanvasText 45%);
+    --done: CanvasText;
+    --on-done: Canvas;
+    --wrong: ButtonText;
+    --wrong-on-done: Canvas;
 
     forced-color-adjust: none;
   }

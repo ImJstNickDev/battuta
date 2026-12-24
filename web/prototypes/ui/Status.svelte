@@ -1,158 +1,157 @@
 <script lang="ts">
+  import { LETTERS } from "../data/course";
   import { GOAL, type Progress } from "../data/progress.svelte";
-  import type { Snippet } from "svelte";
-  import Key from "./Key.svelte";
+  import Letters from "./Letters.svelte";
 
-  const { progress, children }: { progress: Progress; children: Snippet } = $props();
+  interface Props {
+    progress: Progress;
+    /** What the last stop has just added. */
+    gained?: { readonly points: number; readonly from: number; readonly grown: boolean };
+  }
 
-  const DAYS = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"];
+  const { progress, gained }: Props = $props();
+
+  const DAYS = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"];
   const whole = new Intl.NumberFormat("it-IT", { useGrouping: "always" });
 
   const { level, days, today } = $derived(progress);
-  const reached = $derived(days.length >= GOAL);
+  /** The days done, today, and the ones that are still missing. */
+  const places = $derived.by(() => {
+    const seen = days.includes(today) ? days : [...days, today];
+    return Array.from({ length: Math.max(GOAL, seen.length) }, (_, index) => {
+      const day = seen[index];
+      if (day === undefined) return { name: "", state: "later" };
+      return { name: day === today ? "oggi" : (DAYS[day] ?? ""), state: days.includes(day) ? "done" : "now" };
+    });
+  });
+
+  const met = $derived([...LETTERS].filter((letter) => progress.met.has(letter)).length);
 </script>
 
 <footer>
-  <div class="level">
-    <div class="badge"><Key width={52} height={48} depth={8} radius={9} /><b>{level.number}</b></div>
-    <div class="way">
-      <p><strong>{level.name}</strong></p>
-      <div class="bar"><i style:transform="translateX({100 * level.share - 100}%)"></i></div>
-      <p class="small">Ancora {whole.format(level.missing)} punti al livello {level.number + 1}</p>
-    </div>
-  </div>
-  <div class="middle">{@render children()}</div>
-  <div class="week">
-    <ul>
-      {#each DAYS as day, index (day)}
-        {@const done = days.includes(index)}
-        <li class:done class:today={index === today && !done}>
-          <span aria-hidden="true">{day.charAt(0).toUpperCase()}</span>
-          <span class="unseen">{day}{done ? ", fatto" : index === today ? ", oggi" : ""}</span>
+  <section>
+    <h3>{days.length >= GOAL ? "Settimana completa" : `${days.length} ${days.length === 1 ? "giorno" : "giorni"} su ${GOAL} questa settimana`}</h3>
+    <ol>
+      {#each places as { name, state }, index (index)}
+        <li class={state} class:fresh={gained && name === "oggi"}>
+          <span>{name}</span><span class="unseen">{state === "done" ? "fatto" : state === "now" ? "da fare" : "un giorno a scelta"}</span>
         </li>
       {/each}
-    </ul>
-    <p class="small">
-      {#if reached}Obiettivo della settimana raggiunto{:else}{days.length} {days.length === 1 ? "giorno" : "giorni"} su {GOAL} questa settimana{/if}
-    </p>
-  </div>
+    </ol>
+  </section>
+
+  <section class="level">
+    <h3>
+      Livello {level.number}, {level.name}
+      {#if gained}<span class="points">+{whole.format(gained.points)} punti</span>{/if}
+    </h3>
+    <div class="bar">
+      {#if gained}<i class="gained" style:transform="translateX({100 * level.share - 100}%)"></i>{/if}
+      <i style:transform="translateX({100 * (gained ? (gained.grown ? 0 : gained.from) : level.share) - 100}%)"></i>
+    </div>
+    <p>Ancora {whole.format(level.missing)} punti al livello {level.number + 1}</p>
+  </section>
+
+  <section class="letters">
+    <h3>{met} lettere su {LETTERS.size}</h3>
+    <Letters all={LETTERS} known={progress.met} fresh={progress.learning} />
+  </section>
 </footer>
 
 <style>
   footer {
-    position: absolute;
-    z-index: 2;
-    inset: auto 0 0;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 31rem) minmax(0, 1fr);
-    gap: 1.5rem;
-    align-items: center;
-    padding: 0 var(--margin) calc(28 * var(--d));
+    grid-template-columns: auto minmax(0, 27rem) auto;
+    gap: 1rem 3rem;
+    justify-content: space-between;
+    padding: calc(22 * var(--d)) var(--margin) calc(22 * var(--d));
+    font-size: max(1rem, calc(19 * var(--d)));
   }
 
-  .level {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 1rem;
-    align-items: center;
-    max-width: 21rem;
-  }
-
-  .badge {
-    --face: var(--mine);
-    --side: var(--mine-side);
-    --d: 1px;
-
-    position: relative;
-    color: var(--on-mine);
-  }
-
-  .badge b {
-    position: absolute;
-    inset: 0 0 8px;
-    display: grid;
-    place-content: center;
-    font-size: 1.625rem;
-    font-weight: 800;
-  }
-
-  strong {
-    font-weight: 700;
-  }
-
-  .small {
-    font-size: 1rem;
-  }
-
-  .way .small {
-    margin-top: 0.25rem;
-  }
-
-  .week {
-    justify-self: end;
-    text-align: right;
-  }
-
-  ul {
+  h3 {
     display: flex;
-    gap: 0.375rem;
-    justify-content: end;
-    margin-bottom: 0.875rem;
+    justify-content: space-between;
+    margin-bottom: calc(12 * var(--d));
+    font-size: max(1.0625rem, calc(23 * var(--d)));
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  ol {
+    display: flex;
+    gap: 6px;
+    padding-left: calc(8 * var(--d));
   }
 
   li {
     display: grid;
     place-content: center;
-    width: 2.25rem;
-    height: 2.125rem;
-    border-radius: 7px;
-    background: var(--key);
-    box-shadow: 0 5px 0 var(--key-side);
-    font-size: 1.0625rem;
-    font-weight: 600;
+    width: max(3.5rem, calc(66 * var(--d)));
+    height: max(2rem, calc(38 * var(--d)));
+    background: var(--later);
+    font-weight: 700;
+    transform: skewX(var(--lean));
   }
 
-  .today {
-    background: var(--go);
-    box-shadow: 0 5px 0 var(--go-side);
-    color: var(--on-go);
+  li span:first-child {
+    transform: skewX(calc(-1 * var(--lean)));
   }
 
-  .done {
-    background: var(--mine);
-    box-shadow: none;
-    color: var(--on-mine);
-    translate: 0 5px;
+  li.done {
+    background: var(--done);
+    color: var(--on-done);
   }
 
-  @media (max-width: 1100px) {
+  li.now {
+    background: var(--strike);
+    color: var(--on-strike);
+  }
+
+  li.fresh {
+    background: var(--you);
+    color: var(--on-you);
+  }
+
+  .level {
+    min-width: 0;
+  }
+
+  .bar {
+    --thick: max(2rem, calc(38 * var(--d)));
+
+    display: grid;
+    margin: 0 calc(8 * var(--d));
+  }
+
+  .bar i {
+    grid-area: 1 / 1;
+  }
+
+  .level .bar .gained {
+    background: var(--you);
+  }
+
+  .level p {
+    margin-top: calc(8 * var(--d));
+  }
+
+  .points {
+    color: var(--you);
+  }
+
+  @media (max-width: 1000px) {
     footer {
-      grid-template-columns: 1fr 1fr;
-      gap: 1rem 2rem;
+      grid-template-columns: auto minmax(0, 1fr);
     }
 
-    .middle {
-      grid-row: 1;
-      grid-column: 1 / -1;
+    .letters {
+      display: none;
     }
   }
 
-  @media (max-width: 560px) {
+  @media (max-width: 640px) {
     footer {
       grid-template-columns: minmax(0, 1fr);
-    }
-
-    .middle {
-      grid-column: 1;
-    }
-
-    .week {
-      justify-self: start;
-      text-align: left;
-    }
-
-    ul {
-      justify-content: start;
     }
   }
 </style>

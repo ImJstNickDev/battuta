@@ -1,118 +1,94 @@
 <script lang="ts">
-  import { RANKS, type Standing, standingName } from "../data/ranks";
-  import Metronome from "./Metronome.svelte";
-
   interface Props {
     here: "path" | "ranks";
-    standing: Standing | undefined;
     onpath: () => void;
     onranks: () => void;
   }
 
-  const { here, standing, onpath, onranks }: Props = $props();
+  const { here, onpath, onranks }: Props = $props();
 </script>
 
 <header>
-  <p class="name">battuta</p>
+  <p class="name">batt<span>u</span>ta</p>
   <nav aria-label="Sezioni">
-    <ul>
-      <li><button type="button" aria-current={here === "path" ? "page" : undefined} onclick={onpath}>Percorso</button></li>
-      <!-- These pages do not exist yet. -->
-      <li class="later" title="Arriva più avanti">Giochi</li>
-      <li class="later" title="Arriva più avanti">Libero</li>
-      <li><button type="button" aria-current={here === "ranks" ? "page" : undefined} onclick={onranks}>Gradi</button></li>
-      <li class="later" title="Arriva più avanti">Progressi</li>
-    </ul>
+    <button type="button" aria-current={here === "path" ? "page" : undefined} onclick={onpath}>Percorso</button>
+    <button type="button" aria-current={here === "ranks" ? "page" : undefined} onclick={onranks}>Gradi</button>
   </nav>
-  <p class="person">
-    {#if standing}
-      <button type="button" class="rank" onclick={onranks}>
-        <Metronome size={40} tempo={RANKS[standing.rank]?.tempo ?? 50} />
-        {standingName(standing)}
-      </button>
-    {/if}
-    Marta
-  </p>
+  <p class="person">Marta</p>
 </header>
 
 <style>
   header {
-    position: absolute;
-    z-index: 2;
-    inset: 0 0 auto;
+    position: relative;
+    z-index: 3;
     display: flex;
-    gap: 0 2.75rem;
+    gap: 0 3rem;
     align-items: center;
     min-height: 4.5rem;
     padding: 0 var(--margin);
   }
 
   .name {
-    font-size: 1.75rem;
+    font-size: 2rem;
     font-weight: 800;
     letter-spacing: -0.02em;
+    line-height: 1;
   }
 
-  ul {
+  /* The ball rests on the u. */
+  .name span {
+    position: relative;
+  }
+
+  .name span::before {
+    position: absolute;
+    bottom: 0.62em;
+    left: calc(50% - 0.18em);
+    width: 0.36em;
+    height: 0.36em;
+    border-radius: 50%;
+    background: var(--you);
+    content: "";
+  }
+
+  nav {
     display: flex;
     gap: 2rem;
   }
 
-  li,
   nav button {
-    padding: 0.25rem 0;
-  }
-
-  li:has(button) {
-    padding: 0;
-  }
-
-  nav button {
-    border-bottom: 4px solid transparent;
+    padding: 0.375rem 0 0.25rem;
+    border-bottom: 5px solid transparent;
   }
 
   nav button:hover {
-    border-color: var(--key-side);
+    border-color: var(--later);
   }
 
   nav button[aria-current] {
-    border-color: var(--ink);
+    border-color: var(--you);
     font-weight: 700;
-  }
-
-  .later {
-    color: color-mix(in oklab, var(--ink), var(--ground) 45%);
   }
 
   .person {
-    display: flex;
-    gap: 1.75rem;
-    align-items: center;
     margin-left: auto;
-  }
-
-  .rank {
-    display: flex;
-    gap: 0.625rem;
-    align-items: center;
-    font-weight: 700;
-  }
-
-  @media (max-width: 860px) {
-    .later {
-      display: none;
-    }
   }
 
   @media (max-width: 560px) {
     header {
-      flex-wrap: wrap;
-      padding-top: 0.75rem;
+      gap: 0 1.25rem;
+    }
+
+    .name {
+      font-size: 1.5rem;
     }
 
     nav {
-      order: 1;
-      flex-basis: 100%;
+      gap: 1rem;
+    }
+
+    .person {
+      display: none;
     }
   }
 </style>

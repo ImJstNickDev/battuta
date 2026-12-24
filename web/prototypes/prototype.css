@@ -6,6 +6,19 @@
   font-display: block;
 }
 
+/* Lengths that the drawings read too: registered, they arrive there in pixels. */
+@property --d {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 1px;
+}
+
+@property --margin {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 64px;
+}
+
 *,
 ::before,
 ::after {

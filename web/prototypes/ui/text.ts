@@ -1,75 +1,184 @@
-import { characters, type Mark, UNTOUCHED, WRONG } from "../../src/engine/typing";
+import { characters, type Mark, WRONG } from "../../src/engine/typing";
 import type { Page } from "../data/session";
+import { during, LEAN, type Point, trace } from "./stairs";
 
-/** Rows in sight: the one just typed, the one to type, the next one. */
-const ROWS = 3;
+/** Where a letter is: its left edge and its middle, in pixels, and its row. */
+interface Place {
+  readonly left: number;
+  readonly middle: number;
+  readonly row: number;
+}
+
+/** The ball jumps over every word: from its first letter to the first one of the next word. */
+interface Word {
+  readonly first: number;
+  readonly next: number;
+}
+
+export interface Parts {
+  /** Three copies of the text, one above the other: the rows to come, the row to type, and the
+   * same row once typed, which ends at the letter to type. */
+  readonly later: HTMLElement;
+  readonly lit: HTMLElement;
+  readonly typed: HTMLElement;
+  readonly ball: HTMLElement;
+  readonly jumps: SVGElement;
+}
 
 /**
- * The text of a stop. The letter to type stands on yellow, like the key to press; what
- * is typed steps back; a mistake is red and underlined. A key press only changes classes:
- * nothing moves until the row is over, and then the text goes up by one row.
+ * The text of a stop. Ink follows the letters typed, and the ball is above the next one. A key
+ * press changes the shape of two cuts, the place of the ball, and the colour of a letter: none
+ * of them takes room, so nothing else on the page has to be worked out again.
  */
 export class TextPage implements Page {
-  readonly #sheet: HTMLElement;
-  readonly #cells: HTMLElement[] = [];
+  readonly #parts: Parts;
+  readonly #lit: HTMLElement[] = [];
+  readonly #typed: HTMLElement[] = [];
+  readonly #words: Word[] = [];
+  readonly #wordOf: number[] = [];
+  /** Words with a mistake: there the ball rolls. */
+  readonly #stumbled = new Set<number>();
   readonly #resize: ResizeObserver;
-  /** Top of the row of each cell, in pixels from the top of the sheet. */
+  #places: Place[] = [];
   #tops: number[] = [];
-  #rows: number[] = [];
   #row = -1;
   #position = 0;
+  #band = 0;
+  #rise = 0;
 
-  constructor(sheet: HTMLElement, lines: readonly string[]) {
-    this.#sheet = sheet;
+  constructor(parts: Parts, lines: readonly string[]) {
+    this.#parts = parts;
+    this.#fill(parts.later, lines);
+    this.#fill(parts.lit, lines, this.#lit);
+    this.#fill(parts.typed, lines, this.#typed);
+    let first = 0;
+    this.#lit.forEach((cell, index) => {
+      this.#wordOf.push(this.#words.length);
+      if (cell.textContent !== " " && index < this.#lit.length - 1) return;
+      this.#words.push({ first, next: index + 1 });
+      first = index + 1;
+    });
+    this.#resize = new ResizeObserver(() => this.#measure());
+    this.#resize.observe(parts.lit);
+    this.#measure();
+  }
+
+  /** The space between two lines is typed too: it stands at the end of the first one. */
+  #fill(sheet: HTMLElement, lines: readonly string[], cells?: HTMLElement[]): void {
     sheet.replaceChildren(
       ...lines.map((line, order) => {
         const paragraph = document.createElement("p");
-        for (const character of characters(order < lines.length - 1 ? `${line} ` : line)) {
+        const text = order < lines.length - 1 ? `${line} ` : line;
+        if (!cells) paragraph.textContent = text;
+        for (const character of cells ? characters(text) : []) {
           const cell = document.createElement("span");
           cell.textContent = character;
-          this.#cells.push(cell);
+          cells?.push(cell);
           paragraph.append(cell);
         }
         return paragraph;
       }),
     );
-    this.#resize = new ResizeObserver(() => this.#measure());
-    this.#resize.observe(sheet);
-    this.#measure();
   }
 
   mark(index: number, mark: Mark): void {
-    const cell = this.#cells[index];
-    if (cell) cell.className = mark === UNTOUCHED ? "" : mark === WRONG ? "done wrong" : "done";
+    // The end of the ink crosses the letter just typed: both of its parts have to say it.
+    this.#typed[index]?.classList.toggle("wrong", mark === WRONG);
+    this.#lit[index]?.classList.toggle("wrong", mark === WRONG);
+    if (mark !== WRONG) return;
+    const word = this.#wordOf[index] ?? 0;
+    this.#stumbled.add(word);
+    this.#parts.jumps.querySelector(`[data-word="${word}"]`)?.classList.add("stumbled");
   }
 
   moveCaret(index: number): void {
-    this.#cells[this.#position]?.classList.remove("now");
+    this.#lit[this.#position]?.classList.remove("now");
     this.#position = index;
-    this.#cells[index]?.classList.add("now");
-    this.#scroll();
+    this.#lit[index]?.classList.add("now");
+    const row = this.#places[index]?.row ?? this.#row;
+    if (row !== this.#row) this.#turn(row);
+    this.#draw();
   }
 
   destroy(): void {
     this.#resize.disconnect();
-    this.#sheet.replaceChildren();
+    const { later, lit, typed, jumps } = this.#parts;
+    for (const part of [later, lit, typed, jumps]) part.replaceChildren();
   }
 
   #measure(): void {
-    this.#tops = this.#cells.map((cell) => cell.offsetTop);
-    this.#rows = [...new Set(this.#tops)];
-    this.#row = -1;
-    this.#scroll();
+    const { lit, ball } = this.#parts;
+    const tops = this.#lit.map((cell) => cell.offsetTop);
+    this.#tops = [...new Set(tops)];
+    this.#places = this.#lit.map((cell, index) => ({
+      left: cell.offsetLeft,
+      middle: cell.offsetLeft + cell.offsetWidth / 2,
+      row: this.#tops.indexOf(tops[index] ?? 0),
+    }));
+    this.#band = lit.parentElement?.clientHeight ?? 0;
+    this.#rise = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ball.offsetHeight;
+    this.#turn(this.#places[this.#position]?.row ?? 0);
+    this.#draw();
   }
 
-  #scroll(): void {
-    const row = this.#rows.indexOf(this.#tops[this.#position] ?? 0);
-    if (row === this.#row || row < 0) return;
+  /** Brings a row into the light, with its jumps still to be seen. */
+  #turn(row: number): void {
     this.#row = row;
-    const first = Math.max(0, Math.min(row - 1, this.#rows.length - ROWS));
-    const top = (this.#rows[first] ?? 0) - (this.#rows[0] ?? 0);
-    this.#sheet.style.transform = `translateY(${-top}px)`;
+    const { later, lit, typed, jumps } = this.#parts;
+    const up = (this.#tops[0] ?? 0) - (this.#tops[row] ?? 0);
+    for (const sheet of [later, lit, typed]) sheet.style.transform = `translateY(${up}px)`;
+    jumps.replaceChildren(
+      ...this.#words.flatMap((_, word) => {
+        const ends = this.#endsOf(word);
+        if (!ends) return [];
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.dataset.word = String(word);
+        path.setAttribute("d", trace(...ends, this.#rise));
+        return [path];
+      }),
+    );
     // On a small window, or a magnified one, the page has to follow the hand.
-    this.#cells[this.#position]?.scrollIntoView({ block: "nearest" });
+    this.#lit[this.#position]?.scrollIntoView({ block: "nearest" });
+  }
+
+  /** The two ends of the jump over a word, if the word is in this row. */
+  #endsOf(word: number): [from: Point, to: Point] | undefined {
+    const { first = 0, next = 0 } = this.#words[word] ?? {};
+    const from = this.#places[first];
+    if (!from || from.row !== this.#row) return undefined;
+    const to = this.#places[next];
+    // The last word of a row jumps out of it.
+    const end = to?.row === this.#row ? to.middle : this.#endOf(next - 1);
+    return [
+      [from.middle, 0],
+      [end, 0],
+    ];
+  }
+
+  #endOf(index: number): number {
+    const { left = 0, middle = 0 } = this.#places[index] ?? {};
+    return 2 * middle - left;
+  }
+
+  #draw(): void {
+    const { typed, ball, jumps } = this.#parts;
+    const place = this.#places[this.#position];
+    const left = place?.left ?? this.#endOf(this.#places.length - 1);
+    const middle = place?.middle ?? left;
+    // The ink ends in a slope, like the keys. It meets the letter to type only below its line.
+    const head = left - 0.74 * this.#band * LEAN;
+    const foot = left + 0.26 * this.#band * LEAN;
+    const window = typed.parentElement;
+    if (window) window.style.clipPath = `polygon(-100vw 0, ${head}px 0, ${foot}px 100%, -100vw 100%)`;
+    ball.style.transform = `translate(${middle}px, ${this.#heightAt(middle)}px)`;
+    jumps.style.clipPath = `inset(-100vh calc(100% - ${middle}px) -100vh -100vw)`;
+  }
+
+  /** The letters typed carry the ball over the word. */
+  #heightAt(x: number): number {
+    const word = this.#wordOf[this.#position] ?? 0;
+    const [from, to] = this.#endsOf(word) ?? [];
+    if (!from || !to || this.#stumbled.has(word)) return 0;
+    return during(from, to, this.#rise, (x - from[0]) / Math.max(1, to[0] - from[0]))[1];
   }
 }

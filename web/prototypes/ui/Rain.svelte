@@ -2,7 +2,7 @@
   import { listen } from "../../src/engine/input";
   import type { Stop } from "../data/course";
   import type { Score } from "../data/score";
-  import { LEAN } from "./shapes";
+  import { LEAN } from "./stairs";
   import "./theme.css";
 
   interface Props {
@@ -163,8 +163,9 @@
   <div class="sky-above" lang="it" bind:this={field}>
     {#if !begun}<p class="ready">Scrivi le parole prima che tocchino terra</p>{/if}
     {#each drops as drop (drop.id)}
+      {@const done = drop.id === target ? typed : drop.fate === "taken" ? drop.word.length : 0}
       <p class="drop {drop.fate}" class:target={drop.id === target} {@attach fall(drop)}>
-        <span>{#if drop.id === target}<i>{drop.word.slice(0, typed)}</i>{drop.word.slice(typed)}{:else}{drop.word}{/if}</span>
+        <span><i>{drop.word.slice(0, done)}</i>{#if drop.id === target}<b class="ball"></b>{/if}{drop.word.slice(done)}</span>
       </p>
     {/each}
   </div>
@@ -192,10 +193,10 @@
   header {
     z-index: 2;
     display: grid;
-    grid-template-columns: 1fr minmax(0, 52rem) 1fr;
+    grid-template-columns: 1fr minmax(0, 40rem) 1fr;
     gap: 2.5rem;
     align-items: center;
-    min-height: calc(88 * var(--d));
+    min-height: 4.5rem;
     padding: 0 var(--margin);
   }
 
@@ -205,8 +206,13 @@
     text-underline-offset: 0.25em;
   }
 
+  header button:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  /* The time that is left. */
   .bar i {
-    background: var(--go);
+    background: var(--you);
   }
 
   .bar.begun i {
@@ -239,8 +245,9 @@
     inset: 0;
     display: grid;
     place-content: center;
-    font-size: 2rem;
-    font-weight: 700;
+    font-size: max(1.75rem, calc(44 * var(--d)));
+    font-weight: 800;
+    letter-spacing: -0.02em;
     text-align: center;
   }
 
@@ -248,61 +255,86 @@
     position: absolute;
     top: 0;
     left: 0;
-    font-size: calc(40 * var(--d));
+    font-size: max(1.75rem, calc(42 * var(--d)));
+    font-kerning: none;
     line-height: 1;
     will-change: transform;
   }
 
+  /* A strip that leans like a key. It is white because it has to be typed. */
   .drop span {
     position: relative;
     z-index: 0;
     display: block;
-    padding: calc(16 * var(--d)) calc(34 * var(--d)) calc(28 * var(--d));
+    padding: 0.36em 0.7em 0.44em;
+    color: var(--on-strike);
     font-weight: 600;
+    white-space: nowrap;
   }
 
   .drop span::before {
     position: absolute;
-    z-index: -1;
-    inset: 0 calc(6 * var(--d)) calc(10 * var(--d));
-    border-radius: calc(10 * var(--d));
-    background: var(--key);
-    box-shadow: 0 calc(10 * var(--d)) 0 var(--key-side);
-    transform: skewX(22.6deg);
+    z-index: -2;
+    inset: 0;
+    background: var(--strike);
+    transform: skewX(var(--lean));
     content: "";
   }
 
-  .target span {
-    color: var(--on-go);
+  /* The ink follows the letters, as in a lesson. */
+  .drop i {
+    position: relative;
+    display: inline-block;
+    color: var(--on-done);
+    font-style: normal;
+  }
+
+  .drop i:not(:empty)::before {
+    position: absolute;
+    z-index: -1;
+    inset: -0.36em 0 -0.44em -0.7em;
+    background: var(--done);
+    transform: skewX(var(--lean));
+    content: "";
   }
 
   .target {
     z-index: 1;
   }
 
-  .target span::before {
-    background: var(--go);
-    box-shadow: 0 calc(10 * var(--d)) 0 var(--go-side);
+  /* It stands above the next letter. */
+  .ball {
+    position: absolute;
+    bottom: 100%;
+    width: 0.8em;
+    height: 0.8em;
+    margin-left: -0.12em;
+    border-radius: 50%;
+    background: var(--you);
+    animation: hop 160ms cubic-bezier(0.3, 0, 0.6, 1);
   }
 
-  .drop i {
-    opacity: 0.45;
-    font-style: normal;
+  @keyframes hop {
+    from {
+      transform: translateY(-1.2em);
+    }
+  }
+
+  .taken i:not(:empty)::before {
+    right: -0.7em;
   }
 
   .taken span {
-    color: var(--on-mine);
     animation: take 420ms cubic-bezier(0.3, 0, 0.6, 1) forwards;
   }
 
   .taken span::before {
-    background: var(--mine);
-    box-shadow: 0 calc(3 * var(--d)) 0 var(--mine-side);
+    background: var(--done);
   }
 
   @keyframes take {
     30% {
-      transform: scale(1.12);
+      transform: scale(1.14);
     }
 
     100% {
@@ -312,13 +344,12 @@
   }
 
   .drop.lost span {
-    color: var(--on-key);
+    color: var(--ink);
     animation: sink 420ms ease-in forwards;
   }
 
   .drop.lost span::before {
-    background: var(--key-side);
-    box-shadow: none;
+    background: var(--later);
   }
 
   @keyframes sink {
@@ -331,7 +362,7 @@
   .earth {
     z-index: 1;
     height: calc(56 * var(--d));
-    background: var(--mine);
+    background: var(--done);
   }
 
   textarea {
@@ -345,10 +376,10 @@
   .lost-focus {
     position: absolute;
     z-index: 3;
-    inset: calc(88 * var(--d)) 0 0;
+    inset: 4.5rem 0 0;
     display: grid;
     place-content: center;
-    background: color-mix(in srgb, var(--ground), transparent 12%);
+    background: color-mix(in srgb, var(--ground), transparent 10%);
     font-size: 1.625rem;
     font-weight: 700;
     pointer-events: none;
@@ -366,6 +397,12 @@
 
     .count {
       display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ball {
+      animation: none;
     }
   }
 </style>

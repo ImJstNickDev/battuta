@@ -2,10 +2,9 @@
   import Controls from "./Controls.svelte";
   import { examOf, UNITS } from "./data/course";
   import { type Arrival, Progress } from "./data/progress.svelte";
-  import { RANKS } from "./data/ranks";
   import { read, type Score } from "./data/score";
   import ArrivalPage from "./ui/Arrival.svelte";
-  import { groundOf } from "./ui/geography";
+  import { groundOf } from "./ui/stairs";
   import Lesson from "./ui/Lesson.svelte";
   import Path from "./ui/Path.svelte";
   import Rain from "./ui/Rain.svelte";
@@ -31,7 +30,6 @@
 
   const unit = $derived(UNITS[place.unit]);
   const stop = $derived(exam && unit ? examOf(unit) : unit?.stops[place.stop]);
-  const tempo = $derived(RANKS[progress.standing?.rank ?? 0]?.tempo ?? 50);
 
   /** Another day of the simulated learner: everything typed here is forgotten. */
   function live(day: typeof view.day): void {
@@ -117,7 +115,7 @@
     {:else if view.page === "arrival" && arrival}
       <ArrivalPage
         {arrival}
-        {tempo}
+        {progress}
         ground={groundOf(progress.unit)}
         onclose={leave}
         onagain={begin}
@@ -152,8 +150,8 @@
   .prototype {
     --bar: 2.25rem;
     --height: calc(100svh - var(--bar));
-    /* One design pixel: the drawings grow with the height of the window. */
-    --d: clamp(0.72px, calc(var(--height) / 810), 1.6px);
+    /* One design pixel: the drawings grow with the window. */
+    --d: clamp(0.72px, min(calc(var(--height) / 810), calc(100vw / 1180)), 1.6px);
     --margin: max(1.25rem, 4.4vw);
 
     display: grid;
