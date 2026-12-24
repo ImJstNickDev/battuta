@@ -1,0 +1,229 @@
+//! Battuta: the web app, its API and its database in one process.
+
+mod api;
+mod config;
+mod db;
+mod health;
+mod static_files;
+
+use std::{error::Error, future::Future, process::ExitCode, time::Duration};
+
+use axum::{
+    Router,
+    http::{HeaderName, HeaderValue, header},
+    middleware::map_response,
+    response::Response,
+    serve::ListenerExt,
+};
+use tokio::{net::TcpListener, runtime, signal::unix, sync::watch, time};
+
+use crate::{config::Config, db::Db, static_files::Site};
+
+const USAGE: &str = "\
+Usage: battuta [command]
+
+  serve     start the server (default)
+  health    exit with 0 when a running server answers
+  version   print the version
+
+Settings are environment variables: BATTUTA_URL (required), BATTUTA_LISTEN,
+BATTUTA_DATA, BATTUTA_LOG. See docs/install.md.";
+
+/// Docker waits ten seconds before killing a container: leave some margin.
+const SHUTDOWN_LIMIT: Duration = Duration::from_secs(8);
+
+fn main() -> ExitCode {
+    let command = std::env::args().nth(1);
+    match command.as_deref() {
+        None | Some("serve") => serve_command(),
+        Some("health") => health_command(),
+        Some("version" | "--version" | "-V") => {
+            println!("battuta {}", env!("CARGO_PKG_VERSION"));
+            ExitCode::SUCCESS
+        }
+        Some("help" | "--help" | "-h") => {
+            println!("{USAGE}");
+            ExitCode::SUCCESS
+        }
+        Some(unknown) => {
+            eprintln!("battuta: unknown command \"{unknown}\"\n\n{USAGE}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn health_command() -> ExitCode {
+    let healthy = config::listen_from_env()
+        .map_err(|error| error.to_string())
+        .and_then(|listen| health::check(listen).map_err(|error| error.to_string()));
+    match healthy {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => {
+            eprintln!("battuta: the server is not healthy");
+            ExitCode::FAILURE
+        }
+        Err(error) => {
+            eprintln!("battuta: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn serve_command() -> ExitCode {
+    tracing_subscriber::fmt()
+        .with_max_level(config::log_level_from_env())
+        .with_ansi(false)
+        .with_target(false)
+        .init();
+    match start() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            tracing::error!("{error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn start() -> Result<(), Box<dyn Error>> {
+    let config = Config::from_env()?;
+    let db = Db::open(&config.data)?;
+    // Requests are short and the database has its own threads: more workers
+    // would only cost memory.
+    let workers = std::thread::available_parallelism()
+        .map_or(1, usize::from)
+        .min(4);
+    runtime::Builder::new_multi_thread()
+        .worker_threads(workers)
+        .enable_all()
+        .build()?
+        .block_on(serve(config, db))
+}
+
+async fn serve(config: Config, db: Db) -> Result<(), Box<dyn Error>> {
+    let site = Site::embedded();
+    if site.is_empty() {
+        tracing::warn!("built without the web app: only the API answers");
+    }
+    let listener = TcpListener::bind(config.listen)
+        .await
+        .map_err(|error| format!("cannot listen on {}: {error}", config.listen))?
+        .tap_io(|stream| {
+            // Small answers leave at once instead of waiting to be grouped.
+            let _ = stream.set_nodelay(true);
+        });
+    let mut stop = stop_signal()?;
+    let mut stopping = stop.clone();
+    tracing::info!(
+        version = env!("CARGO_PKG_VERSION"),
+        listen = %config.listen,
+        url = %config.public_url,
+        "ready"
+    );
+    tokio::select! {
+        result = axum::serve(listener, app(db, site))
+            .with_graceful_shutdown(async move { drop(stop.changed().await); }) => result?,
+        () = async {
+            drop(stopping.changed().await);
+            time::sleep(SHUTDOWN_LIMIT).await;
+        } => tracing::warn!("stopped with requests still open"),
+    }
+    tracing::info!("stopped");
+    Ok(())
+}
+
+fn app(db: Db, site: Site) -> Router {
+    Router::new()
+        .nest("/api", api::router(db))
+        .fallback_service(site.router())
+        .layer(map_response(security_headers))
+}
+
+fn security_headers(mut response: Response) -> impl Future<Output = Response> + Send {
+    let headers = response.headers_mut();
+    headers.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    headers.insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("same-origin"),
+    );
+    headers.insert(
+        HeaderName::from_static("cross-origin-resource-policy"),
+        HeaderValue::from_static("same-origin"),
+    );
+    std::future::ready(response)
+}
+
+/// Changes once, on Ctrl+C or when Docker asks the container to stop.
+fn stop_signal() -> std::io::Result<watch::Receiver<bool>> {
+    let mut interrupt = unix::signal(unix::SignalKind::interrupt())?;
+    let mut terminate = unix::signal(unix::SignalKind::terminate())?;
+    let (sender, receiver) = watch::channel(false);
+    tokio::spawn(async move {
+        tokio::select! {
+            _ = interrupt.recv() => {}
+            _ = terminate.recv() => {}
+        }
+        sender.send_replace(true);
+        // Keep the channel open: a closed one would also wake the receivers.
+        sender.closed().await;
+    });
+    Ok(receiver)
+}
+
+#[cfg(test)]
+mod tests {
+    use axum::{
+        body::Body,
+        http::{Request, StatusCode},
+    };
+    use http_body_util::BodyExt;
+    use tower::ServiceExt;
+
+    use super::*;
+
+    async fn get(path: &str) -> (StatusCode, axum::http::HeaderMap, String) {
+        let folder = tempfile::tempdir().expect("temporary folder");
+        let db = Db::open(folder.path()).expect("new database");
+        let request = Request::get(path)
+            .body(Body::empty())
+            .expect("valid request");
+        let response = app(db, Site::embedded())
+            .oneshot(request)
+            .await
+            .expect("infallible service");
+        let (parts, body) = response.into_parts();
+        let bytes = body.collect().await.expect("whole body").to_bytes();
+        (
+            parts.status,
+            parts.headers,
+            String::from_utf8_lossy(&bytes).into_owned(),
+        )
+    }
+
+    #[tokio::test]
+    async fn info_describes_the_installation() {
+        let (status, headers, body) = get("/api/info").await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(headers[header::CACHE_CONTROL], "no-store");
+        let info: serde_json::Value = serde_json::from_str(&body).expect("JSON");
+        assert_eq!(info["version"], env!("CARGO_PKG_VERSION"));
+        assert_eq!(info["guests"], false);
+    }
+
+    #[tokio::test]
+    async fn health_has_no_body() {
+        let (status, _, body) = get("/api/health").await;
+        assert_eq!((status, body.as_str()), (StatusCode::NO_CONTENT, ""));
+    }
+
+    #[tokio::test]
+    async fn unknown_api_paths_answer_in_json() {
+        let (status, headers, body) = get("/api/nothing-here").await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert_eq!(headers[header::CONTENT_TYPE], "application/json");
+        assert_eq!(headers[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
+        assert_eq!(body, r#"{"error":"not_found"}"#);
+    }
+}
