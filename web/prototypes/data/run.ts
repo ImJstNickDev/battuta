@@ -47,6 +47,21 @@ export interface Report {
 /** The characters of a page: lines are joined by the space that ends each of them. */
 export const cellsOf = (lines: readonly string[]) => characters(lines.join(" "));
 
+/** Positions of the waits that are worth a number: the longest five of the page. */
+export function longWaits({ lines, pace }: Report): ReadonlySet<number> {
+  return new Set(
+    lines
+      .flatMap(({ start, times }) =>
+        times.map((time, index) => ({ time, position: start + index })),
+      )
+      // Nothing came before the very first key: there is no time to show.
+      .filter(({ time, position }) => position > 0 && time > Math.max(500, 3 * pace))
+      .toSorted((a, b) => b.time - a.time)
+      .slice(0, 5)
+      .map(({ position }) => position),
+  );
+}
+
 /** Share of right strikes to expect. A few say little, so everybody starts from the middle. */
 const expected = (right: number, all: number) => (right + 8.85) / (all + 10);
 

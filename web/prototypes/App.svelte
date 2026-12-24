@@ -31,7 +31,7 @@
   );
   /** Who reads the results. A comparison with somebody who does not exist would say nothing. */
   const reader = $derived(mine ? { ...learner, before: undefined } : learner);
-  const after = $derived(closing(reader, report, mine));
+  const after = $derived(closing(learner, report, mine));
 
   const Home = $derived(view.direction === "inks" ? InksHome : LinesHome);
   const Session = $derived(view.direction === "inks" ? InksSession : LinesSession);

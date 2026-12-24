@@ -69,7 +69,7 @@
       {@attach start}
     ></textarea>
   </div>
-  <Guide {learner} {needed} {fresh} {lesson} {note} />
+  <Guide {learner} {needed} {fresh} {note} />
 </main>
 
 <style>
@@ -127,7 +127,7 @@
 
   .text :global(.misprint) {
     width: 2em;
-    margin: 1.94em 0 0 -1em;
+    margin: 1.84em 0 0 -1em;
     text-align: center;
   }
 

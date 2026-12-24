@@ -1,6 +1,6 @@
 /** Draws a learner's alphabet: how wide and how heavy each letter is. */
 import { ALPHABET, type Learner, type Letter } from "../data/learner";
-import { draw, HEIGHT, SIDE } from "./letters";
+import { ASCENDER, draw, HEIGHT, SIDE } from "./letters";
 
 /** All widths and weights are thousandths of the type size, as in `letters.ts`. */
 interface Part {
@@ -111,17 +111,30 @@ export function compose(learner: Learner, lineWidth: number, height?: number): B
   };
 }
 
-/** The outlines of a slot, each with its distance from the left. */
-export function outlines({ parts, width, weight, today }: Slot): { x: number; d: string }[] {
+/** The outlines of a slot, each with its place inside it. */
+export function outlines({ parts, width, weight, today }: Slot) {
   const padding = today ? PADDING : 0;
   const share = (width - 2 * padding) / width;
   let x = padding;
-  return parts.map((part) => {
-    const own = part.width * share;
-    const outline = { x, d: draw(part.character, own, today === "new" ? 60 : weight) };
+  return parts.map(({ character, width: whole }) => {
+    const own = whole * share;
+    const outline = {
+      character,
+      x,
+      width: own,
+      d: draw(character, own, today === "new" ? 60 : weight),
+    };
     x += own;
     return outline;
   });
+}
+
+/** Where the longest row ends, and the height of its base line. In pixels. */
+export function longest({ rows, size }: Block): { end: number; base: number } {
+  const ends = rows.map((row) => sum(row.map(({ width }) => width)));
+  const end = Math.max(0, ...ends);
+  const above = ends.indexOf(end) * (HEIGHT + GAP) + ASCENDER;
+  return { end: (end * size) / 1000, base: (above * size) / 1000 };
 }
 
 /** The way from one drawing to the next. New places in the alphabet appear at once. */

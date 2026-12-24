@@ -10,7 +10,8 @@ type Point = readonly [x: number, y: number];
 
 const X_HEIGHT = 560;
 const CAPITAL = 740;
-const ASCENDER = 770;
+/** From the base line to the top of the tallest letters. */
+export const ASCENDER = 770;
 const DESCENDER = -185;
 /** Height of a line of letters. */
 export const HEIGHT = ASCENDER - DESCENDER;

@@ -24,7 +24,7 @@
 <main class="inks sheet results">
   <p class="status small soft">
     <span>
-      Ogni lettera è larga quanto il tempo che ti ha preso.
+      Più una lettera è larga, più tempo ti ha preso.
       {#if report.slips.size > 0}In rosso gli errori, sottolineati quelli che hai corretto.{/if}
     </span>
   </p>
@@ -67,7 +67,7 @@
 
   section {
     align-self: center;
-    padding: 1rem 0 1.25rem;
+    padding: 1rem 0 0.75rem;
   }
 
   h1:focus-visible {

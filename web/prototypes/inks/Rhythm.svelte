@@ -1,7 +1,7 @@
 <script lang="ts">
   import { cubicOut } from "svelte/easing";
   import { prefersReducedMotion, Tween } from "svelte/motion";
-  import type { Report } from "../data/run";
+  import { longWaits, type Report } from "../data/run";
   import { spoken } from "../data/spoken";
   import { number, tenths } from "../data/words";
   import { wrap } from "../data/wrap";
@@ -9,35 +9,25 @@
 
   const { report }: { report: Report } = $props();
 
-  /** A letter typed at the usual pace is as wide as it was on the sheet, on average. */
-  const NATURAL = 470;
-  const WEIGHT = 72;
+  const WEIGHT = 78;
   /** Room at the end of the longest line for its seconds. */
   const LABEL = 1700;
-  /** How many waits have their seconds written: the longest of the page. */
-  const WAITS = 5;
-  /** The bar below a corrected letter: its top, and how thick it is. */
-  const [MARK, THICK] = [HEIGHT + 40, 90];
-  /** In units of pace. Above, one letter would take the whole line. */
-  const LONGEST = 3;
-  /** Below this part of its width on the sheet, a letter could not be read. */
-  const NARROWEST = 0.6;
-  /** Words must stay apart. In units of pace. */
-  const SPACE = 0.7;
+  /** The bar below a corrected letter: its top, how thick it is, and the longest it gets. */
+  const [MARK, THICK, LONG] = [HEIGHT + 55, 85, 460];
+  /**
+   * In units of pace: up to here a letter is as wide as on the sheet, because the usual
+   * differences say nothing and make a page hard to read; above, it is as wide as at the end.
+   */
+  const [SLOW, LONGEST] = [1.3, 4.5];
+  /** What each unit of pace adds, and what it has to add before the other letters are squeezed. */
+  const [MOST, LEAST] = [560, 380];
 
   let host: HTMLElement;
   let column = $state(0);
   let measured = $state(false);
   void document.fonts.load("100px Asap").then(() => (measured = true));
 
-  /** The times that are written in numbers: the drawing is cut there. */
-  const written = $derived(
-    report.lines
-      .flatMap(({ times }) => times)
-      .filter((time) => time > LONGEST * report.pace)
-      .toSorted((a, b) => b - a)
-      .slice(0, WAITS),
-  );
+  const written = $derived(longWaits(report));
   /** Lines by letter: how much time each one took, in units of pace. */
   const lines = $derived(
     report.lines.map((line) => ({
@@ -49,7 +39,7 @@
           character,
           share: Math.min(LONGEST, time / report.pace),
           slip: report.slips.get(line.start + index),
-          wait: written.includes(time) ? time : undefined,
+          wait: written.has(line.start + index) ? time : undefined,
         };
       }),
     })),
@@ -62,7 +52,7 @@
   const RATIO = 0.934;
   /** Width of a character on the sheet that was typed. */
   function natural(character: string): number {
-    if (!pencil) return NATURAL;
+    if (!pencil) return 500;
     let width = naturals.get(character);
     if (width === undefined) {
       pencil.font = "100px Asap";
@@ -72,29 +62,36 @@
     return width;
   }
 
-  const widthOf = ({ character, share }: Cell, scale: number) =>
-    character === " "
-      ? Math.max(SPACE, share) * scale
-      : Math.max(NARROWEST * natural(character), share * scale);
-  const total = (cells: readonly Cell[], scale: number) =>
+  interface Scale {
+    /** Part of its width on the sheet that every letter keeps. */
+    readonly base: number;
+    /** What each unit of pace adds to a slow one. */
+    readonly step: number;
+  }
+  const widthOf = ({ character, share }: Cell, { base, step }: Scale) =>
+    base * natural(character) + step * Math.max(0, share - SLOW);
+  const total = (cells: readonly Cell[], scale: Scale) =>
     cells.reduce((sum, cell) => sum + widthOf(cell, scale), 0);
+
+  /** One scale for the whole page, so that two letters can be compared wherever they are. */
+  function fit(room: number): Scale {
+    let scale = { base: 1, step: 0 };
+    for (const base of [1, 0.95, 0.9, 0.86]) {
+      const steps = lines.map(({ cells }) => {
+        const free = room - total(cells, { base, step: 0 });
+        return Math.max(0, free) / Math.max(1e-6, total(cells, { base: 0, step: 1 }));
+      });
+      scale = { base, step: Math.min(MOST, ...steps) };
+      if (scale.step >= LEAST) break;
+    }
+    return scale;
+  }
 
   const rows = $derived.by(() => {
     if (column === 0 || !measured) return [];
     const room = (column / parseFloat(getComputedStyle(host).fontSize)) * 1000 - LABEL;
     const narrow = column < 640;
-    // One scale for the whole page: a shorter line took less time.
-    const fits = (width: number) => lines.every(({ cells }) => total(cells, width) <= room);
-    let scale = NATURAL;
-    if (!narrow && !fits(NATURAL)) {
-      let [low, high] = [0, NATURAL];
-      for (let step = 0; step < 16; step++) {
-        const middle = (low + high) / 2;
-        if (fits(middle)) low = middle;
-        else high = middle;
-      }
-      scale = low;
-    }
+    const scale = narrow ? { base: 1, step: LEAST } : fit(room);
     return lines.flatMap(({ cells, line }) => {
       // On a phone a line goes on below: squeezed into one row, it could not be read.
       const parts = narrow ? wrap(cells, (cell) => widthOf(cell, scale), room) : [cells];
@@ -132,7 +129,8 @@
           red += path;
           // The marks are those of the sheet, for whoever cannot tell red from ink.
           if (slip.corrected) {
-            red += `M${x + SIDE} ${MARK}h${width - 2 * SIDE}v${THICK}h${2 * SIDE - width}z`;
+            const long = Math.min(LONG, width - 2 * SIDE);
+            red += `M${x + (width - long) / 2} ${MARK}h${long}v${THICK}h${-long}z`;
           } else misprints.push({ x: x + width / 2, typed: slip.typed });
         }
         if (wait && (slip?.corrected ?? true)) waits.push({ x, time: wait });
@@ -213,7 +211,7 @@
 
   /* In the same place as when it was typed. */
   .misprint {
-    top: calc(1.44 * var(--type));
+    top: calc(1.38 * var(--type));
     translate: -50%;
   }
 

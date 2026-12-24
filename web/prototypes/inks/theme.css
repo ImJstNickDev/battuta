@@ -57,10 +57,14 @@
   color: var(--soft);
 }
 
+/* No line with a single word at the end of a text. */
+.inks p {
+  text-wrap: pretty;
+}
+
 /* As wide and in the same place as the space bar would be on this page. */
 .inks .space {
   min-height: 3.25rem;
-  border-radius: 3px;
   background: var(--ink);
   color: var(--paper);
   font-weight: 600;

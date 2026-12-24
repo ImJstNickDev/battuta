@@ -9,13 +9,11 @@
     needed: string | undefined;
     /** Letters that this page introduces: with any of them, the guide never leaves. */
     fresh: ReadonlySet<string>;
-    /** First lessons: every key of the finger to use stands out. */
-    lesson: boolean;
     /** One more thing to say, below the directions. */
     note: string;
   }
 
-  const { learner, needed, fresh, lesson, note }: Props = $props();
+  const { learner, needed, fresh, note }: Props = $props();
 
   const printed = $derived(new Set([...learner.letters.keys(), ...fresh]));
   const faint = new Set(REST_KEY);
@@ -29,7 +27,7 @@
     <p class="note">{note}</p>
   </div>
   <div class="drawing">
-    <Keys marked={needed === undefined ? [] : [needed]} {printed} {faint} fingers={lesson} />
+    <Keys marked={needed === undefined ? [] : [needed]} {printed} {faint} />
   </div>
 </div>
 
@@ -77,6 +75,13 @@
 
   @container (height < 6rem) {
     .drawing :global(svg) {
+      display: none;
+    }
+  }
+
+  /* The names of the fingers would be too small: the words above say them as well. */
+  @container (height < 11.5rem) or (width < 48rem) {
+    .drawing :global(text) {
       display: none;
     }
   }

@@ -42,8 +42,8 @@ export interface Learner {
   readonly week: readonly [before: string, after: string];
   /** Level at the end of today. */
   readonly level: string;
-  /** What the speed used to be, when there is enough to say so. */
-  readonly before?: { readonly when: string; readonly speed: number } | undefined;
+  /** What the speed used to be. Without a date it only sets the scale of the drawing. */
+  readonly before?: { readonly when?: string; readonly speed: number } | undefined;
   readonly tomorrow: string;
   /** Today's page is typed: the home asks for nothing more. */
   readonly done?: boolean;
@@ -165,7 +165,8 @@ const finished: Learner = {
     "Questa settimana quattro giorni su quattro: obiettivo raggiunto.",
   ],
   level: "Livello 41, Scrivano",
-  before: { when: "un mese fa", speed: 185 },
+  // Below a tenth of difference the app claims no progress, so it looks further back.
+  before: { when: "tre mesi fa", speed: 165 },
   tomorrow: "Domani ritrovi «gl» dentro frasi vere.",
 };
 

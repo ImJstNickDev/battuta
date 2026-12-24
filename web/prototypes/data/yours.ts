@@ -5,14 +5,17 @@ import { compared, number } from "./words";
 
 /** The home once the page of the day is typed: it says so, and asks for nothing. */
 export function closing(learner: Learner, report: Report, typed: boolean): Learner {
+  const { before, speed } = learner;
   const first = learner.letters.size === 0;
   return {
     ...learner,
     // The first page gives the first shapes; later, one page more changes nothing by itself.
     ...((typed || first) && drawnFrom(report)),
+    // Whoever typed here has no past: the drawing only keeps the scale that it had.
+    before: typed ? before && { speed: (report.speed * before.speed) / speed } : before,
     today: [],
     headline: "Per oggi hai finito.",
-    detail: learner.tomorrow,
+    detail: typed ? `${learner.tomorrow} Il disegno ora viene dalla tua pagina.` : learner.tomorrow,
     week: [learner.week[1], learner.week[1]],
     done: true,
   };
@@ -22,6 +25,8 @@ export function closing(learner: Learner, report: Report, typed: boolean): Learn
 export function learnerFrom(report: Report): Learner {
   const { costliest, letters, pace } = report;
   const points = report.keystrokes * Math.min(1, Math.max(0, (report.accuracy - 90) / 7));
+  const [before = "", after = ""] = costliest?.pair ?? "";
+  const second = before === after ? `la seconda ${after}` : `la ${after} dopo la ${before}`;
   const week = "Questa settimana un giorno su quattro.";
   const tomorrow = costliest && `Domani ritrovi «${costliest.pair}» dentro frasi vere.`;
   return {
@@ -44,7 +49,7 @@ export function learnerFrom(report: Report): Learner {
       ? `Oggi la coppia «${costliest.pair}»: è quella che ti ha fermato di più.`
       : "Una pagina è poca: scrivine un’altra.",
     detail: costliest
-      ? `Due lettere di fila: la ${costliest.pair.slice(1)} dopo la ${costliest.pair.slice(0, 1)} ti prende ${compared(costliest.time, pace)}.`
+      ? `Due lettere di fila: ${second} ti prende ${compared(costliest.time, pace)}.`
       : "Per scegliere che cosa allenare servono più battute.",
     part: "Parte 3 di 5: testo mai visto",
     road: "I tuoi dati vengono da una pagina sola.",

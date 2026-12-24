@@ -8,7 +8,7 @@
   import { directions, fingerOf } from "../data/keyboard";
   import type { Learner } from "../data/learner";
   import { called, capital, number, timing } from "../data/words";
-  import { type Block, blend, compose, GAP, outlines, type Slot } from "./alphabet";
+  import { type Block, blend, compose, GAP, longest, outlines, type Slot } from "./alphabet";
   import Header from "./Header.svelte";
   import Keys from "./Keys.svelte";
   import { HEIGHT } from "./letters";
@@ -54,8 +54,13 @@
       ? `${capital(directions(learner.today[0]))}. `
       : "",
   );
-  /** What the small keyboard points out. */
+  /** What the small keyboard points out, among the letters met so far. */
   const pointed = $derived(Array.from(chosen ? chosen.name : learner.today.join("")));
+  const met = $derived(new Set(learner.letters.keys()));
+  /** On a smaller block of ink the name of a finger would touch its sides, or its letter. In pixels. */
+  const [NAME, HIGH] = [58, 130];
+  const named = (own: number) => own * shown.current.size > NAME * 1000 && shown.current.size > HIGH;
+  const reach = $derived(longest(shown.current));
 
   function describe({ name, letter, today }: Slot): string {
     const soon = today ? ", da allenare oggi" : "";
@@ -75,8 +80,8 @@
 <main class="inks home">
   <Header {learner} />
 
-  <div class="room" bind:clientWidth={width} bind:clientHeight={height}>
-    <div class="message" bind:offsetHeight={headline}>
+  <div class="room" bind:clientHeight={height}>
+    <div class="message" class:lesson={met.size === 0} bind:offsetHeight={headline}>
       <div aria-live="polite">
         {#if chosen === undefined}
           <h1 tabindex="-1" {@attach learner.done && focused}>{learner.headline}</h1>
@@ -102,12 +107,12 @@
           {/if}
         {/if}
       </div>
-      <div class="where" class:idle={pointed.length === 0}>
-        <Keys marked={pointed} small again={chosen ? chosen.today === "again" : learner.letters.size > 0} />
+      <div class="where">
+        <Keys marked={pointed} printed={met} small again={chosen ? chosen.today === "again" : met.size > 0} />
       </div>
     </div>
 
-    <div class="measured">
+    <div class="measured" bind:clientWidth={width}>
     <ol
       class="alphabet"
       aria-label="Il tuo alfabeto"
@@ -123,7 +128,7 @@
                   type="button"
                   tabindex="-1"
                   data-letter={slot.name}
-                  class={slot.today}
+                  class={slot.today ?? (slot.letter ? undefined : "unmet")}
                   aria-label={describe(slot)}
                   onpointerenter={() => (chosen = slot)}
                   onpointerleave={() => (chosen = undefined)}
@@ -137,9 +142,11 @@
                         {d}
                         transform="translate({x})"
                       />{/each}</svg
-                  >{#if slot.today === "new"}<span class="finger" class:above={/[gjpqy]/.test(slot.name)}
-                      >{fingerOf(slot.name)}</span
-                    >{/if}</button
+                  >{#if slot.today}{#each outlines(slot) as { character, x, width: own }, part (part)}{#if named(own)}<span
+                          class="finger"
+                          class:above={/[gjpqy]/.test(character)}
+                          style:left="{((x + own / 2) / slot.width) * 100}%">{fingerOf(character)}</span
+                        >{/if}{/each}{/if}</button
                 >
               </li>
             {/each}
@@ -147,8 +154,10 @@
         </li>
       {/each}
     </ol>
-    {#if learner.before}
-      <p class="past small soft">{capital(learner.before.when)} arrivava fin qui.</p>
+    {#if learner.before?.when}
+      <div class="past" style:left="{reach.end}px" style:--base="{reach.base}px">
+        <p class="small soft">{capital(learner.before.when)} arrivava fin qui.</p>
+      </div>
     {/if}
     </div>
   </div>
@@ -158,7 +167,7 @@
       {#if learner.letters.size === 0}
         Questo è il tuo alfabeto: ogni lettera prende forma mentre la impari.
       {:else}
-        Più una lettera è larga, più tempo ti prende; più è nera, meno la sbagli.
+        Più una lettera è larga, più tempo ti prende; più è spessa, meno la sbagli.
       {/if}
       <span class="typed">Premi un tasto per vedere la sua lettera.</span>
     </p>
@@ -189,6 +198,7 @@
 
   .room {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: center;
     margin: 0.75rem 0 2.25rem;
   }
@@ -202,23 +212,47 @@
     padding-bottom: clamp(1rem, 3svh, 2rem);
   }
 
-  .idle {
-    visibility: hidden;
+  /* In the first days the question is where the keys are. */
+  .message.lesson {
+    grid-template-columns: minmax(0, 1fr) clamp(18rem, min(36vw, 64svh), 38rem);
   }
 
   .measured {
     position: relative;
   }
 
-  /* A scale on the right: where the longest row used to end. Its words go below the letters. */
+  /* From the end of the longest row to where it used to end: what is between them is time gained. */
   .past {
-    display: grid;
     position: absolute;
-    inset: 0 0 -1.5rem auto;
-    align-content: end;
-    padding-right: 0.625rem;
+    inset: 0 0 -1.5rem;
     border-right: 2px solid var(--line);
+    container-type: size;
     pointer-events: none;
+  }
+
+  .past::before {
+    position: absolute;
+    top: calc(var(--base) - 2px);
+    right: 0;
+    left: 0.375rem;
+    height: 2px;
+    background: var(--line);
+    content: "";
+  }
+
+  .past p {
+    position: absolute;
+    right: 0.625rem;
+    bottom: 0;
+    white-space: nowrap;
+  }
+
+  /* The words stand on their line, when there is room for them. */
+  @container (width > 14.75rem) {
+    .past p {
+      top: calc(var(--base) + 0.375rem);
+      bottom: auto;
+    }
   }
 
   .alphabet {
@@ -244,6 +278,11 @@
     fill: currentColor;
   }
 
+  /* Still to come. */
+  .unmet {
+    color: var(--line);
+  }
+
   /* On a block of ink: to be typed today. Red is for what has to be typed again. */
   .new,
   .again {
@@ -267,14 +306,15 @@
   /* Whose key it is, where no part of the letter goes. */
   .finger {
     position: absolute;
-    inset: auto 0 4%;
-    font-size: 0.875rem;
+    bottom: 4%;
+    font-size: 0.9375rem;
     line-height: 1;
-    text-align: center;
+    translate: -50%;
   }
 
   .finger.above {
-    inset: 0.75rem 0 auto;
+    top: 0.75rem;
+    bottom: auto;
   }
 
   button[data-letter]:hover::after,
@@ -331,26 +371,42 @@
   }
 
   @media (max-width: 780px) {
+    /* One column that scrolls: what to do comes before the alphabet, not below the screen. */
     .home {
+      display: flex;
+      flex-direction: column;
       height: auto;
-      grid-template-rows: none;
-      align-content: start;
+      padding-bottom: 1.75rem;
     }
 
-    .week {
-      padding-left: 0;
+    .room,
+    footer {
+      display: contents;
     }
 
-    .message {
+    .message,
+    .message.lesson {
       grid-template-columns: minmax(0, 1fr);
+      padding: 0.75rem 0 1.25rem;
     }
 
     .where {
       display: none;
     }
 
-    footer {
-      margin-top: 1.5rem;
+    .measured {
+      order: 1;
+      margin: 1.75rem 0 2.5rem;
+    }
+
+    footer > :first-child {
+      order: 2;
+      max-width: 32rem;
+    }
+
+    .week {
+      order: 3;
+      padding: 0.75rem 0 0;
     }
 
     .after {
