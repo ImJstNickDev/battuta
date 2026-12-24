@@ -136,7 +136,7 @@
             style:--y={star && `${star.y}px`}
           >
             <i></i>
-            <p><b>{name}</b><span class="unseen">{won ? ", stella presa. " : ", stella mancata. "}</span><span>{detail}</span></p>
+            <p><b>{name}</b><span class="unseen">{won ? ", stella presa. " : ", stella mancata. "}</span><span class="why">{detail}</span></p>
           </li>
         {/each}
       </ul>
@@ -283,6 +283,12 @@
     line-height: 1.15;
   }
 
+  /* Two short lines: the reasons of two stars must not read as one sentence. */
+  .why {
+    display: block;
+    max-width: 10.5em;
+  }
+
   .goal {
     position: absolute;
     bottom: 0;
@@ -332,6 +338,10 @@
 
     li p {
       margin: 0;
+    }
+
+    .why {
+      max-width: none;
     }
 
     /* What leans needs room on its left, for the corner at the top. */

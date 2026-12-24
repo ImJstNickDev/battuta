@@ -87,7 +87,7 @@ export const inWords = (keystrokes: number) => Math.round(keystrokes / 5);
 
 function precision({ accuracy }: Score): Mark {
   const won = accuracy >= PRECISE;
-  const right = `${accuracy} lettere giuste su 100`;
+  const right = `${accuracy} lettere giuste su\u00a0100`;
   return {
     name: "Precisa",
     won,
@@ -95,10 +95,11 @@ function precision({ accuracy }: Score): Mark {
   };
 }
 
-/** To reach the end, to be precise, to be as fast as usual. */
-function marksFor(score: Score, usual: number): Mark[] {
+/** To reach the end, to be precise, to be as fast as usual. The first time there is no usual. */
+function marksFor(score: Score, usual?: number): Mark[] {
   const { words } = score;
-  const [speed, rule] = [inWords(score.speed), inWords(usual)];
+  const speed = inWords(score.speed);
+  const rule = usual === undefined ? 0 : inWords(usual);
   return [
     { name: "Finita", won: true, detail: "" },
     precision(score),
@@ -111,7 +112,7 @@ function marksFor(score: Score, usual: number): Mark[] {
       : {
           name: "Veloce",
           won: speed >= rule,
-          detail: `${speed} parole al minuto, di\u00a0solito\u00a0${rule}`,
+          detail: `${speed} parole al minuto, ${rule > 0 ? `di\u00a0solito\u00a0${rule}` : "per\u00a0cominciare"}`,
         },
   ];
 }
@@ -219,7 +220,7 @@ export class Progress {
   arrive(unit: number, stop: number, score: Score): Arrival {
     const current = UNITS[unit]?.stops[stop];
     if (!current) throw new Error(`No stop ${stop} in unit ${unit}`);
-    const marks = marksFor(score, this.usual);
+    const marks = marksFor(score, this.points > 0 ? this.usual : undefined);
     const missed = current.kind === "challenge" && score.accuracy < PRECISE;
     const levels = this.#practise(score);
     if (!missed) {
