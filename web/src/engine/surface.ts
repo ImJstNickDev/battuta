@@ -28,6 +28,8 @@ export class SpanSurface implements Surface {
   readonly #places: { x: number; y: number }[] = [];
   readonly #resize: ResizeObserver;
   #index = 0;
+  /** Top of the line that the caret is on. */
+  #line = Number.NaN;
 
   constructor(host: HTMLElement, cells: readonly string[]) {
     this.#host = host;
@@ -54,7 +56,12 @@ export class SpanSurface implements Surface {
   moveCaret(index: number): void {
     this.#index = index;
     const place = this.#places[index];
-    if (place) this.#caret.style.transform = `translate(${place.x}px, ${place.y}px)`;
+    if (!place) return;
+    this.#caret.style.transform = `translate(${place.x}px, ${place.y}px)`;
+    if (place.y === this.#line) return;
+    // On a small window, or a magnified one, the page has to follow the hand.
+    this.#line = place.y;
+    (this.#cells[index] ?? this.#caret).scrollIntoView({ block: "nearest" });
   }
 
   destroy(): void {
@@ -74,6 +81,7 @@ export class SpanSurface implements Surface {
     // Where the caret rests when the text is over.
     this.#places.push({ x: last.right - origin.left, y: last.top - origin.top });
     this.#caret.style.height = `${last.height}px`;
+    this.#line = Number.NaN;
     this.moveCaret(this.#index);
   }
 }

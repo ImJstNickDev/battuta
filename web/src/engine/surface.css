@@ -14,6 +14,11 @@
   font-variant-ligatures: none;
 }
 
+/* When the page scrolls to a line, it shows also the one before and the one after. */
+.page > * {
+  scroll-margin-block: 1.6em;
+}
+
 .page .right,
 .page .corrected {
   color: color-mix(in srgb, currentColor 70%, Canvas);

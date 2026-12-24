@@ -67,6 +67,15 @@ test("erases a whole word", async ({ page }) => {
   await expect(wrong(page)).toHaveCount(0);
 });
 
+test("follows the hand when the text does not fit in the window", async ({ page }) => {
+  // A window of 1280 by 720 at 400% zoom.
+  await page.setViewportSize({ width: 320, height: 180 });
+  await page.goto("/");
+  await expect(page.getByLabel("Text to type")).toBeFocused();
+  await page.keyboard.type(TEXT.slice(0, -1));
+  await expect(page.locator(".caret")).toBeInViewport({ ratio: 1 });
+});
+
 test("types the characters of AltGr", async ({ page }) => {
   await page.goto("/");
   const field = page.getByLabel("Text to type");
