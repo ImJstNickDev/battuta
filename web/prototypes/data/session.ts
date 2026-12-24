@@ -74,6 +74,8 @@ export function begin(field: HTMLTextAreaElement, session: Session): () => void 
       const enter = character === "\n";
       if (enter && !lineEnds.has(typing.position)) return;
       const typed = enter ? " " : character;
+      // The bar that opened the page, pressed twice, is not the first letter.
+      if (typed === " " && strokes.length === 0) return;
       const index = typing.type(typed);
       if (index < 0) return;
       strokes.push({ at, index, typed });

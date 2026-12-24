@@ -15,11 +15,13 @@
 
   const { learner, report, onhome, onagain }: Props = $props();
 
+  const opened = performance.now();
   function onkeydown(event: KeyboardEvent): void {
     if (event.target instanceof Element && event.target.closest("form, a, button")) return;
     if (event.key !== " " || event.repeat) return;
     event.preventDefault();
-    onhome();
+    // One space more, by habit after the last word, does not turn the page.
+    if (event.timeStamp - opened > 1000) onhome();
   }
 </script>
 

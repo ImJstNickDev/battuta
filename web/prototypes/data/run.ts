@@ -141,7 +141,8 @@ export function read({ lines, strokes }: Run): Report {
     keystrokes: cells.length,
     seconds: total,
     speed: cells.length / Math.max(total / 60, 1 / 60),
-    accuracy: 100 * (1 - slips.size / Math.max(1, cells.length)),
+    // Rounded down: 100 is only for a page without mistakes.
+    accuracy: Math.floor(100 * (1 - slips.size / Math.max(1, cells.length))),
     pace,
     minute: { flowing: 60 - minute.corrections - minute.slow - minute.pauses, ...minute },
     lines: report,
