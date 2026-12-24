@@ -7,7 +7,7 @@ the ranks. It uses the typing engine of the app.
 pnpm prototypes   # http://127.0.0.1:8433
 ```
 
-The space bar starts what is yellow, `Esc` leaves it, the arrows go from stop to stop. The bar at the
+The space bar does what the button says, `Esc` leaves, the arrows go from stop to stop. The bar at the
 top switches learner and theme; `F9` hides it. The address keeps the choice, so a view can be shared.
 
 - **Simulated**: where each learner starts from (`data/progress.svelte.ts`), and the words, a small list

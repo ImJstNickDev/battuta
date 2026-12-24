@@ -7,7 +7,7 @@ Phase 0 is finished: it is release [0.1.0](https://github.com/ImJstNickDev/battu
 | Phase | Contents | Finished when |
 | --- | --- | --- |
 | 0. Foundations | Repository, licences, CI, images, a page and an API that talk to each other, latency bench | `v0.1.0` can be downloaded, starts with `compose.yml` and stays within its limits |
-| 1. Look | Two visual directions as prototypes to type in: session, home, results | one is chosen and written down in `DESIGN.md` |
+| 1. Look | A prototype to type in: path, lesson, game, end of a stop, ranks | it is approved and written down in `DESIGN.md` |
 | 2. Engine | Typing, keyboards, Italian and English words, key log, metrics | every character of the Italian keyboard passes the tests within the latency limits |
 | 3. Guided path | First test, generated path, daily session, advice, results | simulated learners with different weaknesses move forward and get the right exercise |
 | 4. Server | Accounts, passkeys, invites, sync, admin panel, guests, export, backups | two browsers agree after working offline, and a backup can be restored |

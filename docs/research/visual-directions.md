@@ -1,6 +1,6 @@
 # Visual directions considered
 
-This page records the three visual directions designed for Battuta, what the reviews said about them, and the numbers needed to build the prototypes. The three were designed independently. Three automatic judges then scored them, one per criterion: how well the direction serves a learner, how distinctive it is, and how feasible it is to build. Two inks (Due inchiostri) is the recommended direction and Lines (Linee) is the alternative. Both become working prototypes, and the project owner chooses at the end of phase 1. Weave (Tessitura) does not become a prototype. No choice has been made yet.
+This page records the three visual directions designed for Battuta, what the reviews said about them, and the numbers needed to build the prototypes. The three were designed independently. Three automatic judges then scored them, one per criterion: how well the direction serves a learner, how distinctive it is, and how feasible it is to build. Two inks (Due inchiostri) was the recommended direction and Lines (Linee) the alternative. Both became working prototypes. Weave (Tessitura) did not. The project owner tried the two prototypes and found both confusing: a third direction replaced them, and it is described first.
 
 | Direction | Learner | Distinctiveness | Feasibility | Total |
 |---|---|---|---|---|
@@ -17,9 +17,77 @@ How to read this page:
 - Where the approved plan and a proposal differ, the plan is the main text and the earlier version is described as such.
 - Some ratios are marked "recomputed for this page". They apply the WCAG contrast formula to colours given in the sources.
 
-## What the prototypes changed
+## The verdict, and the direction that replaced both
 
-The two prototypes are in [`web/prototypes`](../../web/prototypes). Where they differ from the text further down, they win: the rest of this page is the proposal as it was before anything was built.
+The owner typed in the two prototypes and said that both are a little confusing, that they wanted something more like a game, and that of the two they prefer Lines. The letters that widen and change weight confused them most.
+
+What this teaches:
+
+- A drawing that has to be explained costs an explanation at every visit. Width as time and thickness as time lost needed a legend, and people read the legend first. A number with its name beside it does not.
+- The scores in the next section did not see it coming. The reviewers looked at one page at a time and compared it with its older self. The question that worked later was which of several pages, side by side, is the clearest.
+- "Nothing moves" is right for the text, not for everything. A game needs something that goes somewhere.
+
+### The ball and the steps
+
+The prototype is in [`web/prototypes`](../../web/prototypes). A unit is a flight of steps, one for each stop, and a ball climbs it. The ball is the learner: it hops over every word typed without a mistake, runs along the line that shows how much is left, and ends a stop in an open hand.
+
+Each colour has one meaning on every page, so there is no legend:
+
+| Colour | Meaning |
+|---|---|
+| Ink | done |
+| White | what to strike now: the row, the key, the step with the button |
+| A darker shade of the ground | still to come |
+| Petrol | you: the ball, the letter to type, the finger to use, the points just won |
+| Yellow page | a stop is over |
+
+There is one shape, a flat parallelogram that leans by 5 parts in 12 like the columns of a keyboard. Each unit has a ground of its own colour. What is written always stands up.
+
+- **Path.** What to do today is the white step with the only button. Behind it the stops done, with their stars. In front the ones to come, and the letters of the next unit.
+- **Lesson.** Ink covers the white row letter by letter. A word with a mistake has no hop above it, and the wrong letter stays underlined on the ink. Below, two hands rest on the keys. The finger to use reaches the key in full colour, at once for new letters and after a wait for the others.
+- **End of a stop.** Up to three stars, each with its reason: finished, precise (95 letters out of 100), fast (at least the usual speed). The points are inside the ball. A bar says how many are left to the next level.
+- **Speed.** The same steps, for the ranks from Largo to Prestissimo, with the words a minute that each one asks for. Level is practice and stands beside the name of the learner. Rank is ability and has its own page.
+- **Rain.** Words fall, and the ones typed in time pile up on the ground.
+
+### How it was chosen
+
+Simulated readers, each with a different background, looked at anonymous pictures and put them in order. They are language models: this is not a user test. The tables add up the places, so lower is better.
+
+Six readers, four drafts:
+
+| Draft | Clearest | Most fun | Would open it tomorrow |
+|---|---|---|---|
+| A winding road of stops | 12 | 18 | 14 |
+| A road over the keys | 20 | 24 | 22 |
+| A hand that gives the five | 20 | 9 | 17 |
+| A ball that climbs steps | 8 | 9 | 7 |
+
+All of them said that the winding road looked the most machine-made.
+
+Five readers, the ball after the first corrections against two of the drafts:
+
+| Version | Clearest | Most fun | Would open it tomorrow |
+|---|---|---|---|
+| The ball, corrected, with the hand at the end | 5 | 10 | 6 |
+| The ball, first draft | 11 | 15 | 15 |
+| The hand | 14 | 5 | 9 |
+
+They also said what they had misread, and several of them misread the same things. That is what changed last:
+
+- Hands drawn one row too low: the fingertips now lie on the keys, with the letter on the nail.
+- Points found late: they are in the ball now, where the eyes already are.
+- Advice right after a celebration sounds like a reproach. It opens the next stop instead.
+- "16 letters of 32", a level strip in the middle of the page, a promise on what the letters are worth: read as other things, or not at all. They are gone.
+- Speed in two units on two pages: it is words a minute everywhere.
+
+### What stays weak
+
+- The ball makes a layout for every word, because the count of right words in a row is text. The typing itself makes none.
+- The pictures were judged, not the learning. Whether the ball distracts beginners is a question for real people, and reduced motion takes the hops away.
+
+## What the first two prototypes changed
+
+They were in [`web/prototypes`](https://github.com/ImJstNickDev/battuta/tree/ccf234f/web/prototypes) until commit ccf234f. Where they differ from the text further down, they win: the rest of this page is the proposal as it was before anything was built.
 
 Automatic reviewers looked at each version, typed on it and scored it from 0 to 10, without knowing the earlier scores. These are opinions of a language model, not a user test: only people who learn to type with it can say if it works.
 
@@ -32,11 +100,11 @@ Automatic reviewers looked at each version, typed on it and scored it from 0 to 
 | Third | Two inks | 8.2 | 7.9 | 8.3 | 7.9 |
 | | Lines | 7.7 | 8.1 | 8 | 8.1 |
 
-In the last round two reviewers preferred Two inks and two preferred Lines, each by a small margin. Most of what they asked for is in the prototypes now, and nobody has scored it again.
+In the last round two reviewers preferred Two inks and two preferred Lines, each by a small margin. Most of what they asked for was added, and nobody scored it again.
 
 What every version kept: the caret stays below the letter, marks are quiet, a mistake is told by its shape, a letter that was typed wrong is shown next to the right one.
 
-### Both directions
+### Both of them
 
 - The day has an end. The space bar closes the results on the home page, which has already moved and says what comes tomorrow. Starting again is possible, but it is not what the page asks for.
 - One session, one piece of advice: what cost the most time, and one thing to try.
@@ -69,12 +137,14 @@ What every version kept: the caret stays below the letter, marks are quiet, a mi
 
 A build with Two inks alone is about 8 KB lighter, compressed: its script is 1.5 KB larger than that of Lines, its styles are about the same, and its font takes 16.6 KB instead of 25.7 KB.
 
-### What stays weak
+### What stayed weak
 
 - Two inks has letters for Italian and English in lower case, and only a few capitals and signs. Exercises on capitals, digits and code need about 78 more shapes, or a second typeface there. The page to type is quiet: the drawn letters appear only in the finger guide.
 - Lines reminds people of the map of an underground. Its results are nearer to a common page with marks, and on a phone the lines have no room for the names of the fingers.
 
 ## Rules for every direction
+
+The ball and the steps changed two of them, on purpose. Rule 2: the ball moves above the words, and the right words in a row are counted. Rule 5: there are hands, drawn flat, with the letters of the real keyboard on their nails.
 
 One rule comes before the others: every mark carries information. If removing a mark loses nothing, it is removed. The starting point was a criticism of existing tutors, whose decoration says nothing.
 

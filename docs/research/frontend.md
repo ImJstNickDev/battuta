@@ -23,7 +23,7 @@ These come from the approved plan.
 - Type checking with TypeScript 7 is a technical trial in phase 0. (F15)
 - The minimum browsers are Chrome 123, Firefox 128 and Safari 18. (F17, F18)
 - JavaScript up to the first typed character is limited to 35 KB, and a complete first visit until typing is possible to 110 KB. (F11, F29)
-- Fonts are limited to 40 KB in two files, plus 12 KB in the code section only. The recommended visual direction used Asap and Inconsolata, 36 KB together; its prototype now needs only Asap, 16.6 KB. (F24)
+- Fonts are limited to 40 KB in two files, plus 12 KB in the code section only. The prototype needs one, Atkinson Hyperlegible Next, 25.7 KB. (F24)
 - For each key, the app's own work is limited to 1 ms at p95, key to screen at 60 Hz to 32 ms at p95, and layout recalculations to 0. (F10, F25)
 - Size limits and layout counts block CI from the start. Time limits are calibrated in phase 0. (F25, F28)
 

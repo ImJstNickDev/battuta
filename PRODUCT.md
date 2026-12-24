@@ -50,7 +50,7 @@ Every day a session of about twelve minutes is ready, built from the person's ow
 - Limits checked at every change: 35 KB of JavaScript before the first key, 110 KB for a first visit, 40 KB of fonts, no layout per key press.
 - Oldest browsers: Chrome 123, Firefox 128, Safari 18.
 
-Undecided: the visual direction. Two prototypes are being compared, see [docs/research/visual-directions.md](docs/research/visual-directions.md).
+Undecided: the visual direction. A prototype waits for approval, see [docs/research/visual-directions.md](docs/research/visual-directions.md).
 
 ## Brand Commitments
 

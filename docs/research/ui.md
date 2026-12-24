@@ -14,16 +14,16 @@ Fixed rules, valid for any visual direction:
 - The caret jumps together with the letter, and nothing moves around the text while the user types (A3, E3).
 - No gradients, blurs, shadows, pills, card grids, emoji or uppercase labels (A1, A2, A4, A6).
 - An error is recognisable by its shape, never only by its colour. The same holds for every other piece of information (E8).
-- The keyboard and the fingers are drawn from the data of the user's real keyboard, without fake keycaps and without cartoon hands (A5, B3, E7).
+- The keyboard and the fingers are drawn from the data of the user's real keyboard, without fake keycaps (A5, B3, E7). The first version of this rule also banned drawn hands. The current prototype has them, flat and with the letters on the nails: they say which finger moves without a word.
 - Light and dark are designed together, and the default follows the operating system (E1).
 - Never more than five thick stripes side by side over more than a quarter of the screen. This is the strictest limit in the ITU-R BT.1702 guidelines for photosensitive people. It comes from the approved plan and rests on no finding on this page.
 
 The product follows a guided path, with one session a day already prepared (B4).
 
-The visual identity is not chosen yet. Two directions will be built as prototypes in which people can really type, and the choice is made at the end of phase 1:
+Two directions were built as prototypes in which people can really type. The project owner found both confusing, and a third one replaced them: see [Visual directions considered](visual-directions.md). The two were:
 
-- Two inks (Due inchiostri) is the recommended direction. It uses a blue sheet, a black ink and a red ink. The home screen is the user's alphabet drawn from the user's data: the width of a letter is time, the thickness is confidence. Red has one meaning, "to be typed again". The typing page shows six lines from start to end and never scrolls, and a wrong key is printed small under the correct letter (A7, E2).
-- Lines (Linee) is the alternative. Each finger has a line with the real slant of the keys, and that line serves as caret, keyboard, path and chart. It is the lightest and simplest to build, but its line numbers and chart have to be learned. It must drop every name, enamel colour and word that recalls the Milan Metro (C5).
+- Two inks (Due inchiostri), the recommended direction. It uses a blue sheet, a black ink and a red ink. The home screen is the user's alphabet drawn from the user's data: the width of a letter is time, the thickness is confidence. Red has one meaning, "to be typed again". The typing page shows six lines from start to end and never scrolls, and a wrong key is printed small under the correct letter (A7, E2).
+- Lines (Linee), the alternative. Each finger has a line with the real slant of the keys, and that line serves as caret, keyboard, path and chart. It is the lightest and simplest to build, but its line numbers and chart have to be learned. It must drop every name, enamel colour and word that recalls the Milan Metro (C5).
 
 ### What replaced the first colour and font proposal
 
@@ -431,7 +431,7 @@ Single choices:
 
 ## Risks and open points
 
-- Which direction to adopt. It is decided after typing in the prototypes of Two inks and Lines, in light and dark, with the same Italian text. The home screen is shown on day one, on day twenty and at the end of the course, with simulated data.
+- Which direction to adopt. Two inks and Lines were both turned down. The one that replaced them, described in [Visual directions considered](visual-directions.md), waits for the owner's approval.
 - No page was seen rendered during this research, because no browser was available. Every visual judgement on this page comes from source code, live CSS and calculation. The palettes have not been seen on real screens or by colour-blind users.
 - Inconsolata will be compared in the prototype with Anybody, which is more striking but has some letters that would need redrawing.
 - The glyph comparison (E5) does not list Asap, Inconsolata or Anybody. How well they separate è from é, and their x-height at 32 px, still have to be measured. Their reserved font names also have to be checked before any subsetting (E6).
