@@ -48,7 +48,10 @@ jobs:
           password: ${{ github.token }}
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        with: { images: "${{ env.IMAGE }}" }
+        with:
+          images: ${{ env.IMAGE }}
+          # Without this the image would call itself `v1.2.3` instead of `1.2.3`.
+          tags: type=semver,pattern={{version}}
       - id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
