@@ -14,7 +14,12 @@ const env = {
   BATTUTA_API: `http://${API}`,
 };
 
-const start = (command: string, args: string[]) => spawn(command, args, { stdio: "inherit", env });
+const start = (command: string, args: string[]) =>
+  spawn(command, args, { stdio: "inherit", env }).on("error", (error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+    stop();
+  });
 
 const web = start("pnpm", ["--filter", "@battuta/web", "exec", "vite"]);
 let server = start("cargo", ["run", "--package", "battuta"]);
@@ -28,17 +33,18 @@ for (const folder of ["server/src", "server/migrations"]) {
       server.once("exit", () => {
         server = start("cargo", ["run", "--package", "battuta"]);
       });
-      if (server.exitCode === null) server.kill("SIGTERM");
+      const running = server.exitCode === null && server.signalCode === null;
+      if (running) server.kill("SIGTERM");
       else server.emit("exit");
     }, 150);
   });
 }
 
-const stop = () => {
+function stop(): void {
   web.kill("SIGTERM");
   server.kill("SIGTERM");
   process.exit();
-};
+}
 process.on("SIGINT", stop);
 process.on("SIGTERM", stop);
 web.on("exit", stop);
