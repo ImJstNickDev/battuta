@@ -4,6 +4,7 @@
   import { begin, type Slip } from "../data/session";
   import { directions } from "../data/keyboard";
   import Hands from "./Hands.svelte";
+  import { pop } from "./stairs";
   import { TextPage } from "./text";
   import Way from "./Way.svelte";
   import "./theme.css";
@@ -101,7 +102,7 @@
   <header>
     <button type="button" onclick={onleave}>Esc per uscire</button>
     <Way {share} seconds={sprint ? SPRINT : 0} {begun} />
-    <p class="run" class:shown={words > 1}>{#key words}<b>{words}</b>{/key} <span>parole giuste<br />di fila</span></p>
+    <p class="run" class:shown={words > 1}><b {@attach (number) => pop(number, words)}>{words}</b> <span>parole giuste<br />di fila</span></p>
   </header>
 
   <h1 class="unseen">{stop.name}</h1>
@@ -141,7 +142,7 @@
 
   header {
     display: grid;
-    grid-template-columns: 1fr minmax(0, 40rem) 1fr;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, 40rem) minmax(max-content, 1fr);
     gap: 2.5rem;
     align-items: center;
     min-height: 4.5rem;
@@ -171,17 +172,14 @@
   }
 
   .run b {
+    /* Two digits: the line beside it does not move when the second comes. */
+    min-width: 1.2em;
+    text-align: right;
     font-size: 3.25rem;
     font-weight: 800;
     letter-spacing: -0.03em;
     line-height: 1;
-    animation: count 180ms ease-out;
-  }
-
-  @keyframes count {
-    from {
-      transform: scale(1.4);
-    }
+    will-change: transform;
   }
 
   .reading {
@@ -359,10 +357,6 @@
     .sheet,
     .ball {
       transition: none;
-    }
-
-    .run b {
-      animation: none;
     }
 
     .jumps {

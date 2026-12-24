@@ -146,6 +146,12 @@
       </mask>
     {/each}
     <clipPath id="backs"><path d="M-500 {PARTING + 8}H500V400H-500z" /></clipPath>
+    <!-- Away from what is shown and hidden: a mask that changes lays the whole drawing out again. -->
+    {#each keys as key, index (key.character)}
+      <mask id="finger-{index}" maskUnits="userSpaceOnUse" x="-500" y="-120" width="1000" height="520">
+        <path class="finger" d={draw(reach(key.finger, placeOf(key)))} />
+      </mask>
+    {/each}
   </defs>
 
   <path class="cap" class:wanted={bar} class:slipped={slipped === " "} transform="translate({BAR_AT})" d={BAR} />
@@ -182,9 +188,6 @@
     {#each keys as key, index (key.character)}
       {@const curve = reach(key.finger, placeOf(key))}
       <g class:hidden={key !== target}>
-        <mask id="finger-{index}" maskUnits="userSpaceOnUse" x="-500" y="-120" width="1000" height="520">
-          <path stroke="#fff" d={draw(curve)} />
-        </mask>
         {@render pressing(curve)}
         {#each touched(curve, key.row) as other (other.character)}
           {@render letter(other, stateOf(other))}
@@ -288,10 +291,15 @@
 
   /* The hands are yours, like the ball: petrol, and the finger that has to move is in full colour. */
   .hand,
-  .moving {
+  .moving,
+  .finger {
     fill: none;
     stroke-width: 54;
     stroke-linecap: round;
+  }
+
+  .finger {
+    stroke: #ffffff;
   }
 
   .hand {

@@ -2,7 +2,7 @@
   import { listen } from "../../src/engine/input";
   import type { Stop } from "../data/course";
   import type { Score } from "../data/score";
-  import { LEAN } from "./stairs";
+  import { LEAN, pop } from "./stairs";
   import Upright from "./Upright.svelte";
   import Way from "./Way.svelte";
   import "./theme.css";
@@ -159,7 +159,7 @@
   <header>
     <button type="button" onclick={onleave}>Esc per uscire</button>
     <Way seconds={SECONDS} {begun} />
-    <p class="count">{#key taken}<b>{taken.length}</b>{/key} <span>{taken.length === 1 ? "parola" : "parole"}<br />{taken.length === 1 ? "presa" : "prese"}</span></p>
+    <p class="count"><b {@attach (number) => pop(number, taken.length)}>{taken.length}</b> <span>{taken.length === 1 ? "parola" : "parole"}<br />{taken.length === 1 ? "presa" : "prese"}</span></p>
   </header>
   <h1 class="unseen">{stop.name}</h1>
 
@@ -198,7 +198,7 @@
   header {
     z-index: 2;
     display: grid;
-    grid-template-columns: 1fr minmax(0, 40rem) 1fr;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, 40rem) minmax(max-content, 1fr);
     gap: 2.5rem;
     align-items: center;
     min-height: 4.5rem;
@@ -224,17 +224,13 @@
   }
 
   .count b {
+    /* Two digits: the line beside it does not move when the second comes. */
+    min-width: 1.2em;
+    text-align: right;
     font-size: 3.25rem;
     font-weight: 800;
     letter-spacing: -0.03em;
     line-height: 1;
-    animation: count 180ms ease-out;
-  }
-
-  @keyframes count {
-    from {
-      transform: scale(1.4);
-    }
   }
 
   /* The words come out from under its upper edge. */
@@ -448,7 +444,6 @@
 
   @media (prefers-reduced-motion: reduce) {
     .ball,
-    .count b,
     .earth span {
       animation: none;
     }

@@ -62,6 +62,8 @@ export class TextPage implements Page {
     this.#resize = new ResizeObserver(() => this.#measure());
     this.#resize.observe(parts.lit);
     this.#measure();
+    // Measuring asks for the typeface. If it was still to come, its letters have other widths.
+    void document.fonts.ready.then(() => this.#lit[0]?.isConnected && this.#measure());
   }
 
   /** The space between two lines is typed too: it stands at the end of the first one. */

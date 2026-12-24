@@ -42,4 +42,15 @@
   .palm {
     fill: var(--strike);
   }
+
+  /* White is not there any more: the hand has to be seen all the same. */
+  @media (forced-colors: active) {
+    .finger {
+      stroke: CanvasText;
+    }
+
+    .palm {
+      fill: CanvasText;
+    }
+  }
 </style>

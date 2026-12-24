@@ -130,9 +130,16 @@ export function trace(from: Point, to: Point, rise: number, share = 1): string {
   return `M${write(from)}Q${write(turn)} ${write(during(from, to, rise, share))}`;
 }
 
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** A number that has just grown makes itself seen. */
+export function pop(number: HTMLElement, value: number): void {
+  if (value > 0 && !calm()) number.animate([{ transform: "scale(1.4)" }, {}], 180);
+}
+
 /** Calls `frame` with the share of the time that has passed. Without motion, it is all at once. */
 export function play(milliseconds: number, frame: (share: number) => void): () => void {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (calm()) {
     frame(1);
     return () => {};
   }

@@ -130,7 +130,7 @@
 /* How much is behind: one leaning bar, with both its ends in sight. */
 .battuta .bar {
   overflow: clip;
-  height: var(--thick, 1.125rem);
+  height: var(--thick);
   background: var(--later);
   transform: skewX(var(--lean));
 }
@@ -142,8 +142,7 @@
 }
 
 @media (forced-colors: active) {
-  .battuta,
-  .battuta .prize {
+  .battuta {
     --ground: Canvas;
     --ink: CanvasText;
     --you: Highlight;
