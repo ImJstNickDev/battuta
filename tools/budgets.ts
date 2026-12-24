@@ -12,6 +12,7 @@ interface Chunk {
   file: string;
   isEntry?: boolean;
   imports?: string[];
+  dynamicImports?: string[];
   css?: string[];
   assets?: string[];
 }
@@ -21,17 +22,23 @@ const manifest: Record<string, Chunk> = JSON.parse(
   readFileSync(join(DIST, ".vite/manifest.json"), "utf8"),
 );
 
-/** The files behind the entry page: static imports only, since the rest loads later. */
+/**
+ * The files a first visit needs: what the page names and what those files
+ * import. A part loaded with `import()` counts too, because nothing says that
+ * it waits for the first key.
+ */
 function firstLoad(): Set<string> {
+  const page = readFileSync(join(DIST, "index.html"), "utf8");
+  const named = Array.from(page.matchAll(/(?:src|href)="\/([^"]+)"/g), ([, file]) => file ?? "");
   const files = new Set<string>(["index.html"]);
   const visit = (name: string) => {
     const chunk = manifest[name];
     if (!chunk || files.has(chunk.file)) return;
     for (const file of [chunk.file, ...(chunk.css ?? []), ...(chunk.assets ?? [])]) files.add(file);
-    chunk.imports?.forEach(visit);
+    [...(chunk.imports ?? []), ...(chunk.dynamicImports ?? [])].forEach(visit);
   };
   for (const [name, chunk] of Object.entries(manifest)) if (chunk.isEntry) visit(name);
-  return files;
+  return new Set([...files, ...named]);
 }
 
 function downloadSize(file: string): number {

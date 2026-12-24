@@ -7,5 +7,5 @@
     "limitKB": 110,
     "what": "Everything a first visit downloads before the first key"
   },
-  "fonts": { "limitKB": 40, "what": "Fonts, without the one for the code section" }
+  "fonts": { "limitKB": 40, "what": "Fonts" }
 }

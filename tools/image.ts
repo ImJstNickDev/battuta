@@ -23,6 +23,9 @@ async function until(what: string, ready: () => Promise<boolean> | boolean): Pro
   throw new Error(`${what} did not happen in 5 seconds\n${docker("logs", name)}`);
 }
 
+/** The server says so when it creates its tables or changes them. */
+const upgrades = () => docker("logs", name).split("database upgraded").length - 1;
+
 const healthy = () => {
   try {
     docker("exec", name, "/battuta", "health");
@@ -86,8 +89,10 @@ try {
   const code = docker("inspect", "--format", "{{.State.ExitCode}}", name);
   if (code !== "0") throw new Error(`stopped with exit code ${code}`);
 
+  const before = upgrades();
   docker("start", name);
-  await until("a healthy restart on the same data", healthy);
+  await until("a healthy restart", healthy);
+  if (before === 0 || upgrades() > before) throw new Error("a restart does not find the old data");
 } finally {
   docker("rm", "--force", "--volumes", name);
   docker("volume", "rm", "--force", name);

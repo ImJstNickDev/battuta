@@ -1,3 +1,4 @@
+import "../src/engine/surface.css";
 import { mount } from "../src/engine/mount";
 import { Typing } from "../src/engine/typing";
 import { SURFACES } from "./surfaces";

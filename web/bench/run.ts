@@ -1,7 +1,7 @@
 /**
  * Measures the path from the key press to the changed page.
  *
- *   pnpm bench              the gate: fails when a key press causes a layout
+ *   pnpm bench              the gate: no layout, two elements, 1 ms of our own work
  *   pnpm bench surfaces     compares ways to draw the text, in every browser
  *
  * Counts come from Chromium traces and are exact. Times depend on the machine,
@@ -23,6 +23,10 @@ import { benchText } from "./text.ts";
 import { type Counts, countWork } from "./trace.ts";
 
 const KEYS = 200;
+/** Milliseconds of our own code for each key press, at the 95th percentile. */
+const WORK_LIMIT = 1;
+/** Times wait for a quiet moment of the machine; slow code is slow every time. */
+const ATTEMPTS = 3;
 /** One press in twenty is wrong: mistakes are drawn differently. */
 const MISTAKE_EVERY = 20;
 
@@ -102,6 +106,40 @@ function report(results: Result[]): void {
   );
 }
 
+/** Compares the counts with fixed limits: what the engine wastes is also in `blank`. */
+function wasted(blank: Counts | undefined, spans: Counts | undefined): string[] {
+  if (blank?.keys !== KEYS || spans?.keys !== KEYS) {
+    return [`Expected ${KEYS} key presses in each trace.`];
+  }
+  const problems: string[] = [];
+  if (blank.layouts > 0 || spans.layouts > 0) problems.push("A key press must cause no layout.");
+  // One mark and one caret for each key, give or take the first and the last.
+  const drawn = spans.elementsPerKey - blank.elementsPerKey;
+  if (blank.elementsPerKey > 0.1 || drawn > 2) {
+    problems.push("A key press must restyle two elements at most: the letter and the caret.");
+  }
+  if (drawn < 1.5) problems.push("The keys did not reach the text.");
+  return problems;
+}
+
+async function gate(address: string): Promise<string[]> {
+  let work = Number.POSITIVE_INFINITY;
+  for (let attempt = 0; attempt < ATTEMPTS && work > WORK_LIMIT; attempt++) {
+    const results = await runAll(address, chromium, [
+      { surface: "blank", length: 300 },
+      { surface: "spans", length: 300 },
+    ]);
+    report(results);
+    const [blank, spans] = results;
+    const problems = wasted(blank?.counts, spans?.counts);
+    if (problems.length > 0) return problems;
+    work = percentile(spans?.samples.map((sample) => sample.work) ?? [], 0.95);
+  }
+  return work > WORK_LIMIT
+    ? [`Our own work must stay within ${WORK_LIMIT} ms at the 95th percentile.`]
+    : [];
+}
+
 async function runAll(address: string, type: BrowserType, runs: Omit<Run, "browser">[]) {
   const browser = await type.launch(type === chromium ? { channel: "chromium" } : {});
   const results: Result[] = [];
@@ -128,20 +166,9 @@ try {
     const results = await Promise.all(types.map((type) => runAll(address, type, runs)));
     report(results.flat());
   } else {
-    const results = await runAll(address, chromium, [
-      { surface: "blank", length: 300 },
-      { surface: "spans", length: 300 },
-    ]);
-    report(results);
-    const [blank, spans] = results.map(({ counts }) => counts);
-    if (blank?.keys !== KEYS || spans?.keys !== KEYS) {
-      throw new Error(`expected ${KEYS} key presses in each trace`);
-    }
-    // The letter and the caret.
-    if (spans.layouts > blank.layouts || spans.elementsPerKey - blank.elementsPerKey > 2) {
-      console.error("A key press must cause no layout and restyle at most two elements.");
-      process.exitCode = 1;
-    }
+    const problems = await gate(address);
+    for (const problem of problems) console.error(problem);
+    if (problems.length > 0) process.exitCode = 1;
   }
 } finally {
   await server.close();

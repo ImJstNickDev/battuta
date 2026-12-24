@@ -1,8 +1,8 @@
 # Latency bench
 
-`pnpm bench` types 200 characters into the real typing engine and counts what the browser does for each one. CI runs it at every change. It fails when a key press causes a layout, or changes the style of more than two elements: the letter and the caret.
+`pnpm bench` types 200 characters into the real typing engine and counts what the browser does for each one. CI runs it at every change. It fails when a key press causes a layout, changes the style of more than two elements (the letter and the caret), or takes more than 1 ms of our own code at the 95th percentile. A slow result is measured up to three times, because a busy machine is slow now and then and slow code always is.
 
-Counts come from Chromium traces and are exact. Times depend on the machine, so they are only meaningful next to the `blank` row, which listens to the same keys and draws nothing.
+Counts come from Chromium traces and are exact. Times depend on the machine, so they are only meaningful next to the `blank` row, which listens to the same keys and draws nothing. The styles are those of the app: the bench loads the same file.
 
 ## Why one element per letter
 
