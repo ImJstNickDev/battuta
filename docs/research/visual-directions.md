@@ -21,32 +21,58 @@ How to read this page:
 
 The two prototypes are in [`web/prototypes`](../../web/prototypes). Where they differ from the text further down, they win: the rest of this page is the proposal as it was before anything was built.
 
-Three automatic reviewers looked at 32 screenshots of the first version, one as a learner, one for readability and one as an art director. All three preferred Two inks, but none passed either direction as it was. The scores are opinions on pictures, not a user test.
+Automatic reviewers looked at each version, typed on it and scored it from 0 to 10, without knowing the earlier scores. These are opinions of a language model, not a user test: only people who learn to type with it can say if it works.
 
-| Direction, first version | Learner | Readability | Art director |
-|---|---|---|---|
-| Two inks | 7 | 7 | 7.5 |
-| Lines | 5 | 5.5 | 6 |
+| Version | Direction | Learner | Readability | Art director | Product |
+|---|---|---|---|---|---|
+| First | Two inks | 7 | 7 | 7.5 | |
+| | Lines | 5 | 5.5 | 6 | |
+| Second | Two inks | 6.5 | 7 | 7.5 | 7 |
+| | Lines | 5.5 | 6.5 | 6 | 7.4 |
+| Third | Two inks | 8.2 | 7.9 | 8.3 | 7.9 |
+| | Lines | 7.7 | 8.1 | 8 | 8.1 |
 
-The second version answers what they found.
+In the last round two reviewers preferred Two inks and two preferred Lines, each by a small margin. Most of what they asked for is in the prototypes now, and nobody has scored it again.
 
-Two inks:
+What every version kept: the caret stays below the letter, marks are quiet, a mistake is told by its shape, a letter that was typed wrong is shown next to the right one.
 
-- The alphabet is drawn in code, not set in a font. In Inconsolata the wide letters had visible nicks, and white opened inside the words of the rhythm lines. Drawn letters take any width with the same stroke, and they save a 33 KB font: Asap alone is 16.6 KB.
-- A letter never typed is a hairline of average width. In the first version it was as wide as a slow one, which contradicted the sentence above it.
-- Both rows of the alphabet use one scale, so any two letters can be compared. A pair in training stands in the alphabet as one sign, after its first letter.
-- The letters of the day stand on a solid block: ink for a new letter, red for one to type again. The finger guide uses the same block for the key to press.
-- The caret has one size. Under an i, the first one shrank to a dot. A mistake no longer draws a bar, which looked like the caret.
-- The result is the page just typed. The lines stay where they were, and each letter becomes as wide as the time it took, in red where the time went into a mistake. The bar with the parts of a minute is gone: one sentence names the largest loss and what to do about it.
-- Times are compared with the user's own pace, in words. No milliseconds.
-- The dark theme is blue as well: paper `#0B2738`, ink `#C2D8E0` (10.4:1), red `#F4735A` (5.5:1).
+### Both directions
 
-Lines:
+- The day has an end. The space bar closes the results on the home page, which has already moved and says what comes tomorrow. Starting again is possible, but it is not what the page asks for.
+- One session, one piece of advice: what cost the most time, and one thing to try.
+- While a page has new letters the finger guide stays in place, and only the key to press changes. In the second version it appeared and vanished dozens of times next to the text.
+- The first mistake of the first lesson is explained in one sentence: which key was pressed instead of which, and that typing on is allowed.
+- Times are compared with the learner's own pace, in words. Only the five longest waits of a page have their seconds.
+- Usual differences between letters are not drawn in the results. They say nothing, and they made the page hard to read: a letter stands out from 1.3 times the usual time.
+- The home shows where the learner was some weeks ago, in the drawing itself. The app will do so only above a tenth of difference.
+- Each line of the results has a sentence for screen readers, with its time, its mistakes and its slowest letters.
 
-- The letters stand on their line, which stops for them. In the first version they stood between two lines, and it was not clear which one was theirs. A key not met yet is a dot, and it stops the line in the same way.
-- The line breaks under a mistake, and the letter that was typed stands in the gap. The solid block of the first version looked like a caret.
-- The falling chart is gone, because all three read it as getting worse. The line under each row of text is thick where the hand was quick and thin where it slowed down.
-- Near-white with one orange is a common look of generated pages. The ground is now pink, `#F6C8BF`, with ink `#1C1016` (12.3:1) and petrol `#00606B` (4.8:1) for the finger to use. The dark theme has ground `#2B141B`, ink `#F6D5CB` (12.6:1) and `#4FC0CB` (8.0:1).
+### Two inks
+
+- The alphabet is drawn in code, not set in a font. In Inconsolata the wide letters had visible nicks, and white opened inside the words of the results. Drawn letters take any width with the same stroke, and they save a 33 KB font: Asap alone is 16.6 KB.
+- A letter never typed is a pale hairline of average width. In the first version it was as wide as a slow one, which contradicted the sentence above it.
+- The size of the letters is set once, on the pace of some weeks ago. As the learner gets faster the rows end earlier, and a measure joins their end to the place that they used to reach.
+- The letters of the day stand on a solid block: ink for a new letter, red for one to type again. The finger guide, which uses the same drawn letters, puts the same block on the key to press, and writes the name of the finger below the key where it rests.
+- The result is the page just typed: the lines stay where they were, and the slow letters become as wide as the time they took, in red where they went wrong. The others keep at least 0.86 of their width. When every letter was as wide as its time, some got down to 0.6 and the words were hard to read.
+- The dark theme is blue as well: paper `#0B2738`, ink `#C2D8E0` (10.4:1), red `#FF4D3A` (4.7:1).
+
+### Lines
+
+- One rule everywhere: a thicker line is time lost. In the second version thick meant fast on one page and used on another, and today's letter had the thinnest line of all.
+- On the map of the keys the thickness adds up what the letters of a lane cost, so the line of the day stands out without being told to. A pale halo is as thick as the line was some weeks ago.
+- A line comes down from the highest letter of its lane and shows between the letters, so the colour of the day runs from its key to the name of the finger. Letters stood between two lines in the first version and on top of them in the second. In the third a line started from the lowest letter, and the colour came out of the wrong key.
+- Under the text to type, the line comes in from the edge of the window. It ends with a step as wide as the letter to type, in the colour of the finger; below a space the step becomes a tray. A mistake breaks the line, and the letter that was typed stands in the gap.
+- Under the results the same line is thin where the hand kept its pace and grows downwards, letter by letter, where it lost time. A dot is a mistake that was corrected. The falling chart of the first version is gone, because everybody read it as getting worse.
+- Near-white with one orange is a common look of generated pages. The ground is pink, `#F6C8BF`, with ink `#1C1016` (12.3:1) and petrol `#00606B` (4.8:1) for the finger to use. The dark theme has ground `#2B141B`, ink `#F6D5CB` (12.6:1) and `#4FC0CB` (8.0:1).
+
+### Weight
+
+A build with Two inks alone is about 8 KB lighter, compressed: its script is 1.5 KB larger than that of Lines, its styles are about the same, and its font takes 16.6 KB instead of 25.7 KB.
+
+### What stays weak
+
+- Two inks has letters for Italian and English in lower case, and only a few capitals and signs. Exercises on capitals, digits and code need about 78 more shapes, or a second typeface there. The page to type is quiet: the drawn letters appear only in the finger guide.
+- Lines reminds people of the map of an underground. Its results are nearer to a common page with marks, and on a phone the lines have no room for the names of the fingers.
 
 ## Rules for every direction
 
