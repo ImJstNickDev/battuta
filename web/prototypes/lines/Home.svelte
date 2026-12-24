@@ -153,7 +153,7 @@
     display: none;
   }
 
-  @media (max-width: 700px) {
+  @media (max-width: 780px) {
     .home {
       height: auto;
       grid-template-rows: none;

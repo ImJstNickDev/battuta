@@ -68,7 +68,7 @@
     margin-left: auto;
   }
 
-  @media (max-width: 700px) {
+  @media (max-width: 780px) {
     header {
       flex-wrap: wrap;
       gap: 0.75rem 1.5rem;

@@ -88,7 +88,7 @@
     display: none;
   }
 
-  @media (max-width: 700px) {
+  @media (max-width: 780px) {
     /* On a phone the page is long: the answer comes before it. */
     section {
       order: -1;

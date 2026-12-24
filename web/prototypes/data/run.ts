@@ -131,7 +131,9 @@ export function read({ lines, strokes }: Run): Report {
     letters.set(character, {
       character,
       // Here too, a few strikes lean on the general pace.
-      ...(all && { time: (all.reduce((sum, time) => sum + time, 0) + 3 * pace) / (all.length + 3) }),
+      ...(all && {
+        time: (all.reduce((sum, time) => sum + time, 0) + 3 * pace) / (all.length + 3),
+      }),
       sure: expected(right, places.length),
       share: (100 * places.length) / count,
       ...(instead && { instead }),

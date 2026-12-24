@@ -29,7 +29,7 @@
   let chosen = $state<Slot>();
 
   /** The page scrolls there: the same limit is in the styles. */
-  const phone = new MediaQuery("max-width: 700px");
+  const phone = new MediaQuery("max-width: 780px");
   const block = $derived(
     width > 0
       ? compose(drawn, width, phone.current ? undefined : height - headline)
@@ -198,7 +198,7 @@
   .room {
     display: grid;
     align-content: center;
-    margin: 0.75rem 0 1.5rem;
+    margin: 0.75rem 0 2.25rem;
   }
 
   /* It stands on the alphabet, which its words are about. */
@@ -218,11 +218,11 @@
     position: relative;
   }
 
-  /* A scale on the right: where the longest row used to end. */
+  /* A scale on the right: where the longest row used to end. Its words go below the letters. */
   .past {
     display: grid;
     position: absolute;
-    inset: 0 0 0 auto;
+    inset: 0 0 -1.5rem auto;
     align-content: end;
     padding-right: 0.625rem;
     border-right: 2px solid var(--line);
@@ -334,7 +334,7 @@
     display: none;
   }
 
-  @media (max-width: 700px) {
+  @media (max-width: 780px) {
     .home {
       height: auto;
       grid-template-rows: none;
@@ -351,11 +351,6 @@
 
     .where {
       display: none;
-    }
-
-    /* The letters are too small to leave room below them. */
-    .past {
-      bottom: -1.5rem;
     }
 
     footer {

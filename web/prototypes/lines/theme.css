@@ -114,7 +114,7 @@
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 780px) {
   .lines .keyboard-columns {
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;

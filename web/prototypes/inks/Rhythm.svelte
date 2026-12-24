@@ -117,15 +117,15 @@
   void opening.set(1);
 
   const drawn = $derived(
-    rows.map((row) => {
+    rows.map(({ cells, scale, words, seconds }) => {
       let x = 0;
       let [ink, red] = ["", ""];
       const waits: { x: number; time: number }[] = [];
       const misprints: { x: number; typed: string }[] = [];
-      for (const cell of row.cells) {
+      for (const cell of cells) {
         const { character, slip, wait } = cell;
         const from = natural(character);
-        const width = from + (widthOf(cell, row.scale) - from) * opening.current;
+        const width = from + (widthOf(cell, scale) - from) * opening.current;
         const path = draw(character, width, WEIGHT, x);
         if (!slip) ink += path;
         else {
@@ -138,7 +138,7 @@
         if (wait && (slip?.corrected ?? true)) waits.push({ x, time: wait });
         x += width;
       }
-      return { ...row, width: x, ink, red, waits, misprints };
+      return { words, seconds, width: x, ink, red, waits, misprints };
     }),
   );
 </script>

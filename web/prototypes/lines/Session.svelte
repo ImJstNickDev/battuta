@@ -254,7 +254,8 @@
   .help {
     display: grid;
     grid-template-rows: auto minmax(0, 24rem);
-    align-content: center;
+    /* In a very low window it goes on below the text, never over it. */
+    align-content: safe center;
     visibility: hidden;
     min-height: 0;
     padding: 0.75rem 0 1rem;
@@ -269,7 +270,7 @@
     min-height: 3.75rem;
   }
 
-  @media (max-width: 700px) {
+  @media (max-width: 780px) {
     .sheet {
       grid-template-rows: auto auto;
       height: auto;

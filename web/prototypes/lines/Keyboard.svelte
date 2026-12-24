@@ -75,7 +75,7 @@
   /** The row of digits takes room only when one of its keys is there. */
   const top = $derived(keys.some((key) => key.row === 0) ? -0.5 : 0.45);
   /** On a phone the drawing is as wide as the window, and finger names are left out. */
-  const narrow = $derived(width < 700);
+  const narrow = $derived(width <= 780);
   // Never more than a quarter of the window under the slanted stripes.
   const unit = $derived(narrow ? width / 14.2 : Math.min(width / 18, height / (BOTTOM - top)));
   /** Distance of the keyboard from the left edge of the window, in key widths. */

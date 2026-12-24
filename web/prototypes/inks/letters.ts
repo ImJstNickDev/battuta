@@ -205,13 +205,14 @@ export function draw(character: string, width: number, weight: number, x = 0): s
   /** Half a right angle: down to the right for a grave accent, to the left for an acute one. */
   const accent = (hand: number) => {
     const rise = 105;
-    const half = (across * (1 - 0.3 * Math.min(1, up / 130)) * Math.SQRT2) / 2;
+    const thick = across * (1 - 0.3 * Math.min(1, up / 130)) * Math.SQRT2;
+    const [inner, outer] = [(rise - thick) / 2, (rise + thick) / 2];
     const [low, high] = [X_HEIGHT + 62, X_HEIGHT + 62 + rise];
     return shape(
-      [middle - hand * (rise / 2 + half), high],
-      [middle - hand * (rise / 2 - half), high],
-      [middle + hand * (rise / 2 + half), low],
-      [middle + hand * (rise / 2 - half), low],
+      [middle - hand * outer, high],
+      [middle - hand * inner, high],
+      [middle + hand * outer, low],
+      [middle + hand * inner, low],
     );
   };
   /** A point keeps its size, close to the word that it ends. */
@@ -243,8 +244,10 @@ export function draw(character: string, width: number, weight: number, x = 0): s
   };
   /** The point of an i or a j. */
   const over = (center: number) => {
-    const half = Math.max(up, 34) / 2;
-    return mark ? "" : box(center - half, X_HEIGHT + 66, center + half, X_HEIGHT + 66 + 1.9 * half);
+    const reach = Math.max(up, 34) / 2;
+    return mark
+      ? ""
+      : box(center - reach, X_HEIGHT + 66, center + reach, X_HEIGHT + 66 + 1.9 * reach);
   };
   /** What hangs below a g, a j or a y. */
   const tail = (from: number, high: number) =>
@@ -322,8 +325,7 @@ export function draw(character: string, width: number, weight: number, x = 0): s
       );
     },
     g: () => bowl(round, flush) + tail(right, X_HEIGHT),
-    h: () =>
-      stem(left, 0, ASCENDER) + arch(left, right, round),
+    h: () => stem(left, 0, ASCENDER) + arch(left, right, round),
     i: () =>
       stroke(
         [
@@ -383,7 +385,9 @@ export function draw(character: string, width: number, weight: number, x = 0): s
       ),
     // Light, it is two n's. Heavier, the bar closes the notch that would be left between them.
     m: () =>
-      arch(left, middle, half) + arch(middle, right, half) + (up > 50 ? beam(top, left, middle) : ""),
+      arch(left, middle, half) +
+      arch(middle, right, half) +
+      (up > 50 ? beam(top, left, middle) : ""),
     n: () => arch(left, right, round),
     o: () => bowl(round, round),
     p: () => stem(left, DESCENDER, X_HEIGHT) + bowl(flush, round),
@@ -414,8 +418,8 @@ export function draw(character: string, width: number, weight: number, x = 0): s
         [flush, { x: round.x, y: Math.min(90, 60 + across / 2) }],
       ),
     s: () => {
-      const half = (top - bottom) / 2;
-      const center = bottom + half;
+      const swing = (top - bottom) / 2;
+      const center = bottom + swing;
       return stroke(
         [
           [x1 - 6, top],
@@ -426,7 +430,7 @@ export function draw(character: string, width: number, weight: number, x = 0): s
           [x0 + 6, bottom],
         ],
         pen,
-        { x: Math.min(170, wide * 0.42), y: half / 2 },
+        { x: Math.min(170, wide * 0.42), y: swing / 2 },
       );
     },
     t: () => {

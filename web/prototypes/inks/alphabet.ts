@@ -46,9 +46,7 @@ const clamp = (value: number, low: number, high: number) => Math.min(high, Math.
 const sum = (values: readonly number[]) => values.reduce((all, value) => all + value, 0);
 
 const weightOf = (letter: Letter | undefined) =>
-  letter
-    ? LIGHTEST + (HEAVIEST - LIGHTEST) * clamp((letter.sure - 0.8) / 0.17, 0, 1)
-    : HAIRLINE;
+  letter ? LIGHTEST + (HEAVIEST - LIGHTEST) * clamp((letter.sure - 0.8) / 0.17, 0, 1) : HAIRLINE;
 
 /** The time of a letter next to the average. Unknown, it counts as the average. */
 const shareOf = (letter: Letter | undefined, pace: number) => (letter?.time ?? pace) / pace;

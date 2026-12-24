@@ -18,6 +18,8 @@
   const WAITS = 5;
   /** Below a thinner line there is room for a number: how wide it is, and its distance. */
   const [THIN, NUMBER, GAP] = [130, 1050, 120];
+  /** Room for the seconds at the end of a line, in pixels. */
+  const END = 52;
 
   let measured = $state(false);
   void document.fonts.load('100px "Atkinson Next"').then(() => (measured = true));
@@ -41,11 +43,15 @@
       .slice(0, WAITS),
   );
 
+  const total = (cells: readonly { readonly width: number }[]) =>
+    cells.reduce((sum, { width }) => sum + width, 0);
+
   const rows = $derived.by(() => {
     if (!measured || column === 0) {
       return report.lines.map((line) => ({ text: line.text, words: "", seconds: undefined, cells: [] }));
     }
-    const room = (column / parseFloat(getComputedStyle(host).fontSize)) * 1000;
+    const size = parseFloat(getComputedStyle(host).fontSize) / 1000;
+    const [room, short] = [column / size, (column - END) / size];
     return report.lines.flatMap((line) => {
       const cells = Array.from(line.text, (character, index) => {
         // Nothing came before the very first key: there is no time to show.
@@ -58,8 +64,12 @@
           wait: longest.includes(time) ? time : undefined,
         };
       });
-      // On a phone a line goes on below.
-      const parts = column < 640 ? wrap(cells, ({ width }) => width, room) : [cells];
+      // On a phone a line goes on below, and its last row leaves room for the seconds.
+      let parts = [cells];
+      if (column < 700) {
+        parts = wrap(cells, ({ width }) => width, room);
+        if (total(parts.at(-1) ?? []) > short) parts = wrap(cells, ({ width }) => width, short);
+      }
       return parts.map((part, order) => {
         let x = 0;
         const placed = part.map((cell) => {
@@ -116,7 +126,7 @@
 
 <ol class="text" lang="it" bind:this={host} bind:clientWidth={column}>
   {#each rows as { text, words, seconds, cells }, row (row)}
-    {@const width = cells.reduce((sum, cell) => sum + cell.width, 0)}
+    {@const width = total(cells)}
     <li>
       {#if words}<span class="unseen">{words}</span>{/if}
       <span aria-hidden="true">{text}</span>
