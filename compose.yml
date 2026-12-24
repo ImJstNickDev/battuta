@@ -1,0 +1,26 @@
+# Production: the published image, behind a reverse proxy such as Nginx Proxy
+# Manager. No port is opened on the host. See docs/install.md.
+services:
+  battuta:
+    image: ghcr.io/imjstnickdev/battuta:${BATTUTA_VERSION:?set BATTUTA_VERSION, for example 1.0.0}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      BATTUTA_URL: ${BATTUTA_URL:?set the public address, for example https://battuta.example.com}
+    volumes: ["battuta-data:/data"]
+    networks: [proxy]
+    healthcheck:
+      test: ["CMD", "/battuta", "health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+volumes:
+  battuta-data:
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?set the Docker network of your reverse proxy}

@@ -1,0 +1,18 @@
+# Only what the Dockerfile copies.
+*
+!.cargo
+!Cargo.toml
+!Cargo.lock
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!server
+!tools
+!web
+web/dist
+web/bench
+web/tests
+web/src/paraglide
+web/test-results
+web/playwright-report
+**/node_modules
