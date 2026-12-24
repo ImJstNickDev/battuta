@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { focused } from "../data/closing";
+  import { homeKeys } from "../data/home";
   import { directions } from "../data/keyboard";
   import type { Learner } from "../data/learner";
   import { called, capital, number, timing } from "../data/words";
@@ -33,20 +35,10 @@
     return `${called(character)}, ${timing(known.time, learner.pace)}, circa ${share} giuste su 100${soon}`;
   }
 
-  function onkeydown(event: KeyboardEvent): void {
-    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
-    if (event.target instanceof Element && event.target.closest("form, header, footer")) return;
-    if (event.key === " ") {
-      if (learner.done) return;
-      event.preventDefault();
-      onstart();
-    } else if (event.key === "Escape") {
-      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    } else if (event.key.length === 1) {
-      const character = event.key.toLowerCase();
-      document.querySelector<HTMLElement>(`[data-letter="${CSS.escape(character)}"]`)?.focus();
-    }
-  }
+  const onkeydown = homeKeys(
+    () => !learner.done,
+    () => onstart(),
+  );
 </script>
 
 <svelte:window {onkeydown} />
@@ -56,7 +48,7 @@
 
   <div class="message" aria-live="polite">
     {#if chosen === undefined}
-      <h1>{learner.headline}</h1>
+      <h1 tabindex="-1" {@attach learner.done && focused}>{learner.headline}</h1>
       <p class="soft">{finger}{learner.detail}</p>
     {:else if letter}
       <h1>
@@ -120,6 +112,10 @@
 
   footer {
     padding-top: 0.75rem;
+  }
+
+  h1:focus-visible {
+    outline: none;
   }
 
   footer > :first-child {
