@@ -6,6 +6,8 @@
   --soft: light-dark(#50333a, #c9a29c);
   /* Lines at rest. Never text. */
   --rest: light-dark(#96605f, #8e6464);
+  /* How thick the lines used to be. */
+  --then: light-dark(#dba69d, #56343b);
   /* The one colour: the finger to use. */
   --today: light-dark(#00606b, #4fc0cb);
 
@@ -40,12 +42,17 @@
 }
 
 .lines .small {
-  font-size: 0.86em;
-  line-height: 1.45;
+  font-size: max(1rem, 0.86em);
+  line-height: 1.4;
 }
 
 .lines .soft {
   color: var(--soft);
+}
+
+/* No line with a single word at the end of a text. */
+.lines p {
+  text-wrap: pretty;
 }
 
 /* A thick line, where the space bar would be on this page. */
@@ -128,6 +135,7 @@
     --ink: CanvasText;
     --soft: CanvasText;
     --rest: GrayText;
+    --then: GrayText;
     --today: Highlight;
 
     forced-color-adjust: none;

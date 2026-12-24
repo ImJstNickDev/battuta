@@ -17,6 +17,7 @@
   const { learner, report, onclose }: Props = $props();
 
   const onkeydown = closeWithSpace(untrack(() => onclose));
+  const corrected = $derived([...report.slips.values()].some((slip) => slip.corrected));
 </script>
 
 <svelte:window {onkeydown} />
@@ -25,7 +26,7 @@
   <p class="status small soft">
     <span>
       Più la linea è spessa, più tempo ti ha preso la lettera.
-      {#if report.slips.size > 0}Si interrompe agli errori.{/if}
+      {#if corrected}I punti sono gli errori che hai corretto.{/if}
     </span>
   </p>
 

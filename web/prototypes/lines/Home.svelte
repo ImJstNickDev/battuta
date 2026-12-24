@@ -77,7 +77,8 @@
       {#if learner.letters.size === 0}
         Ogni linea porta ai tasti di un dito. I punti sono quelli che incontrerai più avanti.
       {:else}
-        Più una linea è spessa, più tempo ci perdi; più una lettera è nera, meno la sbagli.
+        Più una linea è spessa, più tempo ci perdi; più una lettera è spessa, meno la sbagli.
+        {#if learner.before?.when}<span class="then">L’alone è di {learner.before.when}.</span>{/if}
       {/if}
       <span class="typed">Premi un tasto per vedere la sua linea.</span>
     </p>
@@ -145,11 +146,17 @@
     padding-left: 1.5rem;
   }
 
+  /* In a larger window the drawing says it. */
+  .then,
   .keyboard {
     display: none;
   }
 
   @media (max-width: 780px) {
+    .then {
+      display: inline;
+    }
+
     .home {
       height: auto;
       grid-template-rows: none;

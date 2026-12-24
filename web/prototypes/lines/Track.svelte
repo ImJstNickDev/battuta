@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Report } from "../data/run";
+  import { longWaits, type Report } from "../data/run";
   import { spoken } from "../data/spoken";
   import { number, tenths } from "../data/words";
   import { wrap } from "../data/wrap";
@@ -8,14 +8,12 @@
 
   /** Thickness of the line, in thousandths of the type size: at the usual pace, and at most. */
   const [USUAL, THICKEST] = [70, 330];
-  /** What it grows by for each time the usual pace, from a little above it. */
-  const [GROWTH, FROM] = [160, 1.2];
+  /** What it grows by for each time the usual pace. Up to there, the differences say nothing. */
+  const [GROWTH, FROM] = [100, 1.3];
   /** The sides lean like the lines of the keyboard. */
   const LEAN = 5 / 12;
-  /** White on each side of a mistake that was corrected. */
-  const CUT = 40;
-  /** How many waits have their seconds written: the longest of the page. */
-  const WAITS = 5;
+  /** The dot of a mistake that was corrected: the smallest, and the white around it. */
+  const [DOT, CUT] = [190, 45];
   /** Below a thinner line there is room for a number: how wide it is, and its distance. */
   const [THIN, NUMBER, GAP] = [130, 1050, 120];
   /** Room for the seconds at the end of a line, in pixels. */
@@ -34,14 +32,14 @@
 
   let host: HTMLElement;
   let column = $state(0);
+  /** Free room on the left of the lines, in thousandths of the type size. */
+  const margin = $derived.by(() => {
+    if (!measured || column === 0) return 0;
+    const { left } = host.getBoundingClientRect();
+    return (1000 * (left - 8)) / parseFloat(getComputedStyle(host).fontSize);
+  });
 
-  const longest = $derived(
-    report.lines
-      .flatMap(({ times }) => times)
-      .filter((time) => time > 3 * report.pace)
-      .toSorted((a, b) => b - a)
-      .slice(0, WAITS),
-  );
+  const written = $derived(longWaits(report));
 
   const total = (cells: readonly { readonly width: number }[]) =>
     cells.reduce((sum, { width }) => sum + width, 0);
@@ -61,7 +59,7 @@
           width: widthOf(character),
           thick: Math.min(THICKEST, USUAL + GROWTH * Math.max(0, time / report.pace - FROM)),
           slip: report.slips.get(line.start + index),
-          wait: longest.includes(time) ? time : undefined,
+          wait: written.has(line.start + index) ? time : undefined,
         };
       });
       // On a phone a line goes on below, and its last row leaves room for the seconds.
@@ -89,35 +87,48 @@
 
   type Placed = (typeof rows)[number]["cells"][number];
 
+  interface Label {
+    readonly wait: number;
+    readonly left: number;
+    /** There was no room beside the thick part. */
+    readonly below: boolean;
+  }
   /**
-   * The seconds go below the line, right after the thick part that they measure, or right
-   * before it. Where neither place is free, the thickness is enough.
+   * The seconds go right after the thick part that they measure, or right before it, also
+   * in the margin; where both places are taken, below it. The longest wait chooses first.
    */
-  function labels(cells: readonly Placed[]): { wait: number; left: number }[] {
+  function labels(cells: readonly Placed[]): Label[] {
     const taken = cells
-      .filter(({ thick, slip }) => thick > THIN || slip?.corrected === false)
+      .filter(({ thick, slip }) => thick > THIN || slip)
       .map(({ x, width, thick }) => [x, x + width + thick * LEAN] as const);
-    return cells.flatMap(({ x, width, thick, wait }) => {
-      if (wait === undefined) return [];
-      const left = [x + width + thick * LEAN + GAP, x - GAP - NUMBER].find(
-        (from) => from >= 0 && taken.every(([start, end]) => end <= from || start >= from + NUMBER),
-      );
-      if (left === undefined) return [];
-      taken.push([left, left + NUMBER]);
-      return [{ wait, left: left / 1000 }];
-    });
+    return cells
+      .filter(({ wait }) => wait !== undefined)
+      .toSorted((a, b) => (b.wait ?? 0) - (a.wait ?? 0))
+      .map(({ x, width, thick, wait = 0 }) => {
+        const beside = [x + width + thick * LEAN + GAP, x - GAP - NUMBER].find(
+          (from) =>
+            from >= -margin && taken.every(([start, end]) => end <= from || start >= from + NUMBER),
+        );
+        const left = beside ?? x;
+        if (beside !== undefined) taken.push([left, left + NUMBER]);
+        return { wait, left: left / 1000, below: beside === undefined };
+      });
   }
 
   /**
-   * One step for each letter, flat on top. The line breaks at a mistake: a corrected one
-   * stands alone, one that was left there gives its place to the letter that was typed.
+   * One step for each letter, flat on top. The line breaks at a mistake: a corrected one is
+   * a dot, one that was left there gives its place to the letter that was typed.
    */
   const outline = (cells: readonly Placed[]) =>
     cells
       .filter(({ slip }) => slip?.corrected ?? true)
       .map(({ x, width, thick, slip }) => {
-        const cut = slip ? CUT : 0;
-        const [from, to] = [Math.round(x + cut), Math.round(x + width - cut)];
+        if (slip) {
+          const radius = Math.round(Math.max(DOT, Math.min(thick, width - 2 * CUT)) / 2);
+          const from = Math.round(x + width / 2) - radius;
+          return `M${from} ${radius}a${radius} ${radius} 0 1 0 ${2 * radius} 0a${radius} ${radius} 0 1 0 ${-2 * radius} 0z`;
+        }
+        const [from, to] = [Math.round(x), Math.round(x + width)];
         const [down, side] = [Math.round(thick), Math.round(thick * LEAN)];
         return `M${from} 0H${to}l${side} ${down}H${from + side}z`;
       })
@@ -147,9 +158,12 @@
           >
         {/if}
       {/each}
-      {#each labels(cells) as { wait, left } (left)}
-        <span class="wait" style:left="calc({left} * var(--type))" aria-hidden="true"
-          >{tenths(wait)} s</span
+      {#each labels(cells) as { wait, left, below }, index (index)}
+        <span
+          class="wait"
+          class:below
+          style:left="calc({left} * var(--type))"
+          aria-hidden="true">{tenths(wait)} s</span
         >
       {/each}
       {#if seconds !== undefined}
@@ -171,7 +185,7 @@
   /* On the same level as the line of the page that was typed. */
   svg {
     position: absolute;
-    top: 1.49em;
+    top: 1.52em;
     left: 0;
     overflow: visible;
     fill: var(--ink);
@@ -190,7 +204,7 @@
 
   b {
     position: absolute;
-    top: calc(1.3 * var(--type));
+    top: calc(1.33 * var(--type));
     font-size: 0.56em;
     font-weight: 700;
     line-height: 1;
@@ -213,7 +227,11 @@
   }
 
   .wait {
-    top: calc(1.6 * var(--type));
+    top: calc(1.63 * var(--type));
+  }
+
+  .wait.below {
+    top: calc(1.9 * var(--type));
   }
 
   .seconds {

@@ -108,7 +108,10 @@
   .text {
     --stroke: max(4px, 0.12em);
     /* Where the line runs, below the descenders. */
-    --level: 1.49em;
+    --level: 1.52em;
+
+    /* Width of a space in this typeface. */
+    --space: 0.28em;
 
     white-space: pre-wrap;
   }
@@ -120,9 +123,9 @@
       no-repeat;
   }
 
-  /* What was typed keeps a thin line: it holds the marks of its row. */
+  /* What was typed keeps a thin line, up to the last letter: it holds the marks of its row. */
   .text :global(p.typed) {
-    background-size: 100% 2px;
+    background-size: calc(100% - var(--space)) 2px;
   }
 
   /* When the page scrolls to a line, it shows also the one before and the one after. */
@@ -138,7 +141,7 @@
   .text :global(.line) {
     position: absolute;
     z-index: 1;
-    top: calc(var(--level) - 0.28em);
+    top: var(--level);
     right: 100%;
     width: 200vw;
     height: var(--stroke);
@@ -146,33 +149,33 @@
     will-change: transform;
   }
 
-  /* Under the letter, in the colour that says "now". */
-  .text :global(.under),
-  .text :global(.turn) {
-    --now: var(--today);
+  /* The step below the letter to type, in the colour that says "now". */
+  .text :global(.caret) {
+    /* How far the ends go up around a space. */
+    --rise: 0.13em;
 
     z-index: 3;
-  }
-
-  .text :global(.under) {
+    top: calc(var(--level) - var(--rise));
     right: auto;
-    background: var(--now);
     left: 0;
     width: 100px;
-    transform-origin: 0 0;
+    height: calc(var(--rise) + 0.21em);
+    background: var(--today);
+    clip-path: inset(var(--rise) 0 0);
+    transform-origin: 0 var(--rise);
   }
 
-  .text :global(.turn) {
-    --rise: 0.34em;
-
-    top: calc(var(--level) - 0.28em + var(--stroke) - var(--rise));
-    /* Never wider than an i. */
-    width: 0.22em;
-    height: var(--rise);
-    border-bottom-right-radius: 0.22em;
-    background: none;
-    /* Not a border: its thickness would be rounded down, and leave a step. */
-    box-shadow: inset calc(-1 * max(3px, 0.085em)) calc(-1 * var(--stroke)) 0 0 var(--now);
+  .text :global(.caret.blank) {
+    clip-path: polygon(
+      0 0,
+      20% 0,
+      20% 0.22em,
+      80% 0.22em,
+      80% 0,
+      100% 0,
+      100% 100%,
+      0 100%
+    );
   }
 
   .text :global(b) {
@@ -190,8 +193,8 @@
     min-width: 1em;
     height: 1em;
     padding: 0 0.12em;
-    margin: calc(1.02 * var(--type)) 0 0;
-    background: linear-gradient(var(--ground) 0 0) center 0.36em / 100% 0.36em no-repeat;
+    margin: calc(1.33 * var(--type)) 0 0;
+    background: linear-gradient(var(--ground) 0 0) center 0.3em / 100% 0.42em no-repeat;
     text-align: center;
     translate: -50%;
   }
@@ -211,11 +214,11 @@
   }
 
   .text :global(b.joint) {
-    width: 0.2em;
-    height: 0.2em;
-    margin: calc(var(--level) - 0.28em + var(--stroke) / 2 - 0.1em) 0 0 -0.1em;
+    width: 0.26em;
+    height: 0.26em;
+    margin: calc(var(--level) + var(--stroke) / 2 - 0.13em) 0 0 -0.13em;
     border-radius: 50%;
-    background: var(--soft);
+    background: var(--ink);
     overflow: hidden;
     color: transparent;
   }
@@ -230,13 +233,7 @@
   }
 
   .sheet:not(:has(textarea:focus)) :global(.line) {
-    --now: var(--rest);
-
     background-color: var(--rest);
-  }
-
-  .sheet:not(:has(textarea:focus)) :global(.turn) {
-    background-color: transparent;
   }
 
   textarea {

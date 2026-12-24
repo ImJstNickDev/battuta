@@ -13,6 +13,8 @@
 import { type Finger, REST_LANE } from "../data/keyboard";
 
 const SLOPE = 5 / 12;
+/** The same angle, in degrees from the vertical. */
+export const SLANT = (Math.atan(SLOPE) * 180) / Math.PI;
 
 const RADIUS = 0.42;
 
@@ -30,10 +32,6 @@ export const lanesOf = (finger: Finger): readonly number[] => {
 export const laneAt = (lane: number, y: number) => 1.5 + lane + SLOPE * y;
 
 const point = (x: number, y: number) => `${x.toFixed(4)} ${y.toFixed(4)}`;
-
-/** Down a lane, from one row to another. */
-export const between = (lane: number, from: number, to: number) =>
-  `M${point(laneAt(lane, from), from)}L${point(laneAt(lane, to), to)}`;
 
 /** Down a lane from `top`, round the corner, then sideways to the edge of the window. */
 export function lineOf(

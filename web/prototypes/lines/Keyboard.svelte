@@ -9,7 +9,7 @@
     REST_LANE,
   } from "../data/keyboard";
   import type { Learner } from "../data/learner";
-  import { between, laneAt, lanesOf, lineOf, turnOf } from "./geometry";
+  import { laneAt, lanesOf, lineOf, turnOf } from "./geometry";
 
   interface Props {
     learner: Learner;
@@ -43,6 +43,8 @@
   const BOTTOM = $derived(guide ? 4.45 : 5.85);
   /** Smaller than this, in pixels, the keys of the guide could not be read. */
   const SMALLEST = 26;
+  /** A line where no time is lost, and the one where most is. */
+  const [THIN, THICK] = [0.09, 0.34];
 
   /** The keys to mark, with the character asked for: `:` is on the key of the full stop. */
   const asked = $derived(
@@ -53,9 +55,12 @@
       }),
     ),
   );
-  /** What the fingers do for the marked keys: Shift goes to the hand that is free. */
+  /**
+   * What the fingers do for the marked keys, each of them once also in a pair like «gg».
+   * Shift goes to the hand that is free.
+   */
   const ways = $derived(
-    marked.flatMap((character): Way[] => {
+    [...new Set(marked)].flatMap((character): Way[] => {
       const found = findKey(character);
       if (!found) return [];
       if (!found.shift) return [found.key];
@@ -91,25 +96,17 @@
   interface Line {
     readonly finger: Finger;
     readonly lane: number;
-    readonly marked: boolean;
     readonly path: string;
   }
-  /** One line for each lane, from its lowest letter to the edge, and over the keys not met yet. */
+  /** One line for each lane, from its highest letter to the edge: it shows between the letters. */
   const lines = $derived(
     FINGERS.flatMap((finger) =>
       lanesOf(finger).flatMap((lane): Line[] => {
-        const rows = rowsOf(lane);
-        const lowest = rows.at(-1);
-        if (lowest === undefined) return [];
-        const pieces = rows.flatMap((row, index) => {
-          const next = rows[index + 1];
-          return next !== undefined && next > row + 1 ? [between(lane, row, next)] : [];
-        });
-        const path = [...pieces, lineOf(finger, lane, lowest, edgeOf(finger))].join("");
-        return [{ finger, lane, marked: ways.some((way) => way.lane === lane), path }];
+        const [highest] = rowsOf(lane);
+        if (highest === undefined) return [];
+        return [{ finger, lane, path: lineOf(finger, lane, highest, edgeOf(finger)) }];
       }),
-      // The marked lines lie on the others, where they meet.
-    ).toSorted((a, b) => Number(a.marked) - Number(b.marked)),
+    ),
   );
   /** An unmet key with a line that goes through it. */
   const crossed = (key: Key) =>
@@ -119,8 +116,10 @@
       ? ways.some(({ lane, row }) => lane === key.lane && row < key.row)
       : rowsOf(key.lane).some((row) => row < key.row));
 
+  /** How much slower the learner was some weeks ago. */
+  const slower = $derived(learner.before ? learner.speed / learner.before.speed : 1);
   /** Time lost on a lane: how often each of its letters comes, times what it takes more than the average. */
-  function lostOn(lane: number): number {
+  function lostOn(lane: number, slowness = 1): number {
     const letters = KEYS.filter((key) => key.lane === lane).flatMap(
       (key) => learner.letters.get(key.character) ?? [],
     );
@@ -128,17 +127,15 @@
       ({ character }) => findKey(character.slice(-1))?.key.lane === lane,
     );
     return [...letters, ...pairs].reduce(
-      (sum, { share, time }) => sum + share * Math.max(0, (time ?? 0) / learner.pace - 1),
+      (sum, { share, time }) =>
+        sum + share * Math.max(0, (slowness * (time ?? 0)) / learner.pace - 1),
       0,
     );
   }
-  /** The most time lost on one lane. When everything goes the same, every line is thin. */
-  const worst = $derived(Math.max(0.6, ...lines.map(({ lane }) => lostOn(lane))));
-  const thickness = (lane: number) =>
-    learner.letters.size === 0 ? 0.085 : 0.1 + 0.17 * (lostOn(lane) / worst);
-  /** Lines of the same finger run together to the edge: the marked one covers the other. */
-  const drawnThick = ({ finger, lane, marked: own }: Line) =>
-    own ? Math.max(...lanesOf(finger).map(thickness)) : thickness(lane);
+  /** The most time lost on one lane, now or then. When everything goes the same, every line is thin. */
+  const worst = $derived(Math.max(0.6, ...lines.map(({ lane }) => lostOn(lane, slower))));
+  const thickness = (lane: number, slowness = 1) =>
+    THIN + (THICK - THIN) * (lostOn(lane, slowness) / worst);
 
   const weightOf = (key: Key) => {
     const letter = learner.letters.get(key.character);
@@ -184,12 +181,36 @@
         {/each}
         {#if marked.includes(" ")}<path class="way" d="M{laneAt(2.6, 4)} 4H{laneAt(7.4, 4)}" />{/if}
       {:else}
-        {#each lines as line (line.lane)}
-          <path class="line" class:marked={line.marked} stroke-width={drawnThick(line)} d={line.path} />
+        {#each lines as { lane, path } (lane)}
+          <!-- A gain that nobody could see would look like a blurred edge. -->
+          {#if learner.before?.when && thickness(lane, slower) > thickness(lane) + 0.03}
+            <path class="then" stroke-width={thickness(lane, slower)} d={path} />
+          {/if}
+        {/each}
+        {#each lines as { lane, path } (lane)}
+          <path class="line" stroke-width={thickness(lane)} d={path} />
+        {/each}
+        <!-- From the key of today to its finger, over everything else. -->
+        {#each ways as { finger, lane, row } (`${lane} ${row}`)}
+          <path
+            class="line marked"
+            stroke-width={Math.max(...lanesOf(finger).map((own) => thickness(own)))}
+            d={lineOf(finger, lane, row, edgeOf(finger))}
+          />
         {/each}
       {/if}
     </svg>
 
+    {#if !guide && learner.before?.when}
+      <!-- Next to the first line on the left, where there are no letters. -->
+      <p
+        class="then"
+        style:bottom="{height - (turnOf(0) - THICK / 2 - start) * unit}px"
+        style:width="{(offset + laneAt(-1, 3.4)) * unit}px"
+      >
+        L’alone è di {learner.before.when.replaceAll(" ", "\u00a0")}
+      </p>
+    {/if}
     {#each FINGERS as finger (finger)}
       {#if guide ? isMarked(finger) : lines.some((line) => line.finger === finger)}
         <p
@@ -197,7 +218,7 @@
           class:right={finger >= 4}
           class:marked={isMarked(finger)}
           style:top="{((guide ? TURN : turnOf(finger)) - start) * unit}px"
-          style:min-height="{0.27 * unit + 4}px"
+          style:min-height="{THICK * unit + 4}px"
         >
           <span
             >{FINGER_NAMES[finger].split(" ")[0]}<span class="unseen"
@@ -266,6 +287,20 @@
     transition: stroke-width 0.7s cubic-bezier(0.2, 0.7, 0.1, 1);
   }
 
+  path.then {
+    stroke: var(--then);
+  }
+
+  p.then {
+    position: absolute;
+    left: 0;
+    padding: 0 0.5rem 0.375rem var(--margin);
+    color: var(--soft);
+    font-size: max(1rem, 0.86em);
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
   .line.marked {
     stroke: var(--today);
   }
@@ -292,12 +327,13 @@
     margin-left: -0.5rem;
     background: var(--ground);
     color: var(--soft);
-    font-size: 0.83em;
+    font-size: max(1rem, 0.86em);
     line-height: 1.2;
     translate: 0 -50%;
   }
 
-  .narrow .finger {
+  .narrow .finger,
+  .narrow p.then {
     display: none;
   }
 
