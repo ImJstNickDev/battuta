@@ -79,7 +79,7 @@
       {:else}
         Più una linea è spessa, più tempo ci perdi; più una lettera è nera, meno la sbagli.
       {/if}
-      <span class="typed">Premi un tasto per vedere la sua.</span>
+      <span class="typed">Premi un tasto per vedere la sua linea.</span>
     </p>
     {#if learner.done}
       <p class="after">
