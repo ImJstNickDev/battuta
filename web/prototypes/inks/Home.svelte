@@ -1,6 +1,7 @@
 <script lang="ts">
   import { cubicOut } from "svelte/easing";
   import { prefersReducedMotion, Tween } from "svelte/motion";
+  import { MediaQuery } from "svelte/reactivity";
   import { untrack } from "svelte";
   import { directions } from "../data/keyboard";
   import type { Learner } from "../data/learner";
@@ -24,10 +25,11 @@
   let headline = $state(0);
   let chosen = $state<Slot>();
 
-  // On a phone the page scrolls, so only the width sets the size.
+  /** The page scrolls there: the same limit is in the styles. */
+  const phone = new MediaQuery("max-width: 700px");
   const block = $derived(
     width > 0
-      ? compose(drawn, width, width < 700 ? Infinity : height - headline)
+      ? compose(drawn, width, phone.current ? undefined : height - headline)
       : { size: 0, rows: [] },
   );
   /** Only news about the learner is worth a movement: a resized window is not. */

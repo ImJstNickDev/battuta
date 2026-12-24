@@ -141,7 +141,7 @@
 
 <style>
   /* The same lines as on the sheet, so nothing jumps when it opens up. */
-  ol {
+  ol.text {
     --em: calc(0.934 * var(--type));
 
     font-size: var(--em);

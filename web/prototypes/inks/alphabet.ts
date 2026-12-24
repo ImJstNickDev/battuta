@@ -47,15 +47,16 @@ const sum = (values: readonly number[]) => values.reduce((all, value) => all + v
 const weightOf = (letter: Letter | undefined) =>
   letter ? 36 + 96 * clamp((letter.sure - 0.8) / 0.17, 0, 1) : UNKNOWN.weight;
 
-export function compose(learner: Learner, lineWidth: number, height: number): Block {
+/** Without a height the page scrolls: the letters are larger and take twice the rows. */
+export function compose(learner: Learner, lineWidth: number, height?: number): Block {
   const names = ALPHABET.flatMap((character) => [
     character,
     ...[...learner.pairs.keys()].filter((pair) => pair.startsWith(character)),
   ]);
-  const rowCount = lineWidth < 700 ? 4 : 2;
+  const rowCount = height === undefined ? 4 : 2;
   const size = Math.min(
     lineWidth / ((NATURAL / 1000) * (ALPHABET.length / rowCount)),
-    height / ((rowCount * (HEIGHT + GAP)) / 1000),
+    (height ?? Infinity) / ((rowCount * (HEIGHT + GAP)) / 1000),
   );
 
   // Rows break by number of letters, so that a letter stays in its row as it changes.
