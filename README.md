@@ -28,13 +28,13 @@ curl -o .env https://raw.githubusercontent.com/ImJstNickDev/battuta/main/.env.ex
 docker compose up -d
 ```
 
-One container serves the web app and the API on port 8080, for the proxy only. [docs/install.md](docs/install.md) has the details, backups included.
+One container serves the web app and the API on port 8080, for the proxy only. [docs/install.md](docs/install.md) has the details.
 
 ## Work on it
 
 ```sh
-docker compose -f compose.dev.yml up --build            # the real image, on http://localhost:8420
-docker compose -f compose.dev.yml up --watch web server # reloads at every change
+docker compose -f compose.dev.yml up --build                    # the real image, on http://localhost:8420
+docker compose -f compose.dev.yml up --build --watch web server # reloads at every change
 ```
 
 Without Docker you need [pnpm](https://pnpm.io) and [Rust](https://rustup.rs). [CONTRIBUTING.md](CONTRIBUTING.md) explains the rest.
@@ -44,7 +44,6 @@ Without Docker you need [pnpm](https://pnpm.io) and [Rust](https://rustup.rs). [
 | `web/` | The app: Svelte 5, with a typing engine in plain TypeScript |
 | `server/` | The API, the SQLite database and the embedded web app, in Rust |
 | `content/` | Words, sentences and keyboards, each with its own licence |
-| `shared/` | Constants and test cases used by both sides |
 | `tools/` | Build and check scripts |
 | `docs/` | Installation, roadmap and research |
 

@@ -28,13 +28,13 @@ curl -o .env https://raw.githubusercontent.com/ImJstNickDev/battuta/main/.env.ex
 docker compose up -d
 ```
 
-Un solo container serve la webapp e l'API sulla porta 8080, raggiungibile soltanto dal proxy. I dettagli, backup compresi, sono in [docs/install.md](docs/install.md) (in inglese).
+Un solo container serve la webapp e l'API sulla porta 8080, raggiungibile soltanto dal proxy. I dettagli sono in [docs/install.md](docs/install.md) (in inglese).
 
 ## Lavorarci
 
 ```sh
-docker compose -f compose.dev.yml up --build            # l'immagine vera, su http://localhost:8420
-docker compose -f compose.dev.yml up --watch web server # si ricarica a ogni modifica
+docker compose -f compose.dev.yml up --build                    # l'immagine vera, su http://localhost:8420
+docker compose -f compose.dev.yml up --build --watch web server # si ricarica a ogni modifica
 ```
 
 Senza Docker servono [pnpm](https://pnpm.io) e [Rust](https://rustup.rs). Il resto è in [CONTRIBUTING.md](CONTRIBUTING.md) (in inglese).

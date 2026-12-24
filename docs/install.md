@@ -24,6 +24,8 @@ These have a default inside the image and rarely need a change:
 | `BATTUTA_DATA` | `/data` | Folder of the database |
 | `BATTUTA_LOG` | `info` | `error`, `warn`, `info`, `debug` or `trace` |
 
+To change one of them, add it under `environment` in `compose.yml`: that file passes only `BATTUTA_URL` from `.env` to the container.
+
 ## Nginx Proxy Manager
 
 Add a proxy host with these values:
@@ -36,11 +38,10 @@ Proxy and Battuta must share a Docker network: that is `PROXY_NETWORK`.
 
 ## Data
 
-Everything is in the `battuta-data` volume. To use a folder of the host instead, give it to user 65532, which the container runs as:
+Everything is in one Docker volume, called `battuta-data` in `compose.yml`. To use a folder of the host instead:
 
-```sh
-mkdir data && sudo chown 65532:65532 data
-```
+1. Create it and give it to user 65532, which the container runs as: `mkdir data && sudo chown 65532:65532 data`.
+2. In `compose.yml`, replace `battuta-data:/data` with `./data:/data`.
 
 Keep it on a local disk. SQLite can corrupt its file on network drives, so Battuta refuses to start on NFS and SMB.
 
@@ -52,4 +53,19 @@ Change `BATTUTA_VERSION`, then:
 docker compose pull && docker compose up -d
 ```
 
-When a release changes the database, Battuta first writes a copy to `/data/backup`. A release never opens a database made by a newer one: to go back, restore that copy.
+When a release changes the database, Battuta first writes a copy to `/data/backup`, named after the version it had, such as `before-upgrade-from-1.db`.
+
+## Go back to an older release
+
+A release never opens a database made by a newer one. To go back, put that copy in its place: whatever was saved after the upgrade is lost. The image has no shell, so a second container does the work.
+
+```sh
+docker compose stop
+docker run --rm --volumes-from "$(docker compose ps --all --quiet battuta)" alpine sh -c '
+  cd /data &&
+  cp backup/before-upgrade-from-1.db battuta.db &&
+  rm -f battuta.db-wal battuta.db-shm &&
+  chown 65532:65532 battuta.db'
+```
+
+Do not leave out the two files it removes: they hold the latest changes, and SQLite would write them over the copy. Then set the old `BATTUTA_VERSION` and run `docker compose up -d`.
