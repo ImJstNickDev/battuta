@@ -7,6 +7,7 @@
     "dev": "node tools/dev.ts",
     "build": "pnpm --filter @battuta/web build",
     "check": "node tools/check.ts",
+    "check:image": "node tools/image.ts",
     "format": "oxfmt && cargo fmt --all",
     "e2e": "pnpm --filter @battuta/web e2e",
     "bench": "pnpm --filter @battuta/web bench"
