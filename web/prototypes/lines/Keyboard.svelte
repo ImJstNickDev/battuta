@@ -30,11 +30,12 @@
   let height = $state(0);
 
   interface Way extends Pick<Key, "finger" | "lane" | "row"> {
-    /** Centre of the Shift key, when this finger holds it. */
-    shift?: number;
+    /** This finger holds a Shift key. */
+    shift?: true;
   }
-  const LEFT_SHIFT: Way = { finger: 0, lane: -1, row: 3, shift: 0.85 };
-  const RIGHT_SHIFT: Way = { finger: 7, lane: 11, row: 3, shift: 13.8 };
+  /** Shift is no letter: its lane is the one that reaches the middle of the key. */
+  const LEFT_SHIFT: Way = { finger: 0, lane: -1.9, row: 3, shift: true };
+  const RIGHT_SHIFT: Way = { finger: 7, lane: 11.05, row: 3, shift: true };
   const FINGERS: Finger[] = [0, 1, 2, 3, 4, 5, 6, 7];
   /** Where the guide turns: one line at a time, so there is room for one only. */
   const TURN = 3.85;
@@ -176,8 +177,9 @@
         {#each ways as { finger, lane, row, shift } (lane)}
           <path class="way" d={lineOf(finger, lane, row, edgeOf(finger), TURN)} />
           {#if shift}
-            <rect class="tile" x={shift - 0.38} y="2.62" width="0.76" height="0.76" />
-            <path class="arrow" d="M{shift} 2.78l.24 .24h-.12v.2h-.24v-.2h-.12z" />
+            {@const x = laneAt(lane, row)}
+            <path class="tile" d="M{x - 0.54} 2.62h.76l.32 .76h-.76z" />
+            <path class="arrow" d="M{x} 2.76l.26 .26h-.13v.22h-.26v-.22h-.13z" />
           {/if}
         {/each}
         {#if marked.includes(" ")}<path class="way" d="M{laneAt(2.6, 4)} 4H{laneAt(7.4, 4)}" />{/if}

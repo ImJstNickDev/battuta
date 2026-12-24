@@ -9,7 +9,9 @@ pnpm prototypes   # http://127.0.0.1:8433
 ```
 
 The bar at the top switches direction, page, data and theme; `F9` hides it. The address keeps the
-choice, so a view can be shared.
+choice, so a view can be shared. The pages follow each other as in the app: the space bar starts the
+page of the day, the results open after the last letter, and the space bar closes them on a home page
+that says what comes tomorrow.
 
 - **Simulated**: the learners of day 1, day 20 and of a finished course (`data/learner.ts`).
 - **Real**: type a page to the end and the results, then the home page "I tuoi", are drawn from your
@@ -24,4 +26,5 @@ Each direction loads one font: Asap for _Due inchiostri_, Atkinson Hyperlegible 
 are under the SIL Open Font License; the licences are next to the files.
 
 The letters of the alphabet are not a font. `inks/letters.ts` draws them, so a letter can be exactly as
-wide as the time it took. It knows only the characters that these texts use.
+wide as the time it took. It knows the lower case letters of Italian and English, the capitals and the
+signs that these texts use, and nothing else.
