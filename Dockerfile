@@ -20,9 +20,12 @@ COPY Cargo.toml Cargo.lock ./
 COPY server server
 COPY --from=web /src/web/dist web/dist
 ARG TARGETARCH
+# Files taken from the build cache keep their old dates, and Cargo would then
+# trust what it built before from newer ones: `touch` makes it look again.
 RUN --mount=type=cache,id=battuta-cargo,target=/usr/local/cargo/registry \
     --mount=type=cache,id=battuta-target-$TARGETARCH,target=/src/target \
-    BATTUTA_REQUIRE_WEB=1 cargo build --release --locked --package battuta \
+    find server web/dist -exec touch {} + \
+    && BATTUTA_REQUIRE_WEB=1 cargo build --release --locked --package battuta \
     && install -D target/release/battuta /out/battuta \
     && mkdir /out/data
 

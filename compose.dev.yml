@@ -3,7 +3,7 @@
 #   docker compose -f compose.dev.yml up --build
 #       builds the same image as production and serves it on http://localhost:8420
 #
-#   docker compose -f compose.dev.yml up --watch web server
+#   docker compose -f compose.dev.yml up --build --watch web server
 #       reloads the page and restarts the server at every change, same address
 #
 # To build straight from GitHub, without a clone, set
@@ -39,6 +39,7 @@ services:
       watch:
         - {
             action: sync,
+            initial_sync: true,
             path: web,
             target: /src/web,
             ignore: [node_modules/, dist/, src/paraglide/],
@@ -62,7 +63,7 @@ services:
     volumes: ["hot-data:/data", "hot-target:/src/target", "hot-cargo:/usr/local/cargo/registry"]
     develop:
       watch:
-        - { action: sync+restart, path: server, target: /src/server }
+        - { action: sync+restart, initial_sync: true, path: server, target: /src/server }
         - { action: rebuild, path: Cargo.lock }
 
 volumes:
