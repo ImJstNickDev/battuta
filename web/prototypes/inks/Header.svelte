@@ -6,6 +6,8 @@
   const { learner }: { learner: Learner } = $props();
 
   const SECTIONS = ["Oggi", "Prove", "Testi tuoi", "Codice", "Giochi", "Progressi"];
+  /** What a phone can show: the rest needs a keyboard. */
+  const READABLE = ["Oggi", "Progressi"];
 </script>
 
 <header>
@@ -18,7 +20,7 @@
   <nav aria-label="Sezioni">
     <ul>
       {#each SECTIONS as section, index (section)}
-        <li><a href={location.hash} aria-current={index === 0 ? "page" : undefined}>{section}</a></li>
+        <li class:typed={!READABLE.includes(section)}><a href={location.hash} aria-current={index === 0 ? "page" : undefined}>{section}</a></li>
       {/each}
     </ul>
   </nav>
@@ -67,7 +69,24 @@
   }
 
   @media (max-width: 700px) {
+    header {
+      flex-wrap: wrap;
+      gap: 0.75rem 1.5rem;
+    }
+
     nav {
+      flex-basis: 100%;
+      order: 1;
+    }
+
+    ul {
+      flex-wrap: wrap;
+      gap: 0.25rem 1.25rem;
+    }
+  }
+
+  @media (hover: none) and (pointer: coarse) {
+    .typed {
       display: none;
     }
   }
