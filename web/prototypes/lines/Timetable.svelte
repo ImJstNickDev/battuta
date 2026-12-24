@@ -13,6 +13,8 @@
   const LABELS = 0.36;
   /** Height of the axis below the drawing. */
   const AXIS = 30;
+  /** Width of an average character of the labels, with some room to spare. */
+  const LETTER = 7.6;
 
   const count = $derived(report.arrivals.length);
   /** The same page at the learner's own pace, without a single stop. */
@@ -56,7 +58,14 @@
       .map((now, index) => ({ index, now, wait: index > 0 ? now - arrival(index - 1) : 0 }))
       .filter(({ wait }) => wait * 1000 > Math.max(3 * report.pace, 800))
       .toSorted((a, b) => b.wait - a.wait)
-      .slice(0, narrow ? 1 : 3),
+      .slice(0, narrow ? 1 : 3)
+      .map(({ index, now, wait }) => {
+        const label = `${wordAt(index)}, ${interval(wait * 1000)}`;
+        const left = Math.min(x(now - wait) + 5, plot - label.length * LETTER);
+        // The line falls to the right: its highest point is over the first letter.
+        const above = report.arrivals.findIndex((each) => x(each) >= left);
+        return { index, label, left, top: y(Math.min(index, above)) - 14 };
+      }),
   );
 
   const step = $derived([1, 2, 5, 10, 20, 30, 60, 120, 300].find((each) => x(each) > 90) ?? 600);
@@ -104,12 +113,8 @@
       {/each}
       {#if pointed === undefined}
         <!-- The room above the line is always free. -->
-        {#each waits as { index, now, wait } (index)}
-          {@const start = x(now - wait) + 5}
-          {@const late = start > plot - 150}
-          <text class:late x={late ? plot : start} y={y(index) - 10}>
-            {wordAt(index)}, {interval(wait * 1000)}
-          </text>
+        {#each waits as { index, label, left, top } (index)}
+          <text x={left} y={top}>{label}</text>
         {/each}
         <text class="late soft" x={x(ideal) - 46} y={height - 7}>senza fermarti</text>
         {#each ticks as tick (tick)}

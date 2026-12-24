@@ -23,35 +23,42 @@
   let width = $state(0);
   let height = $state(0);
 
-  type Way = Pick<Key, "finger" | "lane" | "row">;
+  interface Way extends Pick<Key, "finger" | "lane" | "row"> {
+    /** Centre of the Shift key, when this finger holds it. */
+    shift?: number;
+  }
+  const LEFT_SHIFT: Way = { finger: 0, lane: -1, row: 3, shift: 0.85 };
+  const RIGHT_SHIFT: Way = { finger: 7, lane: 11, row: 3, shift: 13.8 };
   const FINGERS: Finger[] = [0, 1, 2, 3, 4, 5, 6, 7];
   /** From the tops of the first row to the lowest line. */
   const BOTTOM = 5.35;
 
 
-  const markedKeys = $derived(
-    marked.flatMap((character) => {
-      const found = findKey(character);
-      return found ? [found.key] : [];
-    }),
+  /** The keys to mark, with the character asked for: `:` is on the key of the full stop. */
+  const asked = $derived(
+    new Map(
+      marked.flatMap((character) => {
+        const key = findKey(character)?.key;
+        return key ? [[key, character]] : [];
+      }),
+    ),
   );
   /** What the fingers do for the marked keys: Shift goes to the hand that is free. */
   const ways = $derived(
-    marked.flatMap((character) => {
+    marked.flatMap((character): Way[] => {
       const found = findKey(character);
       if (!found) return [];
-      const { finger } = found.key;
-      const other = finger < 4 ? { finger: 7, lane: 11, row: 3 } : { finger: 0, lane: -1, row: 3 };
-      return found.shift ? [found.key, other as Way] : [found.key];
+      if (!found.shift) return [found.key];
+      return [found.key, found.key.finger < 4 ? RIGHT_SHIFT : LEFT_SHIFT];
     }),
   );
 
   const met = (key: Key) =>
     learner.letters.has(key.character) ||
-    markedKeys.includes(key) ||
+    asked.has(key) ||
     printed.includes(key.character);
   const keys = $derived(
-    KEYS.filter((key) => key.row > 0 || (key.character === "ì" && met(key)) || markedKeys.includes(key)),
+    KEYS.filter((key) => key.row > 0 || (key.character === "ì" && met(key)) || asked.has(key)),
   );
 
   /** The row of digits takes room only when one of its keys is there. */
@@ -119,8 +126,9 @@
         {/each}
       </g>
       {#if guide}
-        {#each ways as { finger, lane, row } (lane)}
+        {#each ways as { finger, lane, row, shift } (lane)}
           <path class="way" d={lineOf(finger, lane, row - 1, edgeOf(finger))} clip-path="url(#{id}-{row})" />
+          {#if shift}<path class="arrow" d="M{shift} 2.81l.2 .2h-.1v.17h-.2v-.17h-.1z" />{/if}
         {/each}
         {#if marked.includes(" ")}<path class="way" d="M{laneAt(3, 4.3)} 4.3H{laneAt(7, 4.3)}" />{/if}
       {:else}
@@ -155,7 +163,7 @@
         this={onchoose ? "button" : "span"}
         class="key"
         class:unknown={!known}
-        class:marked={markedKeys.includes(key)}
+        class:marked={asked.has(key)}
         role={onchoose ? "button" : undefined}
         type={onchoose ? "button" : undefined}
         aria-label={describe?.(key.character)}
@@ -172,7 +180,7 @@
         onfocus={() => onchoose?.(key.character)}
         onblur={() => onchoose?.(undefined)}
       >
-        {#if known}{key.character}{/if}
+        {#if known}{asked.get(key) ?? key.character}{/if}
         {#if key.character === "f" || key.character === "j"}<i class="ridge"></i>{/if}
       </svelte:element>
     {/each}
@@ -213,6 +221,12 @@
   .way {
     stroke: var(--today);
     stroke-width: 0.16;
+  }
+
+  .arrow {
+    stroke: var(--ink);
+    stroke-linejoin: round;
+    stroke-width: 0.035;
   }
 
   .finger {
