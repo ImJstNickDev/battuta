@@ -1,10 +1,7 @@
 /** What the prototype is showing. It lives in the address, so a view can be shared. */
-import type { Run } from "./data/run";
-
 const CHOICES = {
-  direction: ["inks", "lines"],
-  screen: ["home", "session", "results", "done"],
-  stage: ["first", "twentieth", "finished", "yours"],
+  page: ["path", "stop", "arrival", "ranks"],
+  day: ["first", "twentieth", "challenge", "finished"],
   theme: ["auto", "light", "dark"],
 } as const;
 
@@ -15,21 +12,13 @@ function fromAddress(): View {
   const choose = <Name extends keyof View>(name: Name, fallback: View[Name]): View[Name] =>
     CHOICES[name].find((choice): choice is View[Name] => choice === asked.get(name)) ?? fallback;
   return {
-    direction: choose("direction", "inks"),
-    screen: choose("screen", "home"),
-    stage: choose("stage", "twentieth"),
+    page: choose("page", "path"),
+    day: choose("day", "twentieth"),
     theme: choose("theme", "auto"),
   };
 }
 
 export const view = $state(fromAddress());
-
-class Typed {
-  /** The last page really typed in this browser tab. */
-  run = $state.raw<Run | null>(null);
-}
-
-export const typed = new Typed();
 
 export function toAddress(): string {
   return `#${new URLSearchParams({ ...view })}`;

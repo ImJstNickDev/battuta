@@ -1,0 +1,119 @@
+/* The look of the path. Flat colours, big shapes, one yellow thing to do on every page. */
+.battuta {
+  --ink: light-dark(#1c1016, #f7e4de);
+  /* What you have done, and you. */
+  --mine: light-dark(#00606b, #46b4bf);
+  --mine-side: light-dark(#003f48, #23727b);
+  --on-mine: light-dark(#fde8e2, #10292d);
+  /* What to do now. */
+  --go: #ffc83d;
+  --go-side: light-dark(#d39200, #b57d00);
+  --on-go: #1c1016;
+  --wrong: light-dark(#b3001b, #ff8d7f);
+
+  position: relative;
+  min-width: 0;
+  overflow: clip;
+  background: var(--ground);
+  color: var(--ink);
+  font:
+    400 1.1875rem / 1.4 "Atkinson Next",
+    sans-serif;
+}
+
+/* Each unit has a ground of its own. What is still closed is a shade of it. */
+.pink {
+  --ground: light-dark(#f6c8bf, #34191f);
+  --shade: #7a2f22;
+}
+
+.sky {
+  --ground: light-dark(#a9d0e8, #12293a);
+  --shade: #0f3f66;
+}
+
+.mint {
+  --ground: light-dark(#b2ddc3, #12302a);
+  --shade: #0b4a33;
+}
+
+.lilac {
+  --ground: light-dark(#d3c5f0, #271f40);
+  --shade: #3b2378;
+}
+
+.lime {
+  --ground: light-dark(#d9dd9c, #2b2e12);
+  --shade: #4b4f00;
+}
+
+.pink,
+.sky,
+.mint,
+.lilac,
+.lime {
+  --key: light-dark(
+    color-mix(in oklab, var(--ground), white 58%),
+    color-mix(in oklab, var(--ground), white 13%)
+  );
+  --key-side: light-dark(
+    color-mix(in oklab, var(--ground), var(--shade) 24%),
+    color-mix(in oklab, var(--ground), black 52%)
+  );
+  --on-key: color-mix(in oklab, var(--ink), var(--ground) 14%);
+}
+
+.battuta ::selection {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.battuta :focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.battuta h1 {
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.battuta p {
+  text-wrap: pretty;
+}
+
+.battuta .bar {
+  overflow: hidden;
+  height: 1.125rem;
+  border-radius: 1rem;
+  background: var(--key-side);
+}
+
+.battuta .bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mine);
+}
+
+@media (forced-colors: active) {
+  .battuta,
+  .battuta .unit {
+    --ground: Canvas;
+    --ink: CanvasText;
+    --mine: Highlight;
+    --mine-side: Highlight;
+    --on-mine: HighlightText;
+    --go: ButtonText;
+    --go-side: GrayText;
+    --on-go: ButtonFace;
+    --key: Canvas;
+    --key-side: GrayText;
+    --on-key: CanvasText;
+    --wrong: CanvasText;
+
+    forced-color-adjust: none;
+  }
+}

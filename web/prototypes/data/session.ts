@@ -1,11 +1,11 @@
-/** Connects the typing engine of the app to a page of a prototype. */
+/** Connects the typing engine of the app to the page of a stop. */
 import { listen } from "../../src/engine/input";
 import { type Mark, Typing, WRONG } from "../../src/engine/typing";
-import type { Run, Stroke } from "./run";
+import type { Run, Stroke } from "./score";
 
-/** A page that shows the text. Like `Surface`, but it is also told what was typed. */
+/** The text on the screen. It only changes how letters look: a key press moves nothing. */
 export interface Page {
-  mark(index: number, mark: Mark, typed?: string): void;
+  mark(index: number, mark: Mark): void;
   moveCaret(index: number): void;
   destroy(): void;
 }
@@ -13,30 +13,31 @@ export interface Page {
 export interface Slip {
   readonly wanted: string;
   readonly typed: string;
-  /** What comes after it: nobody has to go back. */
-  readonly next: string | undefined;
 }
 
 export interface Session {
   readonly lines: readonly string[];
   readonly page: Page;
-  /** Letters just arrived: the guide comes before the hesitation. */
+  /** Letters that have just arrived: the hands show them without waiting. */
   readonly fresh: ReadonlySet<string>;
-  /** For how many right strikes of each. After that it would only blink next to the text. */
-  readonly help: number;
-  /** Milliseconds without a key press before the guide shows up. */
+  /** Milliseconds without a key press before the hands help with any other letter. */
   readonly patience: number;
-  /** The character the guide has to show, or nothing. */
+  /** The character that the hands have to show, or nothing. */
   onneed(character: string | undefined): void;
   /** The first key press. */
   onbegin?(): void;
-  /** The first mistake of the page, and nothing again once the text has gone on. */
-  onslip?(slip: Slip | undefined): void;
+  onslip?(slip: Slip): void;
+  /** Words typed without a mistake since the last one, and how much of the text is behind. */
+  onword?(run: number, share: number): void;
   onfinish(run: Run): void;
 }
 
-export function begin(field: HTMLTextAreaElement, session: Session): () => void {
-  const { lines, page, fresh, help, patience } = session;
+/** Starts to listen. What it gives back ends the text before its last letter, or gives up. */
+export function begin(
+  field: HTMLTextAreaElement,
+  session: Session,
+): { finish: () => void; stop: () => void } {
+  const { lines, page, fresh, patience } = session;
   const typing = new Typing(lines.join(" "));
   const strokes: Stroke[] = [];
   const lineEnds = new Set<number>();
@@ -45,29 +46,31 @@ export function begin(field: HTMLTextAreaElement, session: Session): () => void 
     return start + line.length + 1;
   }, 0);
 
-  /** Right strikes of each new letter. */
-  const known = new Map<string, number>();
   let hesitation: ReturnType<typeof setTimeout> | undefined;
   let shown: string | undefined;
+  let run = 0;
+  let clean = true;
+  let over = false;
+
   const need = (character: string | undefined) => {
     if (character === shown) return;
     shown = character;
     session.onneed(character);
   };
-  let slipped: number | undefined;
   const moved = () => {
     clearTimeout(hesitation);
-    if (slipped !== undefined && !(typing.position > slipped && typing.position < slipped + 4)) {
-      session.onslip?.(undefined);
-    }
-    const next = typing.cells[typing.position];
     page.moveCaret(typing.position);
-    const letter = next?.toLowerCase() ?? "";
-    if (fresh.has(letter) && (known.get(letter) ?? 0) < help) return need(next);
+    const next = typing.cells[typing.position];
+    if (next !== undefined && fresh.has(next.toLowerCase())) return need(next);
     need(undefined);
     hesitation = setTimeout(() => need(next), patience);
   };
-
+  const finish = () => {
+    if (over) return;
+    over = true;
+    clearTimeout(hesitation);
+    session.onfinish({ lines, strokes });
+  };
   const erased = (index: number, at: number) => {
     if (index < 0) return;
     strokes.push({ at, index });
@@ -77,6 +80,7 @@ export function begin(field: HTMLTextAreaElement, session: Session): () => void 
 
   const stop = listen(field, {
     type(character, at) {
+      if (over) return;
       // Many people end a line with Enter: it is as good as the space.
       const enter = character === "\n";
       if (enter && !lineEnds.has(typing.position)) return;
@@ -87,21 +91,22 @@ export function begin(field: HTMLTextAreaElement, session: Session): () => void 
       if (index < 0) return;
       if (strokes.length === 0) session.onbegin?.();
       strokes.push({ at, index, typed });
-      page.mark(index, typing.mark(index), typed);
-      const letter = typed.toLowerCase();
-      if (typing.mark(index) !== WRONG) known.set(letter, (known.get(letter) ?? 0) + 1);
-      if (slipped === undefined && typing.mark(index) === WRONG) {
-        slipped = index;
-        session.onslip?.({
-          wanted: typing.cells[index] ?? "",
-          typed,
-          next: typing.cells[index + 1],
-        });
+      page.mark(index, typing.mark(index));
+      const wanted = typing.cells[index] ?? "";
+      if (typing.mark(index) === WRONG) {
+        clean = false;
+        run = 0;
+        session.onslip?.({ wanted, typed });
       }
-      moved();
-      if (!typing.finished) return;
-      clearTimeout(hesitation);
-      session.onfinish({ lines, strokes });
+      if (wanted === " " || typing.finished) {
+        if (clean) run += 1;
+        clean = true;
+      }
+      if (wanted === " " || typing.finished || run === 0) {
+        session.onword?.(run, typing.position / typing.cells.length);
+      }
+      if (typing.finished) finish();
+      else moved();
     },
     erase(at) {
       erased(typing.erase(), at);
@@ -112,9 +117,13 @@ export function begin(field: HTMLTextAreaElement, session: Session): () => void 
   });
   moved();
 
-  return () => {
-    clearTimeout(hesitation);
-    stop();
-    page.destroy();
+  return {
+    finish,
+    stop() {
+      over = true;
+      clearTimeout(hesitation);
+      stop();
+      page.destroy();
+    },
   };
 }

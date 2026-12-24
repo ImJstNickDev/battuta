@@ -6,7 +6,6 @@
     "**/*.md",
     "web/src/api/generated",
     "web/src/paraglide",
-    "web/prototypes/inks/anybody.json",
     "pnpm-lock.yaml",
     "Cargo.lock"
   ]

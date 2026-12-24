@@ -1,11 +1,4 @@
-/* What both directions share. Everything else belongs to one of them. */
-@font-face {
-  font-family: Asap;
-  src: url("./fonts/asap.woff2") format("woff2");
-  font-weight: 400 700;
-  font-display: block;
-}
-
+/* The typeface, and a clean start. */
 @font-face {
   font-family: "Atkinson Next";
   src: url("./fonts/atkinson-next.woff2") format("woff2");

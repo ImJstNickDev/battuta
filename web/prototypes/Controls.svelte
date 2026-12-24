@@ -1,34 +1,18 @@
 <script lang="ts">
   import { view } from "./view.svelte";
 
-  const { hastyped }: { hastyped: boolean } = $props();
+  const { onday }: { onday: (day: typeof view.day) => void } = $props();
 </script>
 
-<!-- A tool to look around, not part of either design: hence the system look. -->
+<!-- A tool to look around, not part of the design: hence the system look. -->
 <form class="controls" aria-label="Comandi del prototipo">
   <label>
-    Direzione
-    <select bind:value={view.direction}>
-      <option value="inks">Due inchiostri</option>
-      <option value="lines">Linee</option>
-    </select>
-  </label>
-  <label>
-    Pagina
-    <select bind:value={view.screen}>
-      <option value="home">Home</option>
-      <option value="session">Sessione</option>
-      <option value="results">Risultati</option>
-      <option value="done">Home, a pagina finita</option>
-    </select>
-  </label>
-  <label>
-    Dati
-    <select bind:value={view.stage}>
-      <option value="first">Primo giorno (simulato)</option>
-      <option value="twentieth">Ventesimo giorno (simulato)</option>
-      <option value="finished">Corso finito (simulato)</option>
-      <option value="yours" disabled={!hastyped}>I tuoi, dopo una pagina</option>
+    Studente simulato
+    <select bind:value={view.day} onchange={() => onday(view.day)}>
+      <option value="first">Primo giorno</option>
+      <option value="twentieth">Ventesimo giorno</option>
+      <option value="challenge">Giorno della sfida</option>
+      <option value="finished">Corso finito</option>
     </select>
   </label>
   <label>
@@ -45,9 +29,10 @@
 <style>
   .controls {
     display: flex;
-    flex-wrap: wrap;
     gap: 0.25rem 1rem;
     align-items: center;
+    overflow: auto hidden;
+    scrollbar-width: none;
     padding: 0 0.75rem;
     background: light-dark(#ffffff, #000000);
     color: light-dark(#000000, #ffffff);
@@ -60,10 +45,10 @@
     display: flex;
     gap: 0.375rem;
     align-items: center;
+    white-space: nowrap;
   }
 
   select {
-    max-width: 12rem;
     font: inherit;
   }
 
