@@ -11,6 +11,7 @@
 !web
 web/dist
 web/bench
+web/prototypes
 web/tests
 web/src/paraglide
 web/test-results

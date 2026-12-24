@@ -20,6 +20,8 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "bench", "tests", "*.config.ts"],
-  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper", "include": ["src/**/*"] }]
+  "include": ["src", "bench", "tests", "prototypes", "*.config.ts"],
+  "contentMappers": [
+    { "package": "@sveltejs/ts-content-mapper", "include": ["src/**/*", "prototypes/**/*"] }
+  ]
 }

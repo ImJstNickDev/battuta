@@ -1,0 +1,113 @@
+/* Two inks: one blue sheet, one black ink, one red ink. Dark is the reverse. */
+.inks {
+  --paper: light-dark(#a8c2d1, #1f1814);
+  --ink: light-dark(#081018, #c2d8e0);
+  /* Red has one meaning: to be typed again. */
+  --red: light-dark(#9c000a, #ee6145);
+
+  /* Tones are the ink thinned with the paper: there is no third colour. */
+  --soft: color-mix(in oklab, var(--ink) 80%, var(--paper));
+  --typed: color-mix(in oklab, var(--ink) 62%, var(--paper));
+  --line: color-mix(in oklab, var(--ink) 47%, var(--paper));
+  --wash: color-mix(in oklab, var(--ink) 10%, var(--paper));
+
+  --margin: max(1.25rem, 4.375vw);
+
+  min-width: 0;
+  padding: 0 var(--margin);
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    400 clamp(1.0625rem, 0.7625rem + 0.375vw, 1.25rem) / 1.53 Asap,
+    sans-serif;
+  font-variant-numeric: lining-nums;
+  accent-color: var(--ink);
+  caret-color: var(--ink);
+}
+
+.inks ::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.inks :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.inks h1 {
+  font-size: clamp(1.375rem, 2.35vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.inks h2 {
+  font-size: inherit;
+  font-weight: 600;
+  line-height: inherit;
+}
+
+.inks .small {
+  font-size: 0.88em;
+  line-height: 1.45;
+}
+
+.inks .soft {
+  color: var(--soft);
+}
+
+/* As wide and in the same place as the space bar would be on this page. */
+.inks .space {
+  min-height: 3.25rem;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+  text-align: center;
+}
+
+.inks .space:hover {
+  background: var(--soft);
+}
+
+.inks .space:active {
+  translate: 0 2px;
+}
+
+.inks .action {
+  text-decoration: underline 1px;
+  text-underline-offset: 0.25em;
+}
+
+.inks .action:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* A page has the proportions of a keyboard: what is left of the space bar, the bar, the rest. */
+.inks .keyboard-columns {
+  display: grid;
+  grid-template-columns: 25fr 41.7fr 33.3fr;
+}
+
+@media (max-width: 700px) {
+  .inks .keyboard-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+}
+
+/* The alphabet and the bars carry data: they keep their shapes, in the colours of the system. */
+@media (forced-colors: active) {
+  .inks {
+    --paper: Canvas;
+    --ink: CanvasText;
+    --red: Highlight;
+    --soft: CanvasText;
+    --typed: GrayText;
+    --line: GrayText;
+    --wash: Canvas;
+
+    forced-color-adjust: none;
+  }
+}

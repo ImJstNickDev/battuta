@@ -1,5 +1,6 @@
 /dist/
 /src/paraglide/
 /bench/dist/
+/prototypes/dist/
 /test-results/
 /playwright-report/

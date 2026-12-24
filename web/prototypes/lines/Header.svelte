@@ -1,0 +1,72 @@
+<script lang="ts">
+  const SECTIONS = ["Oggi", "Prove", "Testi tuoi", "Codice", "Giochi", "Progressi"];
+</script>
+
+<header>
+  <!-- A word just typed, with the caret after it. -->
+  <p class="name">battuta</p>
+  <nav aria-label="Sezioni">
+    <ul>
+      {#each SECTIONS as section, index (section)}
+        <li><a href={location.hash} aria-current={index === 0 ? "page" : undefined}>{section}</a></li>
+      {/each}
+    </ul>
+  </nav>
+  <p class="person"><a href={location.hash}>Marta</a></p>
+</header>
+
+<style>
+  header {
+    display: flex;
+    gap: 0 2.5rem;
+    align-items: baseline;
+    padding: 0.875rem 0;
+  }
+
+  .name {
+    position: relative;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .name::after {
+    position: absolute;
+    inset: 0.2em -0.22em -0.26em -100vw;
+    border: solid var(--ink);
+    border-width: 0 2px 4px 0;
+    border-bottom-right-radius: 7px;
+    content: "";
+  }
+
+  ul {
+    display: flex;
+    gap: 1.75rem;
+  }
+
+  a {
+    display: block;
+    padding: 0.125rem 0;
+    border-bottom: 3px solid transparent;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  a:hover {
+    border-color: var(--rest);
+  }
+
+  a[aria-current] {
+    border-color: var(--ink);
+  }
+
+  .person {
+    margin-left: auto;
+  }
+
+  @media (max-width: 700px) {
+    nav {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,24 @@
+# Prototypes
+
+Two visual directions for Battuta, built to be typed in and compared: _Due inchiostri_ (two inks) and
+_Linee_ (lines). They share the same texts, the same simulated learners and the typing engine of the
+app. One of them will be chosen; the other will be deleted.
+
+```sh
+pnpm prototypes   # http://127.0.0.1:8433
+```
+
+The bar at the top switches direction, page, data and theme; `F9` hides it. The address keeps the
+choice, so a view can be shared.
+
+- **Simulated**: the learners of day 1, day 20 and of a finished course (`data/learner.ts`).
+- **Real**: type a page to the end and the results, then the home page "I tuoi", are drawn from your
+  own key presses. Nothing is stored or sent.
+
+Nothing in this folder is part of the app or of its image.
+
+## Fonts
+
+`fonts/build.py` cuts the four fonts from a fixed commit of
+[google/fonts](https://github.com/google/fonts): Asap, Inconsolata, Anybody and Atkinson Hyperlegible
+Next. All are under the SIL Open Font License; the licences are next to the files.

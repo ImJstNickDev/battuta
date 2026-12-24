@@ -1,0 +1,81 @@
+/** Connects the typing engine of the app to a page of a prototype. */
+import { listen } from "../../src/engine/input";
+import { type Mark, Typing } from "../../src/engine/typing";
+import type { Run, Stroke } from "./run";
+
+/** A page that shows the text. Like `Surface`, but it is also told what was typed. */
+export interface Page {
+  mark(index: number, mark: Mark, typed?: string): void;
+  moveCaret(index: number): void;
+  destroy(): void;
+}
+
+export interface Session {
+  readonly lines: readonly string[];
+  readonly page: Page;
+  /** Letters that still need the guide at every strike. */
+  readonly fresh: ReadonlySet<string>;
+  /** Milliseconds without a key press before the guide shows up. */
+  readonly patience: number;
+  /** The character the guide has to show, or nothing. */
+  onneed(character: string | undefined): void;
+  onfinish(run: Run): void;
+}
+
+export function begin(field: HTMLTextAreaElement, session: Session): () => void {
+  const { lines, page, fresh, patience } = session;
+  const typing = new Typing(lines.join(" "));
+  const strokes: Stroke[] = [];
+  const lineEnds = new Set<number>();
+  lines.reduce((start, line) => {
+    lineEnds.add(start + line.length);
+    return start + line.length + 1;
+  }, 0);
+
+  let hesitation: ReturnType<typeof setTimeout> | undefined;
+  let shown: string | undefined;
+  const need = (character: string | undefined) => {
+    if (character === shown) return;
+    shown = character;
+    session.onneed(character);
+  };
+  const moved = () => {
+    clearTimeout(hesitation);
+    const next = typing.cells[typing.position];
+    page.moveCaret(typing.position);
+    if (next !== undefined && fresh.has(next.toLowerCase())) return need(next);
+    need(undefined);
+    hesitation = setTimeout(() => need(next), patience);
+  };
+
+  const stop = listen(field, {
+    type(character, at) {
+      // Many people end a line with Enter: it is as good as the space.
+      const enter = character === "\n";
+      if (enter && !lineEnds.has(typing.position)) return;
+      const typed = enter ? " " : character;
+      const index = typing.type(typed);
+      if (index < 0) return;
+      strokes.push({ at, index, typed });
+      page.mark(index, typing.mark(index), typed);
+      moved();
+      if (!typing.finished) return;
+      clearTimeout(hesitation);
+      session.onfinish({ lines, strokes });
+    },
+    erase(at) {
+      const index = typing.erase();
+      if (index < 0) return;
+      strokes.push({ at, index });
+      page.mark(index, typing.mark(index));
+      moved();
+    },
+  });
+  moved();
+
+  return () => {
+    clearTimeout(hesitation);
+    stop();
+    page.destroy();
+  };
+}
