@@ -19,10 +19,10 @@ The project uses pnpm only. Do not add files of npm or Yarn.
 | `pnpm check web`, `pnpm check server` | half of the checks |
 | `pnpm format` | formats TypeScript, CSS and Rust |
 | `pnpm build` | builds the web app into `web/dist` |
-| `pnpm e2e` | tests the real server in Chromium, Firefox and WebKit |
+| `pnpm e2e` | builds the web app, then tests it on the real server in Chromium, Firefox and WebKit |
 | `pnpm bench` | types 200 characters and counts what the browser does for each |
 
-Browser tests need `pnpm build` first, and the browsers once: `pnpm --filter @battuta/web exec playwright install`. Add `--project chromium` to use only one.
+Browser tests need the browsers once: `pnpm --filter @battuta/web exec playwright install`. Add `--project chromium` to use only one.
 
 ## Rules worth knowing
 
