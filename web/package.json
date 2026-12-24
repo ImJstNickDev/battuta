@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "build": "vite build && node ../tools/precompress.ts dist",
-    "types": "paraglide-js compile --silent && svelte-check",
+    "messages": "paraglide-js compile --silent",
+    "types": "svelte-check --fail-on-warnings",
     "test": "vitest run",
     "translations": "inlang check --project ./project.inlang",
     "e2e": "playwright test",

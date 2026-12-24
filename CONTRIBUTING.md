@@ -9,7 +9,7 @@ You need [pnpm](https://pnpm.io) 10 or later and [rustup](https://rustup.rs). Bo
 ```sh
 pnpm install
 pnpm dev      # http://localhost:8420, reloads at every change
-pnpm check    # everything CI checks, in a few seconds
+pnpm check    # the quick checks; CI also runs the browser tests, the bench and the image check
 ```
 
 The project uses pnpm only. Do not add files of npm or Yarn.

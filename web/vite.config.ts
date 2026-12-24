@@ -2,18 +2,13 @@ import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vitest/config";
 
-// `cargo run` listens here; `pnpm dev` sets it for both.
+// Where `pnpm dev` starts the server. On its own, `cargo run` listens on 8080.
 const api = process.env["BATTUTA_API"] ?? "http://127.0.0.1:8421";
 
 export default defineConfig({
   plugins: [
     svelte({ compilerOptions: { runes: true } }),
-    paraglideVitePlugin({
-      project: "./project.inlang",
-      outdir: "./src/paraglide",
-      emitTsDeclarations: true,
-      strategy: ["localStorage", "preferredLanguage", "baseLocale"],
-    }),
+    paraglideVitePlugin({ project: "./project.inlang" }),
   ],
   build: {
     // The oldest browsers we support, all from 2024.
