@@ -6,4 +6,8 @@ export default defineConfig({
   strategy: ["localStorage", "preferredLanguage", "baseLocale"],
   outputStructure: "message-modules",
   emitTsDeclarations: true,
+  // Left out, each tool fills these in its own way. The checks run side by side:
+  // one would rewrite the files while another reads them.
+  isServer: "import.meta.env.SSR",
+  isDevelopment: "import.meta.env.DEV",
 });
