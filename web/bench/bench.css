@@ -1,0 +1,59 @@
+/* The same rules as the real page, so that all surfaces draw the same thing. */
+:root {
+  color-scheme: light;
+  font: 18px/1.5 sans-serif;
+}
+
+body {
+  max-width: 60rem;
+  margin: 4rem auto;
+}
+
+.page {
+  position: relative;
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  font-kerning: none;
+  font-variant-ligatures: none;
+}
+
+.right,
+.corrected {
+  color: #555;
+}
+
+.wrong {
+  color: #9c000a;
+  text-decoration: underline 0.12em;
+}
+
+::highlight(right) {
+  color: #555;
+}
+
+::highlight(wrong) {
+  color: #9c000a;
+  text-decoration: underline 0.12em;
+}
+
+.caret {
+  position: absolute;
+  inset: 0 auto auto -1px;
+  width: 2px;
+  height: 1.6em;
+  background: currentColor;
+  will-change: transform;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+}
+
+textarea {
+  position: fixed;
+  inset: 0 auto auto 0;
+  opacity: 0;
+}
