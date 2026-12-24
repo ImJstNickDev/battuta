@@ -223,13 +223,12 @@
     --tall: calc(500 * var(--d));
 
     position: absolute;
-    translate: -50% 0;
-    transform: translateY(105%);
+    transform: translate(-50%, 105%);
     transition: transform 260ms cubic-bezier(0.2, 0.7, 0.3, 1);
   }
 
   .landed .hand {
-    transform: none;
+    transform: translate(-50%, 0);
   }
 
   .jumps {
