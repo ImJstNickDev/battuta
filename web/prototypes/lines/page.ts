@@ -16,6 +16,8 @@ export class LinesPage implements Page {
   readonly #resize: ResizeObserver;
   #places: { x: number; y: number; width: number }[] = [];
   #position = 0;
+  /** Top of the line that is being typed. */
+  #row = Number.NaN;
   #arrivals: Animation[] = [];
 
   constructor(host: HTMLElement, lines: readonly (readonly string[])[]) {
@@ -70,6 +72,10 @@ export class LinesPage implements Page {
     const transform = `translate(${place.x}px, ${place.y}px)`;
     this.#line.style.transform = transform;
     this.#turn.style.transform = transform;
+    if (place.y === this.#row) return;
+    // On a small window, or a magnified one, the page has to follow the hand.
+    this.#row = place.y;
+    this.#cells[index]?.scrollIntoView({ block: "nearest" });
   }
 
   destroy(): void {
@@ -94,6 +100,7 @@ export class LinesPage implements Page {
   }
 
   #measure(): void {
+    this.#row = Number.NaN;
     const origin = this.#host.getBoundingClientRect();
     this.#places = this.#cells.map((cell) => {
       const { left, top, width } = cell.getBoundingClientRect();

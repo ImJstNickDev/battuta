@@ -100,6 +100,11 @@
     white-space: pre-wrap;
   }
 
+  /* When the page scrolls to a line, it shows also the one before and the one after. */
+  .text :global(span) {
+    scroll-margin-block: 1.7em;
+  }
+
   .text :global(.done) {
     color: var(--soft);
   }

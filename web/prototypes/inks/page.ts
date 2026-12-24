@@ -18,6 +18,8 @@ export class InksPage implements Page {
   /** Middle of each letter, and top of its line. */
   #places: { x: number; y: number }[] = [];
   #position = 0;
+  /** Top of the line that is being typed. */
+  #row = Number.NaN;
 
   constructor(host: HTMLElement, lines: readonly (readonly string[])[]) {
     this.#host = host;
@@ -56,6 +58,10 @@ export class InksPage implements Page {
     const name = this.#cells[index]?.textContent === " " ? "caret tray" : "caret";
     if (this.#caret.className !== name) this.#caret.className = name;
     this.#caret.style.transform = `translate(${place.x}px, ${place.y}px)`;
+    if (place.y === this.#row) return;
+    // On a small window, or a magnified one, the page has to follow the hand.
+    this.#row = place.y;
+    this.#cells[index]?.scrollIntoView({ block: "nearest" });
   }
 
   destroy(): void {
@@ -79,6 +85,7 @@ export class InksPage implements Page {
   }
 
   #measure(): void {
+    this.#row = Number.NaN;
     const origin = this.#host.getBoundingClientRect();
     this.#places = this.#cells.map((cell) => {
       const { left, top, width } = cell.getBoundingClientRect();
