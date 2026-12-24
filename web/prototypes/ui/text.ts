@@ -16,6 +16,8 @@ interface Word {
 }
 
 export interface Parts {
+  /** Holds everything, and gives the type its size. */
+  readonly frame: HTMLElement | null;
   /** Three copies of the text, one above the other: the rows to come, the row to type, and the
    * same row once typed, which ends at the letter to type. */
   readonly later: HTMLElement;
@@ -50,7 +52,7 @@ export class TextPage implements Page {
 
   constructor(parts: Parts, lines: readonly string[]) {
     this.#parts = parts;
-    this.#fill(parts.later, lines);
+    this.#fill(parts.later, lines, []);
     this.#fill(parts.lit, lines, this.#lit);
     this.#fill(parts.typed, lines, this.#typed);
     let first = 0;
@@ -62,27 +64,47 @@ export class TextPage implements Page {
     });
     this.#resize = new ResizeObserver(() => this.#measure());
     this.#resize.observe(parts.lit);
-    this.#measure();
+    this.#settle();
     // Measuring asks for the typeface. If it was still to come, its letters have other widths.
-    void document.fonts.ready.then(() => this.#lit[0]?.isConnected && this.#measure());
+    void document.fonts.ready.then(() => this.#lit[0]?.isConnected && this.#settle());
   }
 
-  /** The space between two lines is typed too: it stands at the end of the first one. */
-  #fill(sheet: HTMLElement, lines: readonly string[], cells?: HTMLElement[]): void {
+  #settle(): void {
+    this.#fit();
+    this.#measure();
+  }
+
+  /**
+   * The space between two lines is typed too: it stands at the end of the first one. The copies
+   * are made in the same way, or a line too long for the window would break in different places.
+   */
+  #fill(sheet: HTMLElement, lines: readonly string[], cells: HTMLElement[]): void {
     sheet.replaceChildren(
       ...lines.map((line, order) => {
         const paragraph = document.createElement("p");
         const text = order < lines.length - 1 ? `${line} ` : line;
-        if (!cells) paragraph.textContent = text;
-        for (const character of cells ? characters(text) : []) {
+        for (const character of characters(text)) {
           const cell = document.createElement("span");
           cell.textContent = character;
-          cells?.push(cell);
+          cells.push(cell);
           paragraph.append(cell);
         }
         return paragraph;
       }),
     );
+  }
+
+  /** The longest line decides how large the type can be. Its letters know how long it is, in ems. */
+  #fit(): void {
+    const { frame, lit } = this.#parts;
+    const lengths = Array.from(lit.children, (line) =>
+      Array.from(line.children, (cell) => cell.getBoundingClientRect().width).reduce(
+        (sum, width) => sum + width,
+        0,
+      ),
+    );
+    const ems = Math.max(...lengths) / Number.parseFloat(getComputedStyle(lit).fontSize);
+    frame?.style.setProperty("--ems", ems.toFixed(2));
   }
 
   mark(index: number, mark: Mark): void {

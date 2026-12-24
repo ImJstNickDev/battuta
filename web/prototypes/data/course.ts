@@ -52,6 +52,13 @@ const NAMES: Record<Kind, readonly [name: string, called: string, time: string]>
   exam: ["Prova", "la prova", "2 minuti"],
 };
 
+/** What the name of a stop does not say. */
+export const TASKS: Partial<Record<Kind, string>> = {
+  sprint: "più veloce che puoi",
+  rain: "prendi le parole prima che tocchino terra",
+  challenge: "servono 95 lettere giuste su 100",
+};
+
 const list = (letters: string) => {
   const all = Array.from(letters, (letter) => letter.toUpperCase());
   // The last two stay on the same line.

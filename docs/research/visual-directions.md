@@ -43,11 +43,11 @@ Each colour has one meaning on every page, so there is no legend:
 
 There is one shape, a flat parallelogram that leans by 5 parts in 12 like the columns of a keyboard. Each unit has a ground of its own colour. What is written always stands up.
 
-- **Path.** What to do today is the white step with the only button. Behind it the stops done, with their stars. In front the ones to come, and the letters of the next unit.
+- **Path.** What to do today is the white step with the only button and three pale stars to win. Behind it the stops done, with their stars. In front the ones to come, and the letters of the next unit. A line under the title has one tab for each day of the weekly goal: the days done, today, the ones left.
 - **Lesson.** Ink covers the white row letter by letter. A word with a mistake has no hop above it, and the wrong letter stays underlined on the ink. Below, two hands rest on a keyboard that has only the letters already met. The finger to use reaches the key in full colour, at once for new letters and after a wait for the others.
-- **End of a stop.** Up to three stars, each on a step that turns to ink when the ball touches it, with its reason: finished, precise (95 letters out of 100), fast (at least the usual speed). Every right letter is a point, and the points are inside the ball. A bar says how many are left to the next level.
-- **Speed.** The same steps, one for each rank from Largo 3 up, with the words a minute that it asks for. The button opens the test only when the next rank is near: before that it goes back to practice. Level is practice and stands beside the name of the learner. Rank is ability and has its own page.
-- **Rain.** Words fall. The ones typed in time fly up to the number that counts them, the others stay on the ground.
+- **End of a stop.** Three steps, each with a big star on top and its reason below: finished, precise (95 letters out of 100), fast (at least the usual speed). The ball touches the stars that were won and flies over the others. Every right letter is a point, and the points are inside the ball. A bar says how many are left to the next level.
+- **Speed.** The same steps, one for each rank from Largo 3 up, with the words a minute that it asks for. The only button starts the test. Level is practice and stands beside the name of the learner. Rank is ability and has its own page. One sentence there says so.
+- **Rain.** Words fall. The ones typed in time fly up to the number that counts them. The others stay on the ground, beside the number that counts those.
 
 ### How it was chosen
 
@@ -82,16 +82,29 @@ They also said what they had misread, and several of them misread the same thing
 
 Five more readers then went through ten pictures of a whole visit, in order, and an art director looked at the same ten. All five knew at once what to press, and took the ball for themselves. What most of them misread is gone, almost always because something was taken out:
 
-- Two boxes at the foot of the path, for the letters and for the week, looked like more things to do. The week is one line under the title now.
+- Two boxes at the foot of the path, for the letters and for the week, looked like more things to do. The letters are gone and the week is one line under the title.
 - A small hand at the end of the line that shows how much is left meant "stop". The line is a plain bar.
 - Letters not met yet, pale on the keys, and white ones on the dark finger, looked like keys to press. They are not drawn.
 - Words typed in time, black on the ground of the rain, were taken for the lost ones.
 - "97 letters right out of 100" beside "+46 points" did not add up. Both count the same letters now.
-- "Largo 1", then "Adagio 3", looked like a step back. Every rank has its step, in a row, with its speed.
+- "Largo 1", then "Adagio 3", looked like a step back. Every rank has its step, in a row, with its speed. It is still the first thing that readers stop at.
 - "Challenge" made four of them ask against whom. The step says what it opens.
+
+Taking things out has a price. Five readers compared each page with the one from before these corrections, without knowing which was newer. The end of a stop had small stars inside black steps: it was no longer a prize, and all five missed the big ones. They came back, on top of the steps. The speed page went from two buttons to one, and the ground of the rain got its number. Then five others compared the same pages with the same old ones. The numbers say how many of the five chose the new page:
+
+| Page | Clearer, first and then | More of a game, first and then | Would keep it, first and then |
+|---|---|---|---|
+| Path | 5, 2 | 0, 2 | 4, 2 |
+| End of a stop | 0, 3 | 0, 5 | 1, 4 |
+| Speed | 3, 2 | 1, 3 | 3, 3 |
+| Rain | 1, 5 | 3, 3 | 3, 3 |
+
+Five readers are few, and one or two of them more or less mean nothing. On the path they missed the names of the days and the stars still to win. Both are back, and nobody has compared that page again.
 
 ### What stays weak
 
+- All ten readers stopped at the ranks, because the numbers go down (3, 2, 1) while the learner goes up. In the game that they come from, 3 is better than 1.
+- Level, rank, stars and points are many things to follow: four of the last five readers said so.
 - The ball makes a layout for every word, because the count of right words in a row is text. The typing itself makes none.
 - The pictures were judged, not the learning. Whether the ball distracts beginners is a question for real people, and reduced motion takes the hops away.
 

@@ -6,7 +6,6 @@
   import HighFive from "./HighFive.svelte";
   import Level from "./Level.svelte";
   import SpaceBar from "./SpaceBar.svelte";
-  import Stars from "./Stars.svelte";
   import { staged } from "./stage";
   import { during, LEAN, play, type Point, type Stage, trace } from "./stairs";
   import Upright from "./Upright.svelte";
@@ -25,6 +24,8 @@
 
   /** Letters stop shrinking before the drawings do, and the white step has to hold its button. */
   const [WIDE, WIDEST] = [370, 470];
+  /** How far down its box a star has its feet. */
+  const FEET = 0.92;
 
   /** All of them: the ball ends in a hand. */
   const five = $derived(!missed && marks.every(({ won }) => won));
@@ -42,10 +43,11 @@
   });
   const lead = $derived.by(() => {
     if (opened) return `${opened.gain} Adesso tocca a ${opened.next}.`;
-    if (missed && stop.kind === "exam") return "Il grado che hai non si perde: riprova quando vuoi.";
+    if (missed && stop.kind === "exam") return "Non perdi niente: riprova quando vuoi.";
     if (missed) return `Per passare servono ${PRECISE} lettere giuste ogni 100. Riprova con calma.`;
     const higher = promoted && nextStanding(promoted);
-    if (higher) return `È il tuo nuovo grado. Per ${standingName(higher)} servono ${speedOf(higher)} parole al minuto.`;
+    if (higher) return `È il tuo grado, adesso. Per ${standingName(higher)} servono ${speedOf(higher)} parole al minuto.`;
+    if (promoted) return "È il grado più alto che c’è.";
     if (before.number + before.share === 0) return "Ogni lettera giusta vale un punto.";
     return `${stop.kind === "rain" ? "Ha smesso di piovere" : `Hai finito ${stop.called}`}. ${week}`;
   });
@@ -58,25 +60,29 @@
   const small = $derived((stage?.width ?? 1440) < 860);
   const d = $derived(stage?.d ?? 1);
   const rise = $derived(96 * d);
-  /** One step for each thing that was asked, up to the white one: what comes next. */
+  /** A step for each thing that was asked, with its star on top, up to the white one: what comes next. */
   const layout = $derived.by(() => {
     if (!stage || small) return undefined;
     const { width, margin } = stage;
     const wide = Math.max(WIDE, WIDEST * d);
     const tall = Math.max(160, 250 * d);
     const goal = width - 0.6 * margin - wide;
-    const heights = marks.map((_, index) => tall - (marks.length - index) * 30 * d);
+    const star = 128 * d;
+    const heights = marks.map((_, index) => Math.max(104, 112 * d) + index * 30 * d);
     const start = margin + LEAN * (heights[0] ?? 0);
     const column = (goal - start) / marks.length;
-    const steps = heights.map((height, index) => ({ x: start + index * column, width: column - 6, height }));
-    return { wide, tall, goal, steps };
+    const steps = heights.map((height, index) => {
+      const [x, wideness] = [start + index * column, column - 6];
+      return { x, width: wideness, height, middle: x - LEAN * height + wideness / 2 };
+    });
+    return { wide, tall, goal, star, steps };
   });
 
-  /** The ball touches the steps that were won, flies over the others, and ends in the hand. */
+  /** The ball touches the stars that were won, flies over the others, and ends in the hand. */
   const landings = $derived.by((): Point[] => {
     if (!layout) return [];
-    const { wide, tall, goal, steps } = layout;
-    const tops = steps.map(({ x, width, height }): Point => [x - LEAN * height + width / 2, -height]);
+    const { wide, tall, goal, star, steps } = layout;
+    const tops = steps.map(({ middle, height }): Point => [middle, -height - FEET * star]);
     const end: Point = [goal - LEAN * tall + wide / 2, five ? -tall - 30 * d : -tall];
     return [[-110 * d, -tall], ...tops.filter((_, index) => marks[index]?.won), end];
   });
@@ -86,7 +92,7 @@
     return from && to ? during(from, to, rise, clock - jump) : [0, 0];
   });
   const landed = $derived(clock >= landings.length - 1);
-  /** A step is won when the ball touches it. */
+  /** A star is won when the ball touches it. */
   const reached = (index: number) =>
     small || clock >= marks.slice(0, index + 1).filter(({ won }) => won).length;
 
@@ -128,14 +134,21 @@
         {#each marks as { name, won, detail }, index (name)}
           {@const step = layout?.steps[index]}
           {@const done = won && reached(index)}
-          <li
-            class:done
-            style:left={step && `${step.x}px`}
-            style:width={step && `${step.width}px`}
-            style:height={step && `${step.height}px`}
-          >
-            <h2><Upright text={name} /> <Stars won={done ? 1 : 0} all={1} /></h2>
-            <p><Upright text={detail} /></p>
+          <li class:done>
+            <i
+              style:left={layout && step && `${step.middle - layout.star / 2}px`}
+              style:bottom={layout && step && `${step.height - (1 - FEET) * layout.star}px`}
+              style:--size={layout && `${layout.star}px`}
+            ></i>
+            <div
+              class="step"
+              style:left={step && `${step.x}px`}
+              style:width={step && `${step.width}px`}
+              style:height={step && `${step.height}px`}
+            >
+              <h2><Upright text={name} /><span class="unseen">, stella {won ? "presa" : "mancata"}</span></h2>
+              <p><Upright text={detail} /></p>
+            </div>
           </li>
         {/each}
       </ul>
@@ -241,10 +254,33 @@
     stroke-width: calc(8 * var(--d));
   }
 
-  /* Pale until the ball strikes them, then ink, as on the path. */
-  li {
-    --missing: color-mix(in oklab, var(--later), var(--ink) 30%);
+  li i {
+    position: absolute;
+    width: var(--size);
+    height: var(--size);
+    background: var(--later);
+    transform-origin: 50% 92%;
+    clip-path: polygon(50% 0, 64.5% 31%, 98% 35%, 73% 58.5%, 79.5% 92%, 50% 75%, 20.5% 92%, 27% 58.5%, 2% 35%, 35.5% 31%);
+  }
 
+  /* Just won, like the points. */
+  li.done i {
+    background: var(--you);
+    animation: win 320ms cubic-bezier(0.3, 0, 0.4, 1);
+  }
+
+  @keyframes win {
+    from {
+      transform: scale(1.15, 0.72);
+    }
+
+    55% {
+      transform: scale(0.94, 1.12);
+    }
+  }
+
+  /* Pale until the ball strikes, then ink, as on the path. */
+  .step {
     position: absolute;
     bottom: 0;
     padding: calc(12 * var(--d)) calc(8 * var(--d)) 0 calc(18 * var(--d));
@@ -256,7 +292,7 @@
     transition: background-color 120ms;
   }
 
-  li.done {
+  .done .step {
     background: var(--done);
     color: var(--on-done);
   }
@@ -266,11 +302,6 @@
     font-weight: 800;
     letter-spacing: -0.02em;
     line-height: 1.2;
-  }
-
-  /* As high as a capital. On a narrow step it goes under the name. */
-  li h2 :global(.stars) {
-    font-size: 0.72em;
   }
 
   li p {
@@ -311,9 +342,23 @@
 
     /* One line for each, as wide as what comes next. */
     li {
-      position: relative;
-      max-width: 34rem;
-      margin: 0 0.875rem 6px;
+      display: flex;
+      gap: 1.25rem;
+      align-items: center;
+      max-width: 35rem;
+      margin-bottom: 6px;
+    }
+
+    li i {
+      --size: 3.5rem;
+
+      position: static;
+      flex: none;
+    }
+
+    .step {
+      position: static;
+      flex: 1;
       padding: 0.5rem 1.5rem 0.625rem;
     }
 
@@ -339,7 +384,11 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    li,
+    li.done i {
+      animation: none;
+    }
+
+    .step,
     .hand {
       transition: none;
     }

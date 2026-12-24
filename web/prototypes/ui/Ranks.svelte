@@ -20,14 +20,11 @@
 
   /** As many steps as the path has: two behind, four or more ahead. */
   const SHOWN = 7;
-  /** A test makes sense when its speed is near. */
-  const NEAR = 0.9;
 
   const { standing, usual, began, goal, testable, points } = $derived(progress);
   const place = $derived(standing ? placeOf(standing) : -1);
   const first = $derived(Math.max(0, Math.min(place - 2, STANDINGS.length - SHOWN)));
   const needed = $derived(goal ? speedOf(goal) : 0);
-  const ready = $derived(testable && inWords(usual) >= NEAR * needed);
 
   function onkeydown(event: KeyboardEvent): void {
     if (event.key === "Escape") onpath();
@@ -42,37 +39,36 @@
   <div class="told">
     <h1>{points > 0 ? `${inWords(usual)} parole al minuto` : "Ancora senza grado"}</h1>
     {#if standing && began}<p>Il primo giorno erano {inWords(began)}.</p>{/if}
-    {#if standing}
-      <p>
-        Il grado si vince con una prova di due minuti.
-        {#if testable && !ready}<button type="button" onclick={ontest}>Fai la prova adesso</button>{/if}
-      </p>
-    {:else}
-      <p>Il grado dice quanto scrivi veloce. La prima prova si apre dopo la prima sfida.</p>
-    {/if}
+    <p>Il livello dice quanto ti alleni, il grado quanto scrivi veloce.</p>
   </div>
 
   <div class="stairs">
     <Stairs
       count={SHOWN}
-      here={standing ? place - first : -1}
-      from={from === undefined ? undefined : from - first}
+      here={Math.max(0, place - first)}
+      from={from === undefined ? undefined : Math.max(-1, from - first)}
       tempo={RANKS[standing?.rank ?? 0]?.tempo ?? 0}
-      behindFirst={first > 0 || !standing || from === -1}
+      behindFirst={first > 0 || from === -1}
       need={290}
       tail={190}
     >
       {#snippet step(index, state, seen)}
         {@const one = STANDINGS[first + index]}
-        {#if state === "now" && standing}
+        {#if state === "now" && !standing}
+          <div class="strike mine">
+            <h2 style:--letters={11}><Upright text="Prima prova" /></h2>
+            <p><Upright text={testable ? "dice da che grado parti" : "si apre dopo la prima sfida"} /></p>
+            <SpaceBar
+              label={testable ? "Premi spazio per cominciare" : "Premi spazio per il percorso"}
+              onpress={testable ? ontest : onpath}
+            />
+          </div>
+        {:else if state === "now" && standing}
           <div class="strike mine">
             <h2 style:--letters={standingName(standing).length}><Upright text={standingName(standing)} /></h2>
             {#if goal}
               <p><Upright text="A {needed} parole al minuto" /><br /><Upright text="diventi {standingName(goal)}." /></p>
-              <SpaceBar
-                label={ready ? "Premi spazio per la prova" : "Premi spazio per allenarti"}
-                onpress={ready ? ontest : onpath}
-              />
+              <SpaceBar label="Premi spazio per la prova" onpress={ontest} />
             {:else}<p><Upright text="Più su non si può." /></p>{/if}
           </div>
         {:else if one}
@@ -118,15 +114,6 @@
   .told p {
     margin-top: calc(10 * var(--d));
     font-size: max(1.125rem, calc(23 * var(--d)));
-  }
-
-  .told button {
-    text-decoration: underline 1px;
-    text-underline-offset: 0.25em;
-  }
-
-  .told button:hover {
-    text-decoration-thickness: 2px;
   }
 
   /* The highest jumps begin where the title ends. */

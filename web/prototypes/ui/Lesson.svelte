@@ -42,7 +42,6 @@
   let share = $state(0);
   let mistake = $state.raw<Slip>();
   const sprint = $derived(stop.kind === "sprint");
-  const longest = $derived(Math.max(...stop.lines.map((line) => line.length)));
 
   const name = (character: string) => (character === " " ? "lo spazio" : `la ${character}`);
   const note = $derived.by(() => {
@@ -69,7 +68,7 @@
     let ending: ReturnType<typeof setTimeout> | undefined;
     const session = begin(field, {
       lines: stop.lines,
-      page: new TextPage({ later, lit, typed, ball, gap, jumps }, stop.lines),
+      page: new TextPage({ frame: field.parentElement, later, lit, typed, ball, gap, jumps }, stop.lines),
       fresh: new Set(stop.fresh),
       patience: Math.max(900, 3 * pace),
       onneed: (character) => (wanted = character),
@@ -100,7 +99,7 @@
   </header>
 
   <h1 class="unseen">{stop.name}</h1>
-  <div class="reading" style:--longest={longest}>
+  <div class="reading">
     <div class="rows" lang="it" aria-hidden="true">
       <div class="window next"><div class="sheet" bind:this={later}></div></div>
       <div class="window light"><div class="sheet" bind:this={lit}></div></div>
@@ -182,7 +181,7 @@
     /* The longest line fits in the window, if its letters stay big enough to read. */
     --type: clamp(
       1.75rem,
-      min(calc(54 * var(--d)), calc((100vw - 2 * var(--margin)) / (0.465 * var(--longest)))),
+      min(calc(54 * var(--d)), calc((100vw - 2 * var(--margin) - 1rem) / var(--ems, 26))),
       4.5rem
     );
     --band: calc(1.9 * var(--type));
@@ -253,8 +252,9 @@
     background: var(--done);
   }
 
+  /* On a phone the lines break, and no word stays alone. */
   .sheet :global(p) {
-    text-wrap: wrap;
+    text-wrap: balance;
   }
 
   /* The letter to type has the colour of the ball above it, and of its key. */

@@ -28,6 +28,8 @@
     readonly column: number;
     readonly time: number;
     readonly fate: "falling" | "taken" | "lost";
+    /** On the lower row of the two that the ground has. */
+    readonly deep: boolean;
   }
 
   let field: HTMLElement;
@@ -43,7 +45,7 @@
   let opening = 0;
   let order = 0;
   let taken = 0;
-  let lost = 0;
+  let lost = $state(0);
   let right = 0;
   let wrong = 0;
   // svelte-ignore state_referenced_locally
@@ -56,15 +58,18 @@
 
   const falling = $derived(drops.filter(({ fate }) => fate === "falling"));
 
-  function change({ id, column }: Drop, fate: Drop["fate"]): void {
-    if (target === id) [target, typed] = [undefined, 0];
-    const next: Drop[] = [];
-    for (const drop of drops) {
-      if (drop.id === id) next.push({ ...drop, fate });
-      // The ground keeps the last word lost in every place.
-      else if (fate !== "lost" || drop.fate !== "lost" || drop.column !== column) next.push(drop);
-    }
-    drops = next;
+  function change(drop: Drop, fate: Drop["fate"], deep = drop.deep): void {
+    if (target === drop.id) [target, typed] = [undefined, 0];
+    drops = [...drops.filter(({ id }) => id !== drop.id), { ...drop, fate, deep }];
+  }
+
+  /** The ground holds two words in every place: then the older one leaves. */
+  function sink(drop: Drop): void {
+    const lying = drops.filter(({ fate, column }) => fate === "lost" && column === drop.column);
+    const [older, newer = older] = lying;
+    if (lying.length > 1) drops = drops.filter(({ id }) => id !== older?.id);
+    change(drop, "lost", newer ? !newer.deep : drop.deep);
+    lost += 1;
   }
 
   /** A word taken goes up to the number that counts it. */
@@ -98,7 +103,10 @@
     const word = choose();
     const waiting = falling.reduce((sum, drop) => sum + drop.word.length, word.length);
     const time = Math.max(2400, (2.4 - share) * rhythm * waiting);
-    drops = [...drops, { id: order, word, column: COLUMNS[order % COLUMNS.length] ?? 0, time, fate: "falling" }];
+    const column = COLUMNS[order % COLUMNS.length] ?? 0;
+    // Neighbours do not lie on the same row.
+    const deep = COLUMNS.filter((other) => other < column).length % 2 > 0;
+    drops = [...drops, { id: order, word, column, time, fate: "falling", deep }];
     order += 1;
   }
 
@@ -118,9 +126,8 @@
         { duration: drop.time, fill: "forwards" },
       );
       animation.onfinish = () => {
-        lost += 1;
         if (target === id) deaf = performance.now() + 500;
-        change(drop, "lost");
+        sink(drop);
       };
       landing.set(id, animation);
       return () => {
@@ -201,12 +208,14 @@
       <!-- Apart from the rest of the word: only another number would start another fall. -->
       {@const id = drop.id}
       {@const done = id === target ? typed : 0}
-      <p class="drop {drop.fate}" class:target={id === target} class:deep={COLUMNS.indexOf(drop.column) % 2 > 0} data-drop={id} {@attach fall(id)}>
+      <p class="drop {drop.fate}" class:target={id === target} class:deep={drop.deep} data-drop={id} {@attach fall(id)}>
         <span><i>{drop.word.slice(0, done)}</i>{#if id === target}<b class="ball"></b>{/if}{drop.word.slice(done)}</span>
       </p>
     {/each}
   </div>
-  <div class="earth"></div>
+  <div class="earth">
+    {#if lost > 0}<p class="count"><b {@attach (number) => pop(number, lost)}>{lost}</b> <span>{lost === 1 ? "parola" : "parole"}<br />{lost === 1 ? "persa" : "perse"}</span></p>{/if}
+  </div>
 
   <textarea
     aria-label="Scrivi le parole che cadono"
@@ -387,8 +396,17 @@
   }
 
   .earth {
+    display: grid;
+    align-content: center;
+    justify-content: start;
     height: calc(88 * var(--d));
+    padding: 0 var(--margin);
     background: var(--later);
+  }
+
+  .earth b {
+    min-width: 0;
+    transform-origin: 0 50%;
   }
 
   textarea {

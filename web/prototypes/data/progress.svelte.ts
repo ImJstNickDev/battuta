@@ -1,6 +1,6 @@
 /** Where somebody is on the path. It starts from a simulated learner and goes on with what is typed here. */
 import { type Stop, UNITS } from "./course";
-import { type Level, levelOf, nextStanding, speedOf, type Standing } from "./ranks";
+import { type Level, levelOf, nextStanding, speedOf, type Standing, STANDINGS } from "./ranks";
 import type { Score } from "./score";
 
 export type Stage = "first" | "twentieth" | "challenge" | "finished";
@@ -94,11 +94,8 @@ function precision({ accuracy, points, typed }: Score): Mark {
   const won = accuracy >= PRECISE;
   const right = `${points} lettere giuste su\u00a0${typed}`;
   const needed = Math.ceil((PRECISE * typed) / 100);
-  return {
-    name: "Precisione",
-    won,
-    detail: won ? right : `${right}, ne\u00a0servono\u00a0${needed}`,
-  };
+  const missing = typed > 0 ? `${right}, ne\u00a0servono\u00a0${needed}` : "nessuna lettera";
+  return { name: "Precisione", won, detail: won ? right : missing };
 }
 
 /** To reach the end, to be precise, to be as fast as usual. The first time there is no usual. */
@@ -107,7 +104,8 @@ function marksFor(score: Score, usual?: number): Mark[] {
   const speed = inWords(score.speed);
   const rule = usual === undefined ? 0 : inWords(usual);
   return [
-    { name: "Traguardo", won: true, detail: "fino in\u00a0fondo" },
+    // In the rain the end comes by itself.
+    { name: "Traguardo", won: score.typed > 0, detail: "fino in\u00a0fondo" },
     precision(score),
     words
       ? {
@@ -156,7 +154,7 @@ export class Progress {
   readonly level = $derived(levelOf(this.points));
 
   /** The next rank to win. The last one has nothing after it. */
-  readonly goal = $derived(this.standing ? nextStanding(this.standing) : { rank: 0, division: 0 });
+  readonly goal = $derived(this.standing ? nextStanding(this.standing) : STANDINGS[0]);
 
   /** A test needs a text never seen before: there are enough after the first challenge. */
   readonly testable = $derived(this.unit > 0 && this.goal !== undefined);
@@ -180,9 +178,14 @@ export class Progress {
     return { before, after: this.level, days: this.days.length };
   }
 
-  /** Takes in a test. One is enough here; in the real thing, two of the last three. */
+  /**
+   * Takes in a test. The first says where somebody starts from, the others give the next rank.
+   * One is enough here; in the real thing, two of the last three.
+   */
   attempt(stop: Stop, score: Score): Arrival {
-    const { goal } = this;
+    const { standing } = this;
+    const reached = STANDINGS.findLast((one) => speedOf(one) <= inWords(score.speed));
+    const goal = standing ? this.goal : reached;
     const needed = goal ? speedOf(goal) : 0;
     const speed = inWords(score.speed);
     const fast = speed >= needed;
