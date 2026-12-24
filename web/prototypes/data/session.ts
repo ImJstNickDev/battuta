@@ -48,6 +48,13 @@ export function begin(field: HTMLTextAreaElement, session: Session): () => void 
     hesitation = setTimeout(() => need(next), patience);
   };
 
+  const erased = (index: number, at: number) => {
+    if (index < 0) return;
+    strokes.push({ at, index });
+    page.mark(index, typing.mark(index));
+    moved();
+  };
+
   const stop = listen(field, {
     type(character, at) {
       // Many people end a line with Enter: it is as good as the space.
@@ -64,11 +71,10 @@ export function begin(field: HTMLTextAreaElement, session: Session): () => void 
       session.onfinish({ lines, strokes });
     },
     erase(at) {
-      const index = typing.erase();
-      if (index < 0) return;
-      strokes.push({ at, index });
-      page.mark(index, typing.mark(index));
-      moved();
+      erased(typing.erase(), at);
+    },
+    eraseWord(at) {
+      for (const index of typing.eraseWord()) erased(index, at);
     },
   });
   moved();

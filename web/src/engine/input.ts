@@ -1,9 +1,10 @@
 import { characters } from "./typing";
 
 export interface Handlers {
-  /** `at` is the browser's own time of the key press, not the time we saw it. */
+  /** `at` is the browser's own time of the event that brought the character. */
   type(character: string, at: number): void;
   erase(at: number): void;
+  eraseWord(at: number): void;
 }
 
 /**
@@ -11,6 +12,20 @@ export interface Handlers {
  * field gives no event for Backspace on some systems.
  */
 const REST = " ";
+
+/**
+ * The keys that are down, wherever the focus is: a key still held when a field
+ * receives the focus must not type into it. `event.repeat` is not reliable on
+ * every system.
+ */
+const held = new Set<string>();
+// The window hears a key after the field, which can still ask if it was held.
+addEventListener("keydown", ({ code, metaKey }) => {
+  if (metaKey) held.clear(); // macOS sends no `keyup` while Command is down.
+  else if (code) held.add(code);
+});
+addEventListener("keyup", ({ code }) => held.delete(code));
+addEventListener("blur", () => held.clear());
 
 /**
  * Turns keyboard events on `field` into characters.
@@ -23,8 +38,7 @@ const REST = " ";
 export function listen(field: HTMLTextAreaElement, handlers: Handlers): () => void {
   const listening = new AbortController();
   const options = { signal: listening.signal };
-  // `event.repeat` is not reliable on every system, so we track held keys.
-  const held = new Set<string>();
+  let afterDeadKey = false;
 
   const rest = () => {
     field.value = REST;
@@ -35,10 +49,13 @@ export function listen(field: HTMLTextAreaElement, handlers: Handlers): () => vo
   field.addEventListener(
     "keydown",
     (event) => {
-      if (event.metaKey) held.clear(); // macOS sends no `keyup` while Command is down.
-      if (event.isComposing || event.metaKey) return;
+      if (event.key === "Dead") afterDeadKey = true;
+      // 229 means that an input method took the key. Safari marks only this way
+      // the key that ends a composition, and sends it after the result.
+      if (event.isComposing || event.keyCode === 229 || event.metaKey) return;
       // AltGr looks like Ctrl+Alt on some systems, and it types characters.
-      if (event.ctrlKey && !event.getModifierState("AltGraph")) return;
+      const altGraph = event.getModifierState("AltGraph");
+      if (event.ctrlKey && !altGraph) return;
 
       if (event.key === "Backspace" && !event.altKey && !event.ctrlKey) {
         event.preventDefault();
@@ -48,16 +65,24 @@ export function listen(field: HTMLTextAreaElement, handlers: Handlers): () => vo
       const character = event.key === "Enter" ? "\n" : event.key;
       // Named keys ("Dead", "Shift", "Process") are longer than one character.
       if (character.length !== 1) return;
+      if (held.has(event.code)) {
+        event.preventDefault();
+        return;
+      }
+      // A shortcut. The characters of Option, on a Mac, arrive as text.
+      if (event.altKey && !altGraph) return;
+      // Windows can make two characters here, such as ' and t, and name one.
+      if (afterDeadKey) {
+        afterDeadKey = false;
+        return;
+      }
+      // With Caps Lock, Chromium on X11 says "è" and then writes "È".
+      if (character > "\u007F" && event.getModifierState("CapsLock")) return;
       event.preventDefault();
-      if (held.has(event.code)) return;
-      if (event.code) held.add(event.code);
       handlers.type(character, event.timeStamp);
     },
     options,
   );
-
-  field.addEventListener("keyup", (event) => held.delete(event.code), options);
-  field.addEventListener("blur", () => held.clear(), options);
 
   field.addEventListener(
     "beforeinput",
@@ -78,6 +103,9 @@ export function listen(field: HTMLTextAreaElement, handlers: Handlers): () => vo
         case "deleteContentBackward":
           handlers.erase(event.timeStamp);
           break;
+        case "deleteWordBackward":
+          handlers.eraseWord(event.timeStamp);
+          break;
       }
     },
     options,
@@ -86,6 +114,7 @@ export function listen(field: HTMLTextAreaElement, handlers: Handlers): () => vo
   field.addEventListener(
     "compositionend",
     (event) => {
+      afterDeadKey = false;
       for (const character of characters(event.data)) handlers.type(character, event.timeStamp);
       rest();
     },

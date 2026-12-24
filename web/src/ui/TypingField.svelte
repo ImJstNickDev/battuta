@@ -1,4 +1,5 @@
 <script lang="ts">
+  import "../engine/surface.css";
   import { mount } from "../engine/mount";
   import { SpanSurface } from "../engine/surface";
   import { Typing } from "../engine/typing";
@@ -43,37 +44,6 @@
 <style>
   .typing {
     position: relative;
-  }
-
-  .page {
-    position: relative;
-    margin: 0;
-    font-size: 2rem;
-    line-height: 1.6;
-    white-space: pre-wrap;
-    /* Letters never move when a neighbour changes. */
-    font-kerning: none;
-    font-variant-ligatures: none;
-  }
-
-  /* The engine creates these elements, so Svelte cannot see them. */
-  .page :global(.right),
-  .page :global(.corrected) {
-    color: color-mix(in srgb, currentColor 70%, Canvas);
-  }
-
-  .page :global(.wrong) {
-    color: light-dark(#9c000a, #ff8a75);
-    text-decoration: underline 0.12em;
-    text-underline-offset: 0.2em;
-  }
-
-  .page :global(.caret) {
-    position: absolute;
-    inset: 0 auto auto -1px;
-    width: 2px;
-    background: currentColor;
-    will-change: transform;
   }
 
   .unseen {

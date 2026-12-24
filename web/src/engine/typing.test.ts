@@ -41,6 +41,16 @@ describe("Typing", () => {
     expect(typing.mistakes).toBe(1);
   });
 
+  it("erases a word with the spaces after it", () => {
+    const typing = new Typing("il gatto  dorme");
+    typeAll(typing, "il gatxx  ");
+    expect(typing.eraseWord()).toEqual([9, 8, 7, 6, 5, 4, 3]);
+    expect(typing.position).toBe(3);
+    expect(typing.mark(6)).toBe(UNTOUCHED);
+    expect(typing.eraseWord()).toEqual([2, 1, 0]);
+    expect(typing.eraseWord()).toEqual([]);
+  });
+
   it("ignores keys outside the text", () => {
     const typing = new Typing("a");
     expect(typing.erase()).toBe(-1);

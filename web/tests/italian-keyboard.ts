@@ -3,7 +3,6 @@ import type { CDPSession, Page } from "@playwright/test";
 interface Key {
   code: string;
   shift?: boolean;
-  altGr?: boolean;
 }
 
 /** Physical keys of the Italian Windows layout, by the character they type. */
@@ -33,14 +32,12 @@ plain("1234567890", DIGITS);
 plain('!"£$%&/()=', DIGITS, { shift: true });
 plain("\\'ìè+òàù<,.-", PUNCTUATION);
 plain("|?^é*ç°§>;:_", PUNCTUATION, { shift: true });
-plain("@#[]€", ["Semicolon", "Quote", "BracketLeft", "BracketRight", "KeyE"], { altGr: true });
-plain("{}", ["BracketLeft", "BracketRight"], { altGr: true, shift: true });
-
-/** Every character an Italian Windows keyboard types with one key press. */
-export const TYPABLE = Array.from(KEYS.keys());
+plain("@#[]€", ["Semicolon", "Quote", "BracketLeft", "BracketRight", "KeyE"]);
+plain("{}", ["BracketLeft", "BracketRight"], { shift: true });
 
 /**
- * Presses keys the way an Italian keyboard would.
+ * Presses keys the way an Italian keyboard would, except that nothing can tell
+ * Chromium that AltGr is down.
  *
  * Playwright only knows the US layout: other characters arrive as inserted
  * text, without a key press. Chromium lets us send the real thing.

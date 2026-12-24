@@ -30,9 +30,11 @@
   {#if mistakes === null}
     <TypingField text={TEXT} lang="it" onfinish={(count) => (mistakes = count)} />
   {:else}
-    <p role="status">{m.typing_done({ errors: mistakes })}</p>
-    <!-- svelte-ignore a11y_autofocus -->
-    <button type="button" autofocus onclick={() => (mistakes = null)}>{m.typing_again()}</button>
+    <!-- The button must not take the focus: one space too many would press it. -->
+    <p role="status" tabindex="-1" {@attach (result) => result.focus()}>
+      {m.typing_done({ errors: mistakes })}
+    </p>
+    <button type="button" onclick={() => (mistakes = null)}>{m.typing_again()}</button>
   {/if}
 
   <footer>
@@ -67,6 +69,10 @@
   h1,
   p {
     margin: 0;
+  }
+
+  [role="status"]:focus {
+    outline: none;
   }
 
   header,

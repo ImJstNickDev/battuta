@@ -68,4 +68,17 @@ export class Typing {
     this.#marks[index] = UNTOUCHED;
     return index;
   }
+
+  /** Steps back over spaces and then a word. Returns the indexes that are free again. */
+  eraseWord(): number[] {
+    const freed: number[] = [];
+    const back = (blank: boolean) => {
+      while (this.#position > 0 && /\s/u.test(this.cells[this.#position - 1] ?? "") === blank) {
+        freed.push(this.erase());
+      }
+    };
+    back(true);
+    back(false);
+    return freed;
+  }
 }

@@ -26,6 +26,9 @@ export function mount(
     erase() {
       show(typing.erase());
     },
+    eraseWord() {
+      typing.eraseWord().forEach(show);
+    },
   });
   surface.moveCaret(typing.position);
   return () => {

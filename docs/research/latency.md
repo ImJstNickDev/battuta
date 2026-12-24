@@ -67,13 +67,13 @@ Source: Dhakal et al., CHI 2018, https://userinterfaces.aalto.fi/136Mkeystrokes/
 
 Status: Confirmed. In the reviewer's own sample of the data, overlap correlated at 0.71 and hold time at -0.14 to -0.17, weaker than in the paper. Basis: read in a source (published study).
 
-#### E10-altgr: Shortcut filtering may test `ctrlKey` and `metaKey`, but never `altKey`
+#### E10-altgr: Shortcut filtering may test `ctrlKey` and `metaKey`, but `altKey` only when `AltGraph` is off
 
-On Windows, Chrome and Firefox replace Ctrl+Alt with AltGraph when the layout uses AltGr, so `ctrlKey` and `altKey` are false for `[ ] @ #`. On macOS the same characters are typed with Option, which sets `altKey` to true. Use `getModifierState('AltGraph')` only for statistics.
+On Windows, Chrome and Firefox replace Ctrl+Alt with AltGraph when the layout uses AltGr, so `ctrlKey` and `altKey` are false for `[ ] @ #`. On macOS the same characters are typed with Option, which sets `altKey` to true. So a key with `altKey` and without `AltGraph` is left to the browser: Alt+D stays a shortcut, and the characters of Option arrive as text.
 
 Source: chromium/src main `ui/events/keycodes/platform_key_map_win.cc:75-77,330,359-363` and `ui/events/win/events_win_utils.cc:453-458,516`; Firefox main `widget/windows/KeyboardLayout.cpp:844-849,1659-1669`.
 
-Status: Confirmed in source code; not tested on Windows. Basis: read in a source.
+Status: Confirmed in source code; tested with real key presses in Chromium and Firefox on Linux, not on Windows or macOS. Basis: read in a source.
 
 ### Clocks and precision
 
