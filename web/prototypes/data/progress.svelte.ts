@@ -13,8 +13,9 @@ interface Start {
   readonly days: readonly number[];
   readonly today: number;
   readonly standing?: Standing;
-  /** Keystrokes a minute, as a rule. */
+  /** Keystrokes a minute, as a rule, and on the first day. */
   readonly usual: number;
+  readonly began?: number;
   readonly advice?: string;
 }
 
@@ -28,6 +29,7 @@ const STARTS: Record<Stage, Start> = {
     today: 3,
     standing: { rank: 0, division: 2 },
     usual: 62,
+    began: 30,
     advice: "L’ultima volta hai perso 8 secondi ogni minuto a correggere: parti un po’ più piano.",
   },
   challenge: {
@@ -38,6 +40,7 @@ const STARTS: Record<Stage, Start> = {
     today: 4,
     standing: { rank: 0, division: 2 },
     usual: 68,
+    began: 30,
   },
   finished: {
     unit: UNITS.length - 1,
@@ -47,13 +50,14 @@ const STARTS: Record<Stage, Start> = {
     today: 4,
     standing: { rank: 3, division: 0 },
     usual: 200,
+    began: 40,
   },
 };
 
 /** Days of practice to reach in a week. */
 export const GOAL = 4;
 
-/** One of the three things that a stop asks for. */
+/** One of the three things that a stop asks for. Each is worth a star. */
 export interface Mark {
   readonly name: string;
   readonly won: boolean;
@@ -85,13 +89,15 @@ const DRY = 0.9;
 /** Five keystrokes are a word, everywhere in the world. */
 export const inWords = (keystrokes: number) => Math.round(keystrokes / 5);
 
-function precision({ accuracy }: Score): Mark {
+/** With the letters counted one by one: they are the points too. */
+function precision({ accuracy, points, typed }: Score): Mark {
   const won = accuracy >= PRECISE;
-  const right = `${accuracy} lettere giuste su\u00a0100`;
+  const right = `${points} lettere giuste su\u00a0${typed}`;
+  const needed = Math.ceil((PRECISE * typed) / 100);
   return {
-    name: "Precisa",
+    name: "Precisione",
     won,
-    detail: won ? right : `${right}, ne\u00a0servono\u00a0${PRECISE}`,
+    detail: won ? right : `${right}, ne\u00a0servono\u00a0${needed}`,
   };
 }
 
@@ -101,24 +107,23 @@ function marksFor(score: Score, usual?: number): Mark[] {
   const speed = inWords(score.speed);
   const rule = usual === undefined ? 0 : inWords(usual);
   return [
-    { name: "Finita", won: true, detail: "" },
+    { name: "Traguardo", won: true, detail: "fino in\u00a0fondo" },
     precision(score),
     words
       ? {
-          name: "Asciutta",
+          name: "Presa",
           won: words.taken >= DRY * words.all,
           detail: `${words.taken} parole prese su ${words.all}`,
         }
       : {
-          name: "Veloce",
+          name: "Velocità",
           won: speed >= rule,
-          detail: `${speed} parole al minuto, ${rule > 0 ? `di\u00a0solito\u00a0${rule}` : "per\u00a0cominciare"}`,
+          detail: `${speed} parole al minuto, ${rule > 0 ? `di\u00a0solito\u00a0${rule}` : "la\u00a0tua\u00a0prima misura"}`,
         },
   ];
 }
 
-/** How long a stop takes, in words. */
-const lasting = ({ kind, time }: Stop) => (kind === "rain" ? time : `dura ${time}`);
+const lasting = ({ time }: Stop) => `dura ${time}`;
 
 /** Marks of the stops done before today: two or three, always the same. */
 const past = (unit: number, stop: number) => ((unit * 7 + stop * 5) % 4 === 1 ? 2 : 3);
@@ -131,6 +136,8 @@ export class Progress {
   today = $state(0);
   standing = $state.raw<Standing | undefined>();
   usual = $state(0);
+  /** The speed of the first day, once there is one. */
+  began = $state<number>();
   /** What the last stop has taught, for the next one. */
   advice = $state("");
   /** Marks won here, by unit and stop. */
@@ -141,8 +148,8 @@ export class Progress {
   }
 
   reset(stage: Stage): void {
-    const { unit, stop, points, days, today, standing, usual, advice = "" } = STARTS[stage];
-    Object.assign(this, { unit, stop, points, days, today, standing, usual, advice });
+    const { unit, stop, points, days, today, standing, usual, began, advice = "" } = STARTS[stage];
+    Object.assign(this, { unit, stop, points, days, today, standing, usual, began, advice });
     this.#won = new Map();
   }
 
@@ -150,12 +157,6 @@ export class Progress {
 
   /** The next rank to win. The last one has nothing after it. */
   readonly goal = $derived(this.standing ? nextStanding(this.standing) : { rank: 0, division: 0 });
-
-  /** The letters that are yours: the ones of the units whose challenge is won. */
-  readonly letters: ReadonlySet<string> = $derived(UNITS[this.unit - 1]?.letters ?? new Set());
-
-  /** The letters that this unit is about. */
-  readonly learning: ReadonlySet<string> = $derived(UNITS[this.unit]?.letters ?? new Set());
 
   /** A test needs a text never seen before: there are enough after the first challenge. */
   readonly testable = $derived(this.unit > 0 && this.goal !== undefined);
@@ -166,10 +167,12 @@ export class Progress {
 
   #practise(score: Score): Pick<Arrival, "before" | "after" | "days"> {
     const before = this.level;
+    const opening = this.points === 0;
     this.points += score.points;
     // In the rain the speed is that of the words, not of the hands.
     if (!score.words) {
-      this.usual = Math.round((2 * this.usual + score.speed) / 3);
+      this.began ??= score.speed;
+      this.usual = opening ? score.speed : Math.round((2 * this.usual + score.speed) / 3);
       this.advice = score.advice;
     }
     if (this.days.includes(this.today)) return { before, after: this.level };
@@ -186,7 +189,7 @@ export class Progress {
     const marks = [
       precision(score),
       {
-        name: "Veloce",
+        name: "Velocità",
         won: fast,
         detail: fast
           ? `${speed} parole al minuto`
@@ -212,8 +215,8 @@ export class Progress {
   #ahead(): Arrival["next"] {
     const stop = UNITS[this.unit]?.stops[this.stop];
     return stop
-      ? { name: stop.name, detail: lasting(stop) }
-      : { name: "Un’altra coppia", detail: "la scelgono i tuoi tempi" };
+      ? { name: `Poi ${stop.name}`, detail: lasting(stop) }
+      : { name: "Poi un’altra coppia", detail: "la scelgono i tuoi tempi" };
   }
 
   /** Takes in what was typed at a stop, and moves on. */

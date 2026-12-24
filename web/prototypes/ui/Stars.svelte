@@ -1,8 +1,12 @@
 <script lang="ts">
   const { won, all = 3 }: { won: number; all?: number } = $props();
+
+  const label = $derived(
+    all === 1 ? `stella ${won ? "presa" : "mancata"}` : `${won} ${won === 1 ? "stella" : "stelle"} su ${all}`,
+  );
 </script>
 
-<span class="stars" role="img" aria-label="{won} stelle su {all}">
+<span class="stars" role="img" aria-label={label}>
   {#each { length: all } as _, index (index)}<i class:won={index < won}></i>{/each}
 </span>
 

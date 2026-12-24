@@ -23,7 +23,7 @@ export interface Stage {
 }
 
 /** What is written on the wide step of a page needs this height, in design pixels. */
-const NEED = 210;
+const NEED = 240;
 /** How much of the last step has to be in the window, in design pixels. */
 const TAIL = 100;
 
@@ -136,7 +136,7 @@ export function trace(from: Point, to: Point, rise: number, share = 1): string {
   return `M${write(from)}Q${write(turn)} ${write(during(from, to, rise, share))}`;
 }
 
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** A number that has just grown makes itself seen. */
 export function pop(number: HTMLElement, value: number): void {

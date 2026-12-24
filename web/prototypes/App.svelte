@@ -2,6 +2,7 @@
   import Controls from "./Controls.svelte";
   import { examOf, UNITS } from "./data/course";
   import { type Arrival, Progress } from "./data/progress.svelte";
+  import { placeOf } from "./data/ranks";
   import { read, type Score } from "./data/score";
   import ArrivalPage from "./ui/Arrival.svelte";
   import { groundOf } from "./ui/stairs";
@@ -25,7 +26,7 @@
   let exam = $state(false);
   /** Where the piece stood before the last stop, until the path has shown it moving. */
   let from = $state.raw<Place>();
-  /** The rank before the last test, until its page has shown the ball going up. */
+  /** The place among the ranks before the last test, until its page has shown the ball going up. */
   let former = $state<number>();
   let arrival = $state.raw<Arrival>();
   let attempt = $state(0);
@@ -70,7 +71,7 @@
 
   function finish(score: Score): void {
     if (!stop) return;
-    former = progress.standing?.rank ?? -1;
+    former = progress.standing ? placeOf(progress.standing) : -1;
     from = { unit: progress.unit, stop: progress.stop };
     arrival = exam ? progress.attempt(stop, score) : progress.arrive(place.unit, place.stop, score);
     view.page = "arrival";
@@ -83,7 +84,8 @@
     return progress.arrive(place.unit, place.stop, {
       accuracy: 96,
       speed: progress.usual + 4,
-      points: Math.floor(0.96 * typed),
+      points: Math.ceil(0.96 * typed),
+      typed,
       advice: progress.advice,
     });
   }

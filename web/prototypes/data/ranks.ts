@@ -65,19 +65,23 @@ export interface Standing {
   readonly division: number;
 }
 
+/** Every division of every rank, from the lowest. */
+export const STANDINGS: readonly Standing[] = RANKS.flatMap(({ speeds }, rank) =>
+  speeds.map((_, division) => ({ rank, division })),
+);
+
+/** Its place among them, from 0. */
+export const placeOf = ({ rank, division }: Standing) =>
+  STANDINGS.findIndex((one) => one.rank === rank && one.division === division);
+
 /** Words a minute that a rank asks for. */
 export const speedOf = ({ rank, division }: Standing) => RANKS[rank]?.speeds[division] ?? 0;
 
-const divisionsOf = (rank: number) => RANKS[rank]?.speeds.length ?? 1;
-
-/** "Largo 1": divisions go down to 1, as in the games people know. */
+/** "Largo 3", "Largo 2", "Largo 1", then "Adagio 3": the last rank has no divisions. */
 export function standingName({ rank, division }: Standing): string {
-  const name = RANKS[rank]?.name ?? "";
-  const divisions = divisionsOf(rank);
-  return divisions > 1 ? `${name} ${divisions - division}` : name;
+  const { name, speeds } = RANKS[rank] ?? { name: "", speeds: [] };
+  return speeds.length > 1 ? `${name}\u00a0${speeds.length - division}` : name;
 }
 
-export function nextStanding({ rank, division }: Standing): Standing | undefined {
-  if (division + 1 < divisionsOf(rank)) return { rank, division: division + 1 };
-  return rank + 1 < RANKS.length ? { rank: rank + 1, division: 0 } : undefined;
-}
+export const nextStanding = (standing: Standing): Standing | undefined =>
+  STANDINGS[placeOf(standing) + 1];

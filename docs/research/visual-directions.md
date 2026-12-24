@@ -29,7 +29,7 @@ What this teaches:
 
 ### The ball and the steps
 
-The prototype is in [`web/prototypes`](../../web/prototypes). A unit is a flight of steps, one for each stop, and a ball climbs it. The ball is the learner: it hops over every word typed without a mistake, runs along the line that shows how much is left, and ends a stop in an open hand.
+The prototype is in [`web/prototypes`](../../web/prototypes). A unit is a flight of steps, one for each stop, and a ball climbs it. The ball is the learner: it hops over every word typed without a mistake, and ends a stop in an open hand.
 
 Each colour has one meaning on every page, so there is no legend:
 
@@ -44,10 +44,10 @@ Each colour has one meaning on every page, so there is no legend:
 There is one shape, a flat parallelogram that leans by 5 parts in 12 like the columns of a keyboard. Each unit has a ground of its own colour. What is written always stands up.
 
 - **Path.** What to do today is the white step with the only button. Behind it the stops done, with their stars. In front the ones to come, and the letters of the next unit.
-- **Lesson.** Ink covers the white row letter by letter. A word with a mistake has no hop above it, and the wrong letter stays underlined on the ink. Below, two hands rest on the keys. The finger to use reaches the key in full colour, at once for new letters and after a wait for the others.
-- **End of a stop.** Up to three stars, each with its reason: finished, precise (95 letters out of 100), fast (at least the usual speed). The points are inside the ball. A bar says how many are left to the next level.
-- **Speed.** The same steps, for the ranks from Largo to Prestissimo, with the words a minute that each one asks for. Level is practice and stands beside the name of the learner. Rank is ability and has its own page.
-- **Rain.** Words fall, and the ones typed in time pile up on the ground.
+- **Lesson.** Ink covers the white row letter by letter. A word with a mistake has no hop above it, and the wrong letter stays underlined on the ink. Below, two hands rest on a keyboard that has only the letters already met. The finger to use reaches the key in full colour, at once for new letters and after a wait for the others.
+- **End of a stop.** Up to three stars, each on a step that turns to ink when the ball touches it, with its reason: finished, precise (95 letters out of 100), fast (at least the usual speed). Every right letter is a point, and the points are inside the ball. A bar says how many are left to the next level.
+- **Speed.** The same steps, one for each rank from Largo 3 up, with the words a minute that it asks for. The button opens the test only when the next rank is near: before that it goes back to practice. Level is practice and stands beside the name of the learner. Rank is ability and has its own page.
+- **Rain.** Words fall. The ones typed in time fly up to the number that counts them, the others stay on the ground.
 
 ### How it was chosen
 
@@ -79,6 +79,16 @@ They also said what they had misread, and several of them misread the same thing
 - Advice right after a celebration sounds like a reproach. It opens the next stop instead.
 - "16 letters of 32", a level strip in the middle of the page, a promise on what the letters are worth: read as other things, or not at all. They are gone.
 - Speed in two units on two pages: it is words a minute everywhere.
+
+Five more readers then went through ten pictures of a whole visit, in order, and an art director looked at the same ten. All five knew at once what to press, and took the ball for themselves. What most of them misread is gone, almost always because something was taken out:
+
+- Two boxes at the foot of the path, for the letters and for the week, looked like more things to do. The week is one line under the title now.
+- A small hand at the end of the line that shows how much is left meant "stop". The line is a plain bar.
+- Letters not met yet, pale on the keys, and white ones on the dark finger, looked like keys to press. They are not drawn.
+- Words typed in time, black on the ground of the rain, were taken for the lost ones.
+- "97 letters right out of 100" beside "+46 points" did not add up. Both count the same letters now.
+- "Largo 1", then "Adagio 3", looked like a step back. Every rank has its step, in a row, with its speed.
+- "Challenge" made four of them ask against whom. The step says what it opens.
 
 ### What stays weak
 

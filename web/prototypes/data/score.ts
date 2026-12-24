@@ -20,8 +20,9 @@ export interface Score {
   readonly accuracy: number;
   /** Keystrokes a minute. */
   readonly speed: number;
-  /** One for every letter right at the first strike. */
+  /** One for every letter right at the first strike, and how many letters there were. */
   readonly points: number;
+  readonly typed: number;
   /** One thing to try the next time, or nothing worth saying. */
   readonly advice: string;
   /** Only in the rain: the words that did not touch the ground. */
@@ -66,6 +67,7 @@ export function read({ lines, strokes }: Run): Score {
     accuracy: Math.floor((100 * points) / Math.max(1, reached.size)),
     speed: Math.round(reached.size / Math.max(seconds / 60, 1 / 60)),
     points,
+    typed: reached.size,
     advice: adviceFor(lost),
   };
 }

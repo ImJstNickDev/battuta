@@ -10,6 +10,8 @@
 
   const { here, progress, onpath, onranks }: Props = $props();
   const { points, level } = $derived(progress);
+  /** The level is about practice: beside the speed it would be one number too many. */
+  const practised = $derived(here === "path" && points > 0);
 </script>
 
 <header>
@@ -19,8 +21,8 @@
     <button type="button" aria-current={here === "ranks" ? "page" : undefined} onclick={onranks}>Velocità</button>
   </nav>
   <div class="person">
-    <p><b>Andrea</b>{#if points > 0}, {level.name} di livello {level.number}{/if}</p>
-    {#if points > 0}<div class="bar" aria-hidden="true"><i style:transform="translateX({100 * level.share - 100}%)"></i></div>{/if}
+    <p><b>Andrea</b>{#if practised}, {level.name}{#if level.number > 0}{" "}di livello {level.number}{/if}{/if}</p>
+    {#if practised}<div class="bar" aria-hidden="true"><i style:transform="translateX({100 * level.share - 100}%)"></i></div>{/if}
   </div>
 </header>
 

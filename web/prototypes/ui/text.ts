@@ -22,6 +22,8 @@ export interface Parts {
   readonly lit: HTMLElement;
   readonly typed: HTMLElement;
   readonly ball: HTMLElement;
+  /** Stands where a space has to be typed: there is no letter there to colour. */
+  readonly gap: HTMLElement;
   readonly jumps: SVGElement;
 }
 
@@ -38,7 +40,6 @@ export class TextPage implements Page {
   readonly #wordOf: number[] = [];
   /** Words with a mistake: there the ball rolls. */
   readonly #stumbled = new Set<number>();
-  readonly #wrong = new Set<number>();
   readonly #resize: ResizeObserver;
   #places: Place[] = [];
   #tops: number[] = [];
@@ -86,11 +87,7 @@ export class TextPage implements Page {
 
   mark(index: number, mark: Mark): void {
     this.#typed[index]?.classList.toggle("wrong", mark === WRONG);
-    if (mark !== WRONG) {
-      this.#wrong.delete(index);
-      return;
-    }
-    this.#wrong.add(index);
+    if (mark !== WRONG) return;
     const word = this.#wordOf[index] ?? 0;
     this.#stumbled.add(word);
     this.#parts.jumps.querySelector(`[data-word="${word}"]`)?.classList.add("stumbled");
@@ -172,22 +169,18 @@ export class TextPage implements Page {
   }
 
   #draw(): void {
-    const { typed, ball, jumps } = this.#parts;
+    const { typed, ball, gap, jumps } = this.#parts;
     const place = this.#places[this.#position];
     const left = place?.left ?? this.#endOf(this.#places.length - 1);
     const middle = place?.middle ?? left;
-    // The ink ends in a slope, like the keys. It meets the letter to type only below its line. After
-    // a mistake it stands up: the wrong letter is all on the ink.
-    const line = 0.74 * this.#band;
-    const head = left - (this.#wrong.has(this.#position - 1) ? 0 : LEAN * line);
-    const foot = left + LEAN * (this.#band - line);
+    // Between two letters the ink is cut straight: what leans would go through one of them.
     const ink = typed.parentElement;
     if (ink)
       ink.style.clipPath =
-        this.#position > 0
-          ? `polygon(-100vw 0, ${head}px 0, ${left}px ${line}px, ${foot}px 100%, -100vw 100%)`
-          : "inset(0 100% 0 0)";
+        this.#position > 0 ? `inset(0 calc(100% - ${left}px) 0 -100vw)` : "inset(0 100% 0 0)";
     ball.style.transform = `translate(${middle}px, ${this.#heightAt(middle)}px)`;
+    gap.style.transform = `translateX(${middle}px)`;
+    gap.classList.toggle("here", this.#lit[this.#position]?.textContent === " ");
     jumps.style.clipPath = `inset(-100vh calc(100% - ${middle}px) -100vh -100vw)`;
   }
 

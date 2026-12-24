@@ -86,7 +86,7 @@
 
 <div class="stairs" {@attach staged((room) => (stage = room))}>
   {#if stage}
-    <div class="strip" style:transform="translateX({-shift}px)">
+    <div class="strip" style:transform="translateX({-shift}px)" style:--narrow="{Math.min(...steps.map(({ width }) => width))}px">
       <svg class="jumps" aria-hidden="true">
         {#each tops as top, index (index)}
           {#if index > 0 || behindFirst}

@@ -29,7 +29,7 @@ export interface Unit {
 
 /** New letters of each unit, and how many Italian words out of 100 can be written after it. */
 const STEPS: readonly [letters: string, share: number][] = [
-  ["isamet", 19],
+  ["amiset", 19],
   ["or", 27],
   ["cp", 37],
   ["nv", 49],
@@ -47,7 +47,7 @@ const NAMES: Record<Kind, readonly [name: string, called: string, time: string]>
   words: ["Parole", "le parole", "3 minuti"],
   sentences: ["Frasi", "le frasi", "4 minuti"],
   sprint: ["Sprint", "lo sprint", "30 secondi"],
-  rain: ["Pioggia", "la pioggia", "gioco, 1\u00a0minuto"],
+  rain: ["Pioggia", "la pioggia", "1 minuto"],
   challenge: ["Sfida", "la sfida", "2 minuti"],
   exam: ["Prova", "la prova", "2 minuti"],
 };
@@ -74,7 +74,7 @@ const TEXTS: Record<number, Texts> = {
     sentences: [
       "oggi il gatto grigio legge il giornale sul tappeto di nonna",
       "poi guarda la pioggia e gira la pagina con un colpo di coda",
-      "a giugno la luna sorge tardi e gli alti pini sognano la neve",
+      "la nonna gli porta il tonno e vuole la pagina dello sport",
     ],
     challenge: [
       "ogni viaggio lungo comincia dal sentiero dietro la collina",
@@ -84,10 +84,10 @@ const TEXTS: Record<number, Texts> = {
   },
 };
 
-/** The first six letters come two at a time, before anything else. */
+/** The first six letters come two at a time, and with two of them there is already something to say. */
 const PAIRS: readonly [letters: string, lines: readonly string[]][] = [
-  ["is", ["si si sii si sii sii si", "sii si si sii si si sii"]],
-  ["am", ["mia mai sia sai ama mais massa", "mia mamma ama assai"]],
+  ["am", ["mamma ama ma ama mamma", "ma mamma ama mamma ama"]],
+  ["is", ["mia mamma mi ama assai", "mamma mia ama i sassi"]],
   ["et", ["sette mesi e sei temi", "tesse e mette assieme sei matasse"]],
 ];
 
@@ -126,7 +126,7 @@ function unit(index: number): Unit {
       ? [stop("letters", linesOf(words(0), 2))]
       : PAIRS.map(([pair, lines]) => ({
           kind: "letters" as const,
-          name: Array.from(pair.toUpperCase()).join(", "),
+          name: list(pair),
           called: `le lettere ${list(pair)}`,
           time: "2 minuti",
           // The space bar is new too.
@@ -135,7 +135,8 @@ function unit(index: number): Unit {
         }));
   return {
     title: list(fresh),
-    heading: index > 0 ? `Le lettere ${list(fresh)}` : "Le prime sei lettere",
+    heading: index > 0 ? `Le lettere ${list(fresh)}` : "I primi sei tasti",
+    ...(index === 0 && { reason: "Impari a scrivere senza guardare la tastiera." }),
     gain: `Con ${index > 0 ? list(fresh) : "sei lettere"} sai già scrivere ${share} parole italiane su 100.`,
     letters,
     stops: [
@@ -178,7 +179,7 @@ function pairUnit(): Unit {
     heading: "La coppia GL",
     reason: "È la coppia di lettere che ti prende più tempo.",
     gain: "Non è più la coppia che ti prende più tempo.",
-    letters: new Set([...letters, ".", ",", ":", "?", "'", "7"]),
+    letters: new Set([...letters, ...Array.from("1234567890.,:?'")]),
     stops: stops.map(({ kind, name, called, time, lines: others }) => ({
       kind,
       name: kind === "letters" ? "La coppia" : name,
@@ -196,8 +197,5 @@ export function examOf({ letters }: Unit): Stop {
   const lines = sentencesWith(letters, "").slice(0, 4);
   return { kind: "exam", name, called, time, fresh: "", lines };
 }
-
-/** Every letter of the path. */
-export const LETTERS: ReadonlySet<string> = new Set(STEPS.flatMap(([some]) => Array.from(some)));
 
 export const UNITS: readonly Unit[] = [...STEPS.map((_, index) => unit(index)), pairUnit()];

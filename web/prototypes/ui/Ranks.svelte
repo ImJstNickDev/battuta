@@ -1,6 +1,6 @@
 <script lang="ts">
   import { inWords, type Progress } from "../data/progress.svelte";
-  import { RANKS, speedOf, standingName } from "../data/ranks";
+  import { placeOf, RANKS, speedOf, standingName, STANDINGS } from "../data/ranks";
   import Header from "./Header.svelte";
   import SpaceBar from "./SpaceBar.svelte";
   import Stairs from "./Stairs.svelte";
@@ -10,7 +10,7 @@
   interface Props {
     progress: Progress;
     ground: string;
-    /** The rank before the test, when the test has just given another one. */
+    /** The place before the test, when the test has just given another one. */
     from?: number | undefined;
     onpath: () => void;
     ontest: () => void;
@@ -18,8 +18,16 @@
 
   const { progress, ground, from, onpath, ontest }: Props = $props();
 
-  const { standing, usual, goal, testable } = $derived(progress);
-  const here = $derived(standing?.rank ?? -1);
+  /** As many steps as the path has: two behind, four or more ahead. */
+  const SHOWN = 7;
+  /** A test makes sense when its speed is near. */
+  const NEAR = 0.9;
+
+  const { standing, usual, began, goal, testable, points } = $derived(progress);
+  const place = $derived(standing ? placeOf(standing) : -1);
+  const first = $derived(Math.max(0, Math.min(place - 2, STANDINGS.length - SHOWN)));
+  const needed = $derived(goal ? speedOf(goal) : 0);
+  const ready = $derived(testable && inWords(usual) >= NEAR * needed);
 
   function onkeydown(event: KeyboardEvent): void {
     if (event.key === "Escape") onpath();
@@ -32,30 +40,47 @@
   <Header here="ranks" {progress} {onpath} onranks={() => {}} />
 
   <div class="told">
-    <h1>{standing ? "Quanto scrivi veloce" : "Ancora senza grado"}</h1>
-    <p>Il grado si vince con una prova di due minuti, su un testo mai visto.</p>
-    {#if !testable && goal}<p>La prima prova si apre dopo la prima sfida.</p>{/if}
+    <h1>{points > 0 ? `${inWords(usual)} parole al minuto` : "Ancora senza grado"}</h1>
+    {#if standing && began}<p>Il primo giorno erano {inWords(began)}.</p>{/if}
+    {#if standing}
+      <p>
+        Il grado si vince con una prova di due minuti.
+        {#if testable && !ready}<button type="button" onclick={ontest}>Fai la prova adesso</button>{/if}
+      </p>
+    {:else}
+      <p>Il grado dice quanto scrivi veloce. La prima prova si apre dopo la prima sfida.</p>
+    {/if}
   </div>
 
   <div class="stairs">
-    <Stairs count={RANKS.length} {here} {from} tempo={RANKS[here]?.tempo ?? 0} behindFirst={here < 0 || from === -1} need={280} tail={190}>
+    <Stairs
+      count={SHOWN}
+      here={standing ? place - first : -1}
+      from={from === undefined ? undefined : from - first}
+      tempo={RANKS[standing?.rank ?? 0]?.tempo ?? 0}
+      behindFirst={first > 0 || !standing || from === -1}
+      need={290}
+      tail={190}
+    >
       {#snippet step(index, state, seen)}
-        {@const { name = "", speeds = [] } = RANKS[index] ?? {}}
+        {@const one = STANDINGS[first + index]}
         {#if state === "now" && standing}
           <div class="strike mine">
             <h2 style:--letters={standingName(standing).length}><Upright text={standingName(standing)} /></h2>
-            <p>
-              <Upright text="Ora scrivi {inWords(usual)} parole al minuto." /><br />
-              <Upright text={goal ? `Per ${standingName(goal)} ne servono ${speedOf(goal)}.` : "Più su non si può."} />
-            </p>
-            {#if goal}<SpaceBar label="Premi spazio per la prova" onpress={ontest} />{/if}
+            {#if goal}
+              <p><Upright text="A {needed} parole al minuto" /><br /><Upright text="diventi {standingName(goal)}." /></p>
+              <SpaceBar
+                label={ready ? "Premi spazio per la prova" : "Premi spazio per allenarti"}
+                onpress={ready ? ontest : onpath}
+              />
+            {:else}<p><Upright text="Più su non si può." /></p>{/if}
           </div>
-        {:else}
+        {:else if one}
           <div class="other" style:width="{seen}px">
-            <p class="name" style:--letters={name.length}><Upright text={name} /></p>
-            {#if index > 0}
-              <p class="speed"><Upright text={String(speeds[0])} /></p>
-              <p class="unit" class:unseen={index < RANKS.length - 1}><Upright text="parole al minuto" /></p>
+            <p class="name"><Upright text={standingName(one)} /></p>
+            {#if speedOf(one) > 0}
+              <p class="speed"><Upright text={String(speedOf(one))} /></p>
+              <p class="unit" class:unseen={index < SHOWN - 1}><Upright text="parole al minuto" /></p>
             {:else}<p><Upright text="si parte da qui" /></p>{/if}
             <span class="unseen">{state === "done" ? "superato" : "da raggiungere"}</span>
           </div>
@@ -95,9 +120,27 @@
     font-size: max(1.125rem, calc(23 * var(--d)));
   }
 
+  .told button {
+    text-decoration: underline 1px;
+    text-underline-offset: 0.25em;
+  }
+
+  .told button:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  /* The highest jumps begin where the title ends. */
+  @media (min-width: 641px) {
+    .told p {
+      max-width: 48vw;
+    }
+  }
+
   .other {
+    --left: max(0.625rem, calc(14 * var(--d)));
+
     container-type: inline-size;
-    padding: calc(14 * var(--d)) 0.25rem 0 max(0.75rem, calc(16 * var(--d)));
+    padding: calc(14 * var(--d)) 0 0 var(--left);
   }
 
   /* The last step may be partly, or almost all, out of the window. */
@@ -113,12 +156,13 @@
     }
   }
 
+  /* All of the same size: on a narrow step there has to be room for "Moderato 3". */
   .name {
-    font-size: min(max(1.0625rem, calc(23 * var(--d))), calc(100cqi / (0.58 * var(--letters))));
+    font-size: min(max(1.0625rem, calc(23 * var(--d))), calc((var(--narrow) - var(--left)) / 5.6));
     font-weight: 700;
   }
 
-  /* Words a minute, as it says on the white step. */
+  /* Words a minute, as in the title. */
   .speed {
     font-size: max(1.75rem, calc(46 * var(--d)));
     font-weight: 800;

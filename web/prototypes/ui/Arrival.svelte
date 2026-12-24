@@ -6,6 +6,7 @@
   import HighFive from "./HighFive.svelte";
   import Level from "./Level.svelte";
   import SpaceBar from "./SpaceBar.svelte";
+  import Stars from "./Stars.svelte";
   import { staged } from "./stage";
   import { during, LEAN, play, type Point, type Stage, trace } from "./stairs";
   import Upright from "./Upright.svelte";
@@ -25,7 +26,7 @@
   /** Letters stop shrinking before the drawings do, and the white step has to hold its button. */
   const [WIDE, WIDEST] = [370, 470];
 
-  /** All the stars: the ball ends in a hand. */
+  /** All of them: the ball ends in a hand. */
   const five = $derived(!missed && marks.every(({ won }) => won));
 
   const title = $derived.by(() => {
@@ -42,7 +43,7 @@
   const lead = $derived.by(() => {
     if (opened) return `${opened.gain} Adesso tocca a ${opened.next}.`;
     if (missed && stop.kind === "exam") return "Il grado che hai non si perde: riprova quando vuoi.";
-    if (missed) return `Per passare servono ${PRECISE} lettere giuste su 100. Riprova con calma.`;
+    if (missed) return `Per passare servono ${PRECISE} lettere giuste ogni 100. Riprova con calma.`;
     const higher = promoted && nextStanding(promoted);
     if (higher) return `È il tuo nuovo grado. Per ${standingName(higher)} servono ${speedOf(higher)} parole al minuto.`;
     if (before.number + before.share === 0) return "Ogni lettera giusta vale un punto.";
@@ -50,34 +51,32 @@
   });
 
   let stage = $state.raw<Stage>();
-  /** Jumps done, as a number that grows: 1.5 is half way from the first star to the next. */
+  /** Jumps done, as a number that grows: 1.5 is half way from the first step to the next. */
   let clock = $state(0);
 
-  /** No room for jumps: the stars stand one above the other. */
+  /** No room for jumps: the steps lie one under the other. */
   const small = $derived((stage?.width ?? 1440) < 860);
   const d = $derived(stage?.d ?? 1);
   const rise = $derived(96 * d);
-  /** The stars climb towards the white step, and what they are for is written under them. */
+  /** One step for each thing that was asked, up to the white one: what comes next. */
   const layout = $derived.by(() => {
     if (!stage || small) return undefined;
     const { width, margin } = stage;
     const wide = Math.max(WIDE, WIDEST * d);
-    const tall = Math.max(150, 236 * d);
+    const tall = Math.max(160, 250 * d);
     const goal = width - 0.6 * margin - wide;
-    const column = Math.min(320 * d, (goal - LEAN * tall - 24 * d - margin) / marks.length);
-    const size = Math.min(124 * d, 0.6 * column);
-    const stars = marks.map((_, index) => ({
-      x: margin + index * column,
-      y: Math.max(92, 116 * d) + index * 34 * d,
-    }));
-    return { wide, tall, goal, column, size, stars };
+    const heights = marks.map((_, index) => tall - (marks.length - index) * 30 * d);
+    const start = margin + LEAN * (heights[0] ?? 0);
+    const column = (goal - start) / marks.length;
+    const steps = heights.map((height, index) => ({ x: start + index * column, width: column - 6, height }));
+    return { wide, tall, goal, steps };
   });
 
-  /** The ball touches the stars that were won, flies over the others, and ends in the hand. */
+  /** The ball touches the steps that were won, flies over the others, and ends in the hand. */
   const landings = $derived.by((): Point[] => {
     if (!layout) return [];
-    const { wide, tall, goal, size, stars } = layout;
-    const tops = stars.map(({ x, y }): Point => [x + size / 2, -y - size]);
+    const { wide, tall, goal, steps } = layout;
+    const tops = steps.map(({ x, width, height }): Point => [x - LEAN * height + width / 2, -height]);
     const end: Point = [goal - LEAN * tall + wide / 2, five ? -tall - 30 * d : -tall];
     return [[-110 * d, -tall], ...tops.filter((_, index) => marks[index]?.won), end];
   });
@@ -87,7 +86,7 @@
     return from && to ? during(from, to, rise, clock - jump) : [0, 0];
   });
   const landed = $derived(clock >= landings.length - 1);
-  /** A star is won when the ball touches it. */
+  /** A step is won when the ball touches it. */
   const reached = (index: number) =>
     small || clock >= marks.slice(0, index + 1).filter(({ won }) => won).length;
 
@@ -127,16 +126,16 @@
       </svg>
       <ul>
         {#each marks as { name, won, detail }, index (name)}
-          {@const star = layout?.stars[index]}
+          {@const step = layout?.steps[index]}
+          {@const done = won && reached(index)}
           <li
-            class:won={won && reached(index)}
-            style:left={star && `${star.x}px`}
-            style:width={layout && `${layout.column - 20 * d}px`}
-            style:--size={layout && `${layout.size}px`}
-            style:--y={star && `${star.y}px`}
+            class:done
+            style:left={step && `${step.x}px`}
+            style:width={step && `${step.width}px`}
+            style:height={step && `${step.height}px`}
           >
-            <i></i>
-            <p><b>{name}</b><span class="unseen">{won ? ", stella presa. " : ", stella mancata. "}</span><span class="why">{detail}</span></p>
+            <h2><Upright text={name} /> <Stars won={done ? 1 : 0} all={1} /></h2>
+            <p><Upright text={detail} /></p>
           </li>
         {/each}
       </ul>
@@ -175,13 +174,13 @@
     grid-area: 1 / 1 / 3 / 2;
     align-self: start;
     width: fit-content;
-    max-width: min(calc(800 * var(--d)), 56vw);
+    max-width: min(calc(800 * var(--d)), 50vw);
     margin: calc(44 * var(--d)) var(--margin) 0;
   }
 
   h1 {
     font-size: min(max(3.5rem, calc(124 * var(--d))), 8.3vw);
-    letter-spacing: -0.04em;
+    letter-spacing: -0.025em;
     white-space: nowrap;
   }
 
@@ -242,50 +241,40 @@
     stroke-width: calc(8 * var(--d));
   }
 
+  /* Pale until the ball strikes them, then ink, as on the path. */
   li {
+    --missing: color-mix(in oklab, var(--later), var(--ink) 30%);
+
     position: absolute;
     bottom: 0;
-    height: calc(var(--y) + var(--size));
-    font-size: max(1rem, calc(20 * var(--d)));
-    line-height: 1.25;
-  }
-
-  li i {
-    display: block;
-    width: var(--size);
-    height: var(--size);
+    padding: calc(12 * var(--d)) calc(8 * var(--d)) 0 calc(18 * var(--d));
     background: var(--later);
-    clip-path: polygon(50% 0, 64.5% 31%, 98% 35%, 73% 58.5%, 79.5% 92%, 50% 75%, 20.5% 92%, 27% 58.5%, 2% 35%, 35.5% 31%);
+    font-size: max(1rem, calc(21 * var(--d)));
+    line-height: 1.25;
+    transform: skewX(var(--lean));
+    transform-origin: 0 100%;
+    transition: background-color 120ms;
   }
 
-  /* Just won, like the points. */
-  li.won i {
-    background: var(--you);
-    animation: win 260ms cubic-bezier(0.2, 0.8, 0.4, 1);
+  li.done {
+    background: var(--done);
+    color: var(--on-done);
   }
 
-  @keyframes win {
-    40% {
-      transform: scale(1.25);
-    }
+  li h2 {
+    font-size: max(1.25rem, calc(32 * var(--d)));
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  /* As high as a capital. On a narrow step it goes under the name. */
+  li h2 :global(.stars) {
+    font-size: 0.72em;
   }
 
   li p {
-    margin-top: calc(6 * var(--d));
-  }
-
-  li b {
-    display: block;
-    font-size: max(1.375rem, calc(34 * var(--d)));
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-  }
-
-  /* Two short lines: the reasons of two stars must not read as one sentence. */
-  .why {
-    display: block;
-    max-width: 10.5em;
+    margin-top: calc(4 * var(--d));
   }
 
   .goal {
@@ -320,27 +309,16 @@
       padding: 1.5rem var(--margin) 0;
     }
 
+    /* One line for each, as wide as what comes next. */
     li {
-      --size: 3.5rem;
-
-      position: static;
-      display: flex;
-      gap: 1rem;
-      align-items: center;
-      height: auto;
-      margin-bottom: 0.75rem;
-    }
-
-    li i {
-      flex: none;
+      position: relative;
+      max-width: 34rem;
+      margin: 0 0.875rem 6px;
+      padding: 0.5rem 1.5rem 0.625rem;
     }
 
     li p {
       margin: 0;
-    }
-
-    .why {
-      max-width: none;
     }
 
     /* What leans needs room on its left, for the corner at the top. */
@@ -361,10 +339,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    li.won i {
-      animation: none;
-    }
-
+    li,
     .hand {
       transition: none;
     }

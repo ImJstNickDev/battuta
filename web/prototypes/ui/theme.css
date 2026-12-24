@@ -10,8 +10,8 @@
   --on-strike: #1c1016;
   /* White is white in both themes, and petrol on it too. */
   --you-on-strike: #00606b;
-  --wrong: #b3001b;
-  --wrong-on-done: light-dark(#ff8f80, #ffc0b6);
+  /* A letter taken wrong, on the ink. */
+  --wrong: light-dark(#ff8f80, #ffc0b6);
   /* atan(5 / 12), the slope of the columns of a keyboard. */
   --lean: 22.62deg;
 
@@ -65,7 +65,7 @@
 .sun {
   --ground: light-dark(#ffbe2e, #4a3106);
   --later: light-dark(#e39d00, #745113);
-  --done: light-dark(#1c1016, #a27426);
+  --done: light-dark(#1c1016, #976a1e);
   --hand: light-dark(#8cc1be, #2c6a72);
 }
 
@@ -154,8 +154,7 @@
     --hand: color-mix(in srgb, Canvas, CanvasText 45%);
     --done: CanvasText;
     --on-done: Canvas;
-    --wrong: ButtonText;
-    --wrong-on-done: Canvas;
+    --wrong: Canvas;
 
     forced-color-adjust: none;
   }

@@ -12,7 +12,7 @@
   interface Props {
     stop: Stop;
     ground: string;
-    /** The letters already met: the others are pale on the keys. */
+    /** The letters already met: the others are not on the keys. */
     known: ReadonlySet<string>;
     /** The first page of all: it says where the hands go, and what a mistake is. */
     first: boolean;
@@ -33,10 +33,10 @@
   let lit: HTMLElement;
   let typed: HTMLElement;
   let ball: HTMLElement;
+  let gap: HTMLElement;
   let jumps: SVGElement;
 
   let wanted = $state<string>();
-  let slipped = $state<string>();
   let begun = $state(false);
   let words = $state(0);
   let share = $state(0);
@@ -47,9 +47,10 @@
   const name = (character: string) => (character === " " ? "lo spazio" : `la ${character}`);
   const note = $derived.by(() => {
     if (first && mistake) {
-      return `Hai premuto ${name(mistake.typed)} invece ${mistake.wanted === " " ? "dello spazio" : `della ${mistake.wanted}`}. Niente di grave: vai avanti.`;
+      const missed = mistake.wanted === " " ? "dello spazio" : `della ${mistake.wanted}`;
+      return `Hai premuto ${name(mistake.typed)} invece ${missed}. Niente di grave: vai avanti${mistake.next === " " ? " con lo spazio" : ""}.`;
     }
-    if (first && !begun) return "Metti gli indici su F e J, i tasti con la lineetta in rilievo. Poi guarda la riga bianca, non le mani.";
+    if (first && !begun) return "Metti gli indici su F e J, i tasti con la lineetta in rilievo. Poi guarda la riga bianca, non le tue mani.";
     if (sprint && !begun) return "Trenta secondi un po’ più veloci del solito. Il tempo parte con la prima lettera.";
     if (stop.kind === "challenge" && !begun) return "Per passare servono 95 lettere giuste su 100. Vai con calma.";
     if (stop.kind === "exam" && !begun) return "Contano la velocità e le lettere giuste: ne servono 95 su 100.";
@@ -65,11 +66,10 @@
   });
 
   function start(field: HTMLTextAreaElement) {
-    let fading: ReturnType<typeof setTimeout> | undefined;
     let ending: ReturnType<typeof setTimeout> | undefined;
     const session = begin(field, {
       lines: stop.lines,
-      page: new TextPage({ later, lit, typed, ball, jumps }, stop.lines),
+      page: new TextPage({ later, lit, typed, ball, gap, jumps }, stop.lines),
       fresh: new Set(stop.fresh),
       patience: Math.max(900, 3 * pace),
       onneed: (character) => (wanted = character),
@@ -77,12 +77,7 @@
         begun = true;
         if (sprint) ending = setTimeout(() => session.finish(), SPRINT * 1000);
       },
-      onslip(slip) {
-        mistake ??= slip;
-        slipped = slip.typed;
-        clearTimeout(fading);
-        fading = setTimeout(() => (slipped = undefined), 700);
-      },
+      onslip: (slip) => (mistake ??= slip),
       onword(run, behind) {
         words = run;
         share = behind;
@@ -91,7 +86,6 @@
     });
     field.focus({ preventScroll: true });
     return () => {
-      clearTimeout(fading);
       clearTimeout(ending);
       session.stop();
     };
@@ -111,6 +105,7 @@
       <div class="window next"><div class="sheet" bind:this={later}></div></div>
       <div class="window light"><div class="sheet" bind:this={lit}></div></div>
       <div class="window dark"><div class="sheet" bind:this={typed}></div></div>
+      <i class="gap" bind:this={gap}></i>
       <svg class="jumps" bind:this={jumps}></svg>
       <i class="ball" bind:this={ball}></i>
     </div>
@@ -129,7 +124,7 @@
 
   <p class="note" aria-live="polite">{note}</p>
   <p class="unseen" aria-live="polite">{spoken}</p>
-  <div class="guide"><Hands {known} {wanted} {slipped} /></div>
+  <div class="guide"><Hands {known} {wanted} /></div>
 </main>
 
 <style>
@@ -179,6 +174,7 @@
     font-weight: 800;
     letter-spacing: -0.03em;
     line-height: 1;
+    transform-origin: 100% 50%;
     will-change: transform;
   }
 
@@ -267,13 +263,28 @@
   }
 
   .dark :global(.wrong) {
-    color: var(--wrong-on-done);
+    color: var(--wrong);
   }
 
   .sheet :global(.wrong) {
     text-decoration: underline 0.1em;
     text-underline-offset: 0.2em;
     text-decoration-skip-ink: none;
+  }
+
+  /* Where the space goes, in the same colour. */
+  .gap {
+    position: absolute;
+    top: calc(1.26 * var(--type));
+    left: -0.2em;
+    width: 0.4em;
+    height: 0.12em;
+    visibility: hidden;
+    background: var(--you-on-strike);
+  }
+
+  .gap:global(.here) {
+    visibility: visible;
   }
 
   .jumps {

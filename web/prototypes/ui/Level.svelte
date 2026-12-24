@@ -12,6 +12,7 @@
   const whole = new Intl.NumberFormat("it-IT", { useGrouping: "always" });
   const grown = $derived(after.number > before.number);
   const here = $derived.by(() => {
+    if (after.number === 0) return after.name;
     if (!grown) return `Livello ${after.number}, ${after.name}`;
     return after.name === before.name ? `Livello ${after.number} raggiunto!` : `Livello ${after.number}: adesso sei ${after.name}!`;
   });
@@ -20,7 +21,7 @@
 
 <footer>
   <p class="here">{here}</p>
-  <p>{left} {after.opens ? `e diventi ${after.opens}` : `al livello ${after.number + 1}`}</p>
+  <p>{left} al livello {after.number + 1}{after.opens ? `: diventi ${after.opens}` : ""}</p>
   <div class="bar">
     <i class="gained" style:transform="translateX({100 * after.share - 100}%)"></i>
     <i style:transform="translateX({100 * (grown ? 0 : before.share) - 100}%)"></i>

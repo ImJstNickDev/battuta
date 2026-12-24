@@ -13,6 +13,8 @@ export interface Page {
 export interface Slip {
   readonly wanted: string;
   readonly typed: string;
+  /** What has to be typed after it. */
+  readonly next?: string | undefined;
 }
 
 export interface Session {
@@ -96,7 +98,7 @@ export function begin(
       if (typing.mark(index) === WRONG) {
         clean = false;
         run = 0;
-        session.onslip?.({ wanted, typed });
+        session.onslip?.({ wanted, typed, next: typing.cells[index + 1] });
       }
       if (wanted === " " || typing.finished) {
         if (clean) run += 1;

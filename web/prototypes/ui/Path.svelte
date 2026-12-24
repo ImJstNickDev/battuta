@@ -1,13 +1,12 @@
 <script lang="ts">
   import { UNITS } from "../data/course";
-  import type { Progress } from "../data/progress.svelte";
+  import { GOAL, type Progress } from "../data/progress.svelte";
   import { RANKS } from "../data/ranks";
   import Header from "./Header.svelte";
   import SpaceBar from "./SpaceBar.svelte";
   import Stairs from "./Stairs.svelte";
   import { groundOf } from "./stairs";
   import Stars from "./Stars.svelte";
-  import Status from "./Status.svelte";
   import Upright from "./Upright.svelte";
   import "./theme.css";
 
@@ -36,6 +35,7 @@
   const unit = $derived(UNITS[shown]);
   const next = $derived(UNITS[shown + 1]);
   const stops = $derived(unit?.stops ?? []);
+  const days = $derived(progress.days.length);
   /** A new unit has nothing behind: the ball comes in from the edge. */
   const start = $derived(from && (from.unit === shown ? from.stop : -1));
 
@@ -70,8 +70,11 @@
     </nav>
     {#if !today}
       <div class="back">
-        <SpaceBar label="Premi spazio per tornare a {UNITS[progress.unit]?.title}" onpress={() => (shown = progress.unit)} />
+        <SpaceBar label="Premi spazio per tornare a oggi" onpress={() => (shown = progress.unit)} />
       </div>
+    {:else if days > 0}
+      <!-- On the first day there is nothing to count. -->
+      <p>{days < GOAL ? "Obiettivo della settimana" : "Obiettivo della settimana raggiunto"}: {days} {days === 1 ? "giorno" : "giorni"} su {GOAL}</p>
     {/if}
   </div>
 
@@ -96,7 +99,7 @@
           {:else if state === "now"}
             <div class="strike today">
               <h2 style:--letters={stop.name.length}><Upright text={stop.name} /></h2>
-              <p class="time"><span><Upright text={stop.time} /></span><Stars won={0} /></p>
+              <p><Upright text={stop.time} /></p>
               <SpaceBar label="Premi spazio per cominciare" onpress={() => onopen({ unit: shown, stop: index })} />
             </div>
           {:else if state === "done"}
@@ -107,22 +110,19 @@
           {:else}
             <div class="sign">
               <p class="name"><Upright text={stop.name} /></p>
-              <p class="time"><Upright text={stop.time} /></p>
+              <p class="time"><Upright text={stop.kind === "challenge" ? `apre ${next?.title ?? "un’altra coppia"}` : stop.time} /></p>
             </div>
           {/if}
         {/snippet}
       </Stairs>
     {/key}
   </div>
-
-  <!-- On the first day there is nothing to count. -->
-  {#if progress.points > 0}<Status {progress} />{/if}
 </main>
 
 <style>
   .page {
     display: grid;
-    grid-template-rows: auto minmax(22rem, 1fr) auto;
+    grid-template-rows: auto minmax(26rem, 1fr);
     min-height: var(--height);
   }
 
@@ -234,21 +234,13 @@
   }
 
   .today {
-    --missing: light-dark(color-mix(in oklab, var(--strike), var(--later) 55%), #d8c5be);
-
     animation: appear 200ms;
-  }
-
-  .today .time {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
   }
 
   /* No room for the title beside the steps. */
   @media (max-width: 640px) {
     .page {
-      grid-template-rows: auto auto minmax(20rem, 1fr) auto;
+      grid-template-rows: auto auto minmax(22rem, 1fr);
     }
 
     .path {
