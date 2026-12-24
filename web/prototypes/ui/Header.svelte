@@ -42,7 +42,7 @@
 
   .name span::before {
     position: absolute;
-    bottom: 0.62em;
+    bottom: 0.67em;
     left: calc(50% - 0.18em);
     width: 0.36em;
     height: 0.36em;

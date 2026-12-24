@@ -25,6 +25,8 @@
   let exam = $state(false);
   /** Where the piece stood before the last stop, until the path has shown it moving. */
   let from = $state.raw<Place>();
+  /** The rank before the last test, until its page has shown the ball going up. */
+  let former = $state<number>();
   let arrival = $state.raw<Arrival>();
   let attempt = $state(0);
 
@@ -36,15 +38,20 @@
     progress.reset(day);
     place = { unit: progress.unit, stop: progress.stop };
     exam = false;
-    from = undefined;
+    [from, former] = [undefined, undefined];
     arrival = undefined;
     if (view.page === "arrival") view.page = "path";
   }
 
+  /** To another page: what had moved has been seen. */
+  function visit(page: typeof view.page): void {
+    [from, former] = [undefined, undefined];
+    view.page = page;
+  }
+
   function begin(): void {
-    from = undefined;
     attempt += 1;
-    view.page = "stop";
+    visit("stop");
   }
 
   function open(next: Place): void {
@@ -63,6 +70,7 @@
 
   function finish(score: Score): void {
     if (!stop) return;
+    former = progress.standing?.rank ?? -1;
     from = { unit: progress.unit, stop: progress.stop };
     arrival = exam ? progress.attempt(stop, score) : progress.arrive(place.unit, place.stop, score);
     view.page = "arrival";
@@ -108,10 +116,10 @@
   <div class="screen">
     {#if view.page === "path"}
       {#key view.day}
-        <Path {progress} {from} onopen={open} onranks={() => (view.page = "ranks")} />
+        <Path {progress} {from} onopen={open} onranks={() => visit("ranks")} />
       {/key}
     {:else if view.page === "ranks"}
-      <Ranks {progress} ground={groundOf(progress.unit)} onpath={() => (view.page = "path")} ontest={test} />
+      <Ranks {progress} ground={groundOf(progress.unit)} from={former} onpath={() => visit("path")} ontest={test} />
     {:else if view.page === "arrival" && arrival}
       <ArrivalPage
         {arrival}

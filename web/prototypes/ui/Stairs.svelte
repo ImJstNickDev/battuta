@@ -67,7 +67,7 @@
 
   onMount(() => {
     if (place === here) return;
-    let stop = () => {};
+    let stop: (() => void) | undefined;
     const waiting = setTimeout(() => {
       stop = play(620, (done) => {
         share = done;
@@ -76,7 +76,7 @@
     }, 320);
     return () => {
       clearTimeout(waiting);
-      stop();
+      stop?.();
     };
   });
 </script>
@@ -95,6 +95,7 @@
           {@const state = stateOf(index)}
           <li
             class="step {state} {dress(index)}"
+            aria-current={state === "now" ? "step" : undefined}
             style:left="{left}px"
             style:width="{width}px"
             style:height="{height}px">{@render step(index, state)}</li

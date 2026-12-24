@@ -52,6 +52,14 @@
     return "";
   });
 
+  /** What the drawing shows, for who listens. It waits for a pause: writing it takes a layout. */
+  let spoken = $state("");
+  $effect(() => {
+    const next = wanted && `${wanted === " " ? "Spazio" : wanted}: ${directions(wanted)}`;
+    const pause = setTimeout(() => (spoken = next ?? ""), 250);
+    return () => clearTimeout(pause);
+  });
+
   function start(field: HTMLTextAreaElement) {
     let fading: ReturnType<typeof setTimeout> | undefined;
     let ending: ReturnType<typeof setTimeout> | undefined;
@@ -118,7 +126,7 @@
   </div>
 
   <p class="note" aria-live="polite">{note}</p>
-  <p class="unseen" aria-live="polite">{wanted === undefined ? "" : `${wanted === " " ? "Spazio" : wanted}: ${directions(wanted)}`}</p>
+  <p class="unseen" aria-live="polite">{spoken}</p>
   <div class="guide"><Hands {known} {wanted} {slipped} /></div>
 </main>
 

@@ -20,6 +20,9 @@
     onagain: () => void;
   }
 
+  /** Letters stop shrinking before the drawings do, and the white step has to hold its button. */
+  const [WIDE, WIDEST] = [370, 470];
+
   const { arrival, progress, ground, onclose, onagain }: Props = $props();
   const { score, marks, before, after, opened, promoted, missed, next, stop } = $derived(arrival);
 
@@ -51,10 +54,10 @@
   const rise = $derived(96 * d);
   const layout = $derived.by(() => {
     if (!stage || small) return undefined;
-    const wide = Math.max(350, 430 * d);
+    const wide = Math.max(WIDE, WIDEST * d);
     const [tall, high] = [Math.max(150, 236 * d), Math.max(128, 176 * d)];
     const start = stage.margin + LEAN * high;
-    const room = stage.width - start - wide - 64 * d;
+    const room = stage.width - start - wide - 40 * d;
     const width = Math.min(340 * d, room / marks.length - 6);
     const steps = marks.map((_, index) => ({ x: start + index * (width + 6), width, height: high }));
     const x = Math.max(start + marks.length * (width + 6) + 28 * d, stage.width - 0.6 * stage.margin - wide);
@@ -83,14 +86,14 @@
   };
 
   onMount(() => {
-    let stop = () => {};
+    let halt: (() => void) | undefined;
     const waiting = setTimeout(() => {
       const last = landings.length - 1;
-      stop = play(360 * last, (share) => (clock = share * last));
+      halt = play(360 * last, (share) => (clock = share * last));
     }, 200);
     return () => {
       clearTimeout(waiting);
-      stop();
+      halt?.();
     };
   });
 
@@ -101,6 +104,7 @@
   <div class="told">
     <h1 tabindex="-1" {@attach focused}>{title}</h1>
     <p>{lead}</p>
+    {#if missed}<button type="button" onclick={onclose}>{stop.kind === "exam" ? "Torna ai gradi" : "Torna al percorso"}</button>{/if}
   </div>
 
   <div class="room" class:small {@attach staged((room) => (stage = room))}>
@@ -136,8 +140,8 @@
         style:height={layout && `${layout.goal.height}px`}
       >
         <div class="strike" style:width={layout && `${layout.wide}px`}>
-          <h2 style:--letters={(missed ? stop : next).name.length}><Upright text={(missed ? stop : next).name} /></h2>
-          <p><Upright text={missed ? stop.time : `prossima tappa, ${next.time.replaceAll(" ", "\u00a0")}`} /></p>
+          <h2 style:--letters={next.name.length}><Upright text={next.name} /></h2>
+          <p><Upright text={next.detail} /></p>
           <SpaceBar
             deaf={700}
             label={missed ? "Premi spazio per riprovare" : "Premi spazio per continuare"}
@@ -155,9 +159,8 @@
 <style>
   .arrival {
     display: grid;
-    grid-template-rows: auto minmax(20rem, 1fr) auto;
-    height: var(--height);
-    min-height: 34rem;
+    grid-template-rows: auto minmax(27rem, 1fr) auto;
+    min-height: var(--height);
   }
 
   .told {
@@ -182,6 +185,16 @@
     max-width: 36em;
     margin-top: calc(14 * var(--d));
     font-size: max(1.125rem, calc(24 * var(--d)));
+  }
+
+  .told button {
+    margin-top: calc(14 * var(--d));
+    text-decoration: underline 1px;
+    text-underline-offset: 0.25em;
+  }
+
+  .told button:hover {
+    text-decoration-thickness: 2px;
   }
 
   .room {
@@ -278,7 +291,7 @@
   @media (max-width: 859.98px) {
     .arrival {
       grid-template-rows: auto;
-      height: auto;
+      align-content: start;
     }
 
     .told,
@@ -295,16 +308,18 @@
     }
 
     .room {
-      padding: 1.5rem calc(2 * var(--margin)) 0;
+      padding: 1.5rem var(--margin) 0;
     }
 
+    /* What leans needs room on its left, for the corner at the top. */
     .mark,
     .goal {
       position: relative;
-      margin-bottom: 6px;
+      max-width: 34rem;
     }
 
     .mark {
+      margin: 0 0 6px 1.75rem;
       padding: 0.75rem 1.25rem;
     }
 
@@ -313,8 +328,16 @@
     }
 
     .goal {
-      height: 14rem;
-      margin: 1.5rem 0 0;
+      height: 12rem;
+      margin: 1.5rem 0 0 5rem;
+    }
+  }
+
+  /* The button takes two lines. */
+  @media (max-width: 480px) {
+    .goal {
+      height: 14.5rem;
+      margin-left: 6rem;
     }
   }
 

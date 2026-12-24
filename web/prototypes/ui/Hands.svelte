@@ -42,7 +42,6 @@
   const mistaken = $derived(slipped === undefined ? undefined : findKey(slipped)?.key);
   const bar = $derived(wanted === " ");
 
-  /** The key under the little finger that holds Shift: it is of the hand that does not type. */
   const SHIFTS: readonly [Point, Point] = [at(-2.4, 3), at(11.1, 3)];
 
   /** Where each finger rests, and where it leaves the window. */
@@ -68,13 +67,14 @@
     return `M${x} ${y - 1}l${((bx - x) / length) * 9} ${((by - y) / length) * 9}`;
   };
 
+  const cubic = (a: number, b: number, c: number, d: number, t: number) =>
+    a * (1 - t) ** 3 + 3 * b * t * (1 - t) ** 2 + 3 * c * t * t * (1 - t) + d * t ** 3;
+
   /** How far a resting finger is from the left, at some height. */
   const across = (finger: number, y: number) => {
     const { lane = 0, foot = 0 } = HOMES[finger] ?? {};
     const to = at(lane, REST);
     const [bx, by] = bend(foot, to);
-    const cubic = (a: number, b: number, c: number, d: number, t: number) =>
-      a * (1 - t) ** 3 + 3 * b * t * (1 - t) ** 2 + 3 * c * t * t * (1 - t) + d * t ** 3;
     let [low, high] = [0, 1];
     for (let step = 0; step < 20; step++) {
       const middle = (low + high) / 2;
@@ -103,14 +103,12 @@
     };
   });
 
-  /** The fingers that press, and where. */
-  const moving = $derived.by(() => {
-    const fingers = new Map<number, Point>();
-    if (!target) return fingers;
-    fingers.set(target.finger, placeOf(target));
-    if (capital) fingers.set(target.finger < 4 ? 7 : 0, SHIFTS[target.finger < 4 ? 1 : 0]);
-    return fingers;
-  });
+  /** The side of the Shift to hold: a little finger does it, of the hand that does not type. */
+  const held = $derived(capital && target ? (target.finger < 4 ? 1 : 0) : undefined);
+  const LITTLE = [0, 7] as const;
+  const footOf = (finger: number) => HOMES[finger]?.foot ?? 0;
+  const away = (finger: number) =>
+    finger === target?.finger || (held !== undefined && finger === LITTLE[held]);
 </script>
 
 <svg
@@ -132,25 +130,23 @@
     <path class="cap" class:wanted={key === target} class:slipped={key === mistaken} transform="translate({x} {y})" d={CAP} />
   {/each}
   <path class="cap" class:wanted={bar} class:slipped={slipped === " "} transform="translate({BAR_AT})" d={BAR} />
-  {#if capital}
-    {#each SHIFTS as place, side (side)}
-      <path class="cap" class:wanted={target && target.finger < 4 === (side === 1)} transform="translate({place})" d={SHIFT} />
-    {/each}
-  {/if}
+  {#each SHIFTS as place, side (side)}
+    <path class="cap" class:hidden={!capital} class:wanted={side === held} transform="translate({place})" d={SHIFT} />
+  {/each}
 
   {#each HANDS as { fingers, thumb, palm }, hand (hand)}
     <g class="hand" style:stroke-width={THICK}>
       <path class="palm" d={palm} mask="url(#partings-{hand})" />
-      {#if !(bar && hand === 1)}<path d={thumb} />{/if}
+      <path class:hidden={bar && hand === 1} d={thumb} />
       {#each fingers as finger (finger)}
-        {@const home = HOMES[finger]}
-        {#if home && !moving.has(finger)}<path d={reach(home.foot, at(home.lane, REST))} />{/if}
+        <!-- When it goes, its knuckle stays. -->
+        <path class:hidden={!away(finger)} d="M{across(finger, PARTING)} {PARTING}v60" />
+        <path class:hidden={away(finger)} d={reach(footOf(finger), at(HOMES[finger]?.lane ?? 0, REST))} />
       {/each}
     </g>
     <g class="nails">
       {#each fingers as finger (finger)}
-        {@const home = HOMES[finger]}
-        {#if home && !moving.has(finger)}<path d={nail(home.foot, at(home.lane, REST))} />{/if}
+        <path class:hidden={away(finger)} d={nail(footOf(finger), at(HOMES[finger]?.lane ?? 0, REST))} />
       {/each}
     </g>
   {/each}
@@ -167,20 +163,27 @@
     >
   {/each}
 
+  <!-- A finger for every key, all hidden but one: to show what is already drawn is the least work. -->
   <g class="moving">
-    {#each moving as [finger, place] (finger)}
-      {@const foot = HOMES[finger]?.foot ?? 0}
-      <path class="edge" d={reach(foot, place)} />
-      <path d={reach(foot, place)} />
-      <path class="nail" d={nail(foot, place)} />
+    {#each keys as key (key.character)}
+      {@const foot = footOf(key.finger)}
+      {@render pressing(reach(foot, placeOf(key)), nail(foot, placeOf(key)), key === target)}
     {/each}
-    {#if bar}
-      <path class="edge" d={HANDS[1]?.thumb} />
-      <path d={HANDS[1]?.thumb} />
-      <path class="nail" d="M-12 172l3 9" />
-    {/if}
+    {#each SHIFTS as place, side (side)}
+      {@const foot = footOf(LITTLE[side] ?? 0)}
+      {@render pressing(reach(foot, place), nail(foot, place), side === held)}
+    {/each}
+    {@render pressing(HANDS[1]?.thumb ?? "", "M-12 172l3 9", bar)}
   </g>
 </svg>
+
+{#snippet pressing(line: string, tip: string, shown: boolean)}
+  <g class:hidden={!shown}>
+    <path class="edge" d={line} />
+    <path d={line} />
+    <path class="nail" d={tip} />
+  </g>
+{/snippet}
 
 <style>
   svg {
@@ -189,6 +192,10 @@
     width: 100%;
     height: 100%;
     overflow: visible;
+  }
+
+  .hidden {
+    visibility: hidden;
   }
 
   .cap {

@@ -60,10 +60,10 @@
     <h1>{unit?.heading}</h1>
     <p>{past ? unit?.gain : unit?.promise}</p>
     <nav aria-label="Unità del percorso">
+      <span>{shown < ALL ? `Unità ${shown + 1} di ${ALL}` : "Dopo l’alfabeto"}</span>
       <button type="button" aria-label="Unità precedente" disabled={shown === 0} onclick={() => (shown -= 1)}
         ><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2L3 10l7 8" /></svg></button
       >
-      <span>{shown < ALL ? `Unità ${shown + 1} di ${ALL}` : "Dopo l’alfabeto"}</span>
       <button type="button" aria-label="Unità successiva" disabled={!next} onclick={() => (shown += 1)}
         ><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l7 8-7 8" /></svg></button
       >
@@ -122,8 +122,7 @@
   .page {
     display: grid;
     grid-template-rows: auto minmax(22rem, 1fr) auto;
-    height: var(--height);
-    min-height: 34rem;
+    min-height: var(--height);
   }
 
   .path {
@@ -155,9 +154,12 @@
 
   nav {
     display: flex;
-    gap: 0.5rem;
     align-items: center;
-    margin: calc(6 * var(--d)) 0 0 -0.625rem;
+    margin-top: calc(6 * var(--d));
+  }
+
+  nav span {
+    margin-right: 0.5rem;
   }
 
   nav button {
@@ -168,10 +170,11 @@
   }
 
   nav button:disabled {
-    visibility: hidden;
+    color: var(--later);
+    cursor: auto;
   }
 
-  nav button:hover {
+  nav button:enabled:hover {
     background: var(--later);
   }
 
@@ -239,6 +242,17 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+  }
+
+  /* No room for the title beside the steps. */
+  @media (max-width: 640px) {
+    .page {
+      grid-template-rows: auto auto minmax(20rem, 1fr) auto;
+    }
+
+    .path {
+      grid-row: 3;
+    }
   }
 
   @keyframes appear {

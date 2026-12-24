@@ -72,9 +72,8 @@
 <style>
   .ranks {
     display: grid;
-    grid-template-rows: auto minmax(22rem, 1fr);
-    height: var(--height);
-    min-height: 34rem;
+    grid-template-rows: auto minmax(30rem, 1fr);
+    min-height: var(--height);
   }
 
   .stairs {
@@ -118,9 +117,15 @@
     gap: 5px;
   }
 
+  @container (max-width: 18rem) {
+    ol {
+      display: none;
+    }
+  }
+
   li {
     padding: calc(5 * var(--d)) calc(12 * var(--d));
-    background: #eadfdb;
+    background: color-mix(in srgb, var(--strike), var(--on-strike) 12%);
     font-size: max(1rem, calc(19 * var(--d)));
     font-weight: 600;
   }
@@ -128,6 +133,17 @@
   li.won {
     background: var(--on-strike);
     color: var(--strike);
+  }
+
+  /* No room for the title beside the steps. */
+  @media (max-width: 640px) {
+    .ranks {
+      grid-template-rows: auto auto minmax(24rem, 1fr);
+    }
+
+    .stairs {
+      grid-row: 3;
+    }
   }
 
   .mine {

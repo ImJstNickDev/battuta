@@ -67,8 +67,8 @@ export interface Arrival {
   readonly after: Level;
   /** What a won challenge has given, and the letters that come next. */
   readonly opened?: { readonly gain: string; readonly next: string };
-  /** The stop where the path goes on. */
-  readonly next: Pick<Stop, "name" | "time">;
+  /** Where the space bar goes from here. */
+  readonly next: { readonly name: string; readonly detail: string };
   /** The rank that a won test has given. */
   readonly promoted?: Standing;
   /** A challenge or a test has to be done again. */
@@ -86,7 +86,11 @@ export const inWords = (keystrokes: number) => Math.round(keystrokes / 5);
 function precision({ accuracy }: Score): Mark {
   const won = accuracy >= PRECISE;
   const right = `${accuracy} lettere giuste su 100`;
-  return { name: "Precisa", won, detail: won ? right : `${right}, ne\u00a0servono\u00a0${PRECISE}` };
+  return {
+    name: "Precisa",
+    won,
+    detail: won ? right : `${right}, ne\u00a0servono\u00a0${PRECISE}`,
+  };
 }
 
 /** To reach the end, to be precise, to be as fast as usual. */
@@ -139,18 +143,17 @@ export class Progress {
   /** The next rank to win. The last one has nothing after it. */
   readonly goal = $derived(this.standing ? nextStanding(this.standing) : { rank: 0, division: 0 });
 
-  /** The letters of the unit of today, met or not. */
-  readonly learning: ReadonlySet<string> = $derived.by(() => {
-    const behind = UNITS[this.unit - 1]?.letters;
-    return new Set([...(UNITS[this.unit]?.letters ?? [])].filter((letter) => !behind?.has(letter)));
-  });
-
   /** The letters met so far: the ones of the units behind, and of the stops done in this one. */
   readonly met: ReadonlySet<string> = $derived.by(() => {
     const done = UNITS[this.unit]?.stops.slice(0, this.stop) ?? [];
     const here = done.flatMap(({ fresh }) => Array.from(fresh));
     return new Set([...(UNITS[this.unit - 1]?.letters ?? []), ...here]);
   });
+
+  /** The letters that this unit still has to open. */
+  readonly learning: ReadonlySet<string> = $derived(
+    new Set([...(UNITS[this.unit]?.letters ?? [])].filter((letter) => !this.met.has(letter))),
+  );
 
   /** A test needs a text never seen before: there are enough after the first challenge. */
   readonly testable = $derived(this.unit > 0 && this.goal !== undefined);
@@ -192,14 +195,19 @@ export class Progress {
       marks,
       ...this.#practise(score),
       missed: !promoted,
-      next: this.#ahead(),
+      next: promoted
+        ? { name: "Gradi", detail: "guarda quanto sei salito" }
+        : { name: stop.name, detail: stop.time },
       ...(promoted && { promoted }),
     };
   }
 
   /** Where the path goes on. After the last stop of all, another pair. */
-  #ahead(): Pick<Stop, "name" | "time"> {
-    return UNITS[this.unit]?.stops[this.stop] ?? { name: "Un’altra coppia", time: "" };
+  #ahead(): Arrival["next"] {
+    const stop = UNITS[this.unit]?.stops[this.stop];
+    return stop
+      ? { name: stop.name, detail: `prossima tappa, ${stop.time.replaceAll(" ", "\u00a0")}` }
+      : { name: "Un’altra coppia", detail: "la scelgono i tuoi tempi" };
   }
 
   /** Takes in what was typed at a stop, and moves on. */
@@ -221,7 +229,7 @@ export class Progress {
       else if (door) [this.unit, this.stop] = [unit + 1, 0];
     }
     const opened = door && { gain: UNITS[unit]?.gain ?? "", next: door.title };
-    const next = this.#ahead();
+    const next = missed ? { name: current.name, detail: current.time } : this.#ahead();
     return { stop: current, score, marks, ...levels, missed, next, ...(opened && { opened }) };
   }
 }

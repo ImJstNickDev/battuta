@@ -38,8 +38,9 @@ export function stairs(count: number, here: number, stage: Stage, need = NEED): 
   // A tall window has air above the steps, not steps as tall as a building.
   const height = Math.min(stage.height, Math.max(420, 0.62 * width));
   const last = count - 1;
-  // Letters stop shrinking before the drawings do.
-  const least = Math.min(0.75, (need * (0.72 * d + 0.28)) / height);
+  // Letters stop shrinking before the drawings do, and on a phone the button takes two lines.
+  const lines = width < 480 ? 40 : 0;
+  const least = Math.min(0.75, (need * (0.72 * d + 0.28) + lines) / height);
   const low = here < 0 ? 0.24 : Math.max(least, LOW + LOW * Math.max(0, here / last - 1 / 3));
   const fall = Math.min(FALL, (low - 0.18) / Math.max(1, here));
   const heightOf = (index: number) =>
@@ -65,15 +66,16 @@ export function stairs(count: number, here: number, stage: Stage, need = NEED): 
   });
 }
 
+const between = (from: number, to: number, share: number) => from + (to - from) * share;
+
 /** Between two stairs with the same steps. */
 export const mix = (from: readonly Step[], to: readonly Step[], share: number): Step[] =>
   to.map((step, index) => {
     const start = from[index] ?? step;
-    const between = (a: number, b: number) => a + (b - a) * share;
     return {
-      x: between(start.x, step.x),
-      width: between(start.width, step.width),
-      height: between(start.height, step.height),
+      x: between(start.x, step.x, share),
+      width: between(start.width, step.width, share),
+      height: between(start.height, step.height, share),
     };
   });
 
@@ -102,21 +104,21 @@ const summit = ([ax, ay]: Point, [bx, by]: Point, rise: number): Point => [
   (ay + by) / 2 - 2 * rise,
 ];
 
-const between = ([ax, ay]: Point, [bx, by]: Point, share: number): Point => [
-  ax + (bx - ax) * share,
-  ay + (by - ay) * share,
+const along = ([ax, ay]: Point, [bx, by]: Point, share: number): Point => [
+  between(ax, bx, share),
+  between(ay, by, share),
 ];
 
 /** Where the ball is after a share of the jump. */
 export function during(from: Point, to: Point, rise: number, share: number): Point {
   const top = summit(from, to, rise);
-  return between(between(from, top, share), between(top, to, share), share);
+  return along(along(from, top, share), along(top, to, share), share);
 }
 
 /** The line that a jump leaves behind, up to a share of it. */
 export function trace(from: Point, to: Point, rise: number, share = 1): string {
   const write = ([x, y]: Point) => `${Math.round(x * 10) / 10} ${Math.round(y * 10) / 10}`;
-  const turn = between(from, summit(from, to, rise), share);
+  const turn = along(from, summit(from, to, rise), share);
   return `M${write(from)}Q${write(turn)} ${write(during(from, to, rise, share))}`;
 }
 

@@ -169,7 +169,8 @@ export class TextPage implements Page {
     const head = left - 0.74 * this.#band * LEAN;
     const foot = left + 0.26 * this.#band * LEAN;
     const window = typed.parentElement;
-    if (window) window.style.clipPath = `polygon(-100vw 0, ${head}px 0, ${foot}px 100%, -100vw 100%)`;
+    if (window)
+      window.style.clipPath = `polygon(-100vw 0, ${head}px 0, ${foot}px 100%, -100vw 100%)`;
     ball.style.transform = `translate(${middle}px, ${this.#heightAt(middle)}px)`;
     jumps.style.clipPath = `inset(-100vh calc(100% - ${middle}px) -100vh -100vw)`;
   }
