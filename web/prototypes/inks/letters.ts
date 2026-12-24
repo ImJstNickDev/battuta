@@ -126,7 +126,16 @@ const box = (x0: number, y0: number, x1: number, y1: number) =>
 const shape = (...points: Point[]) => `M${points.map(at).join("L")}Z`;
 
 /** Share of the slot that one upright stroke may take, so that the white inside survives. */
-const DENSITY: Record<string, number> = { m: 0.235, i: 0.42, l: 0.42, t: 0.4, f: 0.4, r: 0.42 };
+const DENSITY: Record<string, number> = {
+  m: 0.235,
+  w: 0.235,
+  i: 0.42,
+  j: 0.42,
+  l: 0.42,
+  t: 0.4,
+  f: 0.4,
+  r: 0.42,
+};
 
 /** The outline of a character. Those without a drawing here come back empty. */
 export function draw(character: string, width: number, weight: number, x = 0): string {
@@ -187,11 +196,29 @@ export function draw(character: string, width: number, weight: number, x = 0): s
       [near + point - 0.6 * tail, low - tail],
       [near, low - tail],
     );
+  /** Width, along the line of writing, of a stroke that leans by `run` over `rise`. */
+  const slant = (run: number, rise: number) => (up * Math.hypot(run, rise)) / rise;
   /** The stroke of a z, between two heights. */
   const slash = (low: number, high: number) => {
-    const slant = (up * Math.hypot(x1 - x0, high - low)) / (high - low);
-    return shape([x1 - slant, high], [x1, high], [x0 + slant, low], [x0, low]);
+    const thick = slant(x1 - x0, high - low);
+    return shape([x1 - thick, high], [x1, high], [x0 + thick, low], [x0, low]);
   };
+  /** The point of an i or a j. */
+  const over = (center: number) => {
+    const half = Math.max(up, 34) / 2;
+    return mark ? "" : box(center - half, X_HEIGHT + 66, center + half, X_HEIGHT + 66 + 1.9 * half);
+  };
+  /** What hangs below a g, a j or a y. */
+  const tail = (from: number, high: number) =>
+    stroke(
+      [
+        [from, high],
+        [from, DESCENDER + across / 2],
+        [x0 + 10, DESCENDER + across / 2],
+      ],
+      pen,
+      { x: Math.min(round.x, 0.6 * (from - x0)), y: Math.min(130, round.y) },
+    );
 
   const paths: Record<string, () => string> = {
     a: () =>
@@ -255,17 +282,7 @@ export function draw(character: string, width: number, weight: number, x = 0): s
         ) + beam(top, x0, x1)
       );
     },
-    g: () =>
-      bowl(round, flush) +
-      stroke(
-        [
-          [right, X_HEIGHT],
-          [right, DESCENDER + across / 2],
-          [x0 + 10, DESCENDER + across / 2],
-        ],
-        pen,
-        { x: round.x, y: Math.min(130, round.y) },
-      ),
+    g: () => bowl(round, flush) + tail(right, X_HEIGHT),
     h: () =>
       stem(left, 0, ASCENDER) +
       stroke(
@@ -277,23 +294,41 @@ export function draw(character: string, width: number, weight: number, x = 0): s
         pen,
         round,
       ),
-    i: () => {
-      const half = Math.max(up, 34) / 2;
-      const over = mark
-        ? ""
-        : box(middle - half, X_HEIGHT + 66, middle + half, X_HEIGHT + 66 + 1.9 * half);
+    i: () =>
+      stroke(
+        [
+          [x0 + 10, top],
+          [middle, top],
+          [middle, 0],
+        ],
+        pen,
+        flush,
+      ) +
+      beam(bottom, x0, x1) +
+      over(middle),
+    j: () => {
+      const center = middle + 0.3 * wide;
+      return beam(top, x0 + 0.24 * wide, center) + tail(center, X_HEIGHT) + over(center);
+    },
+    k: () => {
+      // Arm and leg meet on the stem, a little below the middle.
+      const [from, meet] = [left + up / 2, 0.47 * height];
+      const thick = Math.min(slant(x1 - from, height - meet), 0.8 * (x1 - from));
+      const rise = (height - meet) / (x1 - from - thick / 2);
+      const [above, below] = [meet + (rise * thick) / 2, meet - (rise * thick) / 2];
+      const fall = below / (x1 - from - thick);
+      const crotch = (fall * thick) / (rise + fall);
       return (
-        stroke(
-          [
-            [x0 + 10, top],
-            [middle, top],
-            [middle, 0],
-          ],
-          pen,
-          flush,
-        ) +
-        beam(bottom, x0, x1) +
-        over
+        stem(left, 0, ASCENDER) +
+        shape(
+          [from - 1, above],
+          [x1 - thick, height],
+          [x1, height],
+          [from + crotch, below + rise * crotch],
+          [x1, 0],
+          [x1 - thick, 0],
+          [from - 1, below],
+        )
       );
     },
     l: () =>
@@ -403,18 +438,44 @@ export function draw(character: string, width: number, weight: number, x = 0): s
       ),
     v: () => {
       const run = middle - x0;
-      const slant = (up * Math.hypot(run, height)) / height;
-      const foot = Math.min(slant * 0.9, up * 0.95);
+      const thick = slant(run, height);
+      const foot = Math.min(thick * 0.9, up * 0.95);
       return shape(
         [x0, height],
-        [x0 + slant, height],
-        [middle, (height * (foot * 0.5 + slant * 0.45)) / run],
-        [x1 - slant, height],
+        [x0 + thick, height],
+        [middle, (height * (foot * 0.5 + thick * 0.45)) / run],
+        [x1 - thick, height],
         [x1, height],
         [middle + foot / 2, 0],
         [middle - foot / 2, 0],
       );
     },
+    w: () =>
+      stem(right, 0, height) +
+      stem(middle, 0, height) +
+      stroke(
+        [
+          [right, bottom],
+          [left, bottom],
+          [left, height],
+        ],
+        pen,
+        { x: wide * 0.26, y: round.y },
+      ),
+    x: () => {
+      const thick = slant(x1 - x0, height);
+      return slash(0, height) + shape([x0, height], [x0 + thick, height], [x1, 0], [x1 - thick, 0]);
+    },
+    y: () =>
+      stroke(
+        [
+          [left, height],
+          [left, bottom],
+          [right, bottom],
+        ],
+        pen,
+        round,
+      ) + tail(right, height),
     z: () => beam(top, x0, x1) + beam(bottom, x0, x1) + slash(across - 1, X_HEIGHT - across + 1),
     "7": () => beam(top, x0, x1) + slash(0, height - across + 1),
     ".": () => dot(0),
