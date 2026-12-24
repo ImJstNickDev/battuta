@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "promise"],
+  "categories": { "correctness": "error", "suspicious": "error", "perf": "error" },
+  "options": { "typeAware": true },
+  "rules": {
+    "no-console": "off",
+    "no-await-in-loop": "off",
+    "import/no-unassigned-import": "off"
+  },
+  "ignorePatterns": ["web/src/paraglide", "web/src/api/generated", "web/dist", "web/bench/dist"]
+}

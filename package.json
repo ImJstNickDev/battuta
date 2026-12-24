@@ -1,0 +1,29 @@
+{
+  "name": "battuta",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/dev.ts",
+    "build": "pnpm --filter @battuta/web build",
+    "check": "node tools/check.ts",
+    "format": "oxfmt && cargo fmt --all",
+    "e2e": "pnpm --filter @battuta/web e2e",
+    "bench": "pnpm --filter @battuta/web bench"
+  },
+  "devDependencies": {
+    "cargo-deny": "aqua:EmbarkStudios/cargo-deny@0.22.3",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "typescript": "7.1.2"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^26.15.0",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.30.1"
+}
