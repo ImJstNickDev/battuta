@@ -1,12 +1,12 @@
-/* Two inks: one blue sheet, one black ink, one red ink. Dark is the reverse. */
+/* Two inks on one blue sheet: by night the sheet is still blue, and the ink is pale. */
 .inks {
-  --paper: light-dark(#a8c2d1, #1f1814);
+  --paper: light-dark(#a8c2d1, #0b2738);
   --ink: light-dark(#081018, #c2d8e0);
   /* Red has one meaning: to be typed again. */
-  --red: light-dark(#9c000a, #ee6145);
+  --red: light-dark(#9c000a, #f4735a);
 
   /* Tones are the ink thinned with the paper: there is no third colour. */
-  --soft: color-mix(in oklab, var(--ink) 80%, var(--paper));
+  --soft: color-mix(in oklab, var(--ink) 82%, var(--paper));
   --typed: color-mix(in oklab, var(--ink) 62%, var(--paper));
   --line: color-mix(in oklab, var(--ink) 47%, var(--paper));
   --wash: color-mix(in oklab, var(--ink) 10%, var(--paper));
@@ -82,6 +82,45 @@
 
 .inks .action:hover {
   text-decoration-thickness: 2px;
+}
+
+/*
+ * The sheet to type on. Its results are the same sheet: the text stays where it
+ * was and only opens up, so both pages take their measures from here.
+ */
+.inks.sheet {
+  /* 35 px at 1280 x 665 and 50 px at 1920 x 945. */
+  --type: clamp(1.5rem, min(2.75vw, 5.3svh), 3.5rem);
+  /* A line of sixty strikes. */
+  --column: min(calc(26.6 * var(--type)), 100vw - 2 * var(--margin));
+
+  display: grid;
+  grid-template-rows: auto auto minmax(min-content, 1fr);
+  min-height: var(--height);
+}
+
+.inks .status {
+  display: flex;
+  gap: 1.5rem;
+  justify-content: space-between;
+  padding: 1.125rem 0 1.25rem;
+}
+
+.inks .text {
+  position: relative;
+  font-size: var(--type);
+  line-height: 1.7;
+  /* A letter that changes never moves its neighbours. */
+  font-kerning: none;
+  font-variant-ligatures: none;
+}
+
+/* The key pressed by mistake, below the letter that was asked for. */
+.inks .misprint {
+  color: var(--red);
+  font-size: 0.6em;
+  font-weight: 600;
+  line-height: 1;
 }
 
 /* A page has the proportions of a keyboard: what is left of the space bar, the bar, the rest. */

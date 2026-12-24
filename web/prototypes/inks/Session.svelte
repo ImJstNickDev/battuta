@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Learner } from "../data/learner";
   import type { Run } from "../data/run";
-  import { begin } from "../data/session";
+  import { begin, type Slip } from "../data/session";
   import Guide from "./Guide.svelte";
   import { InksPage } from "./page";
   import "./theme.css";
@@ -18,6 +18,7 @@
 
   let host: HTMLElement;
   let needed = $state<string>();
+  let slip = $state.raw<Slip>();
   // The very first lessons keep the whole guide on the page.
   const lesson = $derived(learner.letters.size === 0);
 
@@ -31,6 +32,7 @@
       fresh,
       patience: Math.max(700, 2.5 * learner.pace),
       onneed: (character) => (needed = character),
+      onslip: (first) => (slip = lesson ? first : undefined),
       onfinish,
     });
     field.focus();
@@ -38,115 +40,104 @@
   }
 </script>
 
-<main class="inks session">
-  <div class="column">
-    <p class="status small soft">
-      <button type="button" class="action" onclick={onleave}>Esc per uscire</button>
-      <span class="lost">Clicca sul testo per continuare</span>
-      <span>{lesson ? "Le prime parole" : "Testo mai visto"}, pagina 1 di 4</span>
-    </p>
-    <div class="typing">
-      <div class="page" lang="it" aria-hidden="true" bind:this={host}></div>
-      <p class="unseen" id="text" lang="it">{lines.join(" ")}</p>
-      <textarea
-        aria-label="Scrivi qui il testo"
-        aria-describedby="text"
-        autocapitalize="off"
-        autocomplete="off"
-        autocorrect="off"
-        spellcheck="false"
-        {@attach start}
-      ></textarea>
-    </div>
-    <Guide {learner} {needed} {lesson} />
+<main class="inks sheet">
+  <p class="status small soft">
+    <button type="button" class="action" onclick={onleave}>Esc per uscire</button>
+    <span class="lost">Clicca sul testo per continuare</span>
+    <span>{learner.part}</span>
+  </p>
+  <div class="typing">
+    <div class="text" lang="it" aria-hidden="true" bind:this={host}></div>
+    <p class="unseen" id="text" lang="it">{lines.join(" ")}</p>
+    <textarea
+      aria-label="Scrivi qui il testo"
+      aria-describedby="text"
+      autocapitalize="off"
+      autocomplete="off"
+      autocorrect="off"
+      spellcheck="false"
+      {@attach start}
+    ></textarea>
   </div>
+  <Guide {learner} {needed} {lesson} {slip} />
 </main>
 
 <style>
-  .session {
-    /* 35 px at 1280 x 665 and 50 px at 1920 x 945. */
-    --type: clamp(1.5rem, min(2.9vw, 5.3svh), 3.5rem);
-
-    display: grid;
+  .sheet {
     justify-content: center;
-    min-height: var(--height);
-  }
-
-  .column {
-    display: grid;
-    grid-template-rows: auto auto minmax(min-content, 1fr);
-    /* A line of sixty strikes. */
-    width: min(calc(26.6 * var(--type)), 100vw - 2 * var(--margin));
-  }
-
-  .status {
-    display: flex;
-    gap: 1.5rem;
-    justify-content: space-between;
-    padding: 1.125rem 0 1.25rem;
+    grid-template-columns: var(--column);
   }
 
   .typing {
     position: relative;
   }
 
-  .page {
-    position: relative;
-    font-size: var(--type);
-    line-height: 1.7;
+  .text {
     white-space: pre-wrap;
-    /* A letter that changes tone never moves its neighbours. */
-    font-kerning: none;
-    font-variant-ligatures: none;
   }
 
-  .page :global(.done) {
+  .text :global(.done) {
     color: var(--typed);
   }
 
-  .page :global(.caret),
-  .page :global(b) {
+  .text :global(i),
+  .text :global(b) {
     position: absolute;
-    inset: calc(1.26 * var(--type)) auto auto 0;
-    transform-origin: 0 0;
+    inset: 0 auto auto;
   }
 
-  .page :global(.caret) {
-    width: 1px;
-    height: 0.1em;
+  /* One size for every letter: under an "i" a narrower bar would be a dot. */
+  .text :global(.caret) {
+    width: 0.56em;
+    height: 0.22em;
+    margin: 1.27em 0 0 -0.28em;
     background: var(--ink);
+    clip-path: inset(0 0 0.08em);
     will-change: transform;
   }
 
-  /* A mistake: the bar turns red and carries the letter that was typed. */
-  .page :global(b) {
-    display: flex;
-    justify-content: center;
-    padding-top: 0.06em;
-    border-top: calc(0.09 * var(--type)) solid var(--red);
-    color: var(--red);
-    font-size: 0.56em;
-    font-weight: 600;
-    line-height: 1;
+  /* A new outline is only painted again: it moves nothing. */
+  .text :global(.caret.tray) {
+    clip-path: polygon(
+      0 0,
+      0.08em 0,
+      0.08em 0.14em,
+      0.48em 0.14em,
+      0.48em 0,
+      100% 0,
+      100% 100%,
+      0 100%
+    );
   }
 
-  .page :global(b.blank)::after {
-    width: 0.6em;
-    height: 0.2em;
-    margin-top: 0.4em;
+  .text :global(.misprint) {
+    width: 2em;
+    margin: 2.04em 0 0 -1em;
+    text-align: center;
+  }
+
+  .text :global(.misprint.tray)::after {
+    display: block;
+    width: 0.8em;
+    height: 0.3em;
+    margin: 0.35em auto 0;
     border: solid;
-    border-width: 0 0.1em 0.1em;
+    border-width: 0 0.12em 0.12em;
     content: "";
   }
 
-  /* Corrected: nothing is left to type again, so nothing red stays. */
-  .page :global(b.settled) {
-    border-top: calc(0.045 * var(--type)) solid var(--typed);
-    color: transparent;
+  /* Taken back: the caret is there now. */
+  .text :global(.waiting) {
+    visibility: hidden;
   }
 
-  .page :global(b.settled)::after {
-    content: none;
+  .text :global(.settled) {
+    width: 0.4em;
+    height: 0.045em;
+    margin: 1.32em 0 0 -0.2em;
+    overflow: hidden;
+    background: var(--typed);
+    color: transparent;
   }
 
   .lost {
@@ -154,11 +145,11 @@
     font-weight: 600;
   }
 
-  .column:has(textarea:focus) .lost {
+  .sheet:has(textarea:focus) .lost {
     visibility: hidden;
   }
 
-  .column:not(:has(textarea:focus)) :global(.caret) {
+  .sheet:not(:has(textarea:focus)) :global(.caret) {
     background: var(--line);
   }
 

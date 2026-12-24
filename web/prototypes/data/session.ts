@@ -1,6 +1,6 @@
 /** Connects the typing engine of the app to a page of a prototype. */
 import { listen } from "../../src/engine/input";
-import { type Mark, Typing } from "../../src/engine/typing";
+import { type Mark, Typing, WRONG } from "../../src/engine/typing";
 import type { Run, Stroke } from "./run";
 
 /** A page that shows the text. Like `Surface`, but it is also told what was typed. */
@@ -8,6 +8,13 @@ export interface Page {
   mark(index: number, mark: Mark, typed?: string): void;
   moveCaret(index: number): void;
   destroy(): void;
+}
+
+export interface Slip {
+  readonly wanted: string;
+  readonly typed: string;
+  /** What comes after it: nobody has to go back. */
+  readonly next: string | undefined;
 }
 
 export interface Session {
@@ -19,6 +26,8 @@ export interface Session {
   readonly patience: number;
   /** The character the guide has to show, or nothing. */
   onneed(character: string | undefined): void;
+  /** The first mistake of the page, and nothing again once the text has gone on. */
+  onslip?(slip: Slip | undefined): void;
   onfinish(run: Run): void;
 }
 
@@ -39,8 +48,12 @@ export function begin(field: HTMLTextAreaElement, session: Session): () => void 
     shown = character;
     session.onneed(character);
   };
+  let slipped: number | undefined;
   const moved = () => {
     clearTimeout(hesitation);
+    if (slipped !== undefined && !(typing.position > slipped && typing.position < slipped + 4)) {
+      session.onslip?.(undefined);
+    }
     const next = typing.cells[typing.position];
     page.moveCaret(typing.position);
     if (next !== undefined && fresh.has(next.toLowerCase())) return need(next);
@@ -65,6 +78,14 @@ export function begin(field: HTMLTextAreaElement, session: Session): () => void 
       if (index < 0) return;
       strokes.push({ at, index, typed });
       page.mark(index, typing.mark(index), typed);
+      if (slipped === undefined && typing.mark(index) === WRONG) {
+        slipped = index;
+        session.onslip?.({
+          wanted: typing.cells[index] ?? "",
+          typed,
+          next: typing.cells[index + 1],
+        });
+      }
       moved();
       if (!typing.finished) return;
       clearTimeout(hesitation);

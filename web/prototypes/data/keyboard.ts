@@ -36,8 +36,9 @@ export const KEYS: readonly Key[] = ROWS.flatMap(([characters, lane, x], row) =>
 
 const BY_CHARACTER = new Map(KEYS.map((key) => [key.character, key]));
 
-/** The lane in which each finger rests. */
+/** The lane in which each finger rests, and the key it rests on. */
 export const REST_LANE: readonly number[] = [0, 1, 2, 3, 6, 7, 8, 9];
+const REST_KEY = Array.from("asdfjklò");
 
 export const FINGER_NAMES = [
   "mignolo sinistro",
@@ -68,23 +69,22 @@ export function findKey(character: string): { key: Key; shift: boolean } | undef
   return key && { key, shift: true };
 }
 
-const count = (steps: number, one: string, many: string) =>
-  steps === 1 ? one : `${steps === 2 ? "due" : steps} ${many}`;
-
-/** How a finger reaches a key from where it rests: "indice sinistro, un tasto a destra". */
+/** How a finger reaches a key: "indice sinistro, un tasto a destra della f". */
 export function directions(character: string): string {
   if (character === " ") return "pollice, barra spaziatrice";
   const found = findKey(character);
   if (!found) return "";
   const { key, shift } = found;
-  const rows = 2 - key.row;
+  const rest = REST_KEY[key.finger];
   const side = key.lane - (REST_LANE[key.finger] ?? 0);
-  const steps = [
-    rows > 0 && `${count(rows, "una fila", "file")} in su`,
-    rows < 0 && "una fila in giù",
+  const across =
     side !== 0 &&
-      `${count(Math.abs(side), "un tasto", "tasti")} a ${side > 0 ? "destra" : "sinistra"}`,
+    `${Math.abs(side) === 1 ? "un tasto" : "due tasti"} a ${side > 0 ? "destra" : "sinistra"}`;
+  const steps = [
+    ["due file sopra", "una fila sopra", "", "una fila sotto"][key.row],
+    across && (key.row === 2 ? `${across} della ${rest}` : across),
   ].filter(Boolean);
+  if (key.row !== 2) steps[0] += ` la ${rest}`;
   const way = [FINGER_NAMES[key.finger], ...(steps.length > 0 ? steps : ["dove riposa"])];
   if (!shift) return way.join(", ");
   return `Maiusc con il mignolo ${key.finger < 4 ? "destro" : "sinistro"} e ${way.join(", ")}`;

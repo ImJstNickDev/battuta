@@ -26,14 +26,19 @@ export interface Learner {
   readonly pace: number;
   /** Only the letters met so far. */
   readonly letters: ReadonlyMap<string, Letter>;
-  /** The letters of today, or the pair when every letter is in. */
+  /** Pairs in training: `time` is that of the second letter after the first. */
+  readonly pairs: ReadonlyMap<string, Letter>;
+  /** The letters of today, or a pair when every letter is in. */
   readonly today: readonly string[];
   readonly headline: string;
   readonly detail: string;
-  /** Minutes of today's session, and what they are for. */
-  readonly plan: readonly (readonly [minutes: number, what: string])[];
+  /** The part of the session that the prototype lets you type. */
+  readonly part: string;
   readonly week: string;
   readonly level: string;
+  /** Speed next to the one of before, when there is enough to say so. */
+  readonly trend: string;
+  readonly tomorrow: string;
 }
 
 /**
@@ -96,16 +101,15 @@ const first: Learner = {
   speed: 40,
   pace: 900,
   letters: new Map(),
+  pairs: new Map(),
   today: Array.from("isamet"),
   headline: "Oggi sei lettere: i, s, a, m, e, t.",
   detail: "Bastano per una settantina di parole vere.",
-  plan: [
-    [2, "per trovare i tasti"],
-    [6, "sulle sei lettere, a coppie"],
-    [4, "con le prime parole"],
-  ],
+  part: "Parte 3 di 3: le prime parole",
   week: "Primo giorno. Per questa settimana ne bastano quattro.",
   level: "Livello 0, Novizio",
+  trend: "È la tua prima pagina: da qui si comincia a misurare.",
+  tomorrow: "Domani ritrovi le stesse sei lettere, in parole nuove.",
 };
 
 const TWENTIETH = "isametorcpnvdlgu";
@@ -119,18 +123,15 @@ const twentieth: Learner = {
     // The latest letters have fewer strikes, so there is less to count on.
     (character) => 0.98 - 0.0085 * TWENTIETH.indexOf(character),
   ),
+  pairs: new Map(),
   today: ["g"],
   headline: "Oggi la g: è la lettera che ti fa perdere più tempo.",
   detail: "Con g e u le parole che sai scrivere sono passate da 60 a 75 su 100.",
-  plan: [
-    [1, "di riscaldamento"],
-    [3, "di parole con la g"],
-    [5, "di testo mai visto"],
-    [2, "di scatti veloci"],
-    [1, "a ritmo comodo"],
-  ],
+  part: "Parte 3 di 5: testo mai visto",
   week: "Questa settimana due giorni su quattro.",
   level: "Livello 10, Novizio",
+  trend: "Due settimane fa erano 48.",
+  tomorrow: "Domani ancora la g. Quando va al tuo passo, arrivano la h e la b.",
 };
 
 const finished: Learner = {
@@ -143,18 +144,15 @@ const finished: Learner = {
     (character) =>
       "gl".includes(character) ? 0.93 : 0.985 - 0.02 * (LETTERS[character]?.[1] ?? 1),
   ),
-  today: ["g", "l"],
+  pairs: new Map([["gl", { character: "gl", time: 430, sure: 0.93 }]]),
+  today: ["gl"],
   headline: "Oggi la coppia gl: è quella che ti fa perdere più tempo.",
-  detail: "Capita sei volte ogni 1.800 battute, e ogni volta ti ferma due decimi di secondo.",
-  plan: [
-    [1, "di riscaldamento"],
-    [2, "di frasi piene di gl"],
-    [6, "di testo mai visto"],
-    [2, "di scatti veloci"],
-    [1, "a ritmo comodo"],
-  ],
+  detail: "Capita sei volte a pagina, e la l arriva ogni volta due decimi di secondo in ritardo.",
+  part: "Parte 3 di 5: testo mai visto",
   week: "Questa settimana tre giorni su quattro.",
   level: "Livello 41, Scrivano",
+  trend: "Un mese fa erano 185.",
+  tomorrow: "Domani ritrovi gl dentro frasi vere.",
 };
 
 export const LEARNERS = { first, twentieth, finished } as const;

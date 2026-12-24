@@ -17,6 +17,37 @@ How to read this page:
 - Where the approved plan and a proposal differ, the plan is the main text and the earlier version is described as such.
 - Some ratios are marked "recomputed for this page". They apply the WCAG contrast formula to colours given in the sources.
 
+## What the prototypes changed
+
+The two prototypes are in [`web/prototypes`](../../web/prototypes). Where they differ from the text further down, they win: the rest of this page is the proposal as it was before anything was built.
+
+Three automatic reviewers looked at 32 screenshots of the first version, one as a learner, one for readability and one as an art director. All three preferred Two inks, but none passed either direction as it was. The scores are opinions on pictures, not a user test.
+
+| Direction, first version | Learner | Readability | Art director |
+|---|---|---|---|
+| Two inks | 7 | 7 | 7.5 |
+| Lines | 5 | 5.5 | 6 |
+
+The second version answers what they found.
+
+Two inks:
+
+- The alphabet is drawn in code, not set in a font. In Inconsolata the wide letters had visible nicks, and white opened inside the words of the rhythm lines. Drawn letters take any width with the same stroke, and they save a 33 KB font: Asap alone is 16.6 KB.
+- A letter never typed is a hairline of average width. In the first version it was as wide as a slow one, which contradicted the sentence above it.
+- Both rows of the alphabet use one scale, so any two letters can be compared. A pair in training stands in the alphabet as one sign, after its first letter.
+- The letters of the day stand on a solid block: ink for a new letter, red for one to type again. The finger guide uses the same block for the key to press.
+- The caret has one size. Under an i, the first one shrank to a dot. A mistake no longer draws a bar, which looked like the caret.
+- The result is the page just typed. The lines stay where they were, and each letter becomes as wide as the time it took, in red where the time went into a mistake. The bar with the parts of a minute is gone: one sentence names the largest loss and what to do about it.
+- Times are compared with the user's own pace, in words. No milliseconds.
+- The dark theme is blue as well: paper `#0B2738`, ink `#C2D8E0` (10.4:1), red `#F4735A` (5.5:1).
+
+Lines:
+
+- The letters stand on their line, which stops for them. In the first version they stood between two lines, and it was not clear which one was theirs. A key not met yet is a dot, and it stops the line in the same way.
+- The line breaks under a mistake, and the letter that was typed stands in the gap. The solid block of the first version looked like a caret.
+- The falling chart is gone, because all three read it as getting worse. The line under each row of text is thick where the hand was quick and thin where it slowed down.
+- Near-white with one orange is a common look of generated pages. The ground is now pink, `#F6C8BF`, with ink `#1C1016` (12.3:1) and petrol `#00606B` (4.8:1) for the finger to use. The dark theme has ground `#2B141B`, ink `#F6D5CB` (12.6:1) and `#4FC0CB` (8.0:1).
+
 ## Rules for every direction
 
 One rule comes before the others: every mark carries information. If removing a mark loses nothing, it is removed. The starting point was a criticism of existing tutors, whose decoration says nothing.

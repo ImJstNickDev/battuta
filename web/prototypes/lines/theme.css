@@ -1,13 +1,13 @@
-/* Lines: one line per finger, at the real slope of the keys. Black on pale green-grey. */
+/* Lines: one line per finger, at the real slope of the keys. Dark ink on pink paper. */
 .lines {
-  --ground: light-dark(#e2e6e2, #231b18);
-  --ink: light-dark(#16201e, #ece8e1);
+  --ground: light-dark(#f6c8bf, #2b141b);
+  --ink: light-dark(#1c1016, #f6d5cb);
   /* Typed text and secondary text. */
-  --soft: light-dark(#414c49, #bdb3a8);
+  --soft: light-dark(#50333a, #c9a29c);
   /* Lines at rest. Never text. */
-  --rest: light-dark(#75807c, #83776c);
-  /* The one colour: the line of today's finger. */
-  --today: light-dark(#b83c08, #f0813f);
+  --rest: light-dark(#96605f, #8e6464);
+  /* The one colour: the finger to use. */
+  --today: light-dark(#00606b, #4fc0cb);
 
   --margin: max(1.25rem, 4.375vw);
 
@@ -39,41 +39,25 @@
   text-wrap: balance;
 }
 
-.lines h2 {
-  font-size: inherit;
-  font-weight: 600;
-  line-height: inherit;
-}
-
 .lines .small {
   font-size: 0.86em;
+  line-height: 1.45;
 }
 
 .lines .soft {
   color: var(--soft);
 }
 
-/* The space bar leans like the lines beside it. */
+/* A thick line, where the space bar would be on this page. */
 .lines .space {
-  position: relative;
-  isolation: isolate;
   min-height: 3.25rem;
-  padding: 0 2.5rem;
+  background: var(--ink);
   color: var(--ground);
   font-weight: 600;
   text-align: center;
 }
 
-.lines .space::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: var(--ink);
-  content: "";
-  transform: skewX(22.62deg);
-}
-
-.lines .space:hover::before {
+.lines .space:hover {
   background: var(--soft);
 }
 
@@ -88,6 +72,46 @@
 
 .lines .action:hover {
   text-decoration-thickness: 2px;
+}
+
+/* The page to type on, and its results: the text stays in the same place. */
+.lines.sheet {
+  /* 34 px at 1280 x 665 and 48 px at 1920 x 945. */
+  --type: clamp(1.5rem, min(2.75vw, 5.05svh), 3.25rem);
+  --column: min(calc(28.4 * var(--type)), 100vw - 2 * var(--margin));
+
+  display: grid;
+  min-height: var(--height);
+}
+
+.lines .status {
+  display: flex;
+  gap: 1.5rem;
+  justify-content: space-between;
+  padding: 1.125rem 0 0.875rem;
+}
+
+.lines .text {
+  position: relative;
+  font-size: var(--type);
+  line-height: 1.78;
+  font-kerning: none;
+  font-variant-ligatures: none;
+}
+
+/* A page has the proportions of a keyboard: what is left of the space bar, the bar, the rest. */
+.lines .keyboard-columns {
+  display: grid;
+  grid-template-columns: 25fr 41.7fr 33.3fr;
+  align-items: center;
+  padding-bottom: 1.75rem;
+}
+
+@media (max-width: 700px) {
+  .lines .keyboard-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
 }
 
 /* The drawings carry data: they keep their shapes, in the colours of the system. */

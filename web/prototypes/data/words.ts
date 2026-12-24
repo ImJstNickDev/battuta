@@ -7,20 +7,18 @@ const tenth = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 1 });
 
 export const number = (value: number) => whole.format(value);
 
-export function duration(seconds: number): string {
-  const all = Math.round(seconds);
-  const minutes = Math.floor(all / 60);
-  const rest = all % 60;
-  const parts = [
-    minutes > 0 && (minutes === 1 ? "1 minuto" : `${minutes} minuti`),
-    (rest > 0 || minutes === 0) && (rest === 1 ? "1 secondo" : `${rest} secondi`),
-  ];
-  return parts.filter(Boolean).join(" e ");
+/** Seconds with one decimal, for a wait: "2,4". */
+export const tenths = (milliseconds: number) => tenth.format(milliseconds / 1000);
+
+/** A time next to the typical one: thousandths of a second say nothing to anybody. */
+export function compared(time: number, pace: number): string {
+  const ratio = time / pace;
+  if (ratio < 0.92) return "più svelta del tuo passo";
+  if (ratio < 1.08) return "al tuo passo";
+  if (ratio < 1.35) return "un po’ più lenta del tuo passo";
+  if (ratio < 1.7) return "una volta e mezza il tuo passo";
+  if (ratio < 2.4) return "il doppio del tuo passo";
+  return "più del doppio del tuo passo";
 }
 
-/** "0,8 secondi" for slow letters, "240 millisecondi" for quick ones. */
-export function interval(milliseconds: number): string {
-  if (milliseconds < 600) return `${whole.format(Math.round(milliseconds / 5) * 5)} millisecondi`;
-  const seconds = tenth.format(milliseconds / 1000);
-  return seconds === "1" ? "1 secondo" : `${seconds} secondi`;
-}
+export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

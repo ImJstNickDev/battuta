@@ -38,15 +38,6 @@
       <option value="dark">Scuro</option>
     </select>
   </label>
-  {#if view.direction === "inks"}
-    <label>
-      Alfabeto
-      <select bind:value={view.face}>
-        <option value="inconsolata">Inconsolata</option>
-        <option value="anybody">Anybody</option>
-      </select>
-    </label>
-  {/if}
   <p>F9 nasconde questa barra</p>
 </form>
 

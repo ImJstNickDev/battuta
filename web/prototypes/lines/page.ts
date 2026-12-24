@@ -1,39 +1,38 @@
-import { CORRECTED, type Mark, RIGHT, UNTOUCHED, WRONG } from "../../src/engine/typing";
+import { CORRECTED, type Mark, UNTOUCHED, WRONG } from "../../src/engine/typing";
 import type { Page } from "../data/session";
 
 /**
  * The line comes in from the edge of the window, runs under the words and turns
- * up in front of the next letter: that turn is the caret. A mistake turns the
- * letter into a solid block and cuts the line; a correction leaves a joint.
+ * up in front of the next letter: that turn is the caret. It breaks at a mistake,
+ * with the letter that was typed below the gap; a correction closes it with a dot.
  */
 export class LinesPage implements Page {
   readonly #host: HTMLElement;
   readonly #cells: HTMLElement[] = [];
-  readonly #rows: HTMLElement[];
-  readonly #rowOf: number[] = [];
   readonly #line = document.createElement("i");
+  /** The end of the line lies above the gaps: the caret is always whole. */
+  readonly #turn = document.createElement("i");
   readonly #marks = new Map<number, HTMLElement>();
   readonly #resize: ResizeObserver;
   #places: { x: number; y: number; width: number }[] = [];
   #position = 0;
-  #row = 0;
-  #arrival: Animation | undefined;
+  #arrivals: Animation[] = [];
 
   constructor(host: HTMLElement, lines: readonly (readonly string[])[]) {
     this.#host = host;
     this.#line.className = "line";
-    this.#rows = lines.map((cells, row) => {
+    this.#turn.className = "line turn";
+    const rows = lines.map((cells) => {
       const paragraph = document.createElement("p");
       for (const cell of cells) {
         const span = document.createElement("span");
         span.textContent = cell;
         this.#cells.push(span);
-        this.#rowOf.push(row);
         paragraph.append(span);
       }
       return paragraph;
     });
-    host.replaceChildren(...this.#rows, this.#line);
+    host.replaceChildren(...rows, this.#line, this.#turn);
     this.#resize = new ResizeObserver(() => this.#measure());
     this.#resize.observe(host);
     void this.#arrive();
@@ -44,33 +43,33 @@ export class LinesPage implements Page {
     await document.fonts.ready;
     this.#measure();
     if (this.#position > 0 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    this.#arrival = this.#line.animate(
-      { transform: ["translateX(-24rem)", "translateX(0)"] },
-      { duration: 420, easing: "cubic-bezier(0.15, 0.8, 0.2, 1)", composite: "add" },
+    this.#arrivals = [this.#line, this.#turn].map((part) =>
+      part.animate(
+        { transform: ["translateX(-24rem)", "translateX(0)"] },
+        { duration: 420, easing: "cubic-bezier(0.15, 0.8, 0.2, 1)", composite: "add" },
+      ),
     );
   }
 
   mark(index: number, mark: Mark, typed?: string): void {
     const cell = this.#cells[index];
     if (!cell) return;
-    cell.className = mark === WRONG ? "wrong" : mark === UNTOUCHED ? "" : "done";
+    cell.className = mark === UNTOUCHED ? "" : "done";
     if (mark === WRONG) this.#cut(index, typed ?? "");
-    else if (mark === CORRECTED) this.#join(index);
-    else if (mark === RIGHT) return;
+    const sign = this.#marks.get(index);
+    if (sign && mark === UNTOUCHED) sign.className = "waiting";
+    if (sign && mark === CORRECTED) sign.className = "joint";
   }
 
   moveCaret(index: number): void {
     this.#position = index;
     // Whoever is already typing does not wait for a line to arrive.
-    if (index > 0) this.#arrival?.cancel();
-    const row = this.#rowOf[index] ?? this.#rows.length - 1;
-    if (row !== this.#row) {
-      // A finished line of text keeps a thin line, up to its last letter.
-      this.#rows.forEach((paragraph, order) => paragraph.classList.toggle("done", order < row));
-      this.#row = row;
-    }
+    if (index > 0) for (const arrival of this.#arrivals.splice(0)) arrival.cancel();
     const place = this.#places[index];
-    if (place) this.#line.style.transform = `translate(${place.x}px, ${place.y}px)`;
+    if (!place) return;
+    const transform = `translate(${place.x}px, ${place.y}px)`;
+    this.#line.style.transform = transform;
+    this.#turn.style.transform = transform;
   }
 
   destroy(): void {
@@ -79,25 +78,19 @@ export class LinesPage implements Page {
   }
 
   #cut(index: number, typed: string): void {
-    const mark = this.#marks.get(index) ?? document.createElement("b");
-    mark.className = typed === " " ? "cut blank" : "cut";
-    mark.textContent = typed === " " ? "" : typed;
-    this.#marks.set(index, mark);
+    const sign = this.#marks.get(index) ?? document.createElement("b");
+    sign.className = typed === " " ? "cut blank" : "cut";
+    sign.textContent = typed;
+    this.#marks.set(index, sign);
     this.#place(index);
-    if (!mark.isConnected) this.#host.append(mark);
-  }
-
-  #join(index: number): void {
-    const mark = this.#marks.get(index);
-    if (mark) mark.className = "joint";
+    if (!sign.isConnected) this.#host.append(sign);
   }
 
   #place(index: number): void {
-    const mark = this.#marks.get(index);
+    const sign = this.#marks.get(index);
     const place = this.#places[index];
-    if (!mark || !place) return;
-    mark.style.width = `${place.width}px`;
-    mark.style.transform = `translate(${place.x}px, ${place.y}px)`;
+    if (!sign || !place) return;
+    sign.style.transform = `translate(${place.x + place.width / 2}px, ${place.y}px)`;
   }
 
   #measure(): void {

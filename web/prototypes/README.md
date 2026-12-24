@@ -19,6 +19,9 @@ Nothing in this folder is part of the app or of its image.
 
 ## Fonts
 
-`fonts/build.py` cuts the four fonts from a fixed commit of
-[google/fonts](https://github.com/google/fonts): Asap, Inconsolata, Anybody and Atkinson Hyperlegible
-Next. All are under the SIL Open Font License; the licences are next to the files.
+Each direction loads one font: Asap for _Due inchiostri_, Atkinson Hyperlegible Next for _Linee_.
+`fonts/build.py` cuts them from a fixed commit of [google/fonts](https://github.com/google/fonts). Both
+are under the SIL Open Font License; the licences are next to the files.
+
+The letters of the alphabet are not a font. `inks/letters.ts` draws them, so a letter can be exactly as
+wide as the time it took. It knows only the characters that these texts use.

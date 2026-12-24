@@ -1,10 +1,13 @@
 <script lang="ts">
+  import { cubicOut } from "svelte/easing";
+  import { prefersReducedMotion, Tween } from "svelte/motion";
+  import { untrack } from "svelte";
   import { directions } from "../data/keyboard";
   import type { Learner } from "../data/learner";
-  import { interval, number } from "../data/words";
-  import { view } from "../view.svelte";
-  import { compose, LINE, type Slot, stretchOf } from "./alphabet";
+  import { capital, compared, number } from "../data/words";
+  import { type Block, blend, compose, GAP, outlines, type Slot } from "./alphabet";
   import Header from "./Header.svelte";
+  import { HEIGHT } from "./letters";
   import "./theme.css";
 
   interface Props {
@@ -18,33 +21,55 @@
 
   let width = $state(0);
   let height = $state(0);
-  let chosen = $state<string>();
+  let headline = $state(0);
+  let chosen = $state<Slot>();
 
   // On a phone the page scrolls, so only the width sets the size.
   const block = $derived(
-    width > 0 ? compose(drawn, view.face, width, width < 700 ? Infinity : height) : undefined,
+    width > 0
+      ? compose(drawn, width, width < 700 ? Infinity : height - headline)
+      : { size: 0, rows: [] },
   );
-  const minutes = $derived(learner.plan.reduce((sum, [time]) => sum + time, 0));
-  const letter = $derived(chosen === undefined ? undefined : learner.letters.get(chosen));
+  /** Only news about the learner is worth a movement: a resized window is not. */
+  const shown = new Tween<Block>(
+    untrack(() => block),
+    { duration: 900, easing: cubicOut, interpolate: blend },
+  );
+  let last = untrack(() => drawn);
+  $effect(() => {
+    const still = last === drawn || prefersReducedMotion.current;
+    last = drawn;
+    void shown.set(block, still ? { duration: 0 } : {});
+  });
 
-  const today = ({ character }: Slot) => learner.today.includes(character);
-  const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+  const finger = $derived(
+    learner.today.length === 1 && learner.today[0]?.length === 1
+      ? `${capital(directions(learner.today[0]))}. `
+      : "",
+  );
+  const legend = $derived.by(() => {
+    if (learner.letters.size === 0) return "Il tuo alfabeto: ogni lettera prende forma quando la scrivi.";
+    const widths = "Più una lettera è larga, più tempo ti prende.";
+    return learner.pairs.size > 0
+      ? `${widths} Le coppie da allenare entrano nell’alfabeto.`
+      : `${widths} Quelle sottilissime non le hai ancora incontrate.`;
+  });
 
-  function describe({ character, letter: known }: Slot): string {
-    const soon = learner.today.includes(character) ? ", da allenare oggi" : "";
-    if (!known) return `${character}, non ancora incontrata${soon}`;
-    const share = number(known.sure * 100);
-    return `${character}, ${interval(known.time)}, almeno ${share} giuste su 100${soon}`;
+  function describe({ name, letter, today }: Slot): string {
+    const soon = today ? ", da allenare oggi" : "";
+    if (!letter) return `${name}, non ancora incontrata${soon}`;
+    const share = number(letter.sure * 100);
+    return `${name}, ${compared(letter.time, learner.pace)}, almeno ${share} giuste su 100${soon}`;
   }
 
   function onkeydown(event: KeyboardEvent): void {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
     if (event.target instanceof Element && event.target.closest("form, header, footer")) return;
     if (event.key === " ") {
       event.preventDefault();
       onstart();
     } else if (event.key === "Escape") {
-      chosen = undefined;
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     } else if (event.key.length === 1) {
       const character = event.key.toLowerCase();
       document.querySelector<HTMLElement>(`[data-letter="${CSS.escape(character)}"]`)?.focus();
@@ -57,72 +82,72 @@
 <main class="inks home">
   <Header {learner} />
 
-  <section class="keyboard-columns session" aria-label="La sessione di oggi">
-    <div class="message" aria-live="polite">
+  <div class="room" bind:clientWidth={width} bind:clientHeight={height}>
+    <div class="message" aria-live="polite" bind:offsetHeight={headline}>
       {#if chosen === undefined}
         <h1>{learner.headline}</h1>
-        <p class="soft">{learner.detail}</p>
-      {:else if letter}
-        <h1>{chosen}: {interval(letter.time)}. La tua media è {interval(learner.pace)}.</h1>
+        <p class="soft">{finger}{learner.detail}</p>
+      {:else if chosen.name.length > 1}
+        <h1>La coppia {chosen.name}: {compared(chosen.letter?.time ?? 0, learner.pace)}.</h1>
         <p class="soft">
-          Almeno {number(letter.sure * 100)} giuste su 100 al primo colpo.
-          {#if letter.instead}Al suo posto ti scappa la {letter.instead}.{/if}
-          {capital(directions(chosen))}.
+          Prima {directions(chosen.name.charAt(0))}; poi {directions(chosen.name.charAt(1))}.
+        </p>
+      {:else if chosen.letter}
+        <h1>{chosen.name}: {compared(chosen.letter.time, learner.pace)}.</h1>
+        <p class="soft">
+          {capital(directions(chosen.name))}. Almeno {number(chosen.letter.sure * 100)} giuste su 100
+          al primo colpo{#if chosen.letter.instead}; al suo posto ti scappa la {chosen.letter
+              .instead}{/if}.
         </p>
       {:else}
-        <h1>{chosen}: non l’hai ancora incontrata.</h1>
-        <p class="soft">{capital(directions(chosen))}.</p>
+        <h1>{chosen.name}: non l’hai ancora incontrata.</h1>
+        <p class="soft">{capital(directions(chosen.name))}.</p>
       {/if}
     </div>
-    <div>
-      <h1>{minutes} minuti</h1>
-      <p class="soft">
-        {#each learner.plan as [time, what], index (what)}{index > 0 ? ", " : ""}{time} {what}{/each}
-      </p>
-    </div>
-  </section>
 
-  <div class="room" bind:clientWidth={width} bind:clientHeight={height}>
-    {#if block}
-      <ol
-        class="alphabet"
-        class:anybody={view.face === "anybody"}
-        aria-label="Il tuo alfabeto"
-        style:font-size="{block.size}px"
-        style:line-height={LINE[view.face]}
-      >
-        {#each block.rows as row, index (index)}
-          <li class="row">
-            <ol>
-              {#each row as slot (slot.character)}
-                <li>
-                  <button
-                    type="button"
-                    data-letter={slot.character}
-                    class:today={today(slot)}
-                    aria-label={describe(slot)}
-                    style:width="{slot.width}em"
-                    style:font-stretch="{stretchOf(slot, view.face, today(slot) ? 0.95 : undefined)}%"
-                    style:font-weight={slot.weight}
-                    onpointerenter={() => (chosen = slot.character)}
-                    onpointerleave={() => (chosen = undefined)}
-                    onfocus={() => (chosen = slot.character)}
-                    onblur={() => (chosen = undefined)}><span>{slot.character}</span></button
-                  >
-                </li>
-              {/each}
-            </ol>
-          </li>
-        {/each}
-      </ol>
-    {/if}
+    <ol
+      class="alphabet"
+      aria-label="Il tuo alfabeto"
+      style:font-size="{shown.current.size}px"
+      style:row-gap="{GAP / 1000}em"
+    >
+      {#each shown.current.rows as row, index (index)}
+        <li>
+          <ol>
+            {#each row as slot (slot.name)}
+              <li>
+                <button
+                  type="button"
+                  data-letter={slot.name}
+                  class={slot.today}
+                  aria-label={describe(slot)}
+                  onpointerenter={() => (chosen = slot)}
+                  onpointerleave={() => (chosen = undefined)}
+                  onfocus={() => (chosen = slot)}
+                  onblur={() => (chosen = undefined)}
+                  ><svg
+                    viewBox="0 0 {slot.width} {HEIGHT}"
+                    style:width="{slot.width / 1000}em"
+                    style:height="{HEIGHT / 1000}em"
+                    >{#each outlines(slot) as { x, d }, part (part)}<path
+                        {d}
+                        transform="translate({x})"
+                      />{/each}</svg
+                  ></button
+                >
+              </li>
+            {/each}
+          </ol>
+        </li>
+      {/each}
+    </ol>
   </div>
 
   <footer class="keyboard-columns">
-    <p class="small soft">
-      Più una lettera è larga, più tempo ti prende. Più è sottile, meno la conosci.
-    </p>
-    <button type="button" class="space" onclick={onstart}>Spazio per cominciare</button>
+    <p class="small soft">{legend}</p>
+    <button type="button" class="space" onclick={onstart}>
+      <span>Spazio per cominciare</span><span class="time">12 minuti</span>
+    </button>
     <p class="keyboard">Per allenarti serve una tastiera vera: riprendi dal computer.</p>
     <p class="small soft week">{learner.week}</p>
   </footer>
@@ -131,84 +156,79 @@
 <style>
   .home {
     display: grid;
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    /* The alphabet is measured on this column: it must never stretch it. */
+    grid-template-columns: minmax(0, 1fr);
     height: var(--height);
     min-height: 30rem;
   }
 
-  .session {
-    column-gap: 1.5rem;
-    padding-top: 1.25rem;
-  }
-
-  .message {
-    grid-column: span 2;
-    /* The words change with the letter, the page does not move. */
-    min-height: 4.25rem;
-  }
-
   .room {
     display: grid;
-    align-items: end;
-    margin: 1.25rem 0 1.5rem;
+    align-content: center;
+    margin: 0.75rem 0 1.5rem;
+  }
+
+  /* It stands on the alphabet, which its words are about. */
+  .message {
+    padding-bottom: clamp(1rem, 3svh, 2rem);
   }
 
   .alphabet {
-    font-family: "Inconsolata Wide", monospace;
-    font-kerning: none;
-    transition: font-size 0.9s cubic-bezier(0.2, 0.7, 0.1, 1);
+    display: grid;
+    /* The stems of the first letters stand under the first word. */
+    margin: 0 -0.02em;
+    line-height: 0;
   }
 
-  .alphabet.anybody {
-    font-family: Anybody, sans-serif;
-  }
-
-  .row ol {
+  /* What a shorter row has left goes between its letters: their width is a measure. */
+  .alphabet ol {
     display: flex;
+    justify-content: space-between;
   }
 
   button[data-letter] {
     display: block;
     position: relative;
     isolation: isolate;
-    line-height: inherit;
-    white-space: nowrap;
-    text-align: center;
-    transition-duration: 0.9s;
-    transition-property: width, font-stretch, font-weight;
-    transition-timing-function: cubic-bezier(0.2, 0.7, 0.1, 1);
   }
 
-  /* The slot of today's letter is full: a sign that does not need the colour. */
-  .today[data-letter] {
+  .alphabet svg {
+    display: block;
+    fill: currentColor;
+  }
+
+  /* On a block of ink: to be typed today. Red is for what has to be typed again. */
+  .new,
+  .again {
     color: var(--paper);
   }
 
-  .today[data-letter]::before {
+  .new::before,
+  .again::before {
     position: absolute;
     z-index: -1;
-    inset: 0.03em 0 -0.07em;
-    background: var(--red);
+    /* A strip of paper stays between two blocks. */
+    inset: -0.026em 0.012em;
+    background: var(--ink);
     content: "";
   }
 
-  /* Wider than its slot by a hair, and still in the middle of it. */
-  button[data-letter] span {
-    display: flex;
-    justify-content: center;
-  }
-
-  .anybody .today[data-letter]::before {
-    inset: 0 0 -0.03em;
+  .again::before {
+    background: var(--red);
   }
 
   button[data-letter]:hover::after,
   button[data-letter]:focus-visible::after {
     position: absolute;
-    inset: auto 0 -0.07em;
-    height: 0.03em;
-    background: currentColor;
+    inset: auto 0.02em -0.035em;
+    height: 0.022em;
+    background: var(--ink);
     content: "";
+  }
+
+  button[data-letter]:focus-visible {
+    outline: none;
   }
 
   footer {
@@ -217,8 +237,19 @@
   }
 
   footer > :first-child {
-    max-width: 17rem;
+    max-width: 19rem;
     padding-right: 1.5rem;
+  }
+
+  .space {
+    display: flex;
+    gap: 1.25rem;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .time {
+    font-weight: 400;
   }
 
   .week {
@@ -236,14 +267,9 @@
       align-content: start;
     }
 
-    .message {
-      grid-column: auto;
-    }
-
     .week {
       padding-left: 0;
     }
-
   }
 
   /* A touch screen: whoever zooms on a computer still gets the button. */
@@ -258,15 +284,8 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .alphabet,
-    button[data-letter] {
-      transition: none;
-    }
-  }
-
   @media (forced-colors: active) {
-    .today[data-letter] {
+    .again {
       color: HighlightText;
     }
   }

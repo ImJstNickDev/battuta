@@ -1,26 +1,20 @@
 <script lang="ts">
   import type { Learner } from "../data/learner";
-  import { view } from "../view.svelte";
-  import { stretchOf, wordmark } from "./alphabet";
+  import { wordmark, WORDMARK_WIDTH } from "./alphabet";
+  import { HEIGHT } from "./letters";
 
   const { learner }: { learner: Learner } = $props();
 
   const SECTIONS = ["Oggi", "Prove", "Testi tuoi", "Codice", "Giochi", "Progressi"];
-  const letters = $derived(wordmark(learner));
 </script>
 
 <header>
   <!-- The name is set in the learner's own letters, like the alphabet below. -->
-  <p class="name" class:anybody={view.face === "anybody"} aria-label="Battuta">
-    {#each letters as slot, index (index)}
-      <span
-        aria-hidden="true"
-        style:width="{slot.width}em"
-        style:font-stretch="{stretchOf(slot, view.face)}%"
-        style:font-weight={slot.weight}>{slot.character}</span
-      >
+  <svg class="name" viewBox="0 0 {WORDMARK_WIDTH} {HEIGHT}" role="img" aria-label="Battuta">
+    {#each wordmark(learner) as { x, d }, index (index)}
+      <path {d} transform="translate({x})" />
     {/each}
-  </p>
+  </svg>
   <nav aria-label="Sezioni">
     <ul>
       {#each SECTIONS as section, index (section)}
@@ -40,19 +34,11 @@
   }
 
   .name {
-    display: flex;
-    font-family: "Inconsolata Wide", monospace;
-    font-size: 1.75rem;
-    font-kerning: none;
-    line-height: 1;
-  }
-
-  .name.anybody {
-    font-family: Anybody, sans-serif;
-  }
-
-  .name span {
-    text-align: center;
+    flex: none;
+    height: 2.125rem;
+    fill: currentColor;
+    /* It has no descenders: its base line goes where the box ends. */
+    translate: 0 19.4%;
   }
 
   ul {

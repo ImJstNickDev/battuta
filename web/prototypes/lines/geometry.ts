@@ -5,7 +5,7 @@
  * rows: 5 to 12. A straight line at that slope passes within a twelfth of a key
  * of every key centre, and it is the only angle in the whole drawing.
  *
- * Every lane comes down beside its letters, then turns towards the edge of the
+ * Every lane comes down through its letters, then turns towards the edge of the
  * window. Lanes of the same finger turn at the same height, so they merge there.
  *
  * All lengths are in key widths. The digits are on row 0, the letters on 1 to 3.
@@ -14,13 +14,10 @@ import { type Finger, REST_LANE } from "../data/keyboard";
 
 const SLOPE = 5 / 12;
 
-/** Lines run beside the letters, on their left. */
-const BESIDE = -0.44;
-
 const RADIUS = 0.42;
 
 /** Height at which each finger turns: the little finger first. */
-const TURNS = [3.75, 4.17, 4.59, 5.01];
+const TURNS = [3.85, 4.27, 4.69, 5.11];
 export const turnOf = (finger: Finger) => TURNS[finger < 4 ? finger : 7 - finger] ?? 0;
 
 /** Every lane of a finger, starting with the one where it rests. */
@@ -30,13 +27,18 @@ export const lanesOf = (finger: Finger): readonly number[] => {
 };
 
 /** Horizontal position of a lane at a given height. */
-export const laneAt = (lane: number, y: number) => 1.5 + lane + SLOPE * y + BESIDE;
+export const laneAt = (lane: number, y: number) => 1.5 + lane + SLOPE * y;
 
 const point = (x: number, y: number) => `${x.toFixed(4)} ${y.toFixed(4)}`;
 
 /** Down a lane from `top`, round the corner, then sideways to the edge of the window. */
-export function lineOf(finger: Finger, lane: number, top: number, edge: number): string {
-  const turn = turnOf(finger);
+export function lineOf(
+  finger: Finger,
+  lane: number,
+  top: number,
+  edge: number,
+  turn = turnOf(finger),
+): string {
   const corner = laneAt(lane, turn);
   const left = finger < 4;
   // Angle between the lane and the horizontal part, seen from the corner.

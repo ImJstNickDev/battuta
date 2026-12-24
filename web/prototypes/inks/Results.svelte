@@ -1,9 +1,8 @@
 <script lang="ts">
+  import { advice } from "../data/advice";
   import type { Learner } from "../data/learner";
-  import { PARTS, placeLabels } from "../data/minute";
   import type { Report } from "../data/run";
-  import { duration, interval, number } from "../data/words";
-  import Header from "./Header.svelte";
+  import { number } from "../data/words";
   import Rhythm from "./Rhythm.svelte";
   import "./theme.css";
 
@@ -16,21 +15,9 @@
 
   const { learner, report, onhome, onagain }: Props = $props();
 
-  const byPace = $derived(
-    report.lines.toSorted((a, b) => a.seconds / a.times.length - b.seconds / b.times.length),
-  );
-  const quickest = $derived(byPace[0]);
-  const slowest = $derived(byPace.at(-1));
-  const longest = $derived(Math.max(...report.lines.map((line) => line.seconds)));
-
-  let width = $state(0);
-  const labels = $state([0, 0, 0, 0]);
-
-  const places = $derived(placeLabels(report.minute, width, labels));
-
   function onkeydown(event: KeyboardEvent): void {
     if (event.target instanceof Element && event.target.closest("form, a, button")) return;
-    if (event.key !== " ") return;
+    if (event.key !== " " || event.repeat) return;
     event.preventDefault();
     onhome();
   }
@@ -38,118 +25,56 @@
 
 <svelte:window {onkeydown} />
 
-<main class="inks results">
-  <Header {learner} />
+<main class="inks sheet results">
+  <p class="status small soft">
+    <span>
+      Ogni lettera è larga quanto il tempo che ti ha preso.
+      {#if report.slips.size > 0}In rosso, gli errori e il tempo per correggerli.{/if}
+    </span>
+  </p>
 
-  <section class="summary" aria-live="polite">
+  <Rhythm {report} />
+
+  <section aria-live="polite">
     <h1>
       {number(report.speed)} battute al minuto, {number(report.accuracy)} giuste su 100 al primo colpo.
     </h1>
-    <p class="soft">
-      {number(report.keystrokes)} battute in {duration(report.seconds)}.
-      {#if report.costliest}
-        La coppia {report.costliest.pair} ti ha fermato di più: {interval(report.costliest.time)} a colpo,
-        contro i {interval(report.pace)} del tuo passo. Domani la ritrovi nelle frasi.
-      {/if}
-    </p>
-  </section>
-
-  <section class="minute" aria-labelledby="minute">
-    <h2 id="minute">Dove se ne va un minuto</h2>
-    <div class="bar" aria-hidden="true">
-      {#each PARTS as [part] (part)}<span class={part} style:flex-grow={report.minute[part]}></span>{/each}
-    </div>
-    <dl class="small" bind:clientWidth={width}>
-      {#each PARTS as [part, name], index (part)}
-        <div style:left="{places[index]}px" bind:offsetWidth={labels[index]}>
-          <dt>{name}</dt>
-          <dd>{number(report.minute[part])} secondi</dd>
-        </div>
-      {/each}
-    </dl>
-  </section>
-
-  <section class="rhythm" aria-label="Le tue righe, al ritmo in cui le hai scritte">
-    {#if quickest && slowest}
-      <h2>La riga più svelta, {duration(quickest.seconds)}</h2>
-      <Rhythm line={quickest} seconds={longest} pace={report.pace} />
-      <h2>La riga più lenta, {duration(slowest.seconds)}</h2>
-      <Rhythm line={slowest} seconds={longest} pace={report.pace} />
-      <p class="small soft">
-        Ogni lettera è larga quanto il tempo che ti ha preso. Una riga più corta è una riga più veloce.
-      </p>
-    {/if}
+    <p>{advice(report)}</p>
+    <p class="soft">{learner.trend}</p>
   </section>
 
   <footer class="keyboard-columns">
-    <p class="small soft">{learner.level}.<br />{learner.week}</p>
+    <p class="small soft">{learner.level}. Il livello sale con la pratica, non con la velocità.</p>
     <button type="button" class="space" onclick={onhome}>
       <span class="wide">Spazio per tornare all’alfabeto</span>
       <span class="narrow">Torna all’alfabeto</span>
     </button>
-    <p class="again"><button type="button" class="action" onclick={onagain}>Riscrivi questa pagina</button></p>
+    <p class="small tomorrow">
+      Per oggi hai finito. {learner.tomorrow}
+      <button type="button" class="action" onclick={onagain}>Ancora una pagina</button>
+    </p>
   </footer>
 </main>
 
 <style>
   .results {
-    display: grid;
-    align-content: space-between;
-    row-gap: 1.25rem;
-    min-height: var(--height);
+    grid-template-rows: auto auto minmax(min-content, 1fr) auto;
   }
 
-  .summary p {
-    max-width: 52rem;
-    margin-top: 0.25rem;
+  .results > :not(footer),
+  .results > :global(ol) {
+    width: var(--column);
+    margin-inline: auto;
   }
 
-  .bar {
-    display: flex;
-    align-items: end;
-    height: 2.5rem;
-    margin: 0.5rem 0 0.375rem;
+  section {
+    align-self: center;
+    padding: 1rem 0 1.25rem;
   }
 
-  /* The height is how much gets written in that time. */
-  .bar span {
-    flex-basis: 0;
-    height: 100%;
-    background: var(--ink);
-  }
-
-  .bar .slow {
-    height: 45%;
-  }
-
-  .bar .pauses {
-    height: 3px;
-  }
-
-  .bar .corrections {
-    background: var(--red);
-  }
-
-  dl {
-    position: relative;
-    height: 2.9em;
-  }
-
-  dl div {
-    position: absolute;
-    white-space: nowrap;
-  }
-
-  dd {
-    color: var(--soft);
-  }
-
-  .rhythm h2:not(:first-child) {
-    margin-top: 0.75rem;
-  }
-
-  .rhythm p {
-    margin-top: 0.5rem;
+  section p {
+    max-width: 46rem;
+    margin-top: 0.375rem;
   }
 
   footer {
@@ -157,7 +82,13 @@
     padding-bottom: 1.75rem;
   }
 
-  .again {
+  footer > :first-child {
+    max-width: 19rem;
+    padding-right: 1.5rem;
+  }
+
+  .tomorrow {
+    max-width: 24rem;
     padding-left: 1.5rem;
   }
 
@@ -166,7 +97,12 @@
   }
 
   @media (max-width: 700px) {
-    .again {
+    /* On a phone the page is long: the answer comes before it. */
+    section {
+      order: -1;
+    }
+
+    .tomorrow {
       padding: 0;
     }
   }
@@ -178,7 +114,7 @@
     }
 
     .wide,
-    .again {
+    .action {
       display: none;
     }
   }

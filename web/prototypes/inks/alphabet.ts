@@ -1,136 +1,163 @@
-/** Draws a learner's alphabet: how wide, how heavy and how tall each letter is. */
+/** Draws a learner's alphabet: how wide and how heavy each letter is. */
 import { ALPHABET, type Learner, type Letter } from "../data/learner";
-import anybody from "./anybody.json" with { type: "json" };
+import { draw, HEIGHT, SIDE } from "./letters";
 
-export interface Slot {
+/** All widths and weights are thousandths of the type size, as in `letters.ts`. */
+interface Part {
   readonly character: string;
-  /** Share of the type size that the letter takes on the line: its time. */
+  /** The time it takes. */
+  readonly width: number;
+}
+
+/** One place in the alphabet: a letter, or a pair that is trained like one. */
+export interface Slot {
+  readonly name: string;
+  readonly parts: readonly Part[];
   readonly width: number;
   /** How far the learner can count on it. */
   readonly weight: number;
   readonly letter: Letter | undefined;
+  /** In today's session: never typed before, or to be typed again. */
+  readonly today: "new" | "again" | undefined;
 }
 
 export interface Block {
-  /** Type size in pixels: the learner's general speed. */
+  /** Type size in pixels. */
   readonly size: number;
   readonly rows: readonly (readonly Slot[])[];
 }
 
-/** Limits of the typeface, as shares of the type size. */
-const NARROWEST = 0.25;
-const WIDEST = 1;
+/** A letter that takes the average time has the width at which it looks best. */
+const NATURAL = 500;
+const NARROWEST = 230;
+const WIDEST = 1150;
 
-/** A letter never typed is thin, and wider than any average letter. */
-const UNKNOWN = { width: 1.4, weight: 200 };
+/** Never typed: a hairline as wide as the average, so nobody reads it as slow. */
+const UNKNOWN = { time: 1, weight: 12 };
 
-export type Face = "inconsolata" | "anybody";
-
-/** Line height by typeface, and what hangs below the last line. */
-export const LINE: Record<Face, number> = { inconsolata: 0.94, anybody: 1.04 };
-const OVERHANG = 0.08;
+/** White between two rows. A block of ink takes some of it, above and below. */
+export const GAP = 80;
+/** White on the sides of a letter that stands on a block of ink. */
+const PADDING = 45;
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+const sum = (values: readonly number[]) => values.reduce((all, value) => all + value, 0);
 
-/**
- * One scale for a whole life: 112 px at 40 keystrokes per minute and 230 px at
- * 400, on a line of 1,168 px.
- */
-const sizeAt = (speed: number, lineWidth: number, perRow: number) =>
-  (112 + 118 * Math.log10(clamp(speed, 40, 400) / 40)) * (lineWidth / 1168) * (13 / perRow);
+/** From 36 for a shaky letter to 132 for one that never fails. */
+const weightOf = (letter: Letter | undefined) =>
+  letter ? 36 + 96 * clamp((letter.sure - 0.8) / 0.17, 0, 1) : UNKNOWN.weight;
 
-/** From 450 for a shaky letter to 850 for one that never fails. */
-const weightOf = ({ sure }: Letter) => Math.round(450 + 400 * clamp((sure - 0.8) / 0.17, 0, 1));
+export function compose(learner: Learner, lineWidth: number, height: number): Block {
+  const names = ALPHABET.flatMap((character) => [
+    character,
+    ...[...learner.pairs.keys()].filter((pair) => pair.startsWith(character)),
+  ]);
+  const rowCount = lineWidth < 700 ? 4 : 2;
+  const size = Math.min(
+    lineWidth / ((NATURAL / 1000) * (ALPHABET.length / rowCount)),
+    height / ((rowCount * (HEIGHT + GAP)) / 1000),
+  );
 
-/** Widths that follow the times and fill the line exactly. */
-function fill(relative: readonly number[], total: number): number[] {
+  // Rows break by number of letters, so that a letter stays in its row as it changes.
+  const perRow = names.join("").length / rowCount;
+  const rows: string[][] = Array.from({ length: rowCount }, () => []);
+  let before = 0;
+  for (const name of names) {
+    rows[Math.floor(before / perRow)]?.push(name);
+    before += name.length;
+  }
+
+  const time = (letter: Letter | undefined) => (letter ? letter.time / learner.pace : UNKNOWN.time);
+  const times = (name: string) =>
+    Array.from(name, (character, index) =>
+      time(index > 0 ? learner.pairs.get(name) : learner.letters.get(character)),
+    );
+  // One scale for every row: two letters can be compared wherever they are.
   const widths = (scale: number) =>
-    relative.map((width) => clamp(width * scale, NARROWEST, WIDEST));
-  let low = 0;
-  let high = 4;
+    rows.map((row) =>
+      row.map((name) => times(name).map((share) => clamp(share * scale, NARROWEST, WIDEST))),
+    );
+  const room = (lineWidth / size) * 1000 + 2 * SIDE;
+  let [low, high] = [0, 4000];
   for (let step = 0; step < 40; step++) {
     const middle = (low + high) / 2;
-    const sum = widths(middle).reduce((all, width) => all + width, 0);
-    if (sum > total) high = middle;
+    if (widths(middle).some((row) => sum(row.flat()) > room)) high = middle;
     else low = middle;
   }
-  return widths(low);
-}
 
-export function compose(learner: Learner, face: Face, lineWidth: number, height: number): Block {
-  const rowLengths = lineWidth < 700 ? [7, 6, 7, 6] : [13, 13];
-  const perRow = ALPHABET.length / rowLengths.length;
-  const size = Math.min(
-    sizeAt(learner.speed, lineWidth, perRow),
-    height / (rowLengths.length * LINE[face] + OVERHANG),
-  );
-  let start = 0;
-  const rows = rowLengths.map((length) => {
-    const row = ALPHABET.slice(start, start + length);
-    start += length;
-    const letters = row.map((character) => learner.letters.get(character));
-    const widths = fill(
-      letters.map((letter) => (letter ? letter.time / learner.pace : UNKNOWN.width)),
-      lineWidth / size,
-    );
-    return row.map((character, index) => {
-      const letter = letters[index];
-      return {
-        character,
-        width: widths[index] ?? NARROWEST,
-        weight: letter ? weightOf(letter) : UNKNOWN.weight,
-        letter,
-      };
-    });
-  });
-  return { size, rows };
-}
-
-/** Letters fill their slot a little more than the typeface would, so the block is dense. */
-const FILLING = 1.1;
-
-const ADVANCES: Record<string, Record<string, number[]>> = anybody.advances;
-
-/** Between two known points, a straight line. */
-function between(xs: readonly number[], ys: readonly number[], x: number): number {
-  const after = xs.findIndex((value) => value >= x);
-  if (after === 0) return ys[0] ?? 0;
-  if (after === -1) return ys.at(-1) ?? 0;
-  const [x0 = 0, x1 = 1, y0 = 0, y1 = 0] = [xs[after - 1], xs[after], ys[after - 1], ys[after]];
-  return y0 + ((x - x0) / (x1 - x0)) * (y1 - y0);
-}
-
-/**
- * The `font-stretch` that makes a letter as wide as its slot.
- *
- * In Inconsolata every letter has the same width, so the slot says it all. In
- * Anybody each letter has its own, and "i" and "l" stop long before a wide slot.
- */
-export function stretchOf({ character, width, weight }: Slot, face: Face, filling = FILLING) {
-  if (face === "inconsolata") return Math.min(200, width * filling * 200);
-  const byWeight = ADVANCES[character];
-  if (!byWeight) return 100;
-  const advances = anybody.widths.map((_, step) =>
-    between(
-      anybody.weights,
-      anybody.weights.map((value) => byWeight[value]?.[step] ?? 0),
-      weight,
+  const fitted = widths(low);
+  return {
+    size,
+    rows: rows.map((row, line) =>
+      row.map((name, place) => {
+        const own = fitted[line]?.[place] ?? [];
+        const letter = name.length > 1 ? learner.pairs.get(name) : learner.letters.get(name);
+        return {
+          name,
+          parts: Array.from(name, (character, index) => ({ character, width: own[index] ?? 0 })),
+          width: sum(own),
+          weight: weightOf(letter),
+          letter,
+          today: learner.today.includes(name) ? (letter ? "again" : "new") : undefined,
+        };
+      }),
     ),
-  );
-  return between(advances, anybody.widths, width * 0.95);
+  };
 }
 
-/** The name of the app in the learner's own letters. */
-export function wordmark(learner: Learner): Slot[] {
-  const average = 1168 / (13 * sizeAt(learner.speed, 1168, 13));
-  return Array.from("battuta", (character) => {
-    const letter = learner.letters.get(character);
-    const width = average * (letter ? letter.time / learner.pace : UNKNOWN.width / 1.2);
-    return {
-      character,
-      width: clamp(width, NARROWEST, WIDEST),
-      weight: letter ? weightOf(letter) : UNKNOWN.weight,
-      letter,
-    };
+/** The outlines of a slot, each with its distance from the left. */
+export function outlines({ parts, width, weight, today }: Slot): { x: number; d: string }[] {
+  const padding = today ? PADDING : 0;
+  const share = (width - 2 * padding) / width;
+  let x = padding;
+  return parts.map((part) => {
+    const own = part.width * share;
+    const outline = { x, d: draw(part.character, own, today === "new" ? 60 : weight) };
+    x += own;
+    return outline;
   });
 }
+
+/** The way from one drawing to the next. New places in the alphabet appear at once. */
+export function blend(from: Block, to: Block): (share: number) => Block {
+  const old = new Map(from.rows.flat().map((slot) => [slot.name, slot]));
+  return (share) => {
+    if (share === 1) return to;
+    const mix = (a: number, b: number) => a + (b - a) * share;
+    const rows = to.rows.map((row) =>
+      row.map((slot) => {
+        const before = old.get(slot.name) ?? slot;
+        const parts = slot.parts.map((part, index) => ({
+          ...part,
+          width: mix(before.parts[index]?.width ?? part.width, part.width),
+        }));
+        return {
+          ...slot,
+          parts,
+          width: sum(parts.map((part) => part.width)),
+          weight: mix(before.weight, slot.weight),
+        };
+      }),
+    );
+    return { size: to.size, rows };
+  };
+}
+
+/** The name of the app in the learner's own letters, always of the same length. */
+export function wordmark(learner: Learner): { x: number; d: string }[] {
+  const letters = Array.from("battuta", (character) => learner.letters.get(character));
+  const times = letters.map((letter) =>
+    clamp(letter ? letter.time / learner.pace : UNKNOWN.time, 0.6, 2),
+  );
+  const scale = WORDMARK_WIDTH / sum(times);
+  let x = 0;
+  return Array.from("battuta", (character, index) => {
+    const own = (times[index] ?? 1) * scale;
+    // At this size a hairline would break up.
+    const outline = { x, d: draw(character, own, Math.max(58, weightOf(letters[index]))) };
+    x += own;
+    return outline;
+  });
+}
+
+export const WORDMARK_WIDTH = 7 * 440;

@@ -6,7 +6,6 @@ const CHOICES = {
   screen: ["home", "session", "results"],
   stage: ["first", "twentieth", "finished", "yours"],
   theme: ["auto", "light", "dark"],
-  face: ["inconsolata", "anybody"],
 } as const;
 
 type View = { -readonly [Name in keyof typeof CHOICES]: (typeof CHOICES)[Name][number] };
@@ -20,7 +19,6 @@ function fromAddress(): View {
     screen: choose("screen", "home"),
     stage: choose("stage", "twentieth"),
     theme: choose("theme", "auto"),
-    face: choose("face", "inconsolata"),
   };
 }
 

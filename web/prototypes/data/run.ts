@@ -37,8 +37,6 @@ export interface Report {
   readonly minute: Readonly<Record<"flowing" | "slow" | "pauses" | "corrections", number>>;
   readonly lines: readonly Line[];
   readonly costliest: { readonly pair: string; readonly time: number } | undefined;
-  /** Moment in which each character was right for the last time, in seconds from the start. */
-  readonly arrivals: readonly number[];
   /** Positions typed wrong at least once, and whether they ended up right. */
   readonly slips: ReadonlyMap<number, { readonly typed: string; readonly corrected: boolean }>;
   readonly letters: ReadonlyMap<string, Letter>;
@@ -68,7 +66,6 @@ export function read({ lines, strokes }: Run): Report {
   const cells = cellsOf(lines);
   const origin = strokes[0]?.at ?? 0;
   const times = cells.map(() => 0);
-  const arrivals = cells.map(() => 0);
   const slips = new Map<number, { typed: string; corrected: boolean }>();
   // Intervals that ended in a right key at the first try, by position.
   const clean = new Map<number, number>();
@@ -79,7 +76,6 @@ export function read({ lines, strokes }: Run): Report {
     const before = strokes[order - 1];
     const interval = before ? at - before.at : 0;
     times[index] = (times[index] ?? 0) + interval;
-    arrivals[index] = (at - origin) / 1000;
     const right = typed === cells[index];
     const slip = slips.get(index);
     if (typed !== undefined && !right && !slip) slips.set(index, { typed, corrected: false });
@@ -150,7 +146,6 @@ export function read({ lines, strokes }: Run): Report {
     minute: { flowing: 60 - minute.corrections - minute.slow - minute.pauses, ...minute },
     lines: report,
     costliest,
-    arrivals,
     slips,
     letters,
   };
@@ -180,10 +175,8 @@ export function simulate(lines: readonly string[], learner: Learner): Run {
   const time = (index: number) => {
     const cell = cells[index]?.toLowerCase() ?? " ";
     const beginning = cells[index - 1] === " " ? 1.35 : 1;
-    const letter = learner.letters.get(cell);
-    const pair = (cells[index - 1] ?? "") + cell;
-    const hard = learner.today.length === 2 && pair === learner.today.join("") ? 1.7 : 1;
-    return (letter?.time ?? learner.pace * (cell === " " ? 0.8 : 1.3)) * beginning * hard;
+    const known = learner.pairs.get((cells[index - 1] ?? "") + cell) ?? learner.letters.get(cell);
+    return (known?.time ?? learner.pace * (cell === " " ? 0.8 : 1.3)) * beginning;
   };
   for (let index = 0; index < cells.length; index++) {
     const cell = cells[index] ?? "";

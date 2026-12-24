@@ -32,9 +32,9 @@
 
   .name::after {
     position: absolute;
-    inset: 0.2em -0.22em -0.26em -100vw;
+    inset: 0.1em -0.26em -0.46em -100vw;
     border: solid var(--ink);
-    border-width: 0 2px 4px 0;
+    border-width: 0 3px 4px 0;
     border-bottom-right-radius: 7px;
     content: "";
   }
@@ -46,8 +46,9 @@
 
   a {
     display: block;
-    padding: 0.125rem 0;
-    border-bottom: 3px solid transparent;
+    /* Its line is level with the one below the name. */
+    padding: 0.125rem 0 0.1875rem;
+    border-bottom: 4px solid transparent;
     color: inherit;
     text-decoration: none;
   }
