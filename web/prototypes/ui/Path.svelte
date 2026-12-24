@@ -37,11 +37,19 @@
   const [x, y] = $derived(placeOf(here.unit, here.stop));
   const current = $derived(UNITS[here.unit]?.stops[here.stop]);
 
-  /** Brings the current stop near the middle of the window. */
+  /** Brings the current stop near the middle of the window. "auto" glides, unless the system asks for less motion. */
   function follow(behavior: ScrollBehavior): void {
     const scale = path.offsetWidth / LENGTH;
     map.scrollTo({ left: x * scale - 0.486 * map.clientWidth, behavior });
   }
+
+  onMount(() => {
+    // The drawing grows with the window: its sizes change, and what was in the middle has moved.
+    const resized = new ResizeObserver(() => follow("instant"));
+    resized.observe(map);
+    resized.observe(path);
+    return () => resized.disconnect();
+  });
 
   onMount(() => {
     follow("instant");
@@ -49,7 +57,7 @@
     if (next.unit === here.unit && next.stop === here.stop) return;
     const leaving = setTimeout(() => {
       here = next;
-      requestAnimationFrame(() => follow("smooth"));
+      requestAnimationFrame(() => follow("auto"));
     }, 450);
     return () => clearTimeout(leaving);
   });
@@ -67,20 +75,22 @@
     event.preventDefault();
     const stops = [...path.querySelectorAll<HTMLElement>(".stop button:enabled")];
     const at = stops.findIndex((stop) => stop === document.activeElement);
-    stops[at < 0 ? stops.length - 1 + Math.min(0, step) : at + step]?.focus();
+    const next = stops[at < 0 ? stops.length - 1 + Math.min(0, step) : at + step];
+    next?.focus({ preventScroll: true });
+    next?.scrollIntoView({ block: "nearest", inline: "center" });
   }
 
   /** A wheel goes up and down, the path goes across. */
   function onwheel(event: WheelEvent): void {
     if (Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.shiftKey || event.ctrlKey) return;
-    map.scrollLeft += event.deltaY;
+    map.scrollBy({ left: event.deltaY, behavior: "instant" });
   }
 </script>
 
-<svelte:window {onkeydown} onresize={() => follow("instant")} />
+<svelte:window {onkeydown} />
 
 <main class="battuta page {groundOf(here.unit)}">
-  <Header here="path" standing={progress.standing} onpath={() => follow("smooth")} {onranks} />
+  <Header here="path" standing={progress.standing} onpath={() => follow("auto")} {onranks} />
 
   <div class="map" bind:this={map} {onwheel}>
     <ol class="units" bind:this={path} style:width="calc({LENGTH} * var(--d))">
@@ -195,6 +205,7 @@
     isolation: isolate;
     inset: 0;
     overflow: auto hidden;
+    scroll-behavior: smooth;
     scrollbar-width: none;
   }
 
@@ -505,6 +516,10 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .map {
+      scroll-behavior: auto;
+    }
+
     .hop {
       animation: none;
     }

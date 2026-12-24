@@ -133,7 +133,7 @@ function unit(index: number): Unit {
           lines,
         }));
   return {
-    title: index > 0 ? list(fresh) : "Le prime sei lettere",
+    title: index > 0 ? list(fresh) : "Sei lettere",
     gain: `Con ${index > 0 ? list(fresh) : "queste"} scrivi ${share} parole italiane su 100.`,
     letters,
     stops: [

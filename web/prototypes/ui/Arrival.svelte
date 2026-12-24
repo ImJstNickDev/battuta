@@ -322,8 +322,17 @@
   }
 
   @media (max-width: 700px) {
+    .arrival {
+      --d: clamp(0.6px, calc(var(--height) / 1060), 1px);
+    }
+
+    h1 {
+      font-size: min(5.5rem, 17vw);
+    }
+
     ul {
       grid-template-columns: minmax(0, 1fr);
+      gap: 1rem;
     }
 
     li {
@@ -338,8 +347,12 @@
     }
 
     .points {
-      display: grid;
-      gap: 0.75rem;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.5rem;
+    }
+
+    .way {
+      flex-basis: 100%;
     }
   }
 
