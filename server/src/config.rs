@@ -1,6 +1,6 @@
 //! Settings read from the environment, checked once at start-up.
 
-use std::{env, fmt, net::SocketAddr, path::PathBuf};
+use std::{env, ffi::OsString, fmt, net::SocketAddr, path::PathBuf};
 
 use tracing::level_filters::LevelFilter;
 use url::{Host, Url};
@@ -31,25 +31,30 @@ impl fmt::Display for ConfigError {
 
 impl std::error::Error for ConfigError {}
 
+/// An empty variable counts as missing: Compose writes one when `.env` lacks it.
+fn setting(variable: &str) -> Option<OsString> {
+    env::var_os(variable).filter(|value| !value.is_empty())
+}
+
 impl Config {
     pub fn from_env() -> Result<Self, ConfigError> {
-        let public_url = env::var("BATTUTA_URL").map_err(|_| ConfigError {
+        let public_url = setting("BATTUTA_URL").ok_or_else(|| ConfigError {
             variable: "BATTUTA_URL",
             problem: "set it to the public address, for example https://battuta.example.com".into(),
         })?;
         Ok(Self {
-            public_url: public_url_from(&public_url)?,
+            public_url: public_url_from(&public_url.to_string_lossy())?,
             listen: listen_from_env()?,
-            data: env::var_os("BATTUTA_DATA").map_or_else(|| DEFAULT_DATA.into(), PathBuf::from),
+            data: setting("BATTUTA_DATA").map_or_else(|| DEFAULT_DATA.into(), PathBuf::from),
         })
     }
 }
 
 /// Also used by `battuta health`, which must not need the other settings.
 pub fn listen_from_env() -> Result<SocketAddr, ConfigError> {
-    env::var("BATTUTA_LISTEN")
-        .as_deref()
-        .unwrap_or(DEFAULT_LISTEN)
+    setting("BATTUTA_LISTEN")
+        .unwrap_or_else(|| DEFAULT_LISTEN.into())
+        .to_string_lossy()
         .parse()
         .map_err(|_| ConfigError {
             variable: "BATTUTA_LISTEN",
@@ -57,11 +62,17 @@ pub fn listen_from_env() -> Result<SocketAddr, ConfigError> {
         })
 }
 
-pub fn log_level_from_env() -> LevelFilter {
-    env::var("BATTUTA_LOG")
-        .ok()
-        .and_then(|level| level.parse().ok())
-        .unwrap_or(LevelFilter::INFO)
+pub fn log_level_from_env() -> Result<LevelFilter, ConfigError> {
+    setting("BATTUTA_LOG").map_or(Ok(LevelFilter::INFO), |level| {
+        log_level_from(&level.to_string_lossy())
+    })
+}
+
+fn log_level_from(text: &str) -> Result<LevelFilter, ConfigError> {
+    text.parse().map_err(|_| ConfigError {
+        variable: "BATTUTA_LOG",
+        problem: format!("expected error, warn, info, debug or trace (got \"{text}\")"),
+    })
 }
 
 /// Passkeys and `Secure` cookies only work over HTTPS. Browsers make one
@@ -71,12 +82,14 @@ fn public_url_from(text: &str) -> Result<Url, ConfigError> {
         variable: "BATTUTA_URL",
         problem: format!("{problem} (got \"{text}\")"),
     };
-    let url = Url::parse(text).map_err(|_| fail("not a valid address"))?;
+    let incomplete = || fail("expected a whole address, for example https://battuta.example.com");
+    let url = Url::parse(text).map_err(|_| incomplete())?;
     let local = match url.host() {
         Some(Host::Domain(name)) => name == "localhost" || name.ends_with(".localhost"),
         Some(Host::Ipv4(address)) => address.is_loopback(),
         Some(Host::Ipv6(address)) => address.is_loopback(),
-        None => return Err(fail("the domain is missing")),
+        // Without `https://`, `name:8443` reads as an address of kind `name`.
+        None => return Err(incomplete()),
     };
     match url.scheme() {
         "https" => {}
@@ -119,9 +132,15 @@ mod tests {
             "https://user:secret@example.com",
             "ftp://example.com",
             "battuta.example.com",
-            "",
+            "battuta.example.com:8443",
         ] {
             assert!(public_url_from(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn rejects_unknown_log_levels() {
+        assert_eq!(log_level_from("debug"), Ok(LevelFilter::DEBUG));
+        assert!(log_level_from("warning").is_err());
     }
 }

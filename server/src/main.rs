@@ -16,6 +16,7 @@ use axum::{
     serve::ListenerExt,
 };
 use tokio::{net::TcpListener, runtime, signal::unix, sync::watch, time};
+use tracing::level_filters::LevelFilter;
 
 use crate::{config::Config, db::Db, static_files::Site};
 
@@ -70,12 +71,14 @@ fn health_command() -> ExitCode {
 }
 
 fn serve_command() -> ExitCode {
+    let level = config::log_level_from_env();
     tracing_subscriber::fmt()
-        .with_max_level(config::log_level_from_env())
+        // A wrong level is reported below, so something must be listening.
+        .with_max_level(*level.as_ref().unwrap_or(&LevelFilter::INFO))
         .with_ansi(false)
         .with_target(false)
         .init();
-    match start() {
+    match level.map_err(Into::into).and_then(|_| start()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             tracing::error!("{error}");
@@ -133,7 +136,8 @@ async fn serve(config: Config, db: Db) -> Result<(), Box<dyn Error>> {
 
 fn app(db: Db, site: Site) -> Router {
     Router::new()
-        .nest("/api", api::router(db))
+        // Unlike `nest`, this also takes `/api/` itself.
+        .nest_service("/api", api::router(db))
         .fallback_service(site.router())
         .layer(map_response(security_headers))
 }
@@ -220,10 +224,12 @@ mod tests {
 
     #[tokio::test]
     async fn unknown_api_paths_answer_in_json() {
-        let (status, headers, body) = get("/api/nothing-here").await;
-        assert_eq!(status, StatusCode::NOT_FOUND);
-        assert_eq!(headers[header::CONTENT_TYPE], "application/json");
-        assert_eq!(headers[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
-        assert_eq!(body, r#"{"error":"not_found"}"#);
+        for path in ["/api", "/api/", "/api/nothing-here"] {
+            let (status, headers, body) = get(path).await;
+            assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
+            assert_eq!(headers[header::CONTENT_TYPE], "application/json");
+            assert_eq!(headers[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
+            assert_eq!(body, r#"{"error":"not_found"}"#);
+        }
     }
 }

@@ -51,10 +51,9 @@ async fn info(State(db): State<Db>) -> Result<Json<Info>, ApiError> {
     }))
 }
 
-/// Healthy means that the database answers, not only that the process runs.
+/// Healthy means that the database can be read, not only that the process runs.
 async fn health(State(db): State<Db>) -> Result<StatusCode, ApiError> {
-    db.read(|connection| connection.query_row("SELECT 1", [], |_| Ok(())))
-        .await?;
+    db.check().await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

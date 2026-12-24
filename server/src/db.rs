@@ -28,16 +28,21 @@ pub struct Db {
 
 struct Inner {
     path: PathBuf,
-    writer: Mutex<Connection>,
     /// Idle read connections, opened when first needed.
     readers: Mutex<Vec<Connection>>,
-    permits: Semaphore,
+    /// Declared after the readers, so that it closes last: only a connection
+    /// that may write can fold the `-wal` file back into the database.
+    writer: Mutex<Connection>,
+    permits: Arc<Semaphore>,
+    /// Keeps other servers out of the folder until the database is closed.
+    _lock: fs::File,
 }
 
 #[derive(Debug)]
 pub enum OpenError {
     Folder(PathBuf, io::Error),
     NetworkDrive(PathBuf),
+    InUse(PathBuf),
     NotOurs(PathBuf),
     Newer { found: i64, known: usize },
     Sqlite(rusqlite::Error),
@@ -48,12 +53,17 @@ impl fmt::Display for OpenError {
         match self {
             Self::Folder(path, error) => write!(
                 formatter,
-                "cannot write to {}: {error}. If it is a folder of the host, give it to user 65532",
+                "cannot write to {}: {error}. If it comes from the host, give it to user 65532",
                 path.display()
             ),
             Self::NetworkDrive(path) => write!(
                 formatter,
                 "{} is on a network drive, where SQLite can corrupt its file. Use a local disk",
+                path.display()
+            ),
+            Self::InUse(path) => write!(
+                formatter,
+                "another Battuta is already running on {}: stop it first",
                 path.display()
             ),
             Self::NotOurs(path) => {
@@ -62,7 +72,8 @@ impl fmt::Display for OpenError {
             Self::Newer { found, known } => write!(
                 formatter,
                 "the database is at version {found} but this release only knows {known}. \
-                 Install the newer release again, or restore the copy made before the upgrade"
+                 Install the newer release again, or restore the copy made before the upgrade: \
+                 docs/install.md says how"
             ),
             Self::Sqlite(error) => write!(formatter, "SQLite: {error}"),
         }
@@ -98,22 +109,32 @@ impl From<rusqlite::Error> for DbError {
 impl Db {
     /// Opens the database in `folder`, creating or upgrading it when needed.
     pub fn open(folder: &Path) -> Result<Self, OpenError> {
-        prepare_folder(folder)?;
+        let claimed = claim(folder)?;
         let path = folder.join(FILE);
         let mut writer = connect(
             &path,
             OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_CREATE,
         )?;
+        // SQLite opens a file it cannot write to without a word.
+        if writer.is_readonly("main")? {
+            return Err(OpenError::Folder(
+                path,
+                io::ErrorKind::PermissionDenied.into(),
+            ));
+        }
         writer.pragma_update(None, "journal_mode", "wal")?;
-        // Deleted rows are overwritten: people can erase their key timings.
+        // Deleted rows are overwritten, because people can erase their key
+        // timings. That covers this file only: erasing must also empty the
+        // `-wal` one, with `PRAGMA wal_checkpoint(TRUNCATE)`.
         writer.pragma_update(None, "secure_delete", true)?;
         migrate(&mut writer, MIGRATIONS, folder, &path)?;
         Ok(Self {
             inner: Arc::new(Inner {
                 path,
-                writer: Mutex::new(writer),
                 readers: Mutex::new(Vec::new()),
-                permits: Semaphore::new(READERS),
+                writer: Mutex::new(writer),
+                permits: Arc::new(Semaphore::new(READERS)),
+                _lock: claimed,
             }),
         })
     }
@@ -123,14 +144,7 @@ impl Db {
         T: Send + 'static,
         F: FnOnce(&Connection) -> rusqlite::Result<T> + Send + 'static,
     {
-        let _permit = self
-            .inner
-            .permits
-            .acquire()
-            .await
-            .map_err(|error| DbError(error.to_string()))?;
-        let inner = Arc::clone(&self.inner);
-        blocking(move || {
+        self.reading(move |inner| {
             let idle = lock(&inner.readers).pop();
             let connection = match idle {
                 Some(connection) => connection,
@@ -139,6 +153,35 @@ impl Db {
             let result = query(&connection);
             lock(&inner.readers).push(connection);
             Ok(result?)
+        })
+        .await
+    }
+
+    /// Reads the file through a new connection: the others may answer from
+    /// memory even when the file is damaged.
+    pub async fn check(&self) -> Result<(), DbError> {
+        self.reading(|inner| {
+            let connection = connect(&inner.path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+            Ok(connection.query_row("SELECT guests FROM platform", [], |_| Ok(()))?)
+        })
+        .await
+    }
+
+    /// Runs `work` with at most `READERS` others. The permit goes with it, and
+    /// not with the request: a query continues after its client has left.
+    async fn reading<T, F>(&self, work: F) -> Result<T, DbError>
+    where
+        T: Send + 'static,
+        F: FnOnce(&Inner) -> Result<T, DbError> + Send + 'static,
+    {
+        let permit = Arc::clone(&self.inner.permits)
+            .acquire_owned()
+            .await
+            .map_err(|error| DbError(error.to_string()))?;
+        let inner = Arc::clone(&self.inner);
+        blocking(move || {
+            let _permit = permit;
+            work(&inner)
         })
         .await
     }
@@ -188,16 +231,25 @@ fn connect(path: &Path, mode: OpenFlags) -> rusqlite::Result<Connection> {
     Ok(connection)
 }
 
-fn prepare_folder(folder: &Path) -> Result<(), OpenError> {
-    let probe = folder.join(".write-test");
-    fs::create_dir_all(folder)
-        .and_then(|()| fs::write(&probe, []))
-        .and_then(|()| fs::remove_file(&probe))
-        .map_err(|error| OpenError::Folder(folder.to_owned(), error))?;
+/// Locks the folder and proves that it can be written to. Two servers on the
+/// same folder would both apply the same upgrades.
+fn claim(folder: &Path) -> Result<fs::File, OpenError> {
+    let failed = |error| OpenError::Folder(folder.to_owned(), error);
+    let lock = fs::create_dir_all(folder)
+        .and_then(|()| fs::File::open(folder))
+        .map_err(failed)?;
     if on_network_drive(folder) {
         return Err(OpenError::NetworkDrive(folder.to_owned()));
     }
-    Ok(())
+    lock.try_lock().map_err(|error| match error {
+        fs::TryLockError::WouldBlock => OpenError::InUse(folder.to_owned()),
+        fs::TryLockError::Error(error) => failed(error),
+    })?;
+    let probe = folder.join(".write-test");
+    fs::write(&probe, [])
+        .and_then(|()| fs::remove_file(&probe))
+        .map_err(failed)?;
+    Ok(lock)
 }
 
 #[cfg(target_os = "linux")]
@@ -324,6 +376,77 @@ mod tests {
             .read(|connection| connection.execute("UPDATE platform SET guests = 1", []))
             .await;
         assert!(result.is_err());
+    }
+
+    #[tokio::test]
+    async fn an_abandoned_query_keeps_its_place() {
+        let folder = tempfile::tempdir().expect("temporary folder");
+        let db = Db::open(folder.path()).expect("new database");
+        let (finish, end) = std::sync::mpsc::channel::<()>();
+        let query = db.read(move |_| Ok(end.recv().is_ok()));
+        // The client leaves before the answer.
+        assert!(
+            tokio::time::timeout(Duration::from_millis(20), query)
+                .await
+                .is_err()
+        );
+        assert_eq!(db.inner.permits.available_permits(), READERS - 1);
+        drop(finish);
+    }
+
+    #[tokio::test]
+    async fn the_check_notices_a_damaged_file() {
+        let folder = tempfile::tempdir().expect("temporary folder");
+        let db = Db::open(folder.path()).expect("new database");
+        db.check().await.expect("healthy");
+        for file in ["battuta.db", "battuta.db-wal"] {
+            fs::write(folder.path().join(file), [0xAA; 16_384]).expect("writable file");
+        }
+        assert!(db.check().await.is_err());
+    }
+
+    #[test]
+    fn one_server_for_each_folder() {
+        let folder = tempfile::tempdir().expect("temporary folder");
+        let first = Db::open(folder.path()).expect("new database");
+        assert!(matches!(Db::open(folder.path()), Err(OpenError::InUse(_))));
+        drop(first);
+        assert!(Db::open(folder.path()).is_ok());
+    }
+
+    #[test]
+    fn refuses_a_file_it_cannot_write() {
+        let folder = tempfile::tempdir().expect("temporary folder");
+        let path = folder.path().join(FILE);
+        drop(Db::open(folder.path()).expect("new database"));
+        let mut permissions = fs::metadata(&path).expect("existing file").permissions();
+        permissions.set_readonly(true);
+        fs::set_permissions(&path, permissions).expect("own file");
+        // Permissions do not stop the root user.
+        if fs::File::options().write(true).open(&path).is_err() {
+            assert!(matches!(
+                Db::open(folder.path()),
+                Err(OpenError::Folder(..))
+            ));
+        }
+    }
+
+    #[tokio::test]
+    async fn closing_leaves_a_single_file() {
+        let folder = tempfile::tempdir().expect("temporary folder");
+        let db = Db::open(folder.path()).expect("new database");
+        db.write(|transaction| transaction.execute("UPDATE platform SET guests = 1", []))
+            .await
+            .expect("write");
+        db.read(|connection| connection.query_row("SELECT 1", [], |row| row.get::<_, i64>(0)))
+            .await
+            .expect("read");
+        drop(db);
+        let files: Vec<_> = fs::read_dir(folder.path())
+            .expect("readable folder")
+            .map(|entry| entry.expect("readable entry").file_name())
+            .collect();
+        assert_eq!(files, [FILE]);
     }
 
     #[test]
