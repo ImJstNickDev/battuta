@@ -37,11 +37,11 @@ export const KEYS: readonly Key[] = ROWS.flatMap(([characters, lane, x], row) =>
 const BY_CHARACTER = new Map(KEYS.map((key) => [key.character, key]));
 
 /** The lane in which each finger rests, and the key it rests on. */
-export const REST_LANE: readonly number[] = [0, 1, 2, 3, 6, 7, 8, 9];
+const REST_LANE: readonly number[] = [0, 1, 2, 3, 6, 7, 8, 9];
 /** Where the eight fingers rest, from the left little finger. */
 export const REST_KEY: readonly string[] = Array.from("asdfjklò");
 
-export const FINGER_NAMES = [
+const FINGER_NAMES = [
   "mignolo sinistro",
   "anulare sinistro",
   "medio sinistro",
@@ -51,10 +51,6 @@ export const FINGER_NAMES = [
   "anulare destro",
   "mignolo destro",
 ] as const;
-
-/** The finger that types a character, without its hand. */
-export const fingerOf = (character: string) =>
-  FINGER_NAMES[findKey(character)?.key.finger ?? 0].split(" ")[0] ?? "";
 
 /** Characters that need Shift, by the character on the same key. */
 const SHIFTED = new Map([

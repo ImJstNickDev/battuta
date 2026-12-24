@@ -68,7 +68,7 @@ export interface Standing {
 /** Words a minute that a rank asks for. */
 export const speedOf = ({ rank, division }: Standing) => RANKS[rank]?.speeds[division] ?? 0;
 
-export const divisionsOf = (rank: number) => RANKS[rank]?.speeds.length ?? 1;
+const divisionsOf = (rank: number) => RANKS[rank]?.speeds.length ?? 1;
 
 /** "Largo 1": divisions go down to 1, as in the games people know. */
 export function standingName({ rank, division }: Standing): string {

@@ -29,7 +29,7 @@ export interface Score {
 }
 
 /** The characters of a text: lines are joined by the space that ends each of them. */
-export const cellsOf = (lines: readonly string[]) => characters(lines.join(" "));
+const cellsOf = (lines: readonly string[]) => characters(lines.join(" "));
 
 function median(values: readonly number[]): number {
   const sorted = values.toSorted((a, b) => a - b);
