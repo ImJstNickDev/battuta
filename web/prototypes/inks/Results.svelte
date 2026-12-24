@@ -102,6 +102,10 @@
       order: -1;
     }
 
+    footer {
+      margin-top: 1.75rem;
+    }
+
     .tomorrow {
       padding: 0;
     }

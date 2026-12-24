@@ -93,13 +93,17 @@
   }
 
   @media (max-width: 700px) {
-    .tomorrow {
-      padding: 0;
+    /* On a phone the page is long: the answer comes before it. */
+    section {
+      order: -1;
     }
 
-    .results > :global(ol) {
-      overflow-x: auto;
-      overflow-y: hidden;
+    footer {
+      margin-top: 1.75rem;
+    }
+
+    .tomorrow {
+      padding: 0;
     }
   }
 

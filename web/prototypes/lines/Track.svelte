@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Report } from "../data/run";
+  import { wrap } from "../data/wrap";
 
   const { report }: { report: Report } = $props();
 
@@ -17,42 +18,58 @@
     return pencil.measureText(character).width * 10;
   }
 
-  const rows = $derived(
-    report.lines.map(({ text, times, start }) => {
-      if (!measured) return { text, width: 0, pieces: [], cells: [] };
+  let host: HTMLElement;
+  let column = $state(0);
+
+  const rows = $derived.by(() => {
+    if (!measured || column === 0) return report.lines.map(({ text }) => ({ text, cells: [] }));
+    const room = (column / parseFloat(getComputedStyle(host).fontSize)) * 1000;
+    return report.lines.flatMap(({ text, times, start }) => {
       // One key says little: a letter leans on its two neighbours.
       const speeds = Array.from(text, (_, index) => {
         const time = start + index === 0 ? report.pace : (times[index] ?? 0);
         return report.pace / Math.max(1, time);
       });
-      let x = 0;
       const cells = Array.from(text, (character, index) => {
-        const width = widthOf(character);
         const [before = 1, own = 1, after = 1] = [index - 1, index, index + 1].map(
           (place) => speeds[place] ?? speeds[index],
         );
         const thick = USUAL * ((before + 2 * own + after) / 4) ** 1.4;
-        const cell = {
-          x,
-          width,
+        return {
+          character,
+          width: widthOf(character),
           thick: Math.min(THICKEST, Math.max(THINNEST, thick)),
           slip: report.slips.get(start + index),
         };
-        x += width;
-        return cell;
       });
-      // The line breaks at a mistake: each piece is drawn on its own.
-      const pieces: (typeof cells)[] = [[]];
-      for (const cell of cells) {
-        if (cell.slip) pieces.push([]);
-        else pieces.at(-1)?.push(cell);
-      }
-      return { text, width: x, pieces: pieces.filter((piece) => piece.length > 0), cells };
-    }),
-  );
+      // On a phone a line goes on below.
+      const parts = column < 640 ? wrap(cells, ({ width }) => width, room) : [cells];
+      return parts.map((part) => {
+        let x = 0;
+        const placed = part.map((cell) => {
+          const at = x;
+          x += cell.width;
+          return Object.assign(cell, { x: at });
+        });
+        return { text: part.map(({ character }) => character).join(""), cells: placed };
+      });
+    });
+  });
+
+  type Placed = (typeof rows)[number]["cells"][number];
+
+  /** The line breaks at a mistake: each piece is drawn on its own. */
+  function pieces(cells: readonly Placed[]): Placed[][] {
+    const found: Placed[][] = [[]];
+    for (const cell of cells) {
+      if (cell.slip) found.push([]);
+      else found.at(-1)?.push(cell);
+    }
+    return found.filter((piece) => piece.length > 0);
+  }
 
   /** Flat on top, and as thick below as the hand was quick. */
-  function outline(piece: readonly { x: number; width: number; thick: number }[]): string {
+  function outline(piece: readonly Placed[]): string {
     const first = piece[0];
     const last = piece.at(-1);
     if (!first || !last) return "";
@@ -71,18 +88,21 @@
   }
 </script>
 
-<ol class="text" lang="it">
-  {#each rows as { text, width, pieces, cells } (text)}
+<ol class="text" lang="it" bind:this={host} bind:clientWidth={column}>
+  {#each rows as { text, cells }, row (row)}
+    {@const width = cells.reduce((sum, cell) => sum + cell.width, 0)}
     <li>
       <span>{text}</span>
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 {width} {THICKEST}"
-        style:width="{width / 1000}em"
-        style:height="{THICKEST / 1000}em"
-      >
-        {#each pieces as piece, index (index)}<path d={outline(piece)} />{/each}
-      </svg>
+      {#if width > 0}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 {width} {THICKEST}"
+          style:width="{width / 1000}em"
+          style:height="{THICKEST / 1000}em"
+        >
+          {#each pieces(cells) as piece, index (index)}<path d={outline(piece)} />{/each}
+        </svg>
+      {/if}
       {#each cells as { x, width: wide, slip } (x)}
         {#if slip && !slip.corrected}
           <b style:left="{(x + wide / 2) / 560}em">{slip.typed === " " ? "spazio" : slip.typed}</b>
@@ -110,6 +130,10 @@
   @keyframes draw {
     from {
       clip-path: inset(0 100% 0 0);
+    }
+
+    to {
+      clip-path: inset(0);
     }
   }
 

@@ -3,6 +3,7 @@
   import { prefersReducedMotion, Tween } from "svelte/motion";
   import type { Report } from "../data/run";
   import { number, tenths } from "../data/words";
+  import { wrap } from "../data/wrap";
   import { draw, HEIGHT, SIDE } from "./letters";
 
   const { report }: { report: Report } = $props();
@@ -51,7 +52,8 @@
     const longest = Math.max(...lines.map((line) => total(line.cells)));
     const scale = narrow ? NATURAL : Math.min(NATURAL, room / longest);
     return lines.flatMap(({ cells, seconds, text }) => {
-      const parts = narrow ? wrap(cells, room / scale) : [cells];
+      // On a phone a line goes on below: squeezed into one row, it could not be read.
+      const parts = narrow ? wrap(cells, ({ share }) => share, room / scale) : [cells];
       return parts.map((part, order) => ({
         cells: part,
         scale,
@@ -61,25 +63,6 @@
       }));
     });
   });
-
-  /** On a phone a line goes on below: letters squeezed into one row could not be read. */
-  function wrap(cells: readonly Cell[], room: number): Cell[][] {
-    const parts: Cell[][] = [];
-    let word: Cell[] = [];
-    let left = 0;
-    cells.forEach((cell, index) => {
-      word.push(cell);
-      if (cell.character !== " " && index < cells.length - 1) return;
-      if (total(word) > left) {
-        parts.push([]);
-        left = room;
-      }
-      parts.at(-1)?.push(...word);
-      left -= total(word);
-      word = [];
-    });
-    return parts;
-  }
 
   const pencil = document.createElement("canvas").getContext("2d");
   const naturals = new Map<string, number>();
