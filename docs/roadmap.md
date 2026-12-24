@@ -2,6 +2,8 @@
 
 Each phase ends with something that can be checked, not with a date.
 
+Phase 0 is finished: it is release [0.1.0](https://github.com/ImJstNickDev/battuta/releases/tag/v0.1.0). Phase 1 is under way.
+
 | Phase | Contents | Finished when |
 | --- | --- | --- |
 | 0. Foundations | Repository, licences, CI, images, a page and an API that talk to each other, latency bench | `v0.1.0` can be downloaded, starts with `compose.yml` and stays within its limits |
