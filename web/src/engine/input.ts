@@ -13,16 +13,22 @@ export interface Handlers {
  */
 const REST = " ";
 
+/** AltGr looks like Ctrl+Alt on some systems, but it types characters. */
+const isShortcut = (event: KeyboardEvent) =>
+  (event.ctrlKey || event.altKey) && !event.getModifierState("AltGraph");
+
 /**
  * The keys that are down, wherever the focus is: a key still held when a field
- * receives the focus must not type into it. `event.repeat` is not reliable on
- * every system.
+ * receives the focus must not type into it. On some systems `event.repeat` does
+ * not tell.
  */
 const held = new Set<string>();
 // The window hears a key after the field, which can still ask if it was held.
-addEventListener("keydown", ({ code, metaKey }) => {
-  if (metaKey) held.clear(); // macOS sends no `keyup` while Command is down.
-  else if (code) held.add(code);
+addEventListener("keydown", (event) => {
+  // The `keyup` may never come: macOS sends none while Command is down, and a
+  // menu opened with Alt keeps it.
+  if (event.metaKey) held.clear();
+  else if (event.code && !isShortcut(event)) held.add(event.code);
 });
 addEventListener("keyup", ({ code }) => held.delete(code));
 addEventListener("blur", () => held.clear());
@@ -53,9 +59,8 @@ export function listen(field: HTMLTextAreaElement, handlers: Handlers): () => vo
       // 229 means that an input method took the key. Safari marks only this way
       // the key that ends a composition, and sends it after the result.
       if (event.isComposing || event.keyCode === 229 || event.metaKey) return;
-      // AltGr looks like Ctrl+Alt on some systems, and it types characters.
-      const altGraph = event.getModifierState("AltGraph");
-      if (event.ctrlKey && !altGraph) return;
+      const shortcut = isShortcut(event);
+      if (event.ctrlKey && shortcut) return;
 
       if (event.key === "Backspace" && !event.altKey && !event.ctrlKey) {
         event.preventDefault();
@@ -65,12 +70,12 @@ export function listen(field: HTMLTextAreaElement, handlers: Handlers): () => vo
       const character = event.key === "Enter" ? "\n" : event.key;
       // Named keys ("Dead", "Shift", "Process") are longer than one character.
       if (character.length !== 1) return;
-      if (held.has(event.code)) {
+      if (event.repeat || held.has(event.code)) {
         event.preventDefault();
         return;
       }
-      // A shortcut. The characters of Option, on a Mac, arrive as text.
-      if (event.altKey && !altGraph) return;
+      // On a Mac, the characters of Option arrive as text.
+      if (shortcut) return;
       // Windows can make two characters here, such as ' and t, and name one.
       if (afterDeadKey) {
         afterDeadKey = false;

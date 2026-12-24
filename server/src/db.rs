@@ -187,6 +187,9 @@ impl Db {
     }
 
     /// Runs `change` in a transaction, rolled back when it returns an error.
+    ///
+    /// What it deletes stays readable in the write-ahead log until a
+    /// `wal_checkpoint(TRUNCATE)`, which cannot run inside a transaction.
     #[allow(dead_code, reason = "the first writes arrive with accounts")]
     pub async fn write<T, F>(&self, change: F) -> Result<T, DbError>
     where

@@ -142,6 +142,16 @@ test("shortcuts are left to the browser", async ({ page }) => {
   await expect(page.getByLabel("Text to type")).not.toBeFocused();
 });
 
+test("a menu opened with Alt does not block its key", async ({ page }) => {
+  await page.goto("/");
+  const field = page.getByLabel("Text to type");
+  await expect(field).toBeFocused();
+  // The menu keeps the `keyup`, and the page never hears it.
+  await field.dispatchEvent("keydown", { key: "p", code: "KeyP", altKey: true, bubbles: true });
+  await page.keyboard.type("P");
+  await expect(page.locator(".page .right")).toHaveText("P");
+});
+
 test("keeps working when the server does not answer", async ({ page }) => {
   await page.route("**/api/**", (route) => route.abort());
   await page.goto("/");
