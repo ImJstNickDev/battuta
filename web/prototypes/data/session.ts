@@ -20,8 +20,10 @@ export interface Slip {
 export interface Session {
   readonly lines: readonly string[];
   readonly page: Page;
-  /** Letters that still need the guide at every strike. */
+  /** Letters just arrived: the guide comes before the hesitation. */
   readonly fresh: ReadonlySet<string>;
+  /** For how many right strikes of each. After that it would only blink next to the text. */
+  readonly help: number;
   /** Milliseconds without a key press before the guide shows up. */
   readonly patience: number;
   /** The character the guide has to show, or nothing. */
@@ -32,7 +34,7 @@ export interface Session {
 }
 
 export function begin(field: HTMLTextAreaElement, session: Session): () => void {
-  const { lines, page, fresh, patience } = session;
+  const { lines, page, fresh, help, patience } = session;
   const typing = new Typing(lines.join(" "));
   const strokes: Stroke[] = [];
   const lineEnds = new Set<number>();
@@ -41,6 +43,8 @@ export function begin(field: HTMLTextAreaElement, session: Session): () => void 
     return start + line.length + 1;
   }, 0);
 
+  /** Right strikes of each new letter. */
+  const known = new Map<string, number>();
   let hesitation: ReturnType<typeof setTimeout> | undefined;
   let shown: string | undefined;
   const need = (character: string | undefined) => {
@@ -56,7 +60,8 @@ export function begin(field: HTMLTextAreaElement, session: Session): () => void 
     }
     const next = typing.cells[typing.position];
     page.moveCaret(typing.position);
-    if (next !== undefined && fresh.has(next.toLowerCase())) return need(next);
+    const letter = next?.toLowerCase() ?? "";
+    if (fresh.has(letter) && (known.get(letter) ?? 0) < help) return need(next);
     need(undefined);
     hesitation = setTimeout(() => need(next), patience);
   };
@@ -80,6 +85,8 @@ export function begin(field: HTMLTextAreaElement, session: Session): () => void 
       if (index < 0) return;
       strokes.push({ at, index, typed });
       page.mark(index, typing.mark(index), typed);
+      const letter = typed.toLowerCase();
+      if (typing.mark(index) !== WRONG) known.set(letter, (known.get(letter) ?? 0) + 1);
       if (slipped === undefined && typing.mark(index) === WRONG) {
         slipped = index;
         session.onslip?.({

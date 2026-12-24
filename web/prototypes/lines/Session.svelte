@@ -30,6 +30,7 @@
       lines,
       page: new LinesPage(host, cells),
       fresh,
+      help: lesson ? Infinity : 3,
       patience: Math.max(700, 2.5 * learner.pace),
       onneed: (character) => (needed = character),
       onfinish,
