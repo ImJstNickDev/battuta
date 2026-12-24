@@ -58,7 +58,11 @@ export function stairs(
       : low + (HIGH - low) * ((index - here) / (last - here)) ** 1.15);
 
   const start = margin + LEAN * heightOf(0);
-  const wide = Math.min(Math.max(330, 460 * d), width - margin - start);
+  // All of it fits in a phone, with the corner that leans out on the left.
+  const wide = Math.min(
+    Math.max(330, 460 * d),
+    width - 1.5 * margin - LEAN * heightOf(Math.max(0, here)),
+  );
   const others = here < 0 ? last : last - 1;
   const room = width - start - (here < 0 ? 0 : wide + GAP) - tail * d;
   const narrow = Math.min(Math.max(88, room / others - GAP), 150 * d);
@@ -96,8 +100,10 @@ export function shiftOf(steps: readonly Step[], here: number, { width, margin, d
   // A part of the step before stays in sight, if there is room for it.
   const spare = width - 2 * margin - step.width - LEAN * step.height;
   const before = Math.max(0, Math.min(spare, 0.5 * (steps[here - 1]?.width ?? 0)));
-  const shift = step.x - LEAN * step.height - margin - before;
-  return Math.max(0, Math.min(shift, end - width));
+  /** The wide step begins at the margin, or ends at the edge of the window. */
+  const most = step.x - LEAN * step.height - margin;
+  const least = Math.min(most, step.x + step.width - width);
+  return Math.max(0, least, Math.min(most - before, end - width));
 }
 
 /** Where the ball touches a step. */
