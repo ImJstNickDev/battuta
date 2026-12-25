@@ -21,6 +21,7 @@ The project uses pnpm only. Do not add files of npm or Yarn.
 | `pnpm build` | builds the web app into `web/dist` |
 | `pnpm e2e` | builds the web app, then tests it on the real server in Chromium, Firefox and WebKit |
 | `pnpm bench` | types 200 characters and counts what the browser does for each |
+| `STORIES=50000 pnpm --filter @battuta/web stories` | looks for faults of the sync in as many random stories as you like |
 
 Browser tests need the browsers once: `pnpm --filter @battuta/web exec playwright install`. Add `--project chromium` to use only one.
 

@@ -10,12 +10,13 @@ use std::{
     time::Duration,
 };
 
-use rusqlite::{Connection, OpenFlags, Transaction, TransactionBehavior};
+use rusqlite::{Connection, OpenFlags, Transaction, TransactionBehavior, functions::FunctionFlags};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
 use crate::{
     app::now,
     backup::{self, Shelf},
+    sync::mark,
     wire::{BackupKind, BackupRow, Backups},
 };
 
@@ -30,6 +31,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0002_accounts.sql"),
     include_str!("../migrations/0003_practice.sql"),
     include_str!("../migrations/0004_play.sql"),
+    include_str!("../migrations/0005_sync.sql"),
 ];
 
 #[derive(Clone)]
@@ -165,9 +167,21 @@ impl Db {
         }
         writer.pragma_update(None, "journal_mode", "wal")?;
         // Deleted rows are overwritten, because people can erase their key
-        // timings. That covers this file only: erasing must also empty the
-        // `-wal` one, with `PRAGMA wal_checkpoint(TRUNCATE)`.
+        // timings. That covers this file only: `forget_deleted` does the `-wal` one.
         writer.pragma_update(None, "secure_delete", true)?;
+        // Without it, a row that INSERT OR REPLACE takes away wakes no trigger.
+        writer.pragma_update(None, "recursive_triggers", true)?;
+        // Innocuous, or the triggers could not call it: the schema is not trusted.
+        writer.create_scalar_function(
+            "run_mark",
+            1,
+            FunctionFlags::SQLITE_UTF8
+                | FunctionFlags::SQLITE_DETERMINISTIC
+                | FunctionFlags::SQLITE_INNOCUOUS,
+            |context| Ok(mark(context.get_raw(0).as_str()?)),
+        )?;
+        // The server may have stopped between an erasure and its `forget_deleted`.
+        empty_log(&writer)?;
         migrate(&mut writer, MIGRATIONS, folder, &path)?;
         Ok(Self {
             inner: Arc::new(Inner {
@@ -229,8 +243,7 @@ impl Db {
 
     /// Runs `change` in a transaction, rolled back when it returns an error.
     ///
-    /// What it deletes stays readable in the write-ahead log until a
-    /// `wal_checkpoint(TRUNCATE)`, which cannot run inside a transaction.
+    /// What it deletes stays readable in the write-ahead log until a `forget_deleted`.
     pub async fn write<T, F>(&self, change: F) -> Result<T, DbError>
     where
         T: Send + 'static,
@@ -247,14 +260,16 @@ impl Db {
         .await
     }
 
-    /// Takes what was erased out of the write-ahead log too. While somebody still reads an older
-    /// state it does nothing: `every_night` tries again within the hour.
+    /// Takes what was erased out of the write-ahead log too. Waits for whoever is still reading an
+    /// older state.
     pub async fn forget_deleted(&self) -> Result<(), DbError> {
-        let inner = Arc::clone(&self.inner);
-        blocking(move || {
-            Ok(lock(&inner.writer).query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?)
-        })
-        .await
+        loop {
+            let inner = Arc::clone(&self.inner);
+            if blocking(move || Ok(empty_log(&lock(&inner.writer))?)).await? {
+                return Ok(());
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
     }
 
     /// Makes a backup through a connection of its own: nobody waits for it, not even who writes.
@@ -289,6 +304,13 @@ impl Db {
         let inner = Arc::clone(&self.inner);
         blocking(move || Ok(backup::find(&inner.folder, &name)?)).await
     }
+}
+
+/// False when a reader was in the way: the log still has everything.
+fn empty_log(writer: &Connection) -> rusqlite::Result<bool> {
+    writer.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
+        Ok(row.get::<_, i64>(0)? == 0)
+    })
 }
 
 /// For a command that runs while the server does: it takes no lock and upgrades nothing.

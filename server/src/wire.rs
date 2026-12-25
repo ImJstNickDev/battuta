@@ -157,10 +157,14 @@ wire! {
     }
 
     struct SyncRequest {
+        /// Whose facts these are. Somebody else may have signed in from another tab: then the
+        /// answer is `unauthorized`, and nothing is stored.
+        pub user: i64,
         /// Where the last answer ended, or 0.
         pub cursor: i64,
         /// The runs that this browser believes the server has.
         pub count: u32,
+        /// See `shared/vectors/digest.json`.
         pub digest: u32,
         pub runs: Vec<RunRecord>,
         pub events: Vec<EventRecord>,
@@ -177,6 +181,15 @@ wire! {
         pub more: bool,
         /// Count or digest do not match: start from cursor 0 and send everything.
         pub again: bool,
+        /// Not valid: ids of runs and events, keys of settings. The rest was stored.
+        pub refused: Vec<String>,
+    }
+
+    /// The key log of a run: missing if there is none, or no longer.
+    struct RunKeys {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        pub keys: Option<String>,
     }
 
     struct ExamRequest { pub language: String, pub layout: String, pub passage: bool }

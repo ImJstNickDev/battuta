@@ -17,7 +17,7 @@ How the parts of Battuta fit together. Read it before you change something that 
 | `web/src/metrics/` | what a key log says: pairs, lost time, progress, advice | `engine`, `model` |
 | `web/src/learn/` | course, texts, path, keyboards, words and sentences | `engine`, `metrics`, `model` |
 | `web/src/game/` | points, levels, streak, ranks, seasons, shop, weekly challenge | `model` |
-| `web/src/store/` | IndexedDB, outbox, sync | `model`, `api` |
+| `web/src/store/` | IndexedDB, outbox, sync | `model`, `api`, the key log of `engine`, the days of `game` |
 | `web/src/api/` | requests, and the types that Rust writes | nothing |
 | `web/src/state/` | the only bridge between the pure parts and Svelte | all of the above |
 | `web/src/look/` | the look: theme, ball, steps, space bar, stars, fields, hands | nothing of the app but its words; the hands read `learn/layouts` |
@@ -141,6 +141,7 @@ Everything is below `/api`, JSON in and out, never cached. A wrong answer is `{"
 | `POST /passkeys/login`, `POST /passkeys/login/{id}` | sign in with a passkey: the question, then the answer, within five minutes. Their bytes travel as Base64 for addresses, and `not_found` means that this address cannot have passkeys |
 | `GET /passkeys`, `POST /passkeys`, `POST /passkeys/{id}`, `DELETE /passkeys/{id}` | own passkeys: list, question, answer, remove. The question asks for the password: a passkey outlives a new one |
 | `POST /sync` | sends new facts and brings the missing ones |
+| `GET /runs/{id}/keys` | the key log of one run |
 | `GET /export` | everything about the person, in one file |
 | `POST /exams`, `POST /exams/{id}` | asks for an official test, hands it in |
 | `GET /boards?language=it` | the three leaderboards, for whoever has joined |
@@ -169,9 +170,79 @@ No answer below `/admin` holds anything that comes from practice, except the las
 
 ### Sync
 
-The browser sends what the server has not confirmed yet, the cursor of its last answer, and a count and a digest of the runs it believes the server has. The server stores what is new, answers with everything after the cursor, and says `again` when count or digest do not match: a backup was restored, so the browser starts from zero and sends everything it has. A run leaves the outbox only when it comes back in an answer.
+`POST /sync` sends what the server has not confirmed yet and brings what is new. Asking twice does no harm, so the browser repeats a request until an answer arrives.
 
-The digest is the sum, modulo 2³², of one 32-bit number for each run id: FNV-1a of its lowercase text, then the final mix of MurmurHash3.
+**What travels.** The request carries
+
+- `user`: whose facts these are. If somebody else has signed in from another tab in the meantime, the answer is `unauthorized` and nothing is stored;
+- `cursor`: where the last answer ended, or 0;
+- `count` and `digest` of the runs that the server has confirmed to this browser;
+- `runs`, `events` and `settings` that are still in the outbox. A run carries its `keys` if the browser has them.
+
+The answer carries `runs` (without `keys`), `events`, `settings` and `exams` that came after the cursor, the new `cursor`, and three things to look at: `refused`, `more` and `again`.
+
+**Order of the facts.** Every person has a clock on the server that moves forward at each fact stored: to the time in milliseconds, or by one if it is already there. The fact keeps that value, and the cursor is one of them. A fact never moves; a setting that changes takes a new place at the end.
+
+**Digest.** The sum, modulo 2³², of one 32-bit number for each run id: FNV-1a of its lower-case text, then the final mix of MurmurHash3. `shared/vectors/digest.json` has examples. Events, settings and exams are not in it.
+
+**The browser, step by step**
+
+1. It makes a fact: it stores it and puts it in the outbox, in one transaction. `at` is the time of the device, but never before the `before` of a `reset` that it knows; `day` follows from `at`. For a setting, `at` is also at least one millisecond after the `at` of the value that it replaces.
+2. It sends at most 200 runs, or about 1 MB, in one request: `erase` and `reset` first, then the other events and the settings, then runs. While it has more to send, it goes on with another request. What it has already sent in this round does not have to be sent again, but stays in the outbox.
+3. It applies the answer in one transaction, and only if the cursor in its store is still the one that it sent. If not, another tab was faster: the answer is thrown away.
+4. If `again` is true, a backup was restored on the server. There is nothing else in the answer. The browser forgets the exams, puts every run, event and setting that it has back in the outbox, sets the cursor to 0 (`count` and `digest` are 0 too, because nothing is confirmed now) and starts from step 2.
+5. A fact leaves the outbox when it comes back in an answer, never before: the backup restored after that answer may not have it. What comes back replaces what is there, except for the key log that the browser already has.
+6. A setting comes back too, with the value and the `at` of whoever won. The browser takes it, unless its own is still in the outbox, was not sent in this round as it is now, and has a later `at`.
+7. What is in `refused` (ids of runs and events, keys of settings) is not valid for the server. It leaves the outbox and stays in this browser only, so it does not enter `count` and `digest`. It is sent again after an `again`, and once at the start of every visit, because it may come from a clock that ran ahead.
+8. While `more` is true, or the outbox has something that was not sent in this round, the browser asks again at once.
+
+**What a guest did** goes to the account that is opened next in the same browser, and to no other: its name is written down before anything moves. An `erase` or a `reset` of the guest stays behind, or it would apply to the account as well. The settings of the guest travel with `at` 1, so they fill what is still empty and change nothing.
+
+**When the page goes away**, the facts of this visit that nobody has confirmed leave with one last request (`keepalive`), up to 60 KB. The rest waits for the next visit. Nobody reads that answer.
+
+**The latest setting wins.** The server compares the `at` of the two. One that is ahead of the clock of the server is stored with the time of the server, so a device with a wrong clock does not win for ever. The browser takes the `at` that comes back.
+
+**Erasing.** `erase` and `reset` are events: both sides apply them by the same rule, on what they have and on what arrives later. So their runs stay the same, and so do count and digest.
+
+- `erase {before}` removes the key log of every run with `at < before`. The runs stay. A run that arrives later with an older `at` is stored without its key log.
+- `reset {before}` removes every run and exam with `at < before`, every event with `at < before` that is not itself an `erase` or a `reset`, and on the server also the duels. Settings stay. A fact with an older `at` that arrives later is dropped without a word, even if it is still in the outbox of a device that was off: that device empties its outbox when the `reset` reaches it.
+- The browser applies its own `erase` or `reset` when it makes it, and one from another device when it arrives. To erase everything, `before` is the time of the device or one millisecond after the latest `at` that it has, whichever is later.
+- `before` can be one day ahead of the clock of the server at most, like the `at` of runs and events. An `erase` or a `reset` that was refused is forgotten by the browser, or it would go on applying it alone; the runs come back by themselves, because count and digest no longer match.
+- The server answers when the data is gone from the pages of its file and from the write-ahead log too. Backups made earlier still have it. If one is restored, the browsers that know the `erase` or the `reset` send it again after an `again`.
+
+**When `again` is true.** The server looks at two things:
+
+- The cursor is 0, or a value that a fact has or had. After a restored backup it is not: the facts stored since then have later values, because the clock follows the time. A `reset` also takes away the values of its facts, and then a browser starts again with little to send, because the first answer brings the `reset`.
+- Count and digest of the runs up to the cursor are the ones that the browser says. The server knows those of all the runs and takes away what comes after the cursor. It does not compare while there are more pages, nor when a `reset` is in the answer: the browser has not applied it yet, and the next request will do.
+
+Key logs that a backup lost come back only from the browser that has them, if it is told `again`.
+
+**Limits.** What stands in front of the server should let 2 MB through. If it takes less and answers 413, the browser sends less at once; after a failure it does so as well, for a slow network. The body is at most 8 MB, also after decompression, and may come with `Content-Encoding: deflate` (`CompressionStream("deflate")`). A request with more than 1000 facts is answered `too_large`. A fact is refused by itself, and the others are stored, when
+
+- its `id` is not a lower-case UUID of version 7, or its `at` is not a whole number, or is more than a day ahead;
+- its `day` does not match its `at`: no more than 26 hours from noon UTC of that day;
+- the kind of its `place` is not in the table above, or a name (`place`, `language`, `layout`, key of a setting) is empty, longer than 120 characters or has something else than visible ASCII in it;
+- the text of a run is longer than 256 KB, or `score` has numbers that cannot be: `right` and `kept` are at most `typed`, `time` is a day at most;
+- `keys` is not Base64 with padding, does not decompress to at most 2 MB, or is not `{k, t, h}` with three lists of the same length, keys of 1 to 64 bytes and times from 0 to a day;
+- the `data` of an event is longer than 4 KB, or not what its kind asks for; a setting is longer than 64 KB, or is the 501st.
+
+An answer holds at most 500 facts, or about 1 MB. `GET /runs/{id}/keys` gives the key log of one run: `{"keys": "<Base64>"}`, or `{}` if there is none.
+
+### Export
+
+`GET /export` is a file, `battuta-2026-12-25.json`, with one fact on each line:
+
+```json
+{
+  "app": "battuta", "format": 1, "version": "0.1.0", "at": 1798150000000,
+  "person": {"name": "…", "role": "user", "created_at": …, "seen_day": "…", "runs": 1200},
+  "sessions": […], "passkeys": […], "reminders": […],
+  "settings": […], "events": […], "exams": […], "duels": […],
+  "runs": […]
+}
+```
+
+Settings, events and runs have the shape that they have in a sync. There are two differences in a run: `keys` is the key log itself, `{"k", "t", "h"}`, so that no tool is needed to read it, and `points` is what the server has worked out, or `null`. Exams and duels also have their texts. Secrets are left out: no password, no passkey, no address for reminders.
 
 ### Reminders
 

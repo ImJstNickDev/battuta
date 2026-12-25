@@ -1,0 +1,189 @@
+//! A browser is not to be trusted: what may be stored and what may not.
+//! `docs/architecture.md` has the same limits.
+
+use base64::{Engine as _, engine::general_purpose::STANDARD};
+use miniz_oxide::inflate::decompress_to_vec_with_limit;
+use serde::Deserialize;
+use uuid::{Uuid, Variant};
+
+use crate::wire::{EventRecord, RunRecord, SettingRecord};
+
+const HOUR: i64 = 3_600_000;
+const DAY: i64 = 24 * HOUR;
+/// Longest key log, once unpacked.
+const LOG: usize = 2 << 20;
+const PLACES: [&str; 13] = [
+    "stop", "review", "skip", "hard", "repair", "book", "exam", "test", "text", "game", "duel",
+    "race", "start",
+];
+
+#[derive(Deserialize)]
+struct Score {
+    version: u32,
+    typed: u32,
+    right: u32,
+    kept: u32,
+    time: f64,
+    words: Option<Words>,
+}
+
+#[derive(Deserialize)]
+struct Words {
+    taken: u32,
+    all: u32,
+}
+
+#[derive(Deserialize)]
+struct KeyLog {
+    k: Vec<String>,
+    t: Vec<f64>,
+    h: Vec<f64>,
+}
+
+/// Whether a run may be stored: then also its key log, compressed as it stays in the database.
+#[allow(
+    clippy::option_option,
+    reason = "a valid run without a key log is not an invalid run"
+)]
+pub fn run(run: &RunRecord, now: i64) -> Option<Option<Vec<u8>>> {
+    let kind = run.place.split_once(':').map(|(kind, _)| kind)?;
+    let text: usize = run.lines.iter().map(String::len).sum();
+    let fits = moment(&run.id, run.at, &run.day, now)
+        && [&run.place, &run.language, &run.layout]
+            .into_iter()
+            .all(|text| name(text))
+        && PLACES.contains(&kind)
+        && text + run.lines.len() <= 256 << 10
+        && [" ", "\n", ""].contains(&run.glue.as_str())
+        && ["stop", "flow", "word"].contains(&run.manner.as_str())
+        && run.grain > 0.0
+        && run.grain <= 1000.0
+        && score(&run.score);
+    if !fits {
+        return None;
+    }
+    match &run.keys {
+        None => Some(None),
+        Some(keys) => {
+            let packed = STANDARD.decode(keys).ok()?;
+            let log: KeyLog = serde_json::from_slice(&unpack(&packed)?).ok()?;
+            let time = |time: &f64| (0.0..=86_400_000.0).contains(time);
+            let sound = log.t.len() == log.k.len()
+                && log.h.len() == log.k.len()
+                && log.k.iter().all(|key| (1..=64).contains(&key.len()))
+                && log.t.iter().chain(&log.h).all(time);
+            sound.then_some(Some(packed))
+        }
+    }
+}
+
+/// The JSON of a key log, or nothing if it is broken or too long.
+pub fn unpack(packed: &[u8]) -> Option<Vec<u8>> {
+    decompress_to_vec_with_limit(packed, LOG).ok()
+}
+
+pub fn event(event: &EventRecord, now: i64) -> bool {
+    let data = &event.data;
+    let text = |field: &str| data[field].as_str().is_some_and(name);
+    moment(&event.id, event.at, &event.day, now)
+        && data.is_object()
+        && data.to_string().len() <= 4 << 10
+        && match event.kind.as_str() {
+            "buy" => text("item") && data["price"].as_u64().is_some(),
+            "start" => text("language") && text("unit"),
+            "erase" | "reset" => data["before"]
+                .as_i64()
+                .is_some_and(|before| (0..=now + DAY).contains(&before)),
+            // The server has no use for the others: it only keeps them.
+            other => name(other),
+        }
+}
+
+pub fn setting(setting: &SettingRecord) -> bool {
+    name(&setting.key) && setting.at >= 0 && setting.value.to_string().len() <= 64 << 10
+}
+
+fn moment(id: &str, at: i64, day: &str, now: i64) -> bool {
+    let known = Uuid::try_parse(id).is_ok_and(|uuid| {
+        uuid.get_version_num() == 7
+            && uuid.get_variant() == Variant::RFC4122
+            && uuid.hyphenated().to_string() == id
+    });
+    // From one end of the world to the other, a day lasts 50 hours.
+    known
+        && (0..=now + DAY).contains(&at)
+        && noon(day).is_some_and(|noon| (at - noon).abs() <= 26 * HOUR)
+}
+
+/// Noon UTC of a day such as `2026-12-25`.
+fn noon(day: &str) -> Option<i64> {
+    let digits = |from: usize, to: usize| {
+        let part = day.get(from..to)?;
+        part.bytes()
+            .all(|byte| byte.is_ascii_digit())
+            .then(|| part.parse::<i64>().ok())?
+    };
+    if day.len() != 10 || day.get(4..5) != Some("-") || day.get(7..8) != Some("-") {
+        return None;
+    }
+    let (year, month, date) = (digits(0, 4)?, digits(5, 7)?, digits(8, 10)?);
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let longest = match month {
+        2 => 28 + i64::from(leap),
+        4 | 6 | 9 | 11 => 30,
+        1..=12 => 31,
+        _ => return None,
+    };
+    if !(1..=longest).contains(&date) {
+        return None;
+    }
+    // Years that begin in March end with the day that not every year has.
+    let (year, month) = if month > 2 {
+        (year, month - 3)
+    } else {
+        (year - 1, month + 9)
+    };
+    let days = year * 365 + year.div_euclid(4) - year.div_euclid(100)
+        + year.div_euclid(400)
+        + (153 * month + 2) / 5
+        + date
+        - 719_469;
+    Some(days * DAY + 12 * HOUR)
+}
+
+fn score(score: &serde_json::Value) -> bool {
+    score.to_string().len() <= 1 << 10
+        && Score::deserialize(score).is_ok_and(|score| {
+            score.version >= 1
+                && score.right <= score.typed
+                && score.kept <= score.typed
+                && (0.0..=86_400_000.0).contains(&score.time)
+                && score.words.is_none_or(|words| words.taken <= words.all)
+        })
+}
+
+fn name(text: &str) -> bool {
+    (1..=120).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_graphic())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn knows_the_calendar() {
+        assert_eq!(noon("1970-01-01"), Some(12 * HOUR));
+        assert_eq!(noon("2026-12-25"), Some(1_798_200_000_000));
+        assert_eq!(noon("2028-02-29"), Some(1_835_438_400_000));
+        for wrong in [
+            "2027-02-29",
+            "2026-13-01",
+            "2026-04-31",
+            "2026-1-011",
+            "+026-01-01",
+            "oggi",
+        ] {
+            assert_eq!(noon(wrong), None, "{wrong}");
+        }
+    }
+}

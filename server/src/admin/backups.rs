@@ -110,7 +110,7 @@ pub async fn every_night(db: Db) {
     );
     loop {
         hours.tick().await;
-        // What was erased while somebody was reading may still be in the log.
+        // In case the server that erased something stopped before the log was empty.
         if let Err(error) = db.forget_deleted().await {
             tracing::error!(%error, "the log of the database could not be emptied");
         }

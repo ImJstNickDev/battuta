@@ -12,4 +12,8 @@ more: boolean,
 /**
  * Count or digest do not match: start from cursor 0 and send everything.
  */
-again: boolean, };
+again: boolean, 
+/**
+ * Not valid: ids of runs and events, keys of settings. The rest was stored.
+ */
+refused: Array<string>, };

@@ -1,5 +1,7 @@
 //! Helpers for the tests of every part of the API.
 
+use std::path::Path;
+
 use axum::{
     body::Body,
     http::{HeaderMap, Method, Request, StatusCode, header},
@@ -20,15 +22,19 @@ use crate::{
 /// A new installation in a folder that disappears with the second value.
 pub fn app() -> (App, tempfile::TempDir) {
     let folder = tempfile::tempdir().expect("temporary folder");
-    let app = App::new(
-        Db::open(folder.path()).expect("new database"),
+    (app_in(folder.path()), folder)
+}
+
+/// An installation in a folder that may have a database already.
+pub fn app_in(folder: &Path) -> App {
+    App::new(
+        Db::open(folder).expect("a good database"),
         Config {
             public_url: "http://localhost:8420".parse().expect("an address"),
             listen: "127.0.0.1:0".parse().expect("an address"),
-            data: folder.path().to_owned(),
+            data: folder.to_owned(),
         },
-    );
-    (app, folder)
+    )
 }
 
 /// Somebody already signed in, without passing through the pages: the cookie to send.

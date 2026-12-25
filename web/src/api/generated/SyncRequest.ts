@@ -5,10 +5,19 @@ import type { SettingRecord } from "./SettingRecord";
 
 export type SyncRequest = { 
 /**
+ * Whose facts these are. Somebody else may have signed in from another tab: then the
+ * answer is `unauthorized`, and nothing is stored.
+ */
+user: number, 
+/**
  * Where the last answer ended, or 0.
  */
 cursor: number, 
 /**
  * The runs that this browser believes the server has.
  */
-count: number, digest: number, runs: Array<RunRecord>, events: Array<EventRecord>, settings: Array<SettingRecord>, };
+count: number, 
+/**
+ * See `shared/vectors/digest.json`.
+ */
+digest: number, runs: Array<RunRecord>, events: Array<EventRecord>, settings: Array<SettingRecord>, };

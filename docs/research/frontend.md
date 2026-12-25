@@ -14,7 +14,7 @@ These come from the approved plan.
 - The typing engine is pure TypeScript with no framework. Each key updates the page immediately, and the framework stays replaceable. (F09, F10)
 - The typing surface has one element per character. Positions are measured once, and each key changes at most two classes and one caret movement. (F10, F26)
 - After a session, a Web Worker computes the metrics. (No finding in this topic.)
-- Local data is stored in IndexedDB through idb. The app works locally and sends data to the server after each session. (F22)
+- Local data is stored in IndexedDB. idb was planned; the store needs so few of its functions that about forty lines of our own replace it. The app works locally and sends data to the server after each session. (F22, F22a)
 - Interface text uses Paraglide 3 with messages in ICU format. A missing translation fails CI. The version is pinned and plugins are loaded from `node_modules`, not from the network. (F12, F13)
 - With two languages, all translations ship together, at a cost of about 3 KB. A separate build per language is worth considering only at around five languages. (F12, F14)
 - A new interface language is added by copying `web/messages/en.json`, translating it and adding the code to the list of languages. (F13)
@@ -431,6 +431,14 @@ Write one record per session, as a packed typed array, and not one record per ke
 Source: CDN measurement; https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria
 
 Status: Confirmed. Basis: measured.
+
+#### F22a: Many small records are slow to read at start, and packs of them are not
+
+Reading 5,000 runs of about 300 letters with `getAll` took 270 to 440 ms in Chromium and 150 to 220 ms in Firefox, on a busy computer. The same runs in 20 records of JSON text, 250 runs each, took 30 to 45 ms and 18 to 26 ms, all parsed. JSON text in 5,000 records was as slow as objects: the cost is the number of records. The store therefore packs the runs that the server has confirmed.
+
+Source: local measurement with Playwright 1.66.0, December 2026, load average between 35 and 75.
+
+Status: Not re-checked. Basis: measured.
 
 #### F23: The service worker is probably better written by hand than with vite-plugin-pwa
 

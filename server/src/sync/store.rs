@@ -1,0 +1,236 @@
+//! Puts what a browser sent into the database, in the transaction of its request.
+
+use rusqlite::{OptionalExtension as _, Transaction};
+
+use super::{Batch, RunBody, json};
+use crate::{
+    app::{DAY_OF, now},
+    wire::{EventRecord, RunRecord, SettingRecord},
+};
+
+/// Different settings of one person.
+const SETTINGS: i64 = 500;
+
+/// Stores what is new. True when something was erased, and has to disappear from the disk too.
+pub(super) fn store(
+    change: &Transaction<'_>,
+    user: i64,
+    batch: &mut Batch,
+    now: i64,
+) -> rusqlite::Result<bool> {
+    let clock = change.query_row("SELECT clock FROM user WHERE id = ?1", [user], |row| {
+        row.get(0)
+    })?;
+    let mut writer = Writer {
+        change,
+        user,
+        now,
+        clock,
+    };
+    // First what erases: it holds for the facts that come with it as well.
+    let (limits, events): (Vec<_>, Vec<_>) = std::mem::take(&mut batch.request.events)
+        .into_iter()
+        .partition(|event| matches!(event.kind.as_str(), "erase" | "reset"));
+    let mut erased = false;
+    for limit in &limits {
+        if writer.event(limit)? {
+            writer.erase(limit)?;
+            erased = true;
+        }
+    }
+    let (no_keys, nothing) = writer.limits()?;
+    for event in events.iter().filter(|event| event.at >= nothing) {
+        writer.event(event)?;
+    }
+    let runs = std::mem::take(&mut batch.request.runs).into_iter();
+    for (run, log) in runs.zip(std::mem::take(&mut batch.logs)) {
+        if run.at >= nothing {
+            let log = log.filter(|_| run.at >= no_keys);
+            writer.run(run, log)?;
+        }
+    }
+    for setting in &batch.request.settings {
+        if !writer.setting(setting, batch.request.cursor)? {
+            batch.refused.push(setting.key.clone());
+        }
+    }
+    change.execute(
+        &format!(
+            "UPDATE user SET clock = ?2, seen_day = {DAY_OF}
+             WHERE id = ?3 AND (clock != ?2 OR seen_day IS NOT {DAY_OF})"
+        ),
+        (now, writer.clock, user),
+    )?;
+    Ok(erased)
+}
+
+/// The next value of the clock of a person, for a fact that is born on the server. It follows the
+/// time, or after a restored backup the values that browsers know already would come again.
+pub fn tick(change: &Transaction<'_>, user: i64) -> rusqlite::Result<i64> {
+    change.query_row(
+        "UPDATE user SET clock = max(clock + 1, ?2) WHERE id = ?1 RETURNING clock",
+        [user, now()],
+        |row| row.get(0),
+    )
+}
+
+/// Every fact takes a value of the clock of its person, later than the ones before.
+struct Writer<'a> {
+    change: &'a Transaction<'a>,
+    user: i64,
+    now: i64,
+    clock: i64,
+}
+
+impl Writer<'_> {
+    /// Like `tick`, for many facts at once.
+    fn next(&self) -> i64 {
+        self.now.max(self.clock + 1)
+    }
+
+    /// The fact has taken `next`.
+    fn tick(&mut self, taken: bool) {
+        if taken {
+            self.clock = self.next();
+        }
+    }
+
+    /// False when it was already there.
+    fn event(&mut self, event: &EventRecord) -> rusqlite::Result<bool> {
+        let new = self
+            .change
+            .prepare_cached(
+                "INSERT INTO event (user, id, seq, at, day, kind, data)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT (user, id) DO NOTHING",
+            )?
+            .execute((
+                self.user,
+                &event.id,
+                self.next(),
+                event.at,
+                &event.day,
+                &event.kind,
+                event.data.to_string(),
+            ))?
+            == 1;
+        self.tick(new);
+        Ok(new)
+    }
+
+    /// Does what an `erase` or a `reset` asks for.
+    fn erase(&self, event: &EventRecord) -> rusqlite::Result<()> {
+        let changes: &[&str] = if event.kind == "erase" {
+            &["UPDATE run SET keys = NULL WHERE user = ?1 AND at < ?2 AND keys IS NOT NULL"]
+        } else {
+            &[
+                "DELETE FROM run WHERE user = ?1 AND at < ?2",
+                "DELETE FROM event WHERE user = ?1 AND at < ?2 AND kind NOT IN ('erase', 'reset')",
+                "DELETE FROM exam WHERE user = ?1 AND coalesce(at, given_at) < ?2",
+                "DELETE FROM duel WHERE (maker = ?1 OR rival = ?1) AND at < ?2",
+            ]
+        };
+        for change in changes {
+            self.change
+                .execute(change, (self.user, event.data["before"].as_i64()))?;
+        }
+        Ok(())
+    }
+
+    /// The times before which there are no key logs, and nothing at all.
+    fn limits(&self) -> rusqlite::Result<(i64, i64)> {
+        self.change
+            .prepare_cached(
+                "SELECT coalesce(max(data ->> 'before') FILTER (WHERE kind = 'erase'), 0),
+                     coalesce(max(data ->> 'before') FILTER (WHERE kind = 'reset'), 0)
+                 FROM event WHERE user = ?1 AND kind IN ('erase', 'reset')",
+            )?
+            .query_row([self.user], |row| Ok((row.get(0)?, row.get(1)?)))
+    }
+
+    fn run(&mut self, run: RunRecord, log: Option<Vec<u8>>) -> rusqlite::Result<()> {
+        let body = json(&RunBody {
+            lines: run.lines,
+            glue: run.glue,
+            manner: run.manner,
+            score: run.score,
+            grain: run.grain,
+        })?;
+        let new = self
+            .change
+            .prepare_cached(
+                "INSERT INTO run (user, id, seq, at, day, place, language, layout, body, keys)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10) ON CONFLICT (user, id) DO NOTHING",
+            )?
+            .execute((
+                self.user,
+                &run.id,
+                self.next(),
+                run.at,
+                run.day,
+                run.place,
+                run.language,
+                run.layout,
+                body,
+                &log,
+            ))?
+            == 1;
+        self.tick(new);
+        if !new && log.is_some() {
+            // After a restored backup, a browser without the key log may have sent the run first.
+            self.change
+                .prepare_cached(
+                    "UPDATE run SET keys = ?3
+                     WHERE user = ?1 AND id = ?2 AND keys IS NULL AND at = ?4",
+                )?
+                .execute((self.user, run.id, log, run.at))?;
+        }
+        Ok(())
+    }
+
+    /// The latest change wins. False when there is no room for a new setting.
+    fn setting(&mut self, setting: &SettingRecord, cursor: i64) -> rusqlite::Result<bool> {
+        let SettingRecord { key, value, at } = setting;
+        let known: Option<(i64, i64)> = self
+            .change
+            .prepare_cached("SELECT at, seq FROM setting WHERE user = ?1 AND key = ?2")?
+            .query_row((self.user, key), |row| Ok((row.get(0)?, row.get(1)?)))
+            .optional()?;
+        let at = match known {
+            Some((known, seq)) if *at <= known => {
+                // The browser thinks otherwise: it has to see again who won.
+                if seq <= cursor {
+                    self.tick(true);
+                    self.change.execute(
+                        "UPDATE setting SET seq = ?3 WHERE user = ?1 AND key = ?2",
+                        (self.user, key, self.clock),
+                    )?;
+                }
+                return Ok(true);
+            }
+            // Two changes in the same millisecond keep their order.
+            Some((known, _)) => (*at).min(self.now.max(known + 1)),
+            None => (*at).min(self.now),
+        };
+        let stored = self
+            .change
+            .prepare_cached(
+                "INSERT INTO setting (user, key, seq, at, value)
+                 SELECT ?1, ?2, ?3, ?4, ?5
+                 WHERE ?6 OR (SELECT count(*) FROM setting WHERE user = ?1) < ?7
+                 ON CONFLICT (user, key) DO UPDATE SET
+                     seq = excluded.seq, at = excluded.at, value = excluded.value",
+            )?
+            .execute((
+                self.user,
+                key,
+                self.next(),
+                at,
+                value.to_string(),
+                known.is_some(),
+                SETTINGS,
+            ))?
+            == 1;
+        self.tick(stored);
+        Ok(stored)
+    }
+}
