@@ -1,4 +1,5 @@
 /** What the first visit has reached, for whoever closes the page and comes back. */
+import { isLook } from "../../learn/look";
 import type { Event, Run } from "../../model";
 
 /** The four questions. What comes between two of them starts again. */
@@ -44,8 +45,7 @@ export const hasBegun = (
   runs: readonly Pick<Run, "place">[],
   events: readonly Pick<Event, "kind">[],
 ): boolean =>
-  runs.some(({ place }) => !place.startsWith("start:")) ||
-  events.some(({ kind }) => kind === "start");
+  runs.some(({ place }) => !isLook(place)) || events.some(({ kind }) => kind === "start");
 
 export const isNew = (runs: readonly Run[], events: readonly Event[]): boolean =>
   !hasBegun(runs, events) && sessionStorage.getItem(LATER) === null;

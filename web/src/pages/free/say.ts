@@ -7,7 +7,4 @@ const NAMES = {
   w: { words: m.free_test_count_words, sentences: m.free_test_count_sentences },
 };
 
-export function nameOf({ amount, unit, of, covered }: Test): string {
-  const name = NAMES[unit][of]({ amount });
-  return covered ? m.free_test_covered({ name }) : name;
-}
+export const nameOf = ({ amount, unit, of }: Test): string => NAMES[unit][of]({ amount });

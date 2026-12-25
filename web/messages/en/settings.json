@@ -58,7 +58,7 @@
   "settings_count_speed": "Speed",
   "settings_count_none": "None",
   "settings_compare": "Do you want to know if the exercises work?",
-  "settings_compare_help": "Half of the slow pairs get no exercises, to compare them. They change every two weeks.",
+  "settings_compare_help": "Half of the slow pairs get no exercises, in turns of two weeks.",
   "settings_motion": "How much animation do you want?",
   "settings_motion_auto": "Same as the device",
   "settings_motion_less": "As little as possible",

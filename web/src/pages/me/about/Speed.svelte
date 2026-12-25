@@ -1,16 +1,15 @@
 <script lang="ts">
   import Rows from "../../../look/Rows.svelte";
   import params from "../../../../../shared/params.json" with { type: "json" };
-  import { testPlace } from "../../../learn/free";
-  import { keyboard } from "../../../look/keyboard.svelte";
-  import TextButton from "../../../look/TextButton.svelte";
-  import { type Run, speedOf } from "../../../model";
+  import type { Look } from "../../../learn/look";
+  import { speedOf } from "../../../model";
   import { m } from "../../../paraglide/messages";
   import Columns from "../Columns.svelte";
   import { kindName } from "../kinds";
   import type { Speeds, Texts } from "../facts";
-  import { agoDay, count, inUnit, isWithin, longDay, minutes, speedWords, unitName } from "../say";
+  import { count, inUnit, isWithin, longDay, minutes, speedWords, unitName } from "../say";
   import Table from "../Table.svelte";
+  import Looks from "./Looks.svelte";
 
   interface Props {
     speeds: Speeds;
@@ -18,14 +17,13 @@
     raw: number | undefined;
     /** The speed of whoever looked at the keys before. */
     old: number | undefined;
-    /** The latest run without looking at the keys. */
-    covered: Run | undefined;
+    /** Every time that somebody has tried without looking at the keys. */
+    looks: readonly Look[];
     texts: Texts | undefined;
   }
 
-  const { speeds, raw, old, covered, texts }: Props = $props();
+  const { speeds, raw, old, looks, texts }: Props = $props();
   const along = $derived(texts?.along);
-  const COVERED = testPlace({ amount: 60, unit: "s", of: "sentences", covered: true });
   const least = params.metrics.along;
 
   const kinds = $derived(
@@ -54,17 +52,7 @@
   {#if raw !== undefined}<p>{m.me_speed_raw({ speed: speedWords(raw) })}</p>{/if}
 {/if}
 
-{#if covered || keyboard.here}
-  <section>
-    <h2>
-      {covered ? m.me_covered({ speed: speedWords(speedOf(covered.score)) }) : m.me_covered_none()}
-    </h2>
-    {#if covered}<p>{m.me_covered_day({ day: agoDay(covered.day) })}</p>{/if}
-    {#if keyboard.here}
-      <p><TextButton label={m.me_covered_go()} href="/type/{COVERED}" /></p>
-    {/if}
-  </section>
-{/if}
+<Looks {looks} />
 
 {#if kinds.length > 1}
   <Rows label={m.me_speed_kinds()} items={kinds} key={({ kind }) => kind}>

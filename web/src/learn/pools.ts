@@ -350,7 +350,7 @@ export async function wordPool(reader: Reader, dice: Dice): Promise<Pool> {
     };
   if (kind === "digits") {
     // As one word, `8 €` is written `8€`: the sign alone would be left out.
-    const numbers = (await phrases(reader, detail, dice)).flatMap((phrase) =>
+    const numbers = (await numberPhrases(reader, detail, dice)).flatMap((phrase) =>
       phrase.replace(/(\d) €/u, "$1€").split(" "),
     );
     const main = new Set(numbers.filter((word) => /\d/u.test(word)).map((word) => trimmed(word)));
@@ -450,7 +450,7 @@ export async function sentencePool(reader: Reader, dice: Dice): Promise<Pool> {
   }
   if (kind === "marks") return marked(reader, Array.from(detail));
   if (kind === "digits") {
-    const all = await phrases(reader, detail, dice);
+    const all = await numberPhrases(reader, detail, dice);
     const signed = split(all, (phrase) => hasAny(phrase, unit.keys));
     // A sign such as `/` or `%` stands in few phrases: it has to be in half of them at least.
     // They come in turns, so that a text does not say the same thing with other numbers.
@@ -587,7 +587,7 @@ const PLACE = /\{(\d+)-(\d+)\}/gu;
  * Phrases with numbers made only of digits already known, most with one of the new ones. `what` is
  * `dates`, `prices`, or the digits themselves.
  */
-export async function phrases(
+export async function numberPhrases(
   { language, allowed, keyboard }: Pick<Reader, "language" | "allowed" | "keyboard">,
   what: string,
   dice: Dice,

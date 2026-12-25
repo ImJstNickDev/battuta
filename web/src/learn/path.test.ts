@@ -383,8 +383,15 @@ describe("stars and speed", () => {
     const few = run("test:60s", { speed: 900, typed: 39 });
     const english = { ...run("test:60s", { speed: 900 }), language: "en" };
     const before = run("start:it", { speed: 900 });
-    const covered = run("test:60s.sentences.covered", { speed: 900 });
-    expect(usualOf([...ten, rain, few, english, before, covered], "it")).toBeCloseTo(55);
+    const covered = run("start:it.covered", { speed: 900 });
+    const old = run("test:60s.sentences.covered", { speed: 900 });
+    expect(usualOf([...ten, rain, few, english, before, covered, old], "it")).toBeCloseTo(55);
+  });
+
+  it("guesses from the line without looking, until something else is typed", () => {
+    const covered = run("start:it.covered", { speed: 210 });
+    expect(usualOf([covered], "it")).toBeCloseTo(210);
+    expect(usualOf([covered, run("stop:it.fj.1", { speed: 60 })], "it")).toBeCloseTo(60);
   });
 
   it("forgets the first line without looking when somebody answers again", () => {

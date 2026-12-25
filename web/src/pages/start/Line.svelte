@@ -2,15 +2,13 @@
   import type { Snippet } from "svelte";
   import type { Typed } from "../../engine/session";
   import { loadLayout } from "../../learn/content";
+  import { isLook } from "../../learn/look";
   import type { Run, Score } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import Copying from "./Copying.svelte";
-  import Question from "./Question.svelte";
 
   interface Props {
-    title: string;
-    lead: string;
     /** The place of its run. */
     place: string;
     ondone: (score: Score) => void;
@@ -18,7 +16,7 @@
     children: Snippet;
   }
 
-  const { title, lead, place, ondone, children }: Props = $props();
+  const { place, ondone, children }: Props = $props();
 
   /** Real sentences: about half a minute for whoever is quick. */
   const WORDS = 14;
@@ -37,7 +35,8 @@
       layout: keyboard,
       length: { words: WORDS },
       of: "sentences",
-      seed: app.runs.filter((run) => run.place.startsWith("start:")).length,
+      // Below zero: the tests count from there up, and would show the same sentences.
+      seed: -1 - app.runs.filter((run) => isLook(run.place)).length,
       hidden: new Set(app.info?.hidden[language]),
     });
     return { language, layout, lines: [lines.join(" ")] };
@@ -56,14 +55,13 @@
   }
 </script>
 
-<Question {title} {lead} over={false}>
-  {#await write() then asked}
-    <Copying text={asked.lines.join(" ")} ondone={(typed) => void finish(asked, typed)} />
-  {:catch}
-    <p>{app.online ? m.app_failed() : m.app_failed_offline()}</p>
-  {/await}
-  <p class="ways">{@render children()}</p>
-</Question>
+<!-- Below its question. -->
+{#await write() then asked}
+  <Copying text={asked.lines.join(" ")} ondone={(typed) => void finish(asked, typed)} />
+{:catch}
+  <p>{app.online ? m.app_failed() : m.app_failed_offline()}</p>
+{/await}
+<p class="ways">{@render children()}</p>
 
 <style>
   .ways {

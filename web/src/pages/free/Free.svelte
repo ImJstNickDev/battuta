@@ -32,12 +32,9 @@
   const texts = $derived(app.texts);
   const code = $derived(app.settings.code);
 
-  const { amount, unit, of } = testAt(lastRun(runs, "test")?.place ?? "") ?? {
-    amount: 60,
-    unit: "s",
-    of: "words",
-  };
-  let test = $state.raw<Test>({ amount, unit, of });
+  let test = $state.raw<Test>(
+    testAt(lastRun(runs, "test")?.place ?? "") ?? { amount: 60, unit: "s", of: "words" },
+  );
   /** The text that was typed last, or the newest one. */
   const own = $derived.by(() => {
     const [, id] = partsOf(lastRun(runs, "text")?.place ?? "");
@@ -172,6 +169,9 @@
                   onchoose={(of) => (test = { ...test, of })}
                 />
               </div>
+              {#if keyboard.here}
+                <div class="row links"><TextButton label={m.free_covered()} href="/free/covered" /></div>
+              {/if}
             {:else if thing === "code"}
               <div class="row many">
                 <Choice

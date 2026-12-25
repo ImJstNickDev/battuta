@@ -12,3 +12,10 @@ test("the place of some pairs has no accents, and its name has them", () => {
     m.me_place_words({ words: "sempre, perché" }),
   );
 });
+
+test("names the lines about looking at the keys, also those of version 0.9.0", () => {
+  expect(placeName({ place: "start:it" }, undefined)).toBe(m.me_place_start());
+  for (const place of ["start:it.covered", "test:60s.sentences.covered"])
+    expect(placeName({ place }, undefined)).toBe(m.me_place_covered());
+  expect(placeName({ place: "test:60s.sentences" }, undefined)).toBe(m.me_place_test());
+});

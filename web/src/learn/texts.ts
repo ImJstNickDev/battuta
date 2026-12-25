@@ -1,5 +1,5 @@
 /** Makes the text of a stop. The same request always gives the same text. */
-import { streak } from "../../../shared/params.json";
+import { due as dues, streak } from "../../../shared/params.json";
 import {
   averageOf,
   eachFormOnce,
@@ -17,7 +17,7 @@ import {
 } from "./choose";
 import { blend, fingersOn, handsOn, movementsIn, placed, rhythm, scramble } from "./groups";
 import { chordsFor, REST } from "./layouts";
-import { compose, type Item, LONGEST_TEXT, roomFor, SHORTEST_TEXT, wrap } from "./lines";
+import { compose, type Item, LINE, LONGEST_TEXT, roomFor, SHORTEST_TEXT, wrap } from "./lines";
 import {
   densityOf,
   FEW,
@@ -25,6 +25,7 @@ import {
   isCode,
   isLetter,
   newWords,
+  numberPhrases,
   ranked,
   remember,
   sentencePool,
@@ -52,6 +53,8 @@ export interface TextRequest {
   readonly hidden: ReadonlySet<string>;
   /** Pairs of letters that take this person longer than the others, the worst first. */
   readonly slow: readonly string[];
+  /** Characters to measure again, because they were not typed for long: the longest first. */
+  readonly due?: readonly string[];
   /** What they have typed already, to begin with what is new. */
   readonly seen?: Seen;
 }
@@ -61,6 +64,8 @@ type Recipe = (dice: Dice) => Generator<Item>;
 
 const READ: ReadonlySet<StopKind> = new Set(["sentences", "text"]);
 const WORDS: ReadonlySet<StopKind> = new Set(["words"]);
+/** Where something from before can come back: not among new keys, and not in what can be missed. */
+const OPEN: ReadonlySet<StopKind> = new Set(["words", "sentences", "text", "review"]);
 
 /** Attempts with other dice before simpler groups take the place of what cannot be put in lines. */
 const ATTEMPTS = 12;
@@ -81,10 +86,76 @@ export async function textFor(request: TextRequest): Promise<Text> {
     past ? { ...past, stop: { ...past.stop, kind: "text" } } : kitchen,
   );
   if (written) return { ...written, fresh };
-  if (stop.kind === "review") return { lines: await review(kitchen), glue: " ", fresh };
-  const recipe = await recipeFor(kitchen);
-  return { lines: cook(kitchen, recipe), glue: " ", fresh };
+  const recipe = stop.kind === "review" ? undefined : await recipeFor(kitchen);
+  const beginningWith = (items: readonly Item[]) =>
+    recipe ? cook(kitchen, after(items, recipe)) : review(kitchen, items);
+  const lines = await beginningWith([]);
+  const { back, items } = await comingBack(kitchen, lines, request.due ?? []);
+  if (back.length === 0) return { lines, glue: " ", fresh };
+  const longer = await beginningWith(items);
+  // Half of a short review has no room for three of them.
+  const text = longer.join(" ").toLowerCase();
+  return { lines: longer, glue: " ", fresh, back: back.filter((key) => text.includes(key)) };
 }
+
+const after =
+  (items: readonly Item[], recipe: Recipe): Recipe =>
+  (dice) =>
+    chain(items, recipe(dice));
+
+/** Words to begin with, for what was not typed for long and is not in the text by itself. */
+async function comingBack(
+  kitchen: Kitchen,
+  lines: readonly string[],
+  due: readonly string[],
+): Promise<{ readonly back: readonly string[]; readonly items: readonly Item[] }> {
+  const { stop, unit, seed, letters, allowed } = kitchen;
+  const text = lines.join(" ").toLowerCase();
+  const missing = due.filter((key) => allowed.has(key) && !text.includes(key));
+  // One line of a short text would be most of it.
+  if (missing.length === 0 || !OPEN.has(stop.kind) || isCode(unit) || letters < 2 * LINE.longest)
+    return { back: [], items: [] };
+  const dice = diceOf(`${stop.id} ${seed} back`);
+  const [all, ...told] = await Promise.all([
+    vocabulary(kitchen),
+    sentencesFor(kitchen),
+    // Only a price has a `€`.
+    numberPhrases(kitchen, "all", dice),
+  ]);
+  const back: string[] = [];
+  const lists: string[][] = [];
+  const whole: string[] = [];
+  for (const key of missing) {
+    if (back.length === dues.keys) break;
+    const real = all.filter((word) => word.length > 2 && word.includes(key)).slice(0, 60);
+    // A digit is not in a word, and a mark only in a sentence.
+    const some = /\d/u.test(key)
+      ? Array.from(
+          { length: 6 },
+          () => key + scramble(dice, digitsIn(allowed), 1 + (dice() > 0.5 ? 1 : 0)),
+        )
+      : shuffled(dice, real);
+    const having = told
+      .map((texts) => texts.filter((one) => one.includes(key) && standsAlone(one)))
+      .find(({ length }) => length > 0);
+    const short = ranked(having ?? [], ({ length }) => -length).slice(0, 12);
+    if (some.length > 0) lists.push(some);
+    else if (short.length > 0) whole.push(shuffled(dice, short)[0] ?? "");
+    else continue;
+    back.push(key);
+  }
+  const line: string[] = [];
+  const size = () => line.join(" ").length;
+  for (let turn = 0; lists.length > 0 && turn < 12 && size() < LINE.shortest; turn++)
+    for (const list of lists) {
+      const word = list[turn % list.length];
+      if (word && !line.includes(word) && size() + word.length < LINE.longest) line.push(word);
+    }
+  return { back, items: [...(line.length > 0 ? [line.join(" ")] : []), ...whole] };
+}
+
+const digitsIn = (allowed: ReadonlySet<string>) =>
+  Array.from(allowed).filter((key) => /\d/u.test(key));
 
 function kitchenFor(request: TextRequest): Kitchen {
   const { course, unit, stop, layout, usual, seed, hidden, slow, seen = new Seen() } = request;
@@ -405,14 +476,17 @@ function asBefore(kitchen: Kitchen, earlier: Unit): Kitchen {
 }
 
 /** What is just behind, then on other lines what nobody has typed for weeks. */
-async function review(kitchen: Kitchen): Promise<string[]> {
+async function review(kitchen: Kitchen, items: readonly Item[]): Promise<string[]> {
   const { unit, letters } = kitchen;
   const past = beforeThis(kitchen);
   const far = longAgo(kitchen);
-  if (!past) return cook(kitchen, await (unit.keys.length > 0 ? mixed(kitchen) : words(kitchen)));
-  if (!far || letters < 2 * SHORTEST_TEXT) return cook(past, await again(past));
+  if (!past) {
+    const recipe = await (unit.keys.length > 0 ? mixed(kitchen) : words(kitchen));
+    return cook(kitchen, after(items, recipe));
+  }
+  if (!far || letters < 2 * SHORTEST_TEXT) return cook(past, after(items, await again(past)));
   const half = { letters: letters / 2 };
-  const near = cook({ ...past, ...half }, await again({ ...past, ...half }));
+  const near = cook({ ...past, ...half }, after(items, await again({ ...past, ...half })));
   const said = near.join(" ");
   const recipe = await again({ ...far, ...half });
   const more = cook({ ...far, ...half }, function* (dice) {

@@ -1,11 +1,12 @@
 <script lang="ts">
   import { named } from "../../app/names";
+  import { makesSense } from "../../learn/look";
   import TextButton from "../../look/TextButton.svelte";
   import { accuracyOf, type Score } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import Climb, { type Step } from "./Climb.svelte";
-  import { afterLetters, makesSense, verdictOf, wordsOf } from "./placing";
+  import { afterLetters, verdictOf, wordsOf } from "./placing";
 
   interface Props {
     usual: Score;

@@ -73,3 +73,21 @@ export function personFrom(number: number): Person {
     nerves: pick(random, [1, 1, 1.2, 1.5]),
   };
 }
+
+/** Half an hour a day for somebody whom exercises on slow pairs help a lot: nobody else is so sure. */
+export const HELPED: Person = {
+  ...personFrom(0),
+  language: "it",
+  keyboard: "it-windows",
+  start: 45,
+  best: 62,
+  half: 40,
+  knows: true,
+  slips: 3,
+  weak: [],
+  minutes: Array.from({ length: 7 }, () => 30),
+  away: 0,
+  skips: true,
+  nerves: 1,
+  cured: { strikes: 60, days: 10 },
+};

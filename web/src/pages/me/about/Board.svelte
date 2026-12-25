@@ -1,18 +1,38 @@
 <script lang="ts">
+  import params from "../../../../../shared/params.json" with { type: "json" };
+  import { daysBetween } from "../../../game/calendar";
+  import { dueOf, type Met } from "../../../learn/due";
   import type { Layout } from "../../../learn/types";
   import Rows from "../../../look/Rows.svelte";
   import type { Slowness } from "../../../metrics/times";
   import { m } from "../../../paraglide/messages";
+  import { app } from "../../../state/app.svelte";
+  import { metNow } from "../../../state/numbers";
   import { type BoardKey, boardOf, byTimeLost, slowestKeys } from "../board";
   import type { Keys } from "../facts";
   import { handsIn } from "../fingers";
   import { SAME } from "../heads";
-  import { count, keyName } from "../say";
+  import { count, dayAfter, keyName, list } from "../say";
+  import { take } from "../take";
   import Beam from "./Beam.svelte";
 
   const { keys, layout }: { keys: Keys; layout: Layout } = $props();
 
   const board = $derived(boardOf(layout, keys.met));
+  /** When each was typed, on the keyboard in use: the exercises look at no other. */
+  let met = $state.raw<ReadonlyMap<string, Met>>();
+  $effect(() =>
+    take(metNow(), (found) => {
+      met = found;
+    }),
+  );
+  const days = $derived((layout.id === app.settings.layout && met) || new Map<string, Met>());
+  const due = $derived(dueOf(days, app.path?.unit.known ?? new Set(), app.today));
+  /** The day, once a week has gone by. */
+  const sinceOf = ({ code, name }: BoardKey) => {
+    const last = days.get(code === "Space" ? " " : name)?.last;
+    return last && daysBetween(last, app.today) >= 7 ? last : undefined;
+  };
   let chosen = $state<string>();
   const key = $derived(
     board.find(({ code }) => code === chosen) ??
@@ -35,7 +55,7 @@
     return { from, wide: Math.max(...lanes) - from + 1 };
   };
   const all = $derived(edgesOf(board));
-  const met = $derived(edgesOf(board.filter(({ known }) => known)));
+  const near = $derived(edgesOf(board.filter((one) => one.known || sinceOf(one))));
 
   function onkeydown(event: KeyboardEvent): void {
     // The space bar goes down the page, as everywhere.
@@ -99,8 +119,8 @@
     aria-label={m.me_keys_board()}
     style:--from={all.from}
     style:--wide={all.wide}
-    style:--from-met={met.from}
-    style:--wide-met={met.wide}
+    style:--from-met={near.from}
+    style:--wide-met={near.wide}
   >
     {#each board as one (one.code)}
       {@const { code, name, row, lane, known } = one}
@@ -108,7 +128,7 @@
       <button
         type="button"
         class:early={!time}
-        class:new={!known}
+        class:new={!known && !sinceOf(one)}
         class:space={code === "Space"}
         aria-pressed={one === key}
         tabindex={one === key ? 0 : -1}
@@ -129,12 +149,17 @@
   </div>
 </div>
 
+{#if due.length > 0}
+  <p>{m.me_keys_due({ keys: list(due.slice(0, params.due.keys).map(keyName)) })}</p>
+{/if}
+
 {#if key}
   {@const { known, name } = key}
+  {@const since = sinceOf(key)}
   <section aria-live="polite">
     <h2>{name || m.hands_space()}</h2>
     {#if !known}
-      <p>{m.me_key_none()}</p>
+      <p>{since ? m.me_key_since(dayAfter(since)) : m.me_key_none()}</p>
     {:else}
       {@const { time, needed, instead } = known}
       {@const same = time && time.times <= SAME && count(time.times, 1) === "1"}
@@ -162,6 +187,7 @@
             times: count(instead.times),
           })}
         {/if}
+        {#if since}{m.me_key_since(dayAfter(since))}{/if}
       </p>
     {/if}
   </section>

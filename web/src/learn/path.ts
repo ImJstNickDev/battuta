@@ -1,7 +1,7 @@
 /** Where somebody is on a path. Pure: the same facts always give the same path. */
 import params from "../../../shared/params.json" with { type: "json" };
 import { accuracyOf, type Event, figureOf, type Run, speedOf } from "../model";
-import { testAt } from "./free";
+import { coveredPlace, isLook } from "./look";
 import type { Branch, Course, PathState, Section, Stop, StopState, Unit } from "./types";
 
 /** What all the tries at one place say. */
@@ -206,8 +206,7 @@ export const usualOf = (runs: readonly Run[], language: string, place = ""): num
  */
 const saysSpeed = ({ language, place, score }: Run, wanted: string): boolean =>
   language === wanted &&
-  place !== `start:${language}` &&
-  !testAt(place)?.covered &&
+  (!isLook(place) || place === coveredPlace(language)) &&
   !score.words &&
   score.typed >= params.speed.shortest;
 
@@ -220,11 +219,15 @@ const sortOf = (place: string): string =>
 
 class Paces {
   readonly #paces = new Map<string, Pace>();
+  /** From the line with the hands covered: a guess, until something else is typed. */
+  #guess: number | undefined;
 
   add({ place, score }: Run): void {
     const sort = sortOf(place);
-    // Whoever answers the first questions again takes back what they did the time before.
-    if (place.startsWith("start:")) this.#paces.delete(sort);
+    if (isLook(place)) {
+      this.#guess = speedOf(score);
+      return;
+    }
     let pace = this.#paces.get(sort);
     if (!pace) this.#paces.set(sort, (pace = new Pace()));
     pace.add(speedOf(score));
@@ -232,13 +235,14 @@ class Paces {
 
   /** Whether something like it has been typed already. */
   knows(place: string): boolean {
-    return this.#paces.has(sortOf(place));
+    const sort = sortOf(place);
+    return this.#paces.has(sort) || (sort === "" && this.#guess !== undefined);
   }
 
   /** Letters a minute. Before the first text with many signs it is a guess, from the words. */
   at(place: string): number {
     const sort = sortOf(place);
-    const words = this.#paces.get("")?.middle ?? params.speed.first;
+    const words = this.#paces.get("")?.middle ?? this.#guess ?? params.speed.first;
     return this.#paces.get(sort)?.middle ?? (sort ? params.speed.signs * words : words);
   }
 }

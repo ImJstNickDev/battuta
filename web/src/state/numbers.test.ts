@@ -1,13 +1,13 @@
 import "fake-indexeddb/auto";
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
-import { dayOf } from "../game/calendar";
+import { addDays, dayOf } from "../game/calendar";
 import { loadCourse, loadLayout } from "../learn/content";
 import { courseFor } from "../learn/keyboard";
 import { DEFAULTS, type Event } from "../model";
 import type { Facts, Store } from "../store/store";
 import { app } from "./app.svelte";
 import { exerciseAt } from "./exercise";
-import { isTrained, numbersIn, recentNumbers, slowNow } from "./numbers";
+import { dueNow, numbersIn, recentNumbers, slowNow } from "./numbers";
 import { PEOPLE, storeOf } from "./people";
 
 const NOW = new Date(2026, 11, 25, 12).getTime();
@@ -33,6 +33,14 @@ beforeEach(async () => {
   app.events = facts.events;
 });
 
+const FAR: Event = {
+  id: "far",
+  at: 1,
+  day: "2026-01-01",
+  kind: "start",
+  data: { language: "it", unit: "it.slow-pairs" },
+};
+
 const erased = (before: number): Event => ({
   id: "e",
   at: before,
@@ -53,7 +61,19 @@ it("leaves out what does not arrive, and asks for it again the next time", async
   expect(await ids()).toEqual([first.id, second.id, third.id]);
 });
 
+it("reads no more logs once nobody waits for them", async () => {
+  const leaving = new AbortController();
+  read.mockImplementation((run) => {
+    leaving.abort();
+    return store.strokes(run);
+  });
+  const some = facts.runs.slice(3, 9);
+  expect(await numbersIn(some, Number.POSITIVE_INFINITY, leaving.signal)).toHaveLength(1);
+  expect(read).toHaveBeenCalledTimes(1);
+});
+
 it("finds the pairs that somebody has not learnt well, and puts them in the next text", async () => {
+  app.settings = { ...app.settings, compare: false };
   // `HARD` in people.ts: nearly twice as slow as the others.
   const pairs = await slowNow();
   expect(pairs.length).toBeGreaterThan(0);
@@ -73,11 +93,26 @@ it("finds the pairs that somebody has not learnt well, and puts them in the next
   expect(made).toBeGreaterThan(2 * (await count()));
 });
 
-it("leaves half of the slow pairs alone, unless somebody wants exercises for all", async () => {
-  const some = await slowNow();
-  expect(some.every(isTrained)).toBe(true);
+it("gives exercises on half of the slow pairs, and on the others two weeks later", async () => {
   app.settings = { ...app.settings, compare: false };
   const all = await slowNow();
-  expect(all.length).toBeGreaterThan(some.length);
-  expect(all).toEqual(expect.arrayContaining([...some]));
+  app.settings = { ...app.settings, compare: true };
+  const now = await slowNow();
+  app.today = addDays(app.today, 14);
+  expect([...now, ...(await slowNow())].toSorted()).toEqual(all.toSorted());
+});
+
+it("begins the next stop with a letter that was not typed for weeks", async () => {
+  const at = NOW - 40 * 86_400_000;
+  const [first] = facts.runs;
+  if (!first) throw new Error("nothing typed");
+  const score = { version: 1, typed: 13, right: 13, kept: 13, time: 5_000 } as const;
+  const old = { ...first, id: "old", place: "stop:it.old", at, day: dayOf(at), score };
+  // The days since then have everything but the Z.
+  const others = facts.runs.filter(({ lines }) => !/z/iu.test(lines.join()));
+  app.runs = [{ ...old, lines: ["zoo zoo zaino"] }, ...others];
+  app.events = [FAR];
+  expect(await dueNow(new Set("zq"))).toEqual(["z"]);
+  const next = await exerciseAt("stop:it.common-400.1");
+  if (!/z/u.test(next?.text.back?.join() ?? "")) expect(next?.text.lines.join()).toMatch(/z/u);
 });

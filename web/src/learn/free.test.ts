@@ -28,8 +28,6 @@ describe("places of the tests", () => {
         const place = testPlace({ ...test, of });
         expect(testAt(place)).toEqual({ ...test, of });
         expect(testAt(`${place}.again`)).toEqual({ ...test, of });
-        const covered = { ...test, of, covered: true };
-        expect(testAt(testPlace(covered))).toEqual(covered);
       }
   });
 

@@ -192,6 +192,10 @@ async function requestFor(place: string, language: string): Promise<Omit<TextReq
     slowPairs(),
   ]);
   const path = pathIn(course);
+  const due =
+    app.runs.length === 0
+      ? []
+      : await soon(import("./numbers").then(({ dueNow }) => dueNow(path.unit.known)));
   return {
     course,
     layout,
@@ -200,6 +204,7 @@ async function requestFor(place: string, language: string): Promise<Omit<TextReq
     seed: timesAt(place),
     hidden: hiddenIn(language),
     slow,
+    due,
     seen: new Seen(app.runs),
   };
 }

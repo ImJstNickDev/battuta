@@ -1,4 +1,5 @@
 /** How this page writes numbers, days and lengths of time. */
+import { vowelIn } from "../../app/numbers";
 import { daysBetween } from "../../game/calendar";
 import { figureOf, LETTERS_IN_A_WORD } from "../../model";
 import { m } from "../../paraglide/messages";
@@ -64,6 +65,8 @@ export function minutes(value: number): string {
 /** "12 Oct". */
 export const dayName = (day: string): string => short.format(new Date(day));
 export const longDay = (day: string): string => long.format(new Date(day));
+/** The same, for a sentence that says "since" or "until" before it. */
+export const dayAfter = (day: string) => ({ day: longDay(day), vowel: vowelIn(longDay(day)) });
 const fullDay = (day: string): string => full.format(new Date(day));
 export const timeOf = (at: number): string => clock.format(at);
 

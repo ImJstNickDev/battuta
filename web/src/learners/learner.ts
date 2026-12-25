@@ -19,6 +19,8 @@ import { branchPathOf, findStop, pathOf, skipOf } from "../learn/path";
 import { Seen } from "../learn/seen";
 import { textForTest } from "../learn/standalone";
 import { textFor, textForRepair, type TextRequest } from "../learn/texts";
+import { dueOf, metIn } from "../learn/due";
+import { isLeft, turnOf } from "../learn/turns";
 import type { PathState, Stop, StopState, Text, Unit } from "../learn/types";
 import { recentOf } from "../metrics/people";
 import { type Numbers, numbersOf } from "../metrics/run";
@@ -60,6 +62,11 @@ export interface Person {
   readonly skips: boolean;
   /** Times the mistakes, in a challenge. */
   readonly nerves: number;
+  /**
+   * How exercises change a slow pair: the strikes that halve what it takes beyond the others, and
+   * the days without them that halve what they gave. Without this, exercises do nothing.
+   */
+  readonly cured?: { readonly strikes: number; readonly days: number };
 }
 
 export interface Typed {
@@ -74,6 +81,10 @@ export interface Life {
   readonly person: Person;
   readonly path: PathState;
   readonly runs: readonly Run[];
+  /** The keys of each run, by its id. */
+  readonly strokes: Map<string, readonly Stroke[]>;
+  readonly numbers: readonly Numbers[];
+  readonly events: readonly Event[];
   /** What was typed at the stops of the path and of its branches. */
   readonly typed: readonly Typed[];
   readonly exams: readonly Exam[];
@@ -118,6 +129,10 @@ class Hands {
   readonly random: Random;
   readonly #presses = new Map<string, number>();
   readonly #pairs = new Map<string, number>();
+  readonly #struck = new Map<string, readonly [strikes: number, day: number]>();
+  /** Days since the first one, and the pairs that its texts are made of. */
+  today = 0;
+  trained: ReadonlySet<string> = new Set();
 
   constructor(person: Person, fingerOn: (character: string) => number, random: Random) {
     this.person = person;
@@ -135,8 +150,13 @@ class Hands {
   /** Everybody has pairs of letters that are slower than others. */
   #own(pair: string): number {
     let own = this.#pairs.get(pair);
-    if (own === undefined) this.#pairs.set(pair, (own = Math.exp(0.17 * bell(this.random))));
-    return own;
+    if (own === undefined) this.#pairs.set(pair, (own = 0.17 * bell(this.random)));
+    const { cured } = this.person;
+    if (!cured || own < 0) return Math.exp(own);
+    const [before, day] = this.#struck.get(pair) ?? [0, 0];
+    const strikes = before * 2 ** ((day - this.today) / cured.days);
+    this.#struck.set(pair, [strikes + Number(this.trained.has(pair)), this.today]);
+    return Math.exp(own * 2 ** (-strikes / cured.strikes));
   }
 
   /** How many times longer than usual a letter takes, and how many times easier it is to miss. */
@@ -194,8 +214,16 @@ class Hands {
   }
 }
 
-/** Lives so many days, one after the other. The same seed gives the same life. */
-export async function live(person: Person, days: number, seed = 1): Promise<Life> {
+/**
+ * Lives so many days, one after the other, from noon of the first one. The same seed gives the same
+ * life.
+ */
+export async function live(
+  person: Person,
+  days: number,
+  seed = 1,
+  first: number = FIRST,
+): Promise<Life> {
   const { language, keyboard } = person;
   const random = randomFrom(seed);
   const layout = await loadLayout(keyboard);
@@ -203,7 +231,7 @@ export async function live(person: Person, days: number, seed = 1): Promise<Life
   const hands = new Hands(person, fingersOn(layout), random);
   const [sort, hand] = [sortIn(course), handOn(layout)];
   const branches = course.branches.filter(({ units }) => units.length > 0);
-  const from = new Date(FIRST).toISOString().slice(0, 10);
+  const from = new Date(first).toISOString().slice(0, 10);
 
   const runs: Run[] = [];
   const events: Event[] = [];
@@ -217,10 +245,12 @@ export async function live(person: Person, days: number, seed = 1): Promise<Life
 
   const seen = new Seen();
   const numbers: Numbers[] = [];
+  const kept = new Map<string, readonly Stroke[]>();
   const missed = new Map<Run, readonly string[]>();
   let slow: readonly string[] = [];
+  let due: readonly string[] = [];
   let path = pathOf(course, runs, events);
-  let clock = FIRST;
+  let clock = first;
   let ids = 0;
   let branch = 0;
 
@@ -232,6 +262,7 @@ export async function live(person: Person, days: number, seed = 1): Promise<Life
     seed: seedOf,
     hidden: new Set(),
     slow,
+    due,
     seen,
   });
   const stamp = () => {
@@ -246,6 +277,7 @@ export async function live(person: Person, days: number, seed = 1): Promise<Life
     runs.push(run);
     seen.add(run);
     numbers.push(numbersOf(run, sort(run), strokes));
+    kept.set(run.id, strokes);
     if (accuracyOf(score) < params.review.under) missed.set(run, pairsMissed(run, strokes));
     clock += (strokes.at(-1)?.at ?? 0) + BETWEEN;
     return run;
@@ -256,6 +288,8 @@ export async function live(person: Person, days: number, seed = 1): Promise<Life
     tries.set(place, time + 1);
     const wrong = because ? (missed.get(because) ?? []) : [];
     const sprint = stop.kind === "sprint";
+    const today = new Date(clock).toISOString().slice(0, 10);
+    due = dueOf(metIn(runs, recentOf(numbers, keyboard)), path.unit.known, today);
     const text = await textFor({
       ...request(time),
       unit,
@@ -369,12 +403,15 @@ export async function live(person: Person, days: number, seed = 1): Promise<Life
     const today = addDays(from, number);
     const yesterday = addDays(today, -1);
     if (number > 0 && seasonOf(today).id !== seasonOf(yesterday).id) await judge(yesterday);
-    clock = FIRST + number * DAY;
+    clock = first + number * DAY;
+    hands.today = number;
     const minutes = person.minutes[number % 7] ?? 0;
     if (minutes > 0 && 100 * random() >= person.away) {
       const morning = clock;
       const left = () => clock - morning < (minutes - 1) * 60_000;
-      slow = slowPairs(timesOf(recentOf(numbers, keyboard), hand)).slice(0, MOST_PAIRS);
+      const all = slowPairs(timesOf(recentOf(numbers, keyboard), hand));
+      slow = all.filter((pair) => !isLeft(pair, turnOf(today))).slice(0, MOST_PAIRS);
+      hands.trained = new Set(slow);
       const { repair } = streakOf(runs, events, today);
       if (repair && repair.days > 2 && minutes >= params.streak.repairMinutes) {
         const text = await textForRepair(request(number));
@@ -392,5 +429,6 @@ export async function live(person: Person, days: number, seed = 1): Promise<Life
       shop(number, today);
     } else earned.push(earned.at(-1) ?? 0);
   }
-  return { person, path, runs, typed, exams, over, tries, earned, bought, misjudged };
+  const left = { runs, strokes: kept, numbers, events, typed, exams };
+  return { person, path, ...left, over, tries, earned, bought, misjudged };
 }

@@ -38,6 +38,7 @@ Most pages say something only to whoever has typed for a while. With `pnpm dev`,
 | `/?as=nobody` | a guest who has never typed |
 | `/?as=first` | the first day, three stops done |
 | `/?as=twentieth` | the twentieth day: a pause spent this week, today still to come |
+| `/?as=measured` | four months in which exercises on slow pairs have helped. It takes some seconds |
 | `/?as=sixtieth` | the sixtieth day: official tests, a rank, a few things of the shop |
 | `/?as=finished` | the path is over, and a branch has begun |
 | `/?as=saving` | yesterday was missed: only the long exercise saves the streak |

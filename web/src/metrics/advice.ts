@@ -42,10 +42,14 @@ export interface Advice {
 type Measured = Numbers & Required<Pick<Numbers, "lost">>;
 
 /**
- * `numbers` are the latest runs on one keyboard. One evening proves nothing, so the runs have to agree and
- * to come from different days.
+ * `numbers` are the latest runs on one keyboard. One evening proves nothing, so the runs have to
+ * agree and to come from different days. `isTrained` says which pairs may have exercises now.
  */
-export function adviceOf(numbers: readonly Numbers[], hand: Hand): Advice | undefined {
+export function adviceOf(
+  numbers: readonly Numbers[],
+  hand: Hand,
+  isTrained: (pair: string) => boolean = () => true,
+): Advice | undefined {
   const runs = numbers.filter(
     (one): one is Measured => one.lost !== undefined && one.sort !== "paced",
   );
@@ -95,7 +99,7 @@ export function adviceOf(numbers: readonly Numbers[], hand: Hand): Advice | unde
   offerSome(
     "pairs",
     pairs
-      .filter(({ sure }) => sure > rules.slowerSure)
+      .filter(({ sure, pair }) => sure > rules.slowerSure && isTrained(pair))
       .map(({ pair, times, ms }) => ({ name: pair, times, ms }))
       .filter(({ name }) => !slow.some((letter) => name.endsWith(letter.name))),
   );

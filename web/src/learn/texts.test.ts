@@ -18,14 +18,14 @@ import { compose, paragraph, wrap } from "./lines";
 import {
   bareNumbers,
   namesMet,
-  phrases,
+  numberPhrases,
   recordsAt,
   sentencePool,
   sentencesFor,
   vocabulary,
   wordPool,
 } from "./pools";
-import { diceOf } from "./random";
+import { diceOf, shuffled } from "./random";
 import { Seen } from "./seen";
 import { codeOf, sentencesIn } from "./sentences";
 import { textForTest, textForWeek } from "./standalone";
@@ -97,7 +97,7 @@ const asWritten = ({ source }: Unit) => source?.startsWith("file:") ?? false;
 
 const SPEEDS = [9, 130, 40, 420, 60];
 
-/** Every stop of every unit, with speeds, seeds and slow pairs that change all the time. */
+/** Every stop of every unit, with speeds, seeds, slow pairs and old keys that change all the time. */
 function* everyRequest(of = course, times = 2): Generator<TextRequest> {
   let turn = 0;
   for (const unit of of.units) {
@@ -105,7 +105,10 @@ function* everyRequest(of = course, times = 2): Generator<TextRequest> {
       for (let time = 0; time < times; time++) {
         const usual = SPEEDS[turn++ % SPEEDS.length] ?? 60;
         const slow = turn % 3 === 0 ? ["st", "la", "ch", "e "] : [];
-        yield { ...ask(unit, stop, { usual, seed: turn, slow }), course: of };
+        // Capitals count as their small letter.
+        const old = new Set([...unit.known].map((key) => key.toLowerCase()));
+        const due = turn % 2 === 0 ? shuffled(diceOf(`${turn}`), [...old]) : [];
+        yield { ...ask(unit, stop, { usual, seed: turn, slow, due }), course: of };
       }
     }
   }
@@ -127,6 +130,10 @@ function brokenBy(request: TextRequest, text: Text): string[] {
   const wanted = Math.min(Math.max(usual * stop.minutes, 40), 1200);
 
   if (lines.length < 2 && !written) complain("less than two lines");
+  // A line of words, then a sentence of two lines for each mark.
+  const beginning = lines.slice(0, 7).join(" ").toLowerCase();
+  for (const character of text.back ?? [])
+    if (!beginning.includes(character)) complain(`says that it begins with "${character}"`);
   for (const character of all.replaceAll("\n", ""))
     if (character !== " " && !(unit.known.has(character) && keyboard.has(character)))
       complain(`"${character}" is not known yet`);
@@ -192,6 +199,42 @@ describe("textFor", () => {
     },
     30_000,
   );
+
+  it.each(["words", "review"] as const)(
+    "begins with what was not typed for long, when the text has none of it: %s",
+    async (kind) => {
+      const unit = unitWith(
+        ({ known, source = "" }) => /^words:|^sentences:/u.test(source) && known.has("7"),
+      );
+      const typed = (due: readonly string[], usual = 200) =>
+        textFor(ask(unit, { id: "it.old.1", kind, minutes: 1 }, { due, usual }));
+      const before = joined(await typed([]));
+      const rare = ["ù", "7", "k", "w", "x"].filter((key) => !before.includes(key));
+      expect(rare.length).toBeGreaterThan(0);
+      const { lines, back = [] } = await typed(["e", ...rare]);
+      expect(back).toEqual(rare.slice(0, 3));
+      for (const key of back) expect(lines.slice(0, 2).join(" ").toLowerCase()).toContain(key);
+      expect(Math.abs(lines.join(" ").length - before.length)).toBeLessThan(40);
+      // One line would be most of a short text.
+      expect(await typed(rare, 60)).not.toHaveProperty("back");
+    },
+  );
+
+  it.each([
+    ["it", "it-windows"],
+    ["en", "us"],
+  ])("can bring back everything that the path teaches: %s", async (language, keyboard) => {
+    const own = await loadLayout(keyboard);
+    const real = courseFor(await loadCourse(language), own);
+    const unit = real.units.at(-1);
+    if (!unit) throw new Error("a path without units");
+    const stop: Stop = { id: "last.1", kind: "words", minutes: 1 };
+    for (const key of new Set([...unit.known].map((one) => one.toLowerCase()))) {
+      const asked = ask(unit, stop, { usual: 200, due: [key] });
+      const text = await textFor({ ...asked, course: real, layout: own });
+      expect(joined(text).toLowerCase(), key).toContain(key);
+    }
+  });
 
   it("gives the same text to the same request, and three texts in three times", async () => {
     for (const unit of course.units) {
@@ -1173,7 +1216,7 @@ describe("numbers", () => {
     }
     for (const language of ["it", "en"]) {
       const every = { language, allowed: typable(layout), keyboard: typable(layout) };
-      for (const phrase of await phrases(every, "dates", diceOf(language))) {
+      for (const phrase of await numberPhrases(every, "dates", diceOf(language))) {
         const [, one, two] = /^(?:dal|from) (\d+\/\d+) (?:al|to) (\d+\/\d+)/u.exec(phrase) ?? [];
         if (!one || !two) continue;
         const [a = 0, b = 0, c = 0, d = 0] = `${one}/${two}`.split("/").map(Number);
@@ -1188,7 +1231,11 @@ describe("numbers", () => {
     const all = new Set("abcdefghijklmnopqrstuvwxyzàèéìòùV'0123456789,:/-€% ");
     const eyes = { language: "it", allowed: all, keyboard: all };
     for (const what of ["dates", "prices", "digits"]) {
-      const some = await phrases(eyes, what === "digits" ? "0123456789" : what, diceOf("articles"));
+      const some = await numberPhrases(
+        eyes,
+        what === "digits" ? "0123456789" : what,
+        diceOf("articles"),
+      );
       expect(some.length).toBeGreaterThan(20);
       // "L'8 marzo", "l'11 novembre", and one of something is not many.
       expect(some.filter((text) => /\b(?:il|dal|al|del) (?:8|11|8\d)\b/u.test(text))).toEqual([]);

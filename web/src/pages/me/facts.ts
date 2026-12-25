@@ -37,6 +37,7 @@ import {
   type Special,
   specialsOf,
 } from "../../metrics/totals";
+import { isLook, looksOf } from "../../learn/look";
 import { type Run, speedOf } from "../../model";
 import type { Kind } from "./kinds";
 import { verdictOf } from "../start/placing";
@@ -80,7 +81,7 @@ export function speedsOf(
     (run) =>
       sortOf(run) !== "paced" &&
       // The first test says how somebody typed before, not how they do.
-      !run.place.startsWith("start:") &&
+      !isLook(run.place) &&
       run.score.typed >= params.speed.shortest,
   );
   const compared = whole ? text : others;
@@ -104,10 +105,11 @@ export function speedsOf(
  * for whoever did not say it, or did not look.
  */
 export function oldWayOf(runs: readonly Run[], language: string): number | undefined {
-  const lineAt = (place: string) => runs.findLast((run) => run.place === place)?.score;
-  const usual = lineAt(`start:${language}`);
-  if (!usual || verdictOf(usual, lineAt(`start:${language}.covered`)) !== "eyes") return undefined;
-  return speedOf(usual);
+  // Once the exercises have begun, a line says how somebody types now.
+  const begun = runs.findIndex(({ place }) => !isLook(place));
+  const first = looksOf(begun < 0 ? runs : runs.slice(0, begun), language).at(-1);
+  if (!first || verdictOf(first.usual.score, first.covered?.score) !== "eyes") return undefined;
+  return speedOf(first.usual.score);
 }
 
 /** The usual speed of some runs, with the wrong keys too: nothing when too few have their log. */
@@ -173,9 +175,14 @@ export interface Keys {
   readonly advice?: Advice;
 }
 
-/** From the key logs of the latest runs. */
-export function keysOf(numbers: readonly Numbers[], hand: Hand): Keys {
-  const [lost, rhythm, advice] = [lostTime(numbers), rhythmOf(numbers), adviceOf(numbers, hand)];
+/** From the key logs of the latest runs. `isTrained`: the pairs that may have exercises now. */
+export function keysOf(
+  numbers: readonly Numbers[],
+  hand: Hand,
+  isTrained?: (pair: string) => boolean,
+): Keys {
+  const [lost, rhythm] = [lostTime(numbers), rhythmOf(numbers)];
+  const advice = adviceOf(numbers, hand, isTrained);
   const [times, cost] = [timesOf(numbers, hand), costOf(numbers)];
   return {
     runs: numbers.length,

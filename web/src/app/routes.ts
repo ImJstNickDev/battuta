@@ -28,6 +28,7 @@ export const ROUTES: Readonly<Record<string, Load>> = {
   "/duel/:code": () => import("../pages/rivals/Duel.svelte"),
   "/race/:code": () => import("../pages/rivals/Race.svelte"),
   "/free": () => import("../pages/free/Free.svelte"),
+  "/free/covered": () => import("../pages/free/Covered.svelte"),
   // One's own texts: another one, and those that are here.
   "/free/text": () => import("../pages/free/Add.svelte"),
   "/free/text/:id": () => import("../pages/free/OwnText.svelte"),

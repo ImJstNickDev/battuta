@@ -142,5 +142,6 @@
   "lesson_lead_book_over": "Scegli come continuare.",
   "lesson_pad": "{finger}, sul tastierino",
   "lesson_num_lock": "Il tastierino non scrive le cifre. Premi Bloc Num.",
-  "lesson_intro_pad": "{finger, select, middle {Dito medio sul 5, il tasto con la lineetta in rilievo.} other {Il 5 ha una lineetta in rilievo.}} Tra un numero e l’altro premi Invio."
+  "lesson_intro_pad": "{finger, select, middle {Dito medio sul 5, il tasto con la lineetta in rilievo.} other {Il 5 ha una lineetta in rilievo.}} Tra un numero e l’altro premi Invio.",
+  "lesson_intro_back": "Non scrivi da un po’: {keys}. {count, plural, one {È all’inizio del testo.} other {Sono all’inizio del testo.}}"
 }

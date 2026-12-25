@@ -135,6 +135,8 @@ export interface Text {
   readonly glue: Glue;
   /** Characters that the hands show at once, without waiting for a hesitation. */
   readonly fresh: string;
+  /** Characters that were not typed for a long time: the text begins with them. */
+  readonly back?: readonly string[];
   /** What each line is for, in every language of the interface: only for the commands. */
   readonly notes?: readonly Names[];
 }

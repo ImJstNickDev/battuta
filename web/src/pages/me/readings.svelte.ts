@@ -1,13 +1,13 @@
 /** Reads the runs in question and their keys, and says when it has finished. */
 import params from "../../../../shared/params.json" with { type: "json" };
 import { loadCommon } from "../../learn/content";
-import { isCovered } from "../../learn/free";
+import { isLook, looksOf } from "../../learn/look";
 import { sortIn } from "../../learn/measure";
 import type { Course, Layout } from "../../learn/types";
 import type { Numbers, Sort } from "../../metrics/run";
 import type { Run } from "../../model";
 import { app } from "../../state/app.svelte";
-import { handNow, numbersIn } from "../../state/numbers";
+import { handNow, isTrained, numbersIn } from "../../state/numbers";
 import { keysOf, oldWayOf, rawOf, speedsOf, textsOf } from "./facts";
 import { type Chosen, runsNow } from "./filter.svelte";
 import { kindIn } from "./kinds";
@@ -60,7 +60,8 @@ export function readings(chosen: () => Chosen, period: () => number) {
   const sortOf = $derived.by(() => {
     const sort = ready && course ? sortIn(course) : () => "practice" as const;
     // Whoever has chosen one kind of text compares it with itself.
-    return (run: Run): Sort => (kind && sort(run) === "practice" ? "text" : sort(run));
+    return (run: Run): Sort =>
+      kind && sort(run) === "practice" && !isLook(run.place) ? "text" : sort(run);
   });
 
   // Asked again when the network is back: what was missing can come.
@@ -89,7 +90,7 @@ export function readings(chosen: () => Chosen, period: () => number) {
   );
 
   const speeds = $derived(kindOf && speedsOf(runs, sortOf, kindOf, app.today));
-  const keys = $derived(layout && numbers && keysOf(numbers, handNow(layout)));
+  const keys = $derived(layout && numbers && keysOf(numbers, handNow(layout), isTrained));
   const texts = $derived(layout && ofTexts && textsOf(ofTexts, handNow(layout)));
   const raw = $derived(
     speeds && numbers && ofTexts && rawOf(speeds.latest, [...numbers, ...ofTexts]),
@@ -124,9 +125,11 @@ export function readings(chosen: () => Chosen, period: () => number) {
     get old() {
       return course && oldWayOf(app.runs, course.language);
     },
-    get covered() {
-      return app.runs.findLast(
-        (run) => isCovered(run.place) && run.language === language && run.layout === keyboard,
+    /** Each time that somebody has typed a line with the hands covered. */
+    get looks() {
+      return looksOf(
+        app.runs.filter((run) => run.layout === keyboard),
+        language,
       );
     },
     get keys() {

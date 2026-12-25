@@ -102,6 +102,15 @@
     "overlapFrom": 40,
     "rhythmFrom": 200
   },
+  "due": { "days": [1, 3, 7, 21], "keys": 3 },
+  "compare": {
+    "days": 14,
+    "turns": 4,
+    "latest": 13,
+    "pairs": 16,
+    "draws": 999,
+    "chance": 0.005
+  },
   "progress": {
     "change": 10,
     "back": 28,
@@ -113,7 +122,6 @@
     "doubt": 4,
     "typicalFrom": 3
   },
-  "compare": { "days": 14, "turns": 13, "pairs": 10, "sure": 0.95 },
   "advice": {
     "seconds": 0.25,
     "runs": 5,

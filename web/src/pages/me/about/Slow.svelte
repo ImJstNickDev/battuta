@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { go } from "../../../app/router.svelte";
   import Rows from "../../../look/Rows.svelte";
   import SpaceBar from "../../../look/SpaceBar.svelte";
@@ -8,7 +9,7 @@
   import type { Slowness } from "../../../metrics/times";
   import { NAMES } from "../heads";
   import { trainingOf } from "../places";
-  import { count, list, longDay } from "../say";
+  import { count, dayAfter, list } from "../say";
 
   interface Props {
     what: "pairs" | "words";
@@ -17,23 +18,30 @@
     language: string;
     /** The day when what has no exercises now may have them again. Nothing: all of it has them. */
     left?: ((name: string) => string | undefined) | undefined;
+    /** Between the button and the list. */
+    children?: Snippet;
   }
 
-  const { what, slow, language, left = () => undefined }: Props = $props();
+  const { what, slow, language, left = () => undefined, children }: Props = $props();
 
-  const worst = $derived(slow.map(({ name }) => name).filter((name) => !left(name)).slice(0, 3));
+  // The app proposes those that may have exercises; below, anyone can ask for any of them.
+  const worst = $derived.by(() => {
+    const names = slow.map(({ name }) => name);
+    const trained = names.filter((name) => !left(name));
+    return (trained.length > 0 ? trained : names).slice(0, 3);
+  });
   const most = $derived(Math.max(1, ...slow.map(({ times }) => times)));
 </script>
 
 {#if slow.length > 0}
-  {#if worst.length === 0}<!-- Nothing to train for now. -->
-  {:else if keyboard.here}<div>
+  {#if keyboard.here}<div>
     <SpaceBar
       alone
       label={m.me_pairs_train({ pairs: list(worst) })}
       onpress={() => go(trainingOf(language, worst, what))}
     />
   </div>{:else}<p>{m.path_touch()}</p>{/if}
+  {@render children?.()}
   <Rows label={NAMES[what]()} items={slow} key={({ name }) => name}>
     {#snippet row({ name, times, presses })}
       {@const until = left(name)}
@@ -45,10 +53,10 @@
         {m.me_pairs_times({ times: count(times, 1) })}
         {m.me_seen_right({ count: presses, times: count(presses) })}
       </span>
-      {#if until}<span class="until">{m.me_pairs_left({ day: longDay(until) })}</span>{/if}
+      {#if until}<span class="until">{m.me_pairs_left(dayAfter(until))}</span>{/if}
     {/snippet}
     {#snippet action({ name })}
-      {#if keyboard.here && !left(name)}
+      {#if keyboard.here}
         <TextButton label={m.me_train()} about={name} href={trainingOf(language, [name], what)} />
       {/if}
     {/snippet}

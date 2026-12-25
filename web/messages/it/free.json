@@ -55,7 +55,6 @@
   "free_end_words": "{count, plural, one {# parola al minuto} other {# parole al minuto}}",
   "free_end_letters": "{count, plural, one {# lettera al minuto} other {# lettere al minuto}}",
   "free_end_usual": "Di solito ne fai {usual}.",
-  "free_end_covered": "Senza coprire le mani ne fai {usual}.",
   "free_end_missing": "{count, plural, one {Ancora un test come questo e saprai quante ne fai di solito.} other {Ancora # test come questo e saprai quante ne fai di solito.}}",
   "free_end_same": "Un testo già scritto non cambia la tua velocità solita.",
   "free_end_right": "{right, plural, one {{right} lettera giusta} other {{right} lettere giuste}} su {typed}.",
@@ -76,9 +75,12 @@
   "free_level_rain": "Per il livello {level} servono {needed} parole prese su 100.",
   "free_level_echo": "Per il livello {level} servono {needed} parole ricordate su 100.",
   "free_level_beat": "Per il livello {level} servono {needed} lettere a tempo su 100.",
-  "free_test_covered": "{name}, senza guardare",
   "free_test_seconds": "{amount} secondi",
   "free_test_count": "{amount} parole",
   "free_texts_count": "{count, plural, one {# testo} other {# testi}}",
-  "free_texts_all": "Cambia testo"
+  "free_texts_all": "Cambia testo",
+  "free_covered": "Prova con le mani coperte",
+  "free_covered_left": "Ti resta {vowel, select, yes {l’} other {il }}{share} della velocità",
+  "free_covered_told": "Con le mani coperte: {covered}. Di solito: {usual}.",
+  "free_covered_wrong": "Per il confronto servono almeno {needed} lettere giuste su 100."
 }

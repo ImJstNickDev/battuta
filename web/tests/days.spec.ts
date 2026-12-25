@@ -70,7 +70,7 @@ test("whoever has missed yesterday can save the days, start again, and think aga
   await expect(page.getByText("Your record: 3 days in a row")).toBeVisible();
   // It does not ask twice in a day, and it does not close the door either.
   await page.reload();
-  await page.getByRole("link", { name: "Save the 3 days before" }).click();
+  await page.getByRole("link", { name: "Save the 3 days you had" }).click();
   await expect(field(page)).toBeFocused();
   await expect(page.getByText("Reach the end to save").first()).toBeVisible();
 });

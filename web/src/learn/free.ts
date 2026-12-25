@@ -9,8 +9,6 @@ export interface Test {
   /** Seconds, or words. */
   readonly unit: "s" | "w";
   readonly of: "words" | "sentences";
-  /** Typed without looking at the keys: it is compared with the usual speed, and is no part of it. */
-  readonly covered?: boolean;
 }
 
 export const TESTS: readonly Pick<Test, "amount" | "unit">[] = [
@@ -21,21 +19,18 @@ export const TESTS: readonly Pick<Test, "amount" | "unit">[] = [
 export const GAMES = ["rain", "echo", "beat"] as const;
 export type Game = (typeof GAMES)[number];
 
-export const testPlace = ({ amount, unit, of, covered }: Test): string =>
-  `test:${amount}${unit}${of === "words" ? "" : `.${of}`}${covered ? ".covered" : ""}`;
+export const testPlace = ({ amount, unit, of }: Test): string =>
+  `test:${amount}${unit}${of === "words" ? "" : `.${of}`}`;
 
 /** The same text a second time is quicker: it does not count among the tests of its kind. */
 export const AGAIN = ".again";
 
 export function testAt(place: string): Test | undefined {
-  const [, amount, unit, of, covered] =
-    /^test:(\d+)([sw])(?:\.(sentences))?(?:\.(covered))?(?:\.again)?$/u.exec(place) ?? [];
+  const [, amount, unit, of] =
+    /^test:(\d+)([sw])(?:\.(sentences))?(?:\.again)?$/u.exec(place) ?? [];
   const known = TESTS.find((test) => String(test.amount) === amount && test.unit === unit);
-  return known && { ...known, of: of ? "sentences" : "words", ...(covered && { covered: true }) };
+  return known && { ...known, of: of ? "sentences" : "words" };
 }
-
-/** The first one is at the end of the first questions: `start:it.covered`. */
-export const isCovered = (place: string): boolean => /^(?:start|test):.*\.covered\b/u.test(place);
 
 /** Which of the four things to do on the page a run belongs to. */
 export type Kind = "test" | "text" | "game" | "code";

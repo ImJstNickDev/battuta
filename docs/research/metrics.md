@@ -16,6 +16,8 @@ Research from December 2026. Status lines say whether an independent review conf
 - Progress is measured on words never seen before, on different days. Below a 10% difference the app says that there is no measurable change for now (L12, M24).
 - No best score is put in evidence. The speed test shows the recent median, not the record (M14, M35).
 - The consistency percentage, peak speed, lifetime stars and the certificate are dropped (M08, M07, M11, M34).
+- Whether exercises on slow pairs help is measured on each person: half of the pairs have none, in turns of two weeks. [How](#do-the-exercises-on-slow-pairs-help).
+- What somebody knew is measured again after gaps of 1, 3, 7 and 21 days, and after a gap that went badly it starts from the first (L13). [How](#what-has-not-been-typed-for-long).
 - Levels exist, but they measure practice only. Ability is measured by a separate rank that depends only on official tests (M12).
 - Motivation rests on days in a row, with pauses and a long exercise that save a missed day (M27, M28).
 - For every key press the raw log stores the key, the time since the previous press and the hold time. All metrics come from the log through one pure, versioned function, `replay()` (R01, R02, R03, R08).
@@ -739,7 +741,7 @@ The values below are starting points for `shared/params.json`. Those marked prov
 | Sessions in the "typical value" | 5-10 | sessions | M35 | Provisional |
 | Tests in the recent median | 5-10 | tests | M14 | Provisional |
 | Speed above which overlap is shown | about 40 | WPM | L05 | Provisional |
-| Gaps between reviews | 1, 3, 7, 21 | days | L13 | Provisional; a proposal without direct evidence |
+| Gaps between reviews | 1, 3, 7, 21 | days | L13 | Provisional; a proposal without direct evidence. `due.days` |
 | Time step of the raw log | 1 | ms | R05 | Format of the record |
 | Clock step of Firefox on Windows | 15.625 | ms | R05 | Switches off rhythm, overlap and hold time |
 | Clock step with resistFingerprinting | 16.67 | ms | R05 | Switches off overlap, hold time and evenness |
@@ -787,6 +789,40 @@ Hesitations never become advice by themselves: when they fall on some letters, t
 
 Nobody can see the eyes (R08). The advice called `eyes` says only that mistakes are noticed after many letters. When the beginning of words is slow too, that time is added to it, because whoever looks down has to look up again. This is an inference.
 
+### What has not been typed for long
+
+`web/src/learn/due.ts` goes through the days on which each character of the path was typed, on the keyboard in use. A character has to hold through a gap of 1 day, then 3, 7 and 21. It holds when it is typed at least that long after the last time that counted, with 85 letters right out of 100 (`review.under`). Below that it goes back to one day. The last gap stays at 21 days: in the study behind L13 most of what is lost is lost in the first months, and a longer gap would only find it later.
+
+A character that nobody has typed for the whole of its gap is due. Capitals count as their small letter. What was never typed is not due: the path has still to teach it, or the person has jumped over it. The next stop made of words or sentences, or the next review, begins with three of the due characters at most, those of the longest ago first, in one line of words and numbers, or in a short sentence or a price for a sign that no word has. If its text has them already, nothing is added. The line takes the place of other words, so the text is as long as before. Games, challenges, sprints and texts with new keys are left alone, and so are texts shorter than two lines.
+
+The day comes from the runs alone. Whether it went badly comes from the key logs of the latest runs, as for the slow pairs: a log that is not at hand says nothing, and the character counts as right.
+
+In 120 days of a simulated beginner one stop in ten begins with such a line, and one in 25 of somebody who types already. Most are the letters that Italian hardly has, digits and marks.
+
+### Do the exercises on slow pairs help?
+
+No study that we read says so, and a slow pair gets quicker by itself with practice. So `web/src/learn/turns.ts` leaves half of the slow pairs without exercises, drawn by a hash of the pair, and the halves change places every two weeks. Whatever else makes somebody quicker does the same to both halves. `web/src/metrics/compare.ts` compares them:
+
+- A slow pair counts in a turn if it was slow until the middle of the turn before: 16 at most, as many as the two halves can have in the texts.
+- Its gain is the time in the last week of the turn before, less the time in the last week of this one. Those two weeks have no part in choosing the pair: one chosen for a slow week would be quicker in the next by itself.
+- Only texts whose words hardly ever come back count: sentences, pages, code, challenges, tests. An exercise repeats its words, so a pair would be quicker there without being quicker anywhere else.
+- Each gain weighs as much as the strikes behind it, and the two halves are compared inside each turn.
+- A test over all the changes, as if each were independent, was tried first: it said that exercises help to 4 of 10 people for whom they did nothing, because it looked at exercises too and the page is looked at again and again. So the difference is worked out 999 times more, with halves drawn in another way. The page says the two numbers only if at most 1 in 200 of all the draws, the real one included, differ as much, after four turns at least. It looks at the last thirteen turns, half a year.
+
+The halves change places, and are not drawn again: whoever had no exercises in one turn has them in the next, which doubles what there is to see. What somebody trains by hand is not taken away: it makes the halves more alike, so the page can miss a difference and does not invent one. A word can also come back in a sentence, a little more often in an exercise: that is not corrected.
+
+Simulated people (`web/src/learners/compare.test.ts`), 15 minutes a day, who look at the page at every turn:
+
+| Who | People | Told something after four months | After six | Told something false |
+|---|---|---|---|---|
+| exercises do nothing, types already | 16 | 0 | 0 | 0 |
+| exercises do nothing, begins from zero | 16 | 0 | 0 | 0 |
+| 100 strikes in exercises halve what a slow pair costs, two weeks without them bring half of it back | 16 | 4 | 8 | 0 |
+
+Whoever looks at every turn gives chance many occasions. The limit was first 1 in 100: two of these 32 people were then told that exercises help when they did nothing, and the last row had 6 and 9. It was halved after that, on the same lives, so the zeros of the table prove little by themselves. In eight lives where exercises do nothing, each of 1,000 other ways to divide the pairs was taken for the real one: in half a year the page would have said something false for 14 of them in 1,000 with somebody who types already, and for 3 with a beginner. With 1 in 100 they were 29 and 7.
+
+A smaller effect stays under the noise for most people, because a slow pair is met in every text: in the first two weeks of one of these lives, 174 times without exercises and 232 with them. Then the page goes on saying that it is measuring, which is true.
+
 ### Thresholds
 
 All in `shared/params.json`. "Ours" means a choice made here, without a measure behind it.
@@ -814,6 +850,9 @@ All in `shared/params.json`. "Ours" means a choice made here, without a measure 
 | `progress.unseen` | 90% | share of a text that has to be new, on every keyboard | ours |
 | `progress.noise`, `progress.doubt` | .085, 4 | how far days are from each other before they have shown it, and how many days that is worth | L12; the weight is ours |
 | `progress.typicalFrom` | 3 | runs before there is a usual speed | ours; the window of 10 is `speed.window` |
+| `due.days`, `due.keys` | 1, 3, 7, 21; 3 | days that a character has to hold through, and how many come back in one text | L13; the number is ours |
+| `compare.days`, `compare.turns`, `compare.latest`, `compare.pairs` | 14, 4, 13, 16 | length of a turn, fewest and most turns compared, slow pairs in each | the plan; the rest is ours, chosen with the simulation |
+| `compare.draws`, `compare.chance` | 999, .005 | other halves to compare with, and how many may differ as much | ours, chosen with the simulation |
 | `advice.slips` | 5 in 100 | mistakes that are normal | our own star for precision, 95; beyond the worst tenth of L01 |
 | `advice.late` | 2.5 | presses before a mistake is noticed | ours; L08 has a mean of 1.7 |
 | `advice.starts` | 2.2 | times the pace, at the beginning of a word | L10: nine people out of ten are below 2.17 |

@@ -86,7 +86,7 @@
   "path_repair_more": "You didn’t type yesterday. Do a long exercise today.",
   "path_repair_task": "reach the end",
   "path_repair_drop": "Start again from today",
-  "path_repair_still": "Save the {days} days before",
+  "path_repair_still": "Save the {days} days you had",
   "path_yesterday": "yesterday",
   "path_tomorrow": "tomorrow",
   "path_hard_open": "Extra challenge",

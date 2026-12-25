@@ -67,7 +67,6 @@ What somebody typed in one go. `web/src/model.ts` has the exact type.
 | `book:it.pinocchio.3.120` | a page of a book, from that paragraph and that character |
 | `exam:<id>` | an official test |
 | `test:60s`, `test:50w.sentences` | a speed test |
-| `test:60s.sentences.covered` | without looking at the keys: shown beside the usual speed, and never a part of it |
 | `test:60s.again` | the same text once more: it says nothing about the usual speed |
 | `text:<id>.3.120` | a page of a text of one's own, from that paragraph and that character |
 | `game:rain.7` | a game on its own, at that level |
@@ -75,7 +74,7 @@ What somebody typed in one go. `web/src/model.ts` has the exact type.
 | `pairs:it.ch-h%C3%A9` | pairs of letters that somebody wants to train, written as in an address |
 | `words:it.sempre-perch%C3%A9` | words that somebody wants to train |
 | `code:python` | code, apart from the branches |
-| `start:it` | the first test, in one’s own way; `start:it.covered` without looking at the keys |
+| `start:it` | a line in one’s own way; `start:it.covered` is the next one, with the hands covered |
 
 ### Key log
 
@@ -150,7 +149,7 @@ The spaces at the beginning of a line of code are never typed and never counted.
 | branches, code, numbers, names, words that stand alone | nothing |
 | books | the list of the chapters, then a part for each chapter |
 
-A text comes out of `textFor`, in `web/src/learn/texts.ts`, with the same words every time that course, stop, keyboard, speed, seed, slow pairs, hidden sentences and past runs are the same. The seed is how many times the stop has been typed: each stop goes on through its lists from there. For a speed test it is how many speed tests of any length there were: two of them never begin with the same words. Out of what comes next, it takes first what the last 500 runs do not have, then what they had longest ago (`web/src/learn/seen.ts`), because all units take their sentences from the same few thousand. A third of the list is only for challenges. A list that is over begins again in another order. A review has two halves, each on lines of its own: a unit just before, and the one fourteen units back. Where it has single words, three in ten have a letter that the language hardly uses, such as J and K in Italian: nothing else would bring them back.
+A text comes out of `textFor`, in `web/src/learn/texts.ts`, with the same words every time that course, stop, keyboard, speed, seed, slow pairs, old characters, hidden sentences and past runs are the same. The seed is how many times the stop has been typed: each stop goes on through its lists from there. For a speed test it is how many speed tests of any length there were: two of them never begin with the same words. Out of what comes next, it takes first what the last 500 runs do not have, then what they had longest ago (`web/src/learn/seen.ts`), because all units take their sentences from the same few thousand. A third of the list is only for challenges. A list that is over begins again in another order. A review has two halves, each on lines of its own: a unit just before, and the one fourteen units back. Where it has single words, three in ten have a letter that the language hardly uses, such as J and K in Italian: nothing else would bring them back.
 
 **Code of a sentence.** Eight characters: FNV-1a on 32 bits of its UTF-8 bytes, as it is written in its file, then the final mix of MurmurHash3, in lower-case hexadecimal with its leading zeros. The browser and the server check it on `shared/vectors/codes.json`. The administrators hide a sentence by this code. In the branches a letter, a story and a rhyme have one code for all their lines, joined with a line feed, and are hidden whole; in a list of sentences each has its own (`hideableIn` in `web/src/learn/records.ts`).
 
@@ -415,8 +414,10 @@ The icons come from `node tools/icons.ts`.
 - **Settings** that this version does not know, or that make no sense, count as not chosen, and stay as they are where they are kept. `web/src/state/settings.ts` has a check for each. Until somebody chooses them, language and keyboard are a guess.
 - **The language of the interface** is the setting `locale`. Paraglide remembers it in the browser; on another device it is taken over at the next start, never in the middle of a page.
 - **A text** comes from `exerciseAt(place)`, in `web/src/state/exercise.ts`: all that a lesson needs, for each place that the browser can resolve. A review is made of the pairs that went wrong in the run that asked for it.
+- **How much somebody looks at the keys** is in two lines, `start:it` and `start:it.covered`. The first visit asks for them, and the page `/free/covered` whenever somebody wants: `web/src/learn/look.ts` puts them together. They are no part of the usual speed. Only the covered one is a guess of it, until something else is typed. Runs at `test:60s.sentences.covered` come from version 0.9.0, which had them as speed tests: they stay in the list of the exercises, and are no part of the usual speed either.
+- **What has not been typed for long comes back.** `web/src/learn/due.ts` works out from the runs which characters are due, and `exerciseAt` gives them to `textFor`. A stop of words or sentences, or a review, begins with three of them at most, and `Text.back` names them. The page of the keys says since when each was not typed. [The rule](research/metrics.md#what-has-not-been-typed-for-long).
+- **Half of the slow pairs have no exercises**, unless the setting `compare` is off: `web/src/learn/turns.ts` says which, from the pair and from the number of the two weeks alone, so every computer leaves out the same ones and nothing is stored. The halves change places every second Monday. Only what the app chooses leaves them out, the texts and the advice: what somebody asks for (`pairs:`) and the pairs that went wrong before a review are always given. The page of the slow pairs says [whether exercises help](research/metrics.md#do-the-exercises-on-slow-pairs-help), once `web/src/metrics/compare.ts` can tell.
 - **The slow pairs** of the person come from `web/src/state/numbers.ts`, which reads each key log once and keeps its numbers only in the memory of the page. `recentNumbers` gives those that advice wants, `numbersIn` those of any runs. A text waits a fifth of a second for them, then does without: so the page of a unit works them out as soon as it opens. The words and the sentences of the unit about them begin with a line that names the four slowest.
-- **Half of the slow pairs has no exercises**, for two weeks at a time, unless the setting `compare` is off. `web/src/learn/turns.ts` draws the halves from the pair and the turn alone, so every device has the same. `web/src/metrics/compare.ts` follows each slow pair from one turn into the next, and the page about slow pairs says whether those with exercises gained more. Whoever chooses a pair by hand gets it all the same.
 
 Tests of `.svelte.ts` files begin with `// @vitest-environment client`: otherwise Svelte prepares them for a server, where nothing is remembered.
 

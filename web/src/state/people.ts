@@ -33,6 +33,8 @@ interface Person {
   readonly hard?: boolean;
   /** Types official tests, one every fourth day. */
   readonly exams?: boolean;
+  /** Lives as the people of `learners` do, and learns: it takes some seconds. */
+  readonly learns?: boolean;
 }
 
 export const PEOPLE: Readonly<Record<string, Person>> = {
@@ -82,6 +84,13 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
       plate: "plate.piano",
       boards: true,
     },
+  },
+  // Four months of somebody whom exercises on slow pairs help a lot: the page about them says so.
+  measured: {
+    days: 126,
+    stops: 0,
+    missed: [],
+    learns: true,
   },
 };
 
@@ -163,6 +172,15 @@ export async function storeOf(
 }
 
 async function liveOf(person: Person, course: Course, layout: Layout, now: number) {
+  if (person.learns) {
+    const [{ live }, { HELPED }] = await Promise.all([
+      import("../learners/learner"),
+      import("../learners/people"),
+    ]);
+    const own = { ...HELPED, language: course.language, keyboard: layout.id };
+    const noon = new Date(now).setUTCHours(12, 0, 0, 0);
+    return live(own, person.days - 1, 2, noon - (person.days - 1) * DAY);
+  }
   const random = randomFrom(7);
   const runs: Run[] = [];
   const events: Event[] = [];

@@ -3,7 +3,7 @@ import params from "../../../../shared/params.json";
 import { named } from "../../app/names";
 import { characters } from "../../engine/typing";
 import { hardOfSection, hardOfWeek } from "../../game/hard";
-import { isCovered, kindAt } from "../../learn/free";
+import { kindAt } from "../../learn/free";
 import { whoIsOnRidges } from "../../learn/layouts";
 import { usualOf } from "../../learn/path";
 import type { Layout, Names, Stop, StopKind, Unit } from "../../learn/types";
@@ -11,6 +11,7 @@ import { padFinger } from "../../look/keypad";
 import { groundOf } from "../../look/stairs";
 import { partsOf } from "../../model";
 import { m } from "../../paraglide/messages";
+import { keyName, list } from "../me/say";
 import { getLocale } from "../../paraglide/runtime";
 import { app } from "../../state/app.svelte";
 import { type Exercise, exerciseAt, type PageInfo } from "../../state/exercise";
@@ -143,7 +144,6 @@ async function wordsOf(
   if (kind === "repair") return { name: m.path_review(), intro: m.lesson_intro_repair() };
   if (kind === "pairs") return { name: m.lesson_name_pairs(), intro: m.lesson_intro_pairs() };
   if (kind === "words") return { name: m.me_words(), intro: m.lesson_intro_slow_words() };
-  if (isCovered(place)) return { name: m.lesson_name_test(), intro: m.start_covered_more() };
   if (kind === "test")
     return {
       name: m.lesson_name_test(),
@@ -168,11 +168,14 @@ async function wordsOf(
         ? m.lesson_intro_challenge({ needed: stop.needed })
         : m.lesson_intro_code(),
     };
+  if (text.back) {
+    const keys = list(text.back.map(keyName));
+    return { name: name(), intro: m.lesson_intro_back({ count: text.back.length, keys }) };
+  }
   if (kind === "review") return { name: name(), intro: m.lesson_intro_review_added() };
   // The games and the challenge have rules to tell.
   if (pairs && (stop?.kind === "words" || stop?.kind === "sentences")) {
-    const list = new Intl.ListFormat(getLocale()).format(pairs.slice(0, SOME));
-    return { name: name(), intro: m.lesson_intro_own({ pairs: list }) };
+    return { name: name(), intro: m.lesson_intro_own({ pairs: list(pairs.slice(0, SOME)) }) };
   }
   return { name: name(), intro: intro({ needed: stop?.needed ?? HARD }) };
 }

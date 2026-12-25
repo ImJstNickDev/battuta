@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { inFigures } from "../../app/numbers";
+  import { inFigures, vowelIn } from "../../app/numbers";
   import Ask from "../../look/Ask.svelte";
   import Field from "../../look/Field.svelte";
   import TextButton from "../../look/TextButton.svelte";
@@ -56,7 +56,7 @@
       <Field type="date" label={m.settings_keys_until()} max={app.today} bind:value={day} />
       <Ask
         label={m.settings_keys_erase()}
-        question={m.settings_keys_ask({ day: named })}
+        question={m.settings_keys_ask({ day: named, vowel: vowelIn(named) })}
         more={m.settings_keys_ask_more({ count, runs: inFigures(count) })}
         yes={m.settings_keys_erase()}
         onyes={() => erase("keys")}

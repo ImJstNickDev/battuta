@@ -98,4 +98,8 @@ test("the old speed is known only when somebody looked at the keys", () => {
   expect(oldWayOf([before], "it")).toBeDefined();
   expect(oldWayOf([run("2026-12-25", 60, "start:it")], "it")).toBeUndefined();
   expect(oldWayOf([before, covered(60)], "en")).toBeUndefined();
+  // Whoever tries again after months does not change what they were.
+  const later = [run("2026-12-25", 90, "stop:it.fj.1"), run("2026-12-25", 240, "start:it")];
+  expect(Math.round(oldWayOf([before, covered(60), ...later], "it") ?? 0)).toBe(210);
+  expect(oldWayOf(later, "it")).toBeUndefined();
 });

@@ -3,8 +3,8 @@ import type { Run } from "../model";
 import type { Sort } from "../metrics/run";
 import type { Hand, Reach } from "../metrics/times";
 import { chordsFor, fingerOf, placeOf } from "./layouts";
-import { isCovered } from "./free";
 import { firstLate } from "./course";
+import { isLook } from "./look";
 import { findStop } from "./path";
 import type { Course, Layout, Unit } from "./types";
 
@@ -31,7 +31,7 @@ export function handOn(layout: Layout, onPad = false): Hand {
 }
 
 /** Where the text is real language, whoever chose it. */
-const FREE = new Set(["test", "exam", "text", "book", "duel", "race", "start"]);
+const FREE = new Set(["test", "exam", "text", "book", "duel", "race"]);
 /** The game sets the time, or the memory does. */
 const PACED = new Set(["rain", "echo", "beat"]);
 /** Units about doubled letters, or one hand, are made of harder words than a page is. */
@@ -59,7 +59,7 @@ export function sortIn(course: Course): (run: Pick<Run, "place" | "glue" | "scor
   return ({ place, glue, score }) => {
     const [where = ""] = place.split(":");
     if (score.words || glue === "" || where === "game") return "paced";
-    if (isCovered(place)) return "practice";
+    if (isLook(place)) return "practice";
     if (FREE.has(where)) return glue === " " ? "text" : "practice";
     if (!stops.has(place)) stops.set(place, findStop(course, place));
     const found = stops.get(place);
@@ -73,5 +73,20 @@ export function sortIn(course: Course): (run: Pick<Run, "place" | "glue" | "scor
     return glue === " " && language && letters.every((key) => unit.known.has(key))
       ? "text"
       : "practice";
+  };
+}
+
+/** Stops with a text of their own. The words of the others come back, the more so in an exercise. */
+const WHOLE = new Set(["sentences", "text", "challenge", "hard"]);
+
+/** The runs whose words had hardly been typed before: sentences, pages, code, tests. */
+export function wholeIn(course: Course): (run: Pick<Run, "place">) => boolean {
+  const stops = new Map<string, boolean>();
+  return ({ place }) => {
+    if (FREE.has(place.split(":")[0] ?? "")) return !isLook(place);
+    let whole = stops.get(place);
+    if (whole === undefined)
+      stops.set(place, (whole = WHOLE.has(findStop(course, place)?.stop.kind ?? "")));
+    return whole;
   };
 }

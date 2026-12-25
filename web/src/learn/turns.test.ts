@@ -1,18 +1,37 @@
 import { expect, it } from "vitest";
-import { isLeft, lastDayOf, turnOf } from "./turns";
+import { addDays } from "../game/calendar";
+import { diceOf, shuffled } from "./random";
+import { beginningOf, isLeft, lastDayOf, turnOf } from "./turns";
 
-it("changes turn every second Monday", () => {
+const letters = Array.from("abcdefghilmnopqrstuvzàèìòù");
+const PAIRS = letters.flatMap((first) => letters.map((second) => first + second));
+
+/** How many are left without exercises. */
+const out = (pairs: readonly string[]) => pairs.filter((pair) => isLeft(pair, 0)).length;
+
+it("lasts two weeks, from a Monday", () => {
   const turn = turnOf("2026-12-25");
-  expect(lastDayOf(turn)).toBe("2027-01-03");
-  expect(turnOf("2027-01-03")).toBe(turn);
-  expect(turnOf("2027-01-04")).toBe(turn + 1);
+  const first = beginningOf(turn);
+  expect(new Date(first).getUTCDay()).toBe(1);
+  expect(turnOf(addDays(first, -1))).toBe(turn - 1);
+  expect(lastDayOf(turn)).toBe(addDays(first, 13));
+  expect(turnOf(lastDayOf(turn))).toBe(turn);
+  expect(turnOf(addDays(first, 14))).toBe(turn + 1);
 });
 
-it("leaves half of the pairs without exercises, and another half the next time", () => {
-  const letters = Array.from("abcdefghijklmnopqrstuvwxyz ");
-  const pairs = letters.flatMap((one) => letters.map((other) => one + other));
-  const left = (turn: number) => pairs.filter((pair) => isLeft(pair, turn));
-  expect(left(3).length / pairs.length).toBeCloseTo(0.5, 1);
-  const again = left(4).filter((pair) => isLeft(pair, 3));
-  expect(again.length / left(4).length).toBeCloseTo(0.5, 1);
+it("changes places at every turn", () => {
+  expect(PAIRS.every((pair) => isLeft(pair, 7) !== isLeft(pair, 8))).toBe(true);
+});
+
+it("divides any few pairs about evenly, also those of one letter", () => {
+  const dice = diceOf("few");
+  const tries = Array.from({ length: 400 }, () => out(shuffled(dice, PAIRS).slice(0, 8)));
+  expect(tries.reduce((sum, one) => sum + one, 0) / tries.length).toBeCloseTo(4, 0);
+  // Nearly nobody has all of their slow pairs on one side.
+  expect(tries.filter((one) => one === 0 || one === 8).length).toBeLessThan(12);
+  for (const letter of letters) {
+    const share = out(PAIRS.filter((pair) => pair.includes(letter))) / (2 * letters.length - 1);
+    expect(share, letter).toBeGreaterThan(0.25);
+    expect(share, letter).toBeLessThan(0.75);
+  }
 });

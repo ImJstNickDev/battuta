@@ -12,6 +12,7 @@
   import Compare from "./about/Compare.svelte";
   import Fingers from "./about/Fingers.svelte";
   import { handsIn } from "./fingers";
+  import Looks from "./about/Looks.svelte";
   import Language from "./about/Language.svelte";
   import Minute from "./about/Minute.svelte";
   import Mistakes from "./about/Mistakes.svelte";
@@ -52,7 +53,7 @@
 >
   {#if app.runs.length > 0 && subject !== "language"}<Filter {course} />{/if}
   {#if head && !head.early}
-    {#if subject === "speed" && speeds}<Speed {speeds} raw={read.raw} old={read.old} covered={read.covered} {texts} />
+    {#if subject === "speed" && speeds}<Speed {speeds} raw={read.raw} old={read.old} looks={read.looks} {texts} />
     {:else if subject === "mistakes" && keys && layout}
       <Mistakes mistakes={keys.mistakes} cost={keys.cost} {runs} {layout} />
     {:else if subject === "minute" && keys?.minute}<Minute minute={keys.minute} hands={handsIn(layout)} />
@@ -66,8 +67,9 @@
         slow={slow.map((one) => ({ ...one, name: one.pair }))}
         language={chosenNow().language}
         left={(pair) => (isTrained(pair) ? undefined : lastDayOf(turnOf(app.today)))}
-      />
-      {#if app.settings.compare && layout}<Compare language={chosenNow().language} {layout} />{/if}
+      >
+        {#if app.settings.compare && layout}<Compare {layout} />{/if}
+      </Slow>
     {:else if subject === "words" && texts}
       <Slow
         what="words"
@@ -82,8 +84,10 @@
       {#if someErased}<p>{m.me_erased()}</p>{/if}
       <Runs {runs} {course} erased={app.erased} />
     {/if}
-  {:else if head && keyboard.here}
-    <div><SpaceBar alone label={m.me_path_go()} onpress={() => go("/")} /></div>
+  {:else if head}
+    {#if keyboard.here}<div><SpaceBar alone label={m.me_path_go()} onpress={() => go("/")} /></div>{/if}
+    <!-- Two lines are enough for this one. -->
+    {#if subject === "speed"}<Looks looks={read.looks} />{/if}
   {/if}
   {#if rests}
     {#if read.partial}<p>{m.me_partial()}</p>
