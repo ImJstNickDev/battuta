@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { listen } from "../../engine/input";
+  import Disc from "../../look/Disc.svelte";
   import { calm, LEAN } from "../../look/stairs";
   import Way from "../../look/Way.svelte";
   import { m } from "../../paraglide/messages";
@@ -262,7 +263,7 @@
       {@const done = drop.fate === "taken" ? drop.word.length : id === target ? typed : 0}
       {@const wrong = id === target && slipped ? 1 : 0}
       <p class="drop {drop.fate}" class:target={id === target} class:deep={drop.deep} data-drop={id} {@attach fall(id)}>
-        <span><i>{drop.word.slice(0, done)}</i>{#if id === target}<b class="ball"></b>{/if}{#if wrong}<em>{drop.word.slice(done, done + 1)}</em>{/if}{drop.word.slice(done + wrong)}</span>
+        <span><i>{drop.word.slice(0, done)}</i>{#if id === target}<b class="ball"><Disc /></b>{/if}{#if wrong}<em>{drop.word.slice(done, done + 1)}</em>{/if}{drop.word.slice(done + wrong)}</span>
       </p>
     {/each}
   </div>
@@ -415,8 +416,6 @@
     width: 0.8em;
     height: 0.8em;
     margin-left: -0.12em;
-    border-radius: 50%;
-    background: var(--you);
     animation: hop 160ms cubic-bezier(0.3, 0, 0.6, 1);
   }
 

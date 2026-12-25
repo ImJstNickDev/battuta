@@ -66,11 +66,12 @@ export function marksFor(
   ];
 }
 
-export function titleOf(task: Task, { passed }: Outcome, five: boolean): string {
+export function titleOf(task: Task, { passed }: Outcome, five: boolean, party = false): string {
   if (task.first) return m.lesson_end_first();
   if (passed === false) return m.lesson_end_missed();
   if (task.place.startsWith("repair:")) return m.lesson_end_repair();
   if (passed) return m.lesson_end_challenge();
+  if (party) return m.lesson_end_party();
   return five ? m.lesson_end_five() : m.lesson_end();
 }
 

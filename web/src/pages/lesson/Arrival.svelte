@@ -3,11 +3,14 @@
   import Ball from "../../look/Ball.svelte";
   import { toTitle } from "../../look/focus";
   import HighFive from "../../look/HighFive.svelte";
+  import type PartyKind from "../../look/Party.svelte";
   import SpaceBar from "../../look/SpaceBar.svelte";
   import { staged } from "../../look/stage";
-  import { during, LEAN, play, type Point, type Stage, trace } from "../../look/stairs";
+  import { LEAN, play, type Point, type Stage } from "../../look/stairs";
   import TextButton from "../../look/TextButton.svelte";
+  import { flight } from "../../look/trail.svelte";
   import Upright from "../../look/Upright.svelte";
+  import { worn } from "../../look/worn.svelte";
   import { inFigures } from "../../app/numbers";
   import { m } from "../../paraglide/messages";
   import { app, type Outcome } from "../../state/app.svelte";
@@ -39,7 +42,14 @@
 
   /** All of them: the ball ends in a hand. */
   const five = $derived(!missed && marks.every(({ won }) => won));
-  const title = $derived(titleOf(task, outcome, five));
+  /** What takes the place of the hand, for whoever wears a celebration. */
+  const party = $derived(five && worn.party !== "plain");
+  let Party = $state.raw<typeof PartyKind>();
+  $effect(() => {
+    // Without a network the ball stands there with its points, and nothing is missing.
+    if (party) void import("../../look/Party.svelte").then((part) => (Party = part.default)).catch(() => {});
+  });
+  const title = $derived(titleOf(task, outcome, five, party));
 
   let stage = $state.raw<Stage>();
   /** Jumps done, as a number that grows: 1.5 is half way from the first step to the next. */
@@ -72,14 +82,17 @@
     if (!layout) return [];
     const { wide, tall, goal, star, steps } = layout;
     const tops = steps.map(({ middle, height }): Point => [middle, -height - FEET * star]);
-    const end: Point = [goal - LEAN * tall + wide / 2, five ? -tall - 30 * d : -tall];
+    const end: Point = [goal - LEAN * tall + wide / 2, -tall - (party ? 5 : five ? 30 : 0) * d];
     return [[-110 * d, -tall], ...tops.filter((_, index) => marks[index]?.won), end];
   });
   const jump = $derived(Math.min(Math.floor(clock), landings.length - 2));
-  const [x, y] = $derived.by((): Point => {
-    const [from, to] = [landings[jump], landings[jump + 1]];
-    return from && to ? during(from, to, rise, clock - jump) : [0, 0];
-  });
+  const { during, trace, trail, Show } = $derived(flight());
+  /** Where the ball is after a share of each jump. */
+  const jumps = $derived(
+    landings.slice(1).map((to, index) => (share: number) => during(landings[index] ?? to, to, rise, share)),
+  );
+  const share = $derived(Math.min(1, clock - jump));
+  const [x, y] = $derived(jumps[jump]?.(share) ?? [0, 0]);
   const landed = $derived(clock >= landings.length - 1);
   /** A star is won when the ball touches it. */
   const reached = (index: number) =>
@@ -89,7 +102,8 @@
     let halt: (() => void) | undefined;
     const waiting = setTimeout(() => {
       const last = landings.length - 1;
-      halt = play(360 * last, (share) => (clock = share * last));
+      // One more than the last jump: the trail goes away.
+      halt = play(360 * (last + 1), (done) => (clock = done * (last + 1)));
     }, 200);
     return () => {
       clearTimeout(waiting);
@@ -112,15 +126,19 @@
 
   <div class="room" class:small {@attach staged((room) => (stage = room))}>
     {#if stage}
-      {#if five && layout}
+      {#if five && layout && !party}
         <div class="hand" style:left="{landings.at(-1)?.[0]}px" style:bottom="{layout.tall - 63 * d}px"><HighFive /></div>
       {/if}
       <svg class="jumps" aria-hidden="true">
         {#each landings.slice(1) as to, index (index)}
-          {#if index < jump}<path d={trace(landings[index] ?? to, to, rise)} />
-          {:else if index === jump}<path d={trace(landings[index] ?? to, to, rise, clock - jump)} />{/if}
+          {#if index < jump}<path d={trace(landings[index] ?? to, to, rise, 1)} />
+          {:else if index === jump}<path d={trace(landings[index] ?? to, to, rise, share)} />{/if}
         {/each}
       </svg>
+      {#if Show && layout}<Show {trail} {jumps} now={clock} {d} />{/if}
+      {#if Party && layout}
+        <Party {x} y={y + 5 * d} {d} begun={landed} {points} unit={m.lesson_points_unit({ count: points })} line={task.lines.at(-1) ?? ""} />
+      {/if}
       <ul>
         {#each marks as { name, won, detail }, index (name)}
           {@const step = layout?.steps[index]}
@@ -159,7 +177,7 @@
           />
         </div>
       </div>
-      {#if layout}<Ball {x} y={y + 5 * d} {points} unit={m.lesson_points_unit({ count: points })} grown={landed} />{/if}
+      {#if layout && !(Party && landed)}<Ball {x} y={y + 5 * d} {points} unit={m.lesson_points_unit({ count: points })} grown={landed} />{/if}
     {/if}
   </div>
 
