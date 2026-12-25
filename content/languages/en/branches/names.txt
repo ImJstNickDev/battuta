@@ -1,12 +1,12 @@
 # Capitals of the North
-Reykjavik is the northernmost capital of a country.
+Reykjavik heats its homes with water from underground.
 Helsinki, in winter, sometimes looks out on a frozen sea.
 Stockholm is spread over fourteen islands.
 Oslo sits at the end of a long fjord.
 A train from Copenhagen takes you to Sweden in no time.
 Tallinn is a ferry ride away from Helsinki.
-Vilnius is the capital of Lithuania, and Riga of Latvia.
-Nuuk, in Greenland, has fewer than 25,000 people.
+Riga, in Latvia, has hundreds of Art Nouveau buildings.
+Nuuk, in Greenland, has only about 20,000 people.
 # Capitals of Europe
 Vienna, Budapest, and Belgrade share the Danube.
 Warsaw became the capital of Poland after Krakow.
@@ -19,47 +19,47 @@ Valletta, in Malta, is one of the smallest capitals.
 # Capitals of Asia
 Tokyo was called Edo until 1868.
 Kuala Lumpur means "muddy confluence" in Malay.
-Kathmandu lies in a high valley in Nepal.
+Legend says the Kathmandu Valley was once a lake.
 Thimphu, in Bhutan, has no traffic lights.
-Hanoi is the capital of Vietnam, not Ho Chi Minh City.
+In Hanoi, you can have your coffee with egg.
 Ulaanbaatar is the coldest capital in the world.
 Baku, on the Caspian Sea, lies below sea level.
 The full name of Bangkok has more than a hundred letters.
 # Capitals of Africa
 Nairobi has a national park with lions and giraffes.
-Windhoek is the capital of Namibia.
+Windhoek, in Namibia, probably means "windy corner".
 Kinshasa and Brazzaville face each other across the Congo.
 Kigali is the capital of Rwanda, a land of many hills.
 Addis Ababa stands more than 2,300 meters above the sea.
 Rabat, not Casablanca, is the capital of Morocco.
-Kampala, in Uganda, is close to Lake Victoria.
-Antananarivo is the capital of Madagascar.
+In Kampala, the quickest taxi is a motorbike.
+Antananarivo means "city of the thousand" in Malagasy.
 # Capitals of the Americas
 Ottawa is the capital of Canada, not Toronto.
 Mexico City was built on top of a lake.
 Quito, in Ecuador, is very close to the equator.
 Kingston, in Jamaica, has a large natural harbor.
-Washington stands on the Potomac River.
+By law, Washington has no skyscrapers.
 Brasilia was built in less than four years.
-Montevideo is the capital of Uruguay.
+Montevideo has a seafront walk over 20 kilometers long.
 Georgetown, in Guyana, has a tall wooden cathedral.
 # Capitals of the Pacific
 Canberra is the capital of Australia, not Sydney.
 Wellington is one of the windiest cities in the world.
-Suva is the capital of Fiji, and Apia that of Samoa.
+Suva is the capital of Fiji, and Apia of Samoa.
 Nuku'alofa, in Tonga, is written with an apostrophe.
-Port Moresby is the capital of Papua New Guinea.
-Honiara is on the island of Guadalcanal.
+Port Moresby is the capital of a land with 800 languages.
+Honiara, in the Solomon Islands, is on Guadalcanal.
 Majuro, in the Marshall Islands, is a very thin atoll.
-The parliament of Nauru meets in Yaren.
+Nauru has no official capital; parliament meets in Yaren.
 # Big Cities of Asia
 Shanghai is divided by the Huangpu River.
 Kyoto was the capital of Japan for over a thousand years.
-Osaka is known in Japan for its street food.
+Osaka has a hot street snack with octopus inside.
 Hong Kong means "fragrant harbor".
 Mumbai was called Bombay until 1995.
 The Terracotta Army stands guard near Xi'an.
-Almaty, in Kazakhstan, is famous for its apples.
+Wild apples still grow in the mountains near Almaty.
 Istanbul has one foot in Europe and one in Asia.
 Jaipur, in India, is known as the Pink City.
 # Cities of the United States
@@ -67,7 +67,7 @@ New York has five boroughs, from Brooklyn to the Bronx.
 The Chicago River has been flowing backward since 1900.
 Jazz was born in New Orleans, near the Mississippi.
 Las Vegas shines in the middle of the Mojave Desert.
-Milwaukee looks out on Lake Michigan.
+Milwaukee and Chicago look out on the same lake.
 In October, Albuquerque is full of hot-air balloons.
 Kansas City is bigger in Missouri than in Kansas.
 Juneau, in Alaska, cannot be reached by road.
@@ -76,7 +76,7 @@ In Key West, you are closer to Cuba than to Miami.
 Winnipeg gave its name to a famous bear called Winnie.
 Montreal sits on an island in the St. Lawrence River.
 Yellowknife is a good place to see the northern lights.
-Whitehorse is the capital of the Yukon.
+Whitehorse is named after rapids that looked like manes.
 Vancouver has a park bigger than Central Park.
 Quebec City still has its old walls.
 Toronto has a tower that is 553 meters tall.
@@ -87,21 +87,21 @@ Casablanca means "white house" in Spanish.
 Johannesburg grew out of the gold rush of 1886.
 Table Mountain rises right behind Cape Town.
 Marrakesh is known as the Red City.
-Lagos is the largest city in Nigeria.
+Lagos has a bridge more than eleven kilometers long.
 Alexandria had a lighthouse among the seven wonders.
 Kumasi, in Ghana, is known for its kente cloth.
-Timbuktu is in Mali, at the edge of the Sahara.
+Timbuktu is a real city, in Mali, near the Sahara.
 Zanzibar has an old quarter called Stone Town.
 # Cities of Great Britain
 York was called Jorvik in the time of the Vikings.
-Oxford and Cambridge race each other in rowing boats.
+Oxford and Cambridge row against each other every spring.
 Edinburgh Castle stands on an old volcano.
 Glasgow has had a subway since 1896.
 Newcastle and Gateshead share the bridges over the Tyne.
 Bath has hot springs that the Romans enjoyed.
 Liverpool stands where the River Mersey meets the sea.
 Cardiff has been the capital of Wales since 1955.
-Exeter has tunnels under its streets.
+Medieval tunnels once carried water under Exeter.
 # Rivers of Europe
 The Danube flows through or along ten countries.
 The Volga is the longest river in Europe.
@@ -138,11 +138,11 @@ The Mackenzie is the longest river in Canada.
 The Hudson reaches the sea at New York.
 You can only get to Iquitos, in Peru, by boat or plane.
 The dark Rio Negro meets paler water near Manaus.
-The Orinoco flows through Venezuela.
-The Kentucky River flows into the Ohio.
+Pink dolphins swim in the Orinoco.
+Mark Twain once steered steamboats on the Mississippi.
 # Lakes
 Lake Baikal, in Siberia, is the deepest in the world.
-Lake Titicaca lies between Peru and Bolivia.
+Some people on Lake Titicaca live on islands of reeds.
 Lake Michigan is the only Great Lake wholly in one country.
 Nobody has ever found Nessie in Loch Ness.
 Finland has more than 180,000 lakes.
@@ -159,14 +159,14 @@ Hillary and Tenzing Norgay climbed Everest in 1953.
 In Nepal, Everest is called Sagarmatha.
 Nanga Parbat means "naked mountain".
 Makalu looks like a huge pyramid of rock and ice.
-The Yeti has left many stories, but no photographs.
+The Yeti has never stood still for a photograph.
 # Mountains of the World
 Kilimanjaro has ice at the top, close to the equator.
 Aconcagua is the highest peak in the Americas.
 Mount Logan, in the Yukon, is the highest in Canada.
 The name Machu Picchu means "old mountain".
-Mount Kosciuszko is 2,228 meters high, in Australia.
-Edward Whymper climbed the Matterhorn in 1865.
+Mount Kosciuszko, in Australia, is 2,228 meters high.
+Edward Whymper was the first to climb the Matterhorn.
 Ben Nevis, in Scotland, is often hidden by clouds.
 Kenya is named after a mountain.
 The flag of Slovenia shows a mountain called Triglav.
@@ -185,25 +185,25 @@ The Croatian island of Krk has no vowels in its name.
 The Faroe Islands have more sheep than people.
 A bridge joins the Isle of Skye to the rest of Scotland.
 On the island of Sark, people travel by tractor and bike.
-Jersey is known for its brown cows and its knitwear.
+Jersey is a small island with famous brown cows.
 Texel is a Dutch island with wide beaches.
 Orkney has stone houses about five thousand years old.
-Ajaccio is the capital of Corsica.
+Napoleon was born in Ajaccio, on the island of Corsica.
 Crete is the largest of the Greek islands.
 # Islands of the Pacific
 Easter Island is also called Rapa Nui.
-Maui, Kauai, and Oahu are islands of Hawaii.
+Wild chickens wander all over Kauai, in Hawaii.
 On the island of Yap, big stone wheels were money.
 Kiritimati is "Christmas" in the local spelling.
 Hokkaido is the cold northern island of Japan.
 The iguanas of the Galapagos can swim in the sea.
 Three countries share the island of Borneo.
 Vanuatu is made up of about eighty islands.
-Bora Bora is a short flight from Tahiti.
+From Tahiti, you can fly to Bora Bora in under an hour.
 # Islands of Warm Seas
 All the lemurs in the world come from Madagascar.
 The dodo lived on Mauritius, and nowhere else.
-Zanzibar has grown cloves for two hundred years.
+Zanzibar has grown cloves for about two hundred years.
 Strange umbrella-shaped trees grow on Socotra, in Yemen.
 Reggae comes from Kingston, Jamaica.
 The steel drum was invented in Trinidad.
@@ -234,12 +234,12 @@ The Kiel Canal joins the North Sea and the Baltic.
 Kentucky is famous for its horses.
 Wyoming has fewer people than many cities.
 The United States bought Alaska in 1867.
-Wisconsin is known for its cheese.
-Kansas grows a lot of wheat.
+In Wisconsin, some fans wear hats shaped like cheese.
+Dorothy flew to the land of Oz from a farm in Kansas.
 Maine is the only state that borders just one other.
 Texas is larger than France.
 Nobody says the last letter of Arkansas.
-New Jersey looks at Manhattan from across the Hudson.
+New Jersey has the best view of Manhattan.
 Hawaii is the only state made up entirely of islands.
 # Counties of England
 Kent is called the Garden of England.
@@ -255,21 +255,21 @@ Sherwood Forest is in Nottinghamshire.
 Nunavut is the largest and youngest of the territories.
 Prince Edward Island is the smallest province.
 The Yukon had a famous gold rush in the 1890s.
-Newfoundland has its own time zone, half an hour ahead.
+Newfoundland has a time zone of its own.
 Polar bears walk near Churchill, in Manitoba.
 Most people in Quebec speak French at home.
 Many dinosaur bones have been found in Alberta.
 Saskatchewan has wide plains and very straight borders.
 New Brunswick has two official languages.
 # Regions of Europe
-Bavaria has Munich as its capital.
+In Bavaria, you can have white sausages for breakfast.
 Jutland is the part of Denmark joined to the continent.
 A village in Wales has a name with 58 letters.
-Seville is the capital of Andalusia.
+The streets of Seville are lined with orange trees.
 The woods of Transylvania are full of bears.
 Reindeer cross the road slowly in Lapland.
 Sicily is the largest island in the Mediterranean.
-Innsbruck is the capital of Tyrol, in Austria.
+Innsbruck has a ski jump high above the city.
 Normandy is known for its apples and its cheese.
 # Trains in Japan
 The train from Kyoto to Osaka takes half an hour.
@@ -292,11 +292,11 @@ The train from Verona to Innsbruck crosses the Brenner.
 The oldest metro line in Budapest dates from 1896.
 # Trains in Great Britain
 Trains from King's Cross go north to York and Edinburgh.
-The Penzance train goes almost to the end of England.
+Trains to Penzance go almost to the end of England.
 The line to Mallaig crosses the Scottish Highlands.
 Change at Crewe for the line to Holyhead.
 From Holyhead, a ferry goes to Dublin.
-London Waterloo has more than twenty platforms.
+In London, Waterloo is not a battle but a station.
 Stockton and Darlington had a steam railway in 1825.
 The London Underground opened in 1863.
 The ferry to Rothesay leaves from Wemyss Bay station.
@@ -305,10 +305,10 @@ The Trans-Siberian goes from Moscow to Vladivostok.
 From Toronto to Vancouver, you sleep on board four times.
 Between Sydney and Perth lies the huge Nullarbor Plain.
 The Orient Express used to run from Paris to Istanbul.
-A tiny train climbs to Darjeeling among the tea gardens.
+A tiny train puffs up to Darjeeling past the tea gardens.
 From Cairo to Aswan, the railway follows the Nile.
 You can take a train from Cusco toward Machu Picchu.
-From Nairobi to Mombasa, it takes five or six hours.
+The train from Nairobi to Mombasa crosses Tsavo.
 # Surnames of Europe
 Schmidt is the German word for a smith.
 Kowalski, in Poland, also comes from a word for smith.
@@ -316,7 +316,7 @@ O'Connor and O'Brien are Irish surnames.
 In Scottish surnames, Mac means "son of".
 Novak is the most common surname in Slovenia.
 Papadopoulos, in Greece, is the son of a priest.
-Jansen, Bakker, and De Vries are Dutch surnames.
+In Dutch, Jansen is the son of Jan, and Bakker a baker.
 In Wales you will meet many people called Jones.
 In Hungary, the surname comes before the first name.
 # Surnames of Asia
@@ -330,7 +330,7 @@ Tanaka means "in the middle of the rice field".
 In Indonesia, many people have only one name.
 # English Surnames and Old Jobs
 Smith is the most common surname in England.
-The first Taylors made clothes, and spelled it that way.
+The first Taylors made clothes, whatever the spelling.
 A Cooper made barrels, and a Fletcher made arrows.
 A Wainwright built wagons, and a Cartwright built carts.
 A Baxter was a baker, often a woman.
@@ -345,22 +345,22 @@ The name Xavier comes from a castle in Navarre.
 Ian, Sean, Juan, Ivan, and Jean all mean John.
 Noor means "light" in Arabic.
 Olga and Helga come from the same old name.
-Wanda is a name that came from Poland.
+Wanda, in legend, was a princess of Krakow.
 Kai means "sea" in Hawaiian.
 Dylan comes from an old Welsh story about the sea.
 # Composers
 Johann Sebastian Bach had twenty children.
-Wolfgang Amadeus Mozart was born in Salzburg.
+Wolfgang Amadeus Mozart was writing music at five.
 Ludwig van Beethoven was born in Bonn, on the Rhine.
 Frederic Chopin was born near Warsaw.
-Richard Wagner built a theater in Bayreuth.
+Richard Wagner had a theater built just for his operas.
 Franz Joseph Haydn wrote more than a hundred symphonies.
 George Frideric Handel was German, but lived in London.
 Antonio Vivaldi was a priest with red hair.
 Gustav Holst wrote music about the planets.
 # Jazz Musicians
 Louis Armstrong was born in New Orleans in 1901.
-Duke Ellington's real name was Edward Kennedy.
+Duke was a nickname: Ellington was really called Edward.
 Thelonious Monk loved unusual hats.
 Django Reinhardt played his solos with two fingers.
 Charlie Parker was known to everyone as Bird.
@@ -369,9 +369,9 @@ Ella Fitzgerald could sing without any words.
 Max Roach was a great drummer who grew up in Brooklyn.
 # Painters
 Vincent van Gogh painted his sunflowers in Arles.
-Johannes Vermeer lived in Delft, in the Netherlands.
+Johannes Vermeer left us fewer than forty paintings.
 Frida Kahlo painted more than fifty self-portraits.
-Wassily Kandinsky was born in Moscow.
+For Wassily Kandinsky, every color had a sound.
 Edvard Munch painted The Scream in 1893.
 Gustav Klimt used real gold leaf.
 Hokusai drew the great wave off Kanagawa.
@@ -379,27 +379,27 @@ Rembrandt van Rijn painted The Night Watch.
 Georgia O'Keeffe painted flowers larger than life.
 # Scientists
 Marie Curie was born in Warsaw and won two Nobel Prizes.
-Isaac Newton was born at Woolsthorpe, in England.
+Isaac Newton's apple tree still grows at Woolsthorpe.
 Johannes Kepler found that planets move in ellipses.
 Charles Darwin spent almost five years on the Beagle.
 Niels Bohr won a Nobel Prize, and so did his son Aage.
 James Clerk Maxwell studied the rings of Saturn.
 Katherine Johnson worked out orbits for NASA.
 Rosalind Franklin took X-ray pictures of DNA.
-Ada Lovelace wrote about programs in 1843.
+Ada Lovelace imagined machines that could write music.
 # Explorers
 Roald Amundsen reached the South Pole in 1911.
 James Cook made three voyages to the Pacific.
 Vitus Bering was a Dane who sailed for Russia.
-Shackleton lost his ship, but he saved its crew.
+Shackleton lost his ship but brought its whole crew home.
 Tasmania is named after Abel Tasman.
 Marco Polo came home to Venice after twenty-four years.
 Ibn Battuta set out from Tangier in 1325.
 Nellie Bly went around the world in 72 days.
-Zheng He sailed from China to the coast of Africa.
+Zheng He came home to China from Africa with a giraffe.
 # Planets
 Mercury is the closest planet to the Sun.
-A day on Venus is longer than its year.
+Venus takes longer to spin once than to circle the Sun.
 Olympus Mons, on Mars, is over 20 kilometers high.
 Jupiter has a red storm that is wider than the Earth.
 William Herschel discovered Uranus in 1781.
@@ -418,8 +418,8 @@ Enceladus throws jets of water into space.
 Triton goes around Neptune the wrong way.
 Kerberos and Styx are tiny moons of Pluto.
 # Musical Instruments
-The ukulele of Hawaii comes from Portuguese guitars.
-The Russian balalaika has a body like a triangle.
+The ukulele of Hawaii has Portuguese ancestors.
+The Russian balalaika has a body shaped like a triangle.
 The sitar comes from India, and the kora from Africa.
 The didgeridoo comes from northern Australia.
 The Japanese koto usually has thirteen strings.
@@ -432,8 +432,8 @@ Jeans owe their name to the city of Genoa.
 The bikini is named after an atoll in the Pacific.
 Mocha coffee is named after a port in Yemen.
 The hamburger owes its name to the city of Hamburg.
-Rugby was born in an English town called Rugby.
-Cashmere wool is named after Kashmir, a land of goats.
+Rugby is a sport that began in a town called Rugby.
+Cashmere comes from goats, and its name from Kashmir.
 Tuxedo Park, near New York, gave its name to a suit.
-The Charleston is a dance named after a city.
+You can dance the Charleston, or visit Charleston.
 A jersey is a sweater, a cow, and an island.
