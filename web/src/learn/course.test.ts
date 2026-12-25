@@ -39,6 +39,12 @@ describe("readCourse", () => {
     expect(find(ITALIAN, "it.office.messages").known.has("{")).toBe(false);
   });
 
+  it("takes a branch that has only a book", () => {
+    const file = read("languages/it/course.json");
+    const branches = [{ id: "it.book", names: { en: "Book" }, reason: { en: "Why" }, book: "one" }];
+    expect(readCourse({ ...file, branches }).branches).toMatchObject([{ book: "one", units: [] }]);
+  });
+
   it("counts units along the path, and along each branch", () => {
     expect(ITALIAN.units.map(({ number }) => number)).toEqual(
       ITALIAN.units.map((_, index) => index + 1),

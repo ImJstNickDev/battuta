@@ -1,6 +1,6 @@
 # Content
 
-Everything a person types or presses: words, sentences, code, books and keyboards. It is data, not code: a new language or keyboard needs no change to the app.
+Everything a person types or presses: words, sentences, code, books and keyboards. It is data, not code: a new language or keyboard needs no change to the app, and [docs/translate.md](../docs/translate.md) is the guide for whoever brings one. This page is the reference.
 
 | Path | Contains |
 | --- | --- |
@@ -21,8 +21,8 @@ Everything a person types or presses: words, sentences, code, books and keyboard
 ## Rules for every text
 
 - UTF-8, NFC, one line feed at the end of every line, no spaces at the ends of a line.
-- Only characters that the keyboards of that language can type. Straight `'` and `"`, a plain `-`, three dots instead of `…`.
-- No capital with an accent: the Italian keyboard of Windows cannot type `È`.
+- Only characters that all the keyboards of that language can type. Straight `'` and `"`, a plain `-`, three dots instead of `…`.
+- The same goes for capitals: Italian has no `È`, because its keyboard of Windows cannot type it.
 - Nothing vulgar, violent, sexual or discriminating, no politics, no brands, no living people.
 - Our own words, or a source whose licence allows it. Never a list whose origin is unknown.
 
@@ -31,6 +31,8 @@ Everything a person types or presses: words, sentences, code, books and keyboard
 **`words.tsv`** has two columns, separated by a tab: the word, and how many times it appears in a million words. **`early.tsv`** has only the word.
 
 The list of words is in small letters. Words that always have a capital, such as the English "I", are in the field `capitals` of `language.json`.
+
+`spaced` has the marks that want a space before them, as in French: `"?!:;"`.
 
 `missing`, in `language.json`, says what people write where a keyboard lacks a character: `{ "accent": "'", "€": "euro" }`. With `accent`, the one at the end of a word becomes that mark: `perché` is `perche'` on an American keyboard. An accent inside a word has no rule, and the texts that have one stay out.
 
@@ -47,11 +49,11 @@ The list of words is in small letters. Words that always have a capital, such as
 | `marks` | sentences for the marks that the others rarely have: `;`, `()`, `-`, `"` |
 | `possessives` | only in English: "My sister's bike is leaning against the baker's window." |
 | `early` | any of these, written with the letters of the first rows only, without capitals and marks |
-| `exam` | the reserve of the official tests: everyday sentences, all about equally hard. Nothing else may use them, so that nobody has met them before a test |
+| `exam` | the reserve of the official tests: everyday sentences, all about equally hard. Nothing else may use them, so that nobody has met them before a test. At least 170, for three tests without a sentence twice; a language with none uses all the others |
 
 **`branches/<id>.txt`**, **`code/<id>.txt`** and **`books/<code>/<id>.txt`** are lists of records. A record starts with a line `# title` and goes on until the next one. In `branches` and `books` every other line is a paragraph, and empty lines do not count. In `code` lines are kept as they are, with spaces and never tabs.
 
-**`code/terminal.tsv`** has three columns: the command, what it does in English, what it does in Italian.
+**`code/terminal.tsv`** has the command, then what it does in each language of the interface. Its first row names the columns, and does not count as a record.
 
 **`layouts/<id>.json`** describes one keyboard of one system:
 
@@ -60,13 +62,14 @@ The list of words is in small letters. Words that always have a capital, such as
   "id": "it-windows",
   "name": { "en": "Italian (Windows)", "it": "Italiana (Windows)" },
   "system": "windows",
+  "suggest": ["it"],
   "shape": "iso",
   "keys": { "KeyE": ["e", "E", "€", null], "BracketLeft": ["è", "é", "[", "{"], "Equal": [{ "dead": "^" }, null, null, null] },
   "dead": { "^": { "a": "â", "e": "ê", " ": "^" } }
 }
 ```
 
-Keys have the names of [`KeyboardEvent.code`](https://developer.mozilla.org/en-US/docs/Web/API/UI_Events/Keyboard_event_code_values). Each gives four characters: alone, with Shift, with AltGr (Option on a Mac), with both; `null` where nothing comes out. The space bar is left out. `shape` is `iso` or `ansi`.
+Keys have the names of [`KeyboardEvent.code`](https://developer.mozilla.org/en-US/docs/Web/API/UI_Events/Keyboard_event_code_values). Each gives four characters: alone, with Shift, with AltGr (Option on a Mac), with both; `null` where nothing comes out. The space bar is left out. `shape` is `iso` or `ansi`. `suggest` has the languages of a browser, in small letters, for which this keyboard is the first guess.
 
 **`languages/<code>/course.json`** is the path. `web/src/learn/course.ts` has its exact type.
 
@@ -95,7 +98,11 @@ A recipe is a list of stops: what to do, and for how many minutes. Every kind of
 
 `places` holds the keys that the first rows teach for where they are, with their `KeyboardEvent.code`: `{ "ò": "Semicolon", "-": "Slash" }`. On another keyboard the same units teach what that place types there, and units about characters that the keyboard does not have are left out.
 
-`language.json` lists in `keyboards` the ones made for that language: they have to type everything that the course teaches. The check also counts the words and the sentences that each unit can use with the letters known by then, and wants every record of `branches/` and `code/` in one unit.
+Names need English, which stands in for every language that is missing. A language that the first section has must be in all the others too.
+
+The section named `<code>.words` is the first after the rows of the keys. Its challenges, and those after it, ask for 95 letters right out of 100.
+
+`language.json` lists in `keyboards` the ones made for that language: they have to type everything that the course teaches. The check also counts the words and the sentences that each unit can use with the letters known by then, and wants every record of `branches/` in one unit. The files of `code/` can be left out, but only whole.
 
 `source` says which texts a unit wants:
 
@@ -103,8 +110,8 @@ A recipe is a list of stops: what to do, and for how many minutes. Every kind of
 | --- | --- |
 | `words:early` | real words made only of the letters met so far, the ones of the unit first |
 | `words:1-100` | the most frequent words, from the first to the hundredth |
-| `words:doubles`, `words:same-finger`, `words:one-hand`, `words:long`, `words:accented`, `words:apostrophe`, `words:capitals`, `words:names` | frequent words that have that thing |
-| `words:with:ch,gh` | frequent words with one of those groups |
+| `words:doubles`, `words:same-finger`, `words:one-hand`, `words:long`, `words:apostrophe`, `words:capitals`, `words:names` | frequent words that have that thing |
+| `words:with:ch,gh`, `words:with:è,é` | frequent words with one of those groups, or letters |
 | `sentences:early` | sentences made only of the letters met so far |
 | `sentences:everyday,absurd` | sentences of those kinds, `sentences:all` for every kind |
 | `marks:.,` | sentences rich in those marks |

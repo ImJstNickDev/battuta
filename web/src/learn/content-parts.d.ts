@@ -1,6 +1,7 @@
 /** Written by `web/content-parts.ts` from the files of `content/`. */
 declare module "virtual:content" {
-  import type { LanguageInfo, LayoutInfo } from "./content";
+  import type { LanguageInfo } from "./content";
+  import type { LayoutInfo } from "./layouts";
 
   export const languages: readonly LanguageInfo[];
   export const layouts: readonly LayoutInfo[];

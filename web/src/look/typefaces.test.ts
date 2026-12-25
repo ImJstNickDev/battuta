@@ -5,6 +5,7 @@ import { ITEMS } from "../game/shop";
 
 const FONTS = new URL("fonts/", import.meta.url);
 const LANGUAGES = new URL("../../../content/languages/", import.meta.url);
+const MESSAGES = new URL("../../messages/", import.meta.url);
 
 /** The place of `cmap` in the list of known tables, in the format WOFF2. */
 const CMAP = 0;
@@ -49,24 +50,44 @@ function charactersOf(file: Buffer): Set<string> {
   return found;
 }
 
-const needed = readdirSync(LANGUAGES).flatMap((code) => {
-  const { letters, marks }: { letters: string; marks: string } = JSON.parse(
+/** What Spanish, Portuguese and German have besides letters: whoever brings one finds them here. */
+const AWAITED = Array.from("¡¿ªº„‚");
+
+const letters = readdirSync(LANGUAGES).flatMap((code) => {
+  const { letters: own, marks }: { letters: string; marks: string } = JSON.parse(
     readFileSync(new URL(`${code}/language.json`, LANGUAGES), "utf8"),
   );
-  return Array.from(`${letters}${letters.toUpperCase()}${marks}0123456789 @#€{}[]<>/\\|~`);
+  return Array.from(`${own}${own.toUpperCase()}${marks}0123456789 @#€{}[]<>/\\|~`);
 });
+const words = readdirSync(MESSAGES, { recursive: true, encoding: "utf8" })
+  .filter((path) => path.endsWith(".json"))
+  .flatMap((path) => Array.from(readFileSync(new URL(path, MESSAGES), "utf8")))
+  .filter((character) => character >= " ");
 
 const sold = ITEMS.filter(({ slot }) => slot === "typeface").map(({ id }) => id.split(".")[1]);
+const read = (name: string) => readFileSync(new URL(`${name}.woff2`, FONTS));
 
-describe.each(["atkinson-next", ...sold.map((name) => `shop/${name}`)])("%s", (name) => {
-  const file = readFileSync(new URL(`${name}.woff2`, FONTS));
+test("the first typeface has every character of every language and of the interface", () => {
+  const drawn = new Set(
+    ["atkinson-next", "more/atkinson-next-more"].flatMap((name) =>
+      Array.from(charactersOf(read(name))),
+    ),
+  );
+  expect([...new Set([...letters, ...words, ...AWAITED])].filter((one) => !drawn.has(one))).toEqual(
+    [],
+  );
+});
 
-  test("has every character of every language", () => {
-    const drawn = charactersOf(file);
-    expect(needed.filter((character) => !drawn.has(character))).toEqual([]);
-  });
-
-  test("comes with its licence", () => {
-    expect(existsSync(new URL(`${name}-OFL.txt`, FONTS))).toBe(true);
+describe.each(sold)("%s", (name) => {
+  // Not every source goes further. What it lacks is drawn with the first typeface.
+  test("has every character of Western Europe", () => {
+    const drawn = charactersOf(read(`shop/${name}`));
+    const near = [...letters, ...AWAITED].filter((one) => one < "\u0100" || "€„‚".includes(one));
+    expect(near.filter((character) => !drawn.has(character))).toEqual([]);
   });
 });
+
+test.each(["atkinson-next", ...sold.map((name) => `shop/${name}`)])(
+  "%s comes with its licence",
+  (name) => expect(existsSync(new URL(`${name}-OFL.txt`, FONTS))).toBe(true),
+);

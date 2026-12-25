@@ -2,20 +2,24 @@
  * Checks everything in `content/`: formats, characters, lengths, doubles, sources.
  *
  *   node tools/content.ts check              all of it
- *   node tools/content.ts check it/sentences only the paths that contain this
+ *   node tools/content.ts check it           only this language, or this folder
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
+import { canType } from "../web/src/learn/layouts.ts";
+import type { Layout } from "../web/src/learn/types.ts";
 import { checkCourse } from "./course.ts";
 
 interface Language {
   readonly code: string;
   readonly letters: string;
   readonly marks: string;
+  readonly keyboards: readonly string[];
+  readonly spaced?: string;
   readonly stages: readonly (readonly [name: string, letters: string])[];
 }
 
-const ROOT = "content";
+const ROOT = process.env.BATTUTA_CONTENT ?? "content";
 const SENTENCE = { shortest: 20, longest: 80 };
 /** Characters that word processors put in place of the ones on the keys. */
 const LOOKALIKES = /[‘’“”«»…–—\u00A0\u200B]/u;
@@ -43,25 +47,27 @@ function linesOf(path: string): string[] {
   return lines;
 }
 
-function languageIn(code: string): Language {
+function languageOf(path: string): Language | undefined {
+  const [folder, code] = path.split("/");
+  if (folder !== "languages" && folder !== "books") return undefined;
   const language: Language = JSON.parse(read(`languages/${code}/language.json`));
   return language;
 }
 
-const languages = new Map(
-  readdirSync(join(ROOT, "languages")).map((code) => [code, languageIn(code)]),
-);
-
-function languageOf(path: string): Language | undefined {
-  const [folder, code = ""] = path.split("/");
-  return folder === "languages" || folder === "books" ? languages.get(code) : undefined;
+const layouts = new Map<string, Layout>();
+function layoutOf(id: string): Layout {
+  const layout: Layout = layouts.get(id) ?? JSON.parse(read(`layouts/${id}.json`));
+  layouts.set(id, layout);
+  return layout;
 }
 
 /** The characters of a text that the language does not have. */
-function strangers(text: string, { letters, marks }: Language, more = ""): string {
-  const known = new Set(`${letters}${letters.toUpperCase()}${marks}${more}0123456789 `);
+function strangers(text: string, { letters, marks, keyboards }: Language, more = ""): string {
   // The Italian keyboard of Windows has no capitals with an accent.
-  for (const letter of letters) if (letter > "\u007F") known.delete(letter.toUpperCase());
+  const capitals = Array.from(letters.toUpperCase()).filter((capital) =>
+    keyboards.every((id) => canType(layoutOf(id), capital)),
+  );
+  const known = new Set(`${letters}${capitals.join("")}${marks}${more}0123456789 `);
   return [...new Set(Array.from(text).filter((character) => !known.has(character)))].join("");
 }
 
@@ -124,14 +130,19 @@ function checkSentences(path: string, language: Language): void {
   const rows = linesOf(path).map((line) => line.split("\t"));
   // "facts-sky" and "facts-body" are both facts.
   const [kind = ""] = basename(path, ".tsv").split("-");
+  const strays = (text: string, mark: string) =>
+    language.spaced?.includes(mark)
+      ? new RegExp(`(?<=[\\p{L}\\d])\\${mark}`, "u").test(text)
+      : text.includes(` ${mark}`);
   rows.forEach(([text = "", source, ...rest], index) => {
     const length = Array.from(text).length;
     if (length < (kind === "early" ? 10 : SENTENCE.shortest) || length > SENTENCE.longest)
       complain(path, index + 1, `${length} characters: ${text}`);
     const odd = strangers(text, language, "%");
     if (odd) complain(path, index + 1, `"${odd}" cannot be used: ${text}`);
-    if (/ {2}| [.,;:!?)]/u.test(text)) complain(path, index + 1, `spaces: ${text}`);
-    if (kind !== "early" && !/^["\d\p{Lu}].*[.!?]"?$/u.test(text))
+    if (/ {2}/u.test(text) || Array.from(".,;:!?)").some((mark) => strays(text, mark)))
+      complain(path, index + 1, `spaces: ${text}`);
+    if (kind !== "early" && !/^(?:[¿¡"]*\p{Lu}|"?\d).*[.!?]"?$/u.test(text))
       complain(path, index + 1, `no capital or no full stop: ${text}`);
     if (rest.length > 0 || (kind === "facts") !== /^https:\/\/\S+$/u.test(source ?? ""))
       complain(path, index + 1, `the source is only for facts, and has to be an address: ${text}`);
@@ -194,10 +205,12 @@ function checkRecords(path: string, language: Language | undefined): void {
 }
 
 function checkTerminal(path: string): void {
-  const rows = linesOf(path).map((line) => line.split("\t"));
+  const [names = [], ...rows] = linesOf(path).map((line) => line.split("\t"));
+  if (names[0] !== "command" || !names.includes("en"))
+    complain(path, 1, "not the names of columns");
   rows.forEach((columns, index) => {
-    if (columns.length !== 3 || columns.some((column) => !column))
-      complain(path, index + 1, "columns");
+    if (columns.length !== names.length || columns.some((column) => !column))
+      complain(path, index + 2, "columns");
   });
   checkDoubles(
     path,
@@ -207,6 +220,9 @@ function checkTerminal(path: string): void {
 }
 
 function checkLicence(path: string): void {
+  // The app takes the title and the author of a book from there.
+  if (path.startsWith("books/") && !existsSync(join(ROOT, `${path}.licence.json`)))
+    return complain(path, 1, "a book has a licence of its own, with its title and its author");
   let folder = dirname(path);
   let found = existsSync(join(ROOT, `${path}.licence.json`)) ? `${path}.licence.json` : "";
   while (!found) {
@@ -229,7 +245,15 @@ function check(path: string): void {
     problems.push(...more);
     return void report.push(`${path}:\n${table}`);
   }
-  if (extname(path) === ".json") return void JSON.parse(read(path));
+  if (extname(path) === ".json") {
+    // The app looks for a language by its folder, and for a keyboard by its file.
+    const { code, id }: { code?: string; id?: string } = JSON.parse(read(path));
+    const wanted = name === "language.json" ? basename(dirname(path)) : basename(name, ".json");
+    if ((code ?? id) !== wanted) complain(path, 1, `calls itself "${code ?? id}"`);
+    if (code && !existsSync(join(ROOT, dirname(path), "course.json")))
+      complain(path, 1, "there is no course.json next to it");
+    return;
+  }
   if (name === "terminal.tsv") return checkTerminal(path);
   if (extname(path) === ".txt") return checkRecords(path, language);
   if (!language) return complain(path, 1, "nothing reads this file");
@@ -240,17 +264,27 @@ function check(path: string): void {
 
 const [command, only = ""] = process.argv.slice(2);
 if (command !== "check") {
-  console.error("Usage: node tools/content.ts check [part of a path]");
+  console.error("Usage: node tools/content.ts check [language or folder]");
   process.exit(2);
 }
-readdirSync(ROOT, { recursive: true, encoding: "utf8" })
+// "es" is a whole name in the path: a part of one would be in every "languages" too.
+const wanted = (path: string) => `/${ROOT}/${path}`.includes(`/${only.replace(/\/$/u, "")}/`);
+const paths = readdirSync(ROOT, { recursive: true, encoding: "utf8" })
   .filter((path) => [".tsv", ".txt", ".json"].includes(extname(path)))
-  .filter((path) => !path.endsWith("licence.json") && path.includes(only))
-  .toSorted()
-  .forEach(check);
+  .filter((path) => !path.endsWith("licence.json") && (!only || wanted(`${path}/`)))
+  .toSorted();
+if (paths.length === 0) problems.push(`${ROOT}: nothing here is called ${only}`);
+for (const path of paths) {
+  try {
+    check(path);
+  } catch (error) {
+    // A file that is missing, or JSON with a comma too many.
+    problems.push(`${ROOT}/${path}: ${String(error)}`);
+  }
+}
 console.log(report.join("\n"));
 if (problems.length > 0) {
   console.error(`\n${problems.slice(0, 60).join("\n")}`);
   if (problems.length > 60) console.error(`and ${problems.length - 60} more`);
   process.exitCode = 1;
-}
+} else console.log("\nNothing is wrong.");

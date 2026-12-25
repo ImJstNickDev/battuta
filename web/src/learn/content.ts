@@ -1,11 +1,17 @@
 /** Loads the pieces of `content/` that a page needs, once. Each is a file with a name of its own. */
 import { languages, layouts, parts } from "virtual:content";
 import { type CourseFile, readCourse } from "./course";
+import type { LayoutInfo } from "./layouts";
 import type { Course, Layout, Names } from "./types";
+
+export type { LayoutInfo };
 
 export interface LanguageInfo {
   readonly code: string;
-  readonly name: string;
+  /** Its own name, and those that `language.json` has in the languages of the interface. */
+  readonly names: Names;
+  /** The marks that have a space before them, as `?` in French. */
+  readonly spaced?: string;
   /**
    * What people write in place of what their keyboard lacks: a sign, or `accent`, the one of the
    * last letter of a word.
@@ -15,13 +21,6 @@ export interface LanguageInfo {
 
 /** Typing languages, in the order in which they are offered. */
 export const LANGUAGES: readonly LanguageInfo[] = languages;
-
-/** What is needed to offer a keyboard, without loading it. */
-export interface LayoutInfo {
-  readonly id: string;
-  readonly name: Names;
-  readonly system: Layout["system"];
-}
 
 export const LAYOUTS: readonly LayoutInfo[] = layouts;
 

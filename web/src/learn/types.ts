@@ -145,6 +145,8 @@ export interface Layout {
   readonly id: string;
   readonly name: Names;
   readonly system: "windows" | "linux" | "mac" | "any";
+  /** For a browser in one of these languages, in small letters, it is the first guess. */
+  readonly suggest?: readonly string[];
   readonly shape: "iso" | "ansi";
   /** By `KeyboardEvent.code`. */
   readonly keys: Readonly<Record<string, readonly KeyValue[]>>;

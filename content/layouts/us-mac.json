@@ -2,6 +2,7 @@
   "id": "us-mac",
   "name": { "en": "US (Mac)", "it": "Americana (Mac)" },
   "system": "mac",
+  "suggest": ["en"],
   "shape": "ansi",
   "keys": {
     "Backquote": ["`", "~", { "dead": "`" }, "`"],

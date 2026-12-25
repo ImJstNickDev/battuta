@@ -13,7 +13,7 @@ A self-hosted web app that teaches you to type without looking at the keyboard.
 - **Fast.** No network and no framework between the key and the screen. Everything is worked out in the browser; the server only keeps your data.
 - **Light.** A first visit downloads less than 180 KB, fonts included, and the whole server fits in 30 MB.
 - **Private.** Your key timings are yours: download or delete them at any time. Admins never see them in the app. No telemetry.
-- **Italian and English**, for the interface and for the words you type, as two separate settings. New languages need no code.
+- **Italian and English**, for the interface and for the words you type, as two separate settings. [New languages need no code](docs/translate.md).
 
 Each choice has its reasons and its sources in [docs/research](docs/research/README.md).
 

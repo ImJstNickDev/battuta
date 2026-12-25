@@ -274,7 +274,7 @@ describe("textFor", () => {
     expect(await share("words:doubles", "words", /(\p{L})\1/u)).toBeGreaterThan(0.6);
     expect(await share("words:with:ch,gh", "words", /[cg]h/u)).toBeGreaterThan(0.6);
     expect(await share("words:long", "words", /.{9}/u)).toBeGreaterThan(0.6);
-    expect(await share("words:accented", "words", /[àèéìòù]/u)).toBeGreaterThan(0.6);
+    expect(await share("words:with:à,è,é,ì,ò,ù", "words", /[àèéìòù]/u)).toBeGreaterThan(0.6);
     expect(await share("words:apostrophe", "words", /'/u)).toBeGreaterThan(0.6);
     expect(await share("words:capitals", "words", /^\p{Lu}/u)).toBeGreaterThan(0.6);
     expect(await share("words:names", "words", /^\p{Lu}/u)).toBeGreaterThan(0.6);

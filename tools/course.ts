@@ -2,11 +2,12 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type CourseFile, firstLate, readCourse } from "../web/src/learn/course.ts";
-import { canType } from "../web/src/learn/layouts.ts";
+import { canType, chordsFor, fingerOf } from "../web/src/learn/layouts.ts";
 import type { Course, Layout, Names, Section, Unit } from "../web/src/learn/types.ts";
 
-const ROOT = "content";
-const LOCALES = ["en", "it"];
+const ROOT = process.env.BATTUTA_CONTENT ?? "content";
+/** The app shows it where a name is missing in the language of the interface. */
+const FALLBACK = "en";
 const GAMES = new Set(["rain", "echo", "beat"]);
 /** What a recipe can ask for. JSON has no types, and a word written wrongly would go unnoticed. */
 const STEPS = new Set(
@@ -16,6 +17,8 @@ const STEPS = new Set(
 const ENOUGH = { words: 20, sentences: 20 };
 /** Records that a keyboard can lack in a unit: Italian Windows has no backtick. */
 const MOST_MISSING = 5;
+/** Three official tests in a row, without a sentence that comes twice. */
+const RESERVE = 170;
 
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 const rowsOf = (path: string) => read(path).trimEnd().split("\n");
@@ -24,7 +27,8 @@ const madeOf = (text: string, known: ReadonlySet<string>) =>
   Array.from(text).every((character) => known.has(character));
 
 function recordsOf(path: string): string[] {
-  if (path.endsWith(".tsv")) return firsts(path);
+  // The first row names the columns.
+  if (path.endsWith(".tsv")) return firsts(path).slice(1);
   return read(path)
     .split(/^# .*\n/mu)
     .slice(1);
@@ -42,6 +46,8 @@ interface Stock {
   readonly common: readonly string[];
   readonly words: readonly string[];
   readonly sentences: ReadonlyMap<string, readonly string[]>;
+  /** How many are kept for the official tests. */
+  readonly reserve: number;
   /** Words found inside the sentences: they have capitals and apostrophes. */
   readonly inside: readonly string[];
 }
@@ -50,32 +56,41 @@ function stockOf(code: string): Stock {
   const folder = `languages/${code}`;
   const common = firsts(`${folder}/words.tsv`);
   const sentences = new Map<string, string[]>();
+  let reserve = 0;
   for (const file of readdirSync(join(ROOT, folder, "sentences")).toSorted()) {
     if (!file.endsWith(".tsv")) continue;
     const kind = file.replace(/(?:-.*)?\.tsv$/u, "");
-    // Nobody meets the sentences of the official tests on the path.
-    if (kind === "exam") continue;
     const texts = firsts(`${folder}/sentences/${file}`);
+    if (kind === "exam") {
+      // Nobody meets them on the path.
+      reserve += texts.length;
+      continue;
+    }
     sentences.set(kind, [...(sentences.get(kind) ?? []), ...texts]);
   }
-  const texts = [...sentences.values()].flat().concat(read(`${folder}/branches/names.txt`));
+  const names = `${folder}/branches/names.txt`;
+  const texts = [...sentences.values()].flat();
+  if (existsSync(join(ROOT, names))) texts.push(read(names));
   const inside = new Set(texts.join("\n").match(/(?<=\p{L},? )\p{L}[\p{L}']*/gu));
   return {
     common,
     words: [...new Set([...common, ...firsts(`${folder}/early.tsv`)])],
     sentences,
+    reserve,
     inside: [...inside],
   };
 }
 
-const LEFT = new Set("qwertasdfgzxcvb");
-const FINGERS = ["qaz", "wsx", "edc", "rfvtgb", "yhnujm", "ik,", "ol.", "pò;àèùì'"];
-const fingerOf = (letter: string) => FINGERS.findIndex((keys) => keys.includes(letter));
+function fingerOn(layout: Layout, letter: string): number {
+  const chord = chordsFor(layout, letter).at(-1);
+  return chord ? fingerOf(chord.code) : 4;
+}
 
 /** The words that a source gives, or nothing when it is written wrongly. */
 function wordsFrom(
   detail: string,
   { common, words, inside }: Stock,
+  layout: Layout,
 ): readonly string[] | undefined {
   const [, from, to] = /^(\d+)-(\d+)$/u.exec(detail) ?? [];
   if (from) return Number(to) <= common.length ? common.slice(Number(from) - 1, Number(to)) : [];
@@ -87,16 +102,16 @@ function wordsFrom(
     early: () => true,
     long: (word) => word.length >= 9,
     doubles: (word) => /(.)\1/u.test(word),
-    accented: (word) => /[^\p{ASCII}]/u.test(word),
     capitals: (word) => word.length > 2,
     "one-hand": (word) =>
-      word.length > 3 && new Set(Array.from(word, (letter) => LEFT.has(letter))).size === 1,
+      word.length > 3 &&
+      new Set(Array.from(word, (letter) => fingerOn(layout, letter) < 5)).size === 1,
     "same-finger": (word) =>
       Array.from(word).some(
         (letter, index) =>
           index > 0 &&
           letter !== word[index - 1] &&
-          fingerOf(letter) === fingerOf(word[index - 1] ?? ""),
+          fingerOn(layout, letter) === fingerOn(layout, word[index - 1] ?? ""),
       ),
   };
   if (detail === "apostrophe") return [...words, ...inside].filter((word) => word.includes("'"));
@@ -106,11 +121,20 @@ function wordsFrom(
 }
 
 /** A sentence as somebody types it who does not know every character yet. */
-function fits(sentence: string, known: ReadonlySet<string>): boolean {
-  if (madeOf(sentence, known)) return true;
+function eased(sentence: string, known: ReadonlySet<string>): string {
   const [first = ""] = sentence;
   const lower = known.has(first) ? sentence : first.toLowerCase() + sentence.slice(1);
-  return madeOf(known.has(".") ? lower : lower.replace(/[.!]$/u, ""), known);
+  return known.has(".") ? lower : lower.replace(/[.!]$/u, "");
+}
+
+/** Which characters keep some texts away from a unit, the ones of most texts first. */
+function untaught(texts: readonly string[], known: ReadonlySet<string>): string {
+  const counts = new Map<string, number>();
+  for (const text of texts)
+    for (const character of new Set(text))
+      if (!known.has(character)) counts.set(character, (counts.get(character) ?? 0) + 1);
+  const most = [...counts].toSorted(([, a], [, b]) => b - a).slice(0, 12);
+  return most.length > 0 ? `, not taught yet: ${most.map(([one]) => one).join(" ")}` : "";
 }
 
 /** `file:code/rust.txt#1-15` */
@@ -131,7 +155,12 @@ export function checkCourse(path: string): { problems: string[]; report: string 
     read(`languages/${language}/language.json`),
   );
   const stock = stockOf(language);
+  if (stock.reserve > 0 && stock.reserve < RESERVE)
+    complain(language, `${stock.reserve} sentences for the tests: ${RESERVE} at least, or none`);
   const layouts = keyboards.map((id): Layout => JSON.parse(read(`layouts/${id}.json`)));
+
+  const [usual] = layouts;
+  if (!usual) return { problems: [`${ROOT}/${path}: no keyboard in language.json`], report: "" };
 
   const everything = `${letters}${marks}0123456789`;
   for (const layout of layouts)
@@ -147,9 +176,11 @@ export function checkCourse(path: string): { problems: string[]; report: string 
     if (!id.startsWith(`${language}.`) || !/^[a-z]+(?:\.[a-z\d]+(?:-[a-z\d]+)*)+$/u.test(id))
       complain(id, "not an id");
   };
+  // English is enough. Whoever begins another language of the interface goes on to the end.
+  const locales = new Set([FALLBACK, ...Object.keys(file.sections[0]?.names ?? {})]);
   const checkNames = (where: string, names: Names) => {
-    for (const locale of LOCALES)
-      if (!names[locale]?.trim()) complain(where, `nothing in "${locale}"`);
+    for (const locale of locales)
+      if (!names[locale]?.trim()) complain(where, `no name in "${locale}"`);
   };
 
   /** The words and the sentences of the unit that has the fewest, for each section. */
@@ -162,8 +193,8 @@ export function checkCourse(path: string): { problems: string[]; report: string 
     const known = new Set([...unit.known, " ", "\n"]);
     checkId(id);
     checkNames(id, names);
-    if (without) checkNames(id, without);
-    if (reason) checkNames(id, reason);
+    if (without) checkNames(`${id}, without`, without);
+    if (reason) checkNames(`${id}, reason`, reason);
 
     const kinds = stops.map((stop) => stop.kind).filter((one) => one !== "hard");
     if (kinds.length < 7 || kinds.length > 11) complain(id, `${kinds.length} stops`);
@@ -200,39 +231,42 @@ export function checkCourse(path: string): { problems: string[]; report: string 
     const [type = "", ...rest] = source.split(":");
     const detail = rest.join(":");
     const can = (word: string) => madeOf(word, known);
-    let words = stock.words.filter(can);
-    let sentences = [...stock.sentences.values()].flat().filter((text) => fits(text, known));
+    let { words } = stock;
+    let sentences = [...stock.sentences.values()].flat().map((text) => eased(text, known));
     if (type === "words") {
-      const found = wordsFrom(detail, stock);
+      const found = wordsFrom(detail, stock, usual);
       if (!found) return complain(id, `unknown source: ${source}`);
-      words = found.filter(can);
+      words = found;
     } else if (type === "sentences") {
       const from = detail === "all" ? [...stock.sentences.keys()] : detail.split(",");
       const texts = from.map((one) => stock.sentences.get(one));
       if (texts.includes(undefined)) return complain(id, `unknown source: ${source}`);
-      sentences = texts.flatMap((some) => some ?? []).filter((text) => fits(text, known));
+      sentences = texts.flatMap((some) => some ?? []).map((text) => eased(text, known));
     } else if (type === "marks") {
       for (const mark of detail) {
         if (!known.has(mark)) complain(id, `"${mark}" has not been taught yet`);
-        if (sentences.filter((text) => text.includes(mark)).length < ENOUGH.sentences)
-          // Accents share a unit: one of them can be rare.
-          if (!letters.includes(mark)) complain(id, `not enough sentences with ${mark}`);
+        // Accents share a unit: one of them can be rare.
+        if (letters.includes(mark)) continue;
+        const those = sentences.filter((text) => text.includes(mark));
+        if (those.filter(can).length < ENOUGH.sentences)
+          complain(id, `not enough sentences with ${mark}${untaught(those, known)}`);
       }
       sentences = sentences.filter((text) => Array.from(detail).some((one) => text.includes(one)));
     } else if (type === "digits") {
       const digits = /^\d+$/u.test(detail) ? detail : "0123456789";
-      if (!["dates", "prices", digits].includes(detail) || !can(digits))
+      if (!["dates", "prices", "all", digits].includes(detail) || !can(digits))
         complain(id, `not possible here: ${source}`);
     } else if (source !== "own") {
       return complain(id, `unknown source: ${source}`);
     }
-    const count = { words: new Set(words).size, sentences: new Set(sentences).size };
+    const all = { words, sentences };
     for (const what of ["words", "sentences"] as const) {
       if (!kinds.includes(what)) continue;
-      if (count[what] < ENOUGH[what]) complain(id, `only ${count[what]} ${what}`);
+      const count = new Set(all[what].filter(can)).size;
+      if (count < ENOUGH[what]) complain(id, `only ${count} ${what}${untaught(all[what], known)}`);
       if (place === undefined) continue;
       const before = fewest.get(unit.group) ?? { words: Infinity, sentences: Infinity };
-      fewest.set(unit.group, { ...before, [what]: Math.min(before[what], count[what]) });
+      fewest.set(unit.group, { ...before, [what]: Math.min(before[what], count) });
     }
   };
 
@@ -253,7 +287,7 @@ export function checkCourse(path: string): { problems: string[]; report: string 
     // The symbols of a programming language borrow snippets of the unit that follows.
     if (kind !== "texts") return;
     const strange = mine.filter((record) => !madeOf(record, known));
-    if (strange.length > 0) complain(id, `${strange.length} records have untaught characters`);
+    if (strange.length > 0) complain(id, `${strange.length} records${untaught(strange, known)}`);
     const before = given.get(from) ?? [];
     for (let record = range.from; record <= range.to; record++) before.push(record);
     given.set(from, before);
@@ -261,7 +295,7 @@ export function checkCourse(path: string): { problems: string[]; report: string 
 
   if (file.language !== path.split("/")[1]) complain(language, "not the language of this folder");
   if (!sections.some(({ id }) => id === firstLate(course)))
-    complain(language, `no section "${firstLate(course)}"`);
+    complain(language, `no section "${firstLate(course)}", the first after the rows of the keys`);
   for (const [key, code] of Object.entries(course.places ?? {})) {
     if (!units.some(({ keys }) => keys.includes(key))) complain(code, `nobody teaches "${key}"`);
     for (const { id, keys } of layouts)
@@ -276,8 +310,8 @@ export function checkCourse(path: string): { problems: string[]; report: string 
   for (const branch of branches) {
     checkId(branch.id);
     checkNames(branch.id, branch.names);
-    if (branch.reason) checkNames(branch.id, branch.reason);
-    if (branch.family) checkNames(branch.id, branch.family.names);
+    if (branch.reason) checkNames(`${branch.id}, reason`, branch.reason);
+    if (branch.family) checkNames(`${branch.id}, family`, branch.family.names);
     if (branch.book ? branch.units.length > 0 : branch.units.length === 0)
       complain(branch.id, "a branch has either units or a book");
     if (branch.book && !existsSync(join(ROOT, `books/${branch.book}.txt`)))
@@ -285,21 +319,24 @@ export function checkCourse(path: string): { problems: string[]; report: string 
     for (const unit of branch.units) checkUnit(unit, undefined);
   }
 
-  const files = [`languages/${language}/branches`, "code"].flatMap((folder) =>
-    readdirSync(join(ROOT, folder))
-      .filter((name) => /\.(?:txt|tsv)$/u.test(name))
-      .map((name) => `${folder}/${name}`),
-  );
+  const listOf = (folder: string) =>
+    existsSync(join(ROOT, folder))
+      ? readdirSync(join(ROOT, folder))
+          .filter((name) => /\.(?:txt|tsv)$/u.test(name))
+          .map((name) => `${folder}/${name}`)
+      : [];
+  // The code is there for every language, and a course can do without it.
+  const files = [
+    ...listOf(`languages/${language}/branches`),
+    ...listOf("code").filter((one) => given.has(one)),
+  ];
   for (const one of files) {
     const all = recordsOf(one).map((_, index) => index + 1);
     const used = (given.get(one) ?? []).toSorted((a, b) => a - b);
     if (used.join() !== all.join()) complain(one, "its records are not split among the units");
   }
-  for (const book of readdirSync(join(ROOT, "books", language)))
-    if (
-      book.endsWith(".txt") &&
-      !branches.some((one) => `${one.book}.txt` === `${language}/${book}`)
-    )
+  for (const book of listOf(`books/${language}`))
+    if (!branches.some((one) => `books/${one.book}.txt` === book))
       complain(book, "no branch opens this book");
 
   return { problems, report: tableOf(course, fewest) };

@@ -1,3 +1,4 @@
+command	en	it
 ls -lah	List every file with readable sizes	Elenca tutti i file con dimensioni leggibili
 df -h /	Show the free space on the main disk	Mostra lo spazio libero sul disco principale
 cd ../..	Go up two folders	Sale di due cartelle

@@ -2,6 +2,7 @@
   "id": "it-mac",
   "name": { "en": "Italian (Mac)", "it": "Italiana (Mac)" },
   "system": "mac",
+  "suggest": ["it"],
   "shape": "iso",
   "keys": {
     "Backquote": ["\\", "|", "`", "ı"],

@@ -6,7 +6,7 @@
   import { codeOf } from "../../learn/sentences";
   import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";
-  import { nameOf } from "../settings/names";
+  import { ownName } from "../account/languages";
   import { Asking } from "./asking.svelte";
   import Frame from "./Frame.svelte";
   import { said, sentenceIn } from "./log";
@@ -60,7 +60,7 @@
       const text = sentences.get(sentence[1]);
       return text ? m.admin_log_quoted({ text }) : sentence[1];
     }
-    return row.action === "language" ? nameOf(row.subject) : row.subject;
+    return row.action === "language" ? ownName(row.subject) : row.subject;
   }
 
   const days = $derived.by(() => {

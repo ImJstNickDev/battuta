@@ -235,7 +235,7 @@
         {#each locales.filter((code) => code !== language) as code (code)}
           <p>
             <TextButton
-              label={m.account_language_no({ language: ourName(code) })}
+              label={locales.length > 4 ? ownName(code) : m.account_language_no({ language: ourName(code) })}
               onpress={() => (language = code)}
             />
           </p>
@@ -253,6 +253,12 @@
     /* One line stands up as one piece. */
     transform: skewX(calc(-1 * var(--lean)));
     transform-origin: 0 0;
+  }
+
+  /* Many of them share their lines: the button stays in sight. */
+  .language:has(p:nth-of-type(4)) p:not(.error) {
+    display: inline-block;
+    margin-right: 1.25rem;
   }
 
   .language h2 {

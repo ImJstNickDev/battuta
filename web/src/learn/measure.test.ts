@@ -7,10 +7,9 @@ import { handOn, sortIn } from "./measure";
 
 const CONTENT = new URL("../../../content/", import.meta.url);
 
-const courseIn = (language: string) =>
-  readCourse(
-    JSON.parse(readFileSync(new URL(`languages/${language}/course.json`, CONTENT), "utf8")),
-  );
+const fileOf = (language: string) =>
+  JSON.parse(readFileSync(new URL(`languages/${language}/course.json`, CONTENT), "utf8"));
+const courseIn = (language: string) => readCourse(fileOf(language));
 
 const score = { version: 1, typed: 200, right: 200, kept: 200, time: 60_000 } as const;
 const at = (place: string, more: Partial<Run> = {}) => ({
@@ -60,6 +59,21 @@ it("has texts to compare in every language", () => {
     expect(texts.length, language).toBeGreaterThan(5);
     expect(texts.every(({ group }) => !group.endsWith(".home"))).toBe(true);
   }
+});
+
+/** The Cyrillic letter that stands at the same place of its alphabet. */
+const other = (key: string) =>
+  /^[a-z]$/u.test(key) ? String.fromCodePoint((key.codePointAt(0) ?? 0) - 0x61 + 0x430) : key;
+
+it("waits for the whole of another alphabet too", () => {
+  const file = fileOf("it");
+  for (const section of file.sections)
+    for (const unit of section.units) unit.keys = unit.keys?.map(other);
+  const course = readCourse(file);
+  const first = course.units.find(({ id }) => id === "it.first");
+  const stop = first?.stops.find(({ kind }) => kind === "words");
+  expect(first?.known).toContain("а");
+  expect(sortIn(course)(at(`stop:${stop?.id}`))).toBe("practice");
 });
 
 it("knows the keys of a character", () => {

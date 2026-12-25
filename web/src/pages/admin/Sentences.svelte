@@ -7,7 +7,7 @@
   import Field from "../../look/Field.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
-  import { nameOf } from "../settings/names";
+  import { ownName } from "../account/languages";
   import { Asking } from "./asking.svelte";
   import { chaptersOf, find, type Line, linesOf } from "./book";
   import Frame from "./Frame.svelte";
@@ -154,7 +154,7 @@
       />
       <Choice
         label={m.admin_sentences_language()}
-        options={LANGUAGES.map(({ code }) => ({ value: code, label: nameOf(code) }))}
+        options={LANGUAGES.map(({ code }) => ({ value: code, label: ownName(code) }))}
         bind:value={language}
       />
     </div>

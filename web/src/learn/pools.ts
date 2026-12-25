@@ -5,6 +5,7 @@
 import {
   hasPart,
   keepIn,
+  LANGUAGES,
   loadCommon,
   loadEarly,
   loadNumbers,
@@ -108,7 +109,6 @@ export async function vocabulary(
 }
 
 const DOUBLE = /(\p{L})\1/u;
-const ACCENT = /[^\p{ASCII}]/u;
 
 const inSentences = new Map<string, Promise<readonly string[]>>();
 
@@ -157,7 +157,6 @@ async function wordsOf(reader: Reader, source: string): Promise<Pool> {
   };
   if (source === "doubles") return some((word) => DOUBLE.test(word));
   if (source === "long") return some((word) => word.length >= 9);
-  if (source === "accented") return some((word) => ACCENT.test(word));
   if (source === "apostrophe") {
     const pool = some((word) => word.includes("'"));
     return { ...pool, main: [...new Set([...pool.main, ...(await of(/\p{L}'\p{L}/u))])] };
@@ -185,10 +184,14 @@ async function wordsOf(reader: Reader, source: string): Promise<Pool> {
   throw new Error(`Unknown source: words:${source}`);
 }
 
+/** What stands before a mark: in French, `Tu viens ?` has a space there. */
+const gapBefore = (mark: string, language: string) =>
+  LANGUAGES.find(({ code }) => code === language)?.spaced?.includes(mark) ? " " : "";
+
 /** A word with the mark, or with the capital, that is to be learnt. */
-function dressed(word: string, key: string, other: string): string {
+function dressed(word: string, key: string, other: string, language: string): string {
   if (key !== key.toLowerCase() && key.toLowerCase() === word.charAt(0)) return capital(word);
-  if (".,;:!?%".includes(key)) return word + key;
+  if (".,;:!?%".includes(key)) return word + gapBefore(key, language) + key;
   if (key === '"' || key === "'") return key + word + key;
   if ("()[]{}<>".includes(key)) {
     const at = "()[]{}<>".indexOf(key) & ~1;
@@ -227,7 +230,11 @@ export async function newWords(reader: Reader, dice: Dice): Promise<Pool> {
           : [...short.filter((_, at) => at % others.length === index), ...tiny];
     // It often stands alone - like this - and not between two words.
     if (key === "-") extra.push(key);
-    extra.push(...mine.map((word, at) => dressed(word, key, mine[(at + 1) % mine.length] ?? word)));
+    extra.push(
+      ...mine.map((word, at) =>
+        dressed(word, key, mine[(at + 1) % mine.length] ?? word, reader.language),
+      ),
+    );
   });
   return {
     main: [...new Set([...(letters.length > 0 ? pool.main : []), ...extra])].filter((word) =>
@@ -407,10 +414,11 @@ async function marked(reader: Reader, marks: readonly string[]): Promise<Pool> {
       const next = pairs && at % 2 === 0 ? (mine[at + 1] ?? "") : "";
       const follows = fitted(next, new Set(Array.from(next.toLowerCase())), words);
       let made = "";
-      if (mark === "!") made = `${bare}!`;
+      if (mark === "!") made = `${bare}${gapBefore(mark, language)}!`;
       if (mark === '"') made = `"${text}"`;
       if (mark === "(" || mark === ")") made = `(${text})`;
-      if (follows) made = bare + (mark === ";" ? "; " : " - ") + follows;
+      if (follows)
+        made = `${bare}${mark === ";" ? gapBefore(mark, language) : " "}${mark} ${follows}`;
       if (!made) return [];
       taken.add(text).add(next);
       return [made];
@@ -508,14 +516,15 @@ export async function recordsAt(address: string): Promise<Shelf> {
   const text = await loadText(path.replace(/\.\w+$/u, ""));
   const [from = 1, to = Number.POSITIVE_INFINITY] = range?.split("-").map(Number) ?? [];
   if (path.endsWith(".tsv")) {
-    const rows = text
-      .split("\n")
-      .slice(from - 1, to)
-      .map((row) => row.split("\t"));
+    // The first row says in which languages of the interface the others explain their command.
+    const [[, ...locales] = [], ...all] = text.split("\n").map((row) => row.split("\t"));
+    const rows = all.slice(from - 1, to);
+    const inEach = (notes: readonly string[]) =>
+      Object.fromEntries(locales.map((locale, index) => [locale, notes[index] ?? ""]));
     return {
       records: rows.map(([command = ""]) => ({ title: "", lines: [command] })),
       code: true,
-      notes: new Map(rows.map(([command = "", en = "", it = ""]) => [command, { en, it }])),
+      notes: new Map(rows.map(([command = "", ...notes]) => [command, inEach(notes)])),
     };
   }
   return {

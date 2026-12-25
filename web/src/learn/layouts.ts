@@ -175,63 +175,110 @@ export function canType(layout: Layout, text: string): boolean {
   return Array.from(text).every((character) => chordsFor(layout, character).length > 0);
 }
 
-const MAC = /mac|iphone|ipad/iu;
-const WINDOWS = /win/iu;
+/** The keys that tell one keyboard from another. */
+const TELLING =
+  "Backquote Minus Equal BracketLeft BracketRight Semicolon Quote Backslash IntlBackslash Comma Period Slash KeyQ KeyW KeyY KeyA KeyZ KeyM".split(
+    " ",
+  );
+/** An accent by itself, which is how browsers call a dead key. */
+const ACCENT = /^(?:[\^`~]|[^\p{ASCII}\p{L}])$/u;
+
+/** What is needed to offer a keyboard, and to recognise it, without loading it. */
+export interface LayoutInfo extends Pick<Layout, "id" | "name" | "system" | "suggest"> {
+  /** What its telling keys give by themselves. */
+  readonly telling: Readonly<Record<string, string | null>>;
+}
+
+export const infoOf = ({ id, name, system, suggest, keys }: Layout): LayoutInfo => ({
+  id,
+  name,
+  system,
+  ...(suggest && { suggest }),
+  telling: Object.fromEntries(
+    TELLING.flatMap((code) => {
+      const own = keys[code]?.[0];
+      return own ? [[code, typeof own === "string" ? own : null]] : [];
+    }),
+  ),
+});
+
+/** What a browser says about each key without modifiers, where it says it. */
+type Keys = { get(code: string): string | undefined };
+
+function systemIn(platform: string): "windows" | "linux" | "mac" {
+  if (/mac|iphone|ipad/iu.test(platform)) return "mac";
+  return /win/iu.test(platform) ? "windows" : "linux";
+}
+
+/** Below this share of telling keys, it is another keyboard. */
+const ALIKE = 0.75;
+
+function likeness({ telling }: LayoutInfo, keys: Keys): number {
+  const said = Object.entries(telling).filter(([code]) => keys.get(code) !== undefined);
+  const same = said.filter(([code, own]) => {
+    const key = keys.get(code) ?? "";
+    return own === null ? ACCENT.test(key) : key === own;
+  });
+  return said.length > 0 ? same.length / said.length : 0;
+}
 
 /**
- * The keyboard that a browser seems to have. `keys` is what it says about each key without
- * modifiers, where it says it: the right language, but maybe not the keyboard in use.
+ * The keyboard that a browser seems to have, by its keys, or else by its languages. Among those
+ * that are alike, the one of this system: the others differ only in what AltGr gives.
  */
 export function layoutLike(
+  layouts: readonly LayoutInfo[],
   platform: string,
   languages: readonly string[],
-  keys?: { get(code: string): string | undefined },
+  keys?: Keys,
 ): string {
-  const mac = MAC.test(platform);
-  const windows = WINDOWS.test(platform);
-  const italian = mac ? "it-mac" : windows ? "it-windows" : "it-linux";
-  // The other British keyboards differ only in what AltGr gives.
-  const british = mac ? "uk-mac" : "uk-windows";
-  const american = mac ? "us-mac" : "us";
-  const beside = keys?.get("Semicolon");
-  if (beside === "ò") return italian;
-  if (beside === ";") {
-    if (keys?.get("Backslash") === "#") return british;
-    if (keys?.get("Backquote") === "§" || keys?.get("IntlBackslash") === "§") return british;
-    if (mac || keys?.get("Quote") === "'") return american;
-    // Its apostrophe is a dead key, and has another name.
-    return windows ? "us-intl-windows" : "us-intl-linux";
+  const system = systemIn(platform);
+  const near = (one: LayoutInfo) =>
+    one.system === system ? 3 : one.system === "any" ? 2 : one.system === "mac" ? 0 : 1;
+  const best = (weight: (one: LayoutInfo) => number) =>
+    layouts
+      .map((one) => ({ one, weight: weight(one) }))
+      .filter((found) => found.weight > 0)
+      .toSorted((a, b) => b.weight - a.weight || near(b.one) - near(a.one))[0]?.one.id;
+
+  const seen =
+    keys &&
+    best((one) => {
+      const alike = likeness(one, keys);
+      return alike >= ALIKE ? alike : 0;
+    });
+  if (seen) return seen;
+  for (const language of [...languages, "en"]) {
+    // "en-GB" is nearer to "en-gb" than to "en".
+    const named = best(({ suggest = [] }) =>
+      Math.max(
+        0,
+        ...suggest
+          .filter((one) => `${language}-`.toLowerCase().startsWith(`${one}-`))
+          .map((one) => one.length),
+      ),
+    );
+    if (named) return named;
   }
-  for (const language of languages) {
-    if (/^it\b/iu.test(language)) return italian;
-    if (/^en-(?:gb|ie)\b/iu.test(language)) return british;
-    if (/^en\b/iu.test(language)) return american;
-  }
-  return american;
+  return layouts[0]?.id ?? "";
 }
 
 const platformOf = ({ userAgentData, platform }: Hints) => userAgentData?.platform || platform;
 
 /** The keyboard of this browser, if it says it, or a guess from its language and system. */
-export async function guessLayout(): Promise<string> {
+export async function guessLayout(layouts: readonly LayoutInfo[]): Promise<string> {
   const hints: Hints = navigator;
   const keys = await hints.keyboard?.getLayoutMap?.().catch(() => undefined);
-  return layoutLike(platformOf(hints), hints.languages, keys);
+  return layoutLike(layouts, platformOf(hints), hints.languages, keys);
 }
 
 /** The system of this browser. */
-export function systemOf(): "windows" | "linux" | "mac" {
-  const platform = platformOf(navigator);
-  if (MAC.test(platform)) return "mac";
-  return WINDOWS.test(platform) ? "windows" : "linux";
-}
+export const systemOf = () => systemIn(platformOf(navigator));
 
 /** What only some browsers have. */
 interface Hints {
   readonly platform: string;
   readonly languages: readonly string[];
   readonly userAgentData?: { readonly platform: string };
-  readonly keyboard?: {
-    getLayoutMap?(): Promise<{ get(code: string): string | undefined }>;
-  };
+  readonly keyboard?: { getLayoutMap?(): Promise<Keys> };
 }

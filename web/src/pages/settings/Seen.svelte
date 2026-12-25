@@ -8,7 +8,7 @@
   import { getLocale, locales } from "../../paraglide/runtime";
   import { app } from "../../state/app.svelte";
   import { keep } from "./keep";
-  import { nameOf } from "./names";
+  import { ownName } from "../account/languages";
   import View from "./View.svelte";
 
   const settings = $derived(app.settings);
@@ -26,12 +26,14 @@
     { value: "auto", label: m.settings_motion_auto() },
     { value: "less", label: m.settings_motion_less() },
   ] as const;
-  const SPOKEN = locales.map((locale) => ({ value: locale as string, label: nameOf(locale) }));
+  const SPOKEN = locales.map((locale) => ({ value: locale as string, label: ownName(locale) }));
   /** The first name and the last: the ones between them are often the same in two forms. */
   const FORMS = (["feminine", "masculine", "neutral"] as const).map((form) => ({
     value: form,
     label: `${levelName("novice", form)}, ${levelName("master", form)}`,
   }));
+  /** English has one name for everybody: there is nothing to choose. */
+  const hasForms = new Set(FORMS.map(({ label }) => label)).size > 1;
 
   /** Their own speed, once there is one. */
   const units = $derived.by(() => {
@@ -74,7 +76,7 @@
     value={settings.unit}
     onchoose={keep("unit")}
   />
-  {#if getLocale() === "it"}
+  {#if hasForms}
     <Choice label={m.settings_form()} options={FORMS} value={settings.form} onchoose={keep("form")} />
   {/if}
 </div>

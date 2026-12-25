@@ -11,10 +11,10 @@ test("every typeface has a licence that says who made it, and the page shows it"
     expect(author, title).toMatch(/\d{4}/u);
     expect(url === "" || URL.canParse(url), title).toBe(true);
   }
-  // The ones of the shop stand in a folder of their own.
+  // The ones of the shop stand in a folder of their own. The rest of a typeface has its licence.
   const fonts = readdirSync(FONTS, { recursive: true, encoding: "utf8" });
   for (const font of fonts.filter((file) => file.endsWith(".woff2"))) {
-    const licence = `/${font.replace(".woff2", "-OFL.txt")}`;
+    const licence = `/${font.replace(/^more\/|-more|\.woff2/gu, "")}-OFL.txt`;
     expect(
       made.some(({ id }) => id.endsWith(licence)),
       font,

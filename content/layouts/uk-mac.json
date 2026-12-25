@@ -2,6 +2,7 @@
   "id": "uk-mac",
   "name": { "en": "UK (Mac)", "it": "Britannica (Mac)" },
   "system": "mac",
+  "suggest": ["en-gb", "en-ie"],
   "shape": "iso",
   "keys": {
     "Backquote": ["§", "±", null, null],

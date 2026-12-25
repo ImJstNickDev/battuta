@@ -56,7 +56,7 @@ The gaps between its parts have the ground of the page, and go on around it: on 
 
 ## Type
 
-Atkinson Hyperlegible Next, one file from 300 to 800. Body 500 at 1.25rem or more, titles 800 with tight spacing (`-0.03em`) and a line height of 1. Sizes grow with the window through `--d`, one design pixel, and never go under 1rem. Sentence case everywhere. No capitals for labels, no small grey text, no monospace except for code.
+Atkinson Hyperlegible Next, one file from 300 to 800, and a second one with the letters beyond Western Europe, only for whoever meets one. Body 500 at 1.25rem or more, titles 800 with tight spacing (`-0.03em`) and a line height of 1. Sizes grow with the window through `--d`, one design pixel, and never go under 1rem. Sentence case everywhere. No capitals for labels, no small grey text, no monospace except for code.
 
 ## Layout
 
@@ -186,7 +186,7 @@ One file for each, `web/public/looks/<id>.svg`, named after its id in the shop. 
 
 `/look/names` shows all of them during development.
 
-- **Typefaces** are for the text to type, and five of them for the large titles too (`web/src/look/typefaces.ts`). `fonts/build.py` cuts them: every character of every language, l, I and 1 that differ, a zero with a mark, the same height and the same line as the first typeface, so that a lesson does not change its shape. The id in the shop is the name of the family. `wear` brings the one that is worn before a page opens, `bring` any other one to try on; text is measured only after that. Neither keeps a page waiting for more than a second and a half: then it has the usual letters until the next one.
+- **Typefaces** are for the text to type, and five of them for the large titles too (`web/src/look/typefaces.ts`). `fonts/build.py` cuts them: every character of the Latin languages that its source has, l, I and 1 that differ, a zero with a mark, the same height and the same line as the first typeface, so that a lesson does not change its shape. The id in the shop is the name of the family. `wear` brings the one that is worn before a page opens, `bring` any other one to try on; text is measured only after that. Neither keeps a page waiting for more than a second and a half: then it has the usual letters until the next one.
 - **Titles** are the names of the shop itself, two to five words. None says whether it is a woman or a man.
 - **Plates** are files, `web/public/looks/<id>.svg`: a piece of 120 by 60 in the group `look` that repeats itself. They have no colours of their own but `--band`, `--mark`, `--light`, `--warm` and `--cool` of `Plate`, which stay so close to the ground that a name keeps a contrast of 4.5 on each. The row of oneself is petrol on every plate. The band leans, so what has to look round, as the polka dots, leans back.
 

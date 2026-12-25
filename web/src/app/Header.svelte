@@ -178,7 +178,18 @@
   }
 
   .aside {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: end;
+    gap: 0 1.75rem;
     margin-left: auto;
+  }
+
+  @media (max-width: 480px) {
+    .aside {
+      gap: 0 1.125rem;
+      font-size: 1.0625rem;
+    }
   }
 
   .person {

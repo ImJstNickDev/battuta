@@ -67,7 +67,7 @@ describe("the three keys after the L", () => {
   });
 });
 
-const info = (id: string, system: LayoutInfo["system"]) => ({ id, system, name: {} });
+const info = (id: string, system: LayoutInfo["system"]) => ({ id, system, name: {}, telling: {} });
 
 describe("the keyboards that a computer may have", () => {
   const ALL = [

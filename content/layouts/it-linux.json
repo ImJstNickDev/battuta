@@ -2,6 +2,7 @@
   "id": "it-linux",
   "name": { "en": "Italian (Linux)", "it": "Italiana (Linux)" },
   "system": "linux",
+  "suggest": ["it"],
   "shape": "iso",
   "keys": {
     "Backquote": ["\\", "|", "¬", "¦"],

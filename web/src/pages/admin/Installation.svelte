@@ -8,7 +8,7 @@
   import { m } from "../../paraglide/messages";
   import { locales } from "../../paraglide/runtime";
   import { app } from "../../state/app.svelte";
-  import { nameOf } from "../settings/names";
+  import { ownName } from "../account/languages";
   import { Asking } from "./asking.svelte";
   import Frame from "./Frame.svelte";
   import Wrong from "./Wrong.svelte";
@@ -79,7 +79,7 @@
     <Choice
       label={m.admin_language()}
       help={m.admin_language_help()}
-      options={locales.map((locale) => ({ value: locale as string, label: nameOf(locale) }))}
+      options={locales.map((locale) => ({ value: locale as string, label: ownName(locale) }))}
       value={platform.language}
       onchoose={(language) => void change({ language })}
     />

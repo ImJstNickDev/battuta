@@ -34,6 +34,9 @@
   let here = $state<Here>(touchOnly() ? "phone" : before.place);
   let { skip } = before;
 
+  /** "No, in inglese" as long as they are few, then only the names. */
+  const otherwise = (code: string): string =>
+    LANGUAGES.length > 4 ? languageTitle(code) : m.start_language_no({ language: ourName(code) });
   /** Until somebody chooses, the settings hold what the browser suggests. */
   const { language } = $derived(app.settings);
   const layouts = Promise.all(
@@ -136,10 +139,7 @@
   >
     {#each LANGUAGES as { code } (code)}
       {#if code !== language}
-        <TextButton
-          label={m.start_language_no({ language: ourName(code) })}
-          onpress={() => speak(code)}
-        />
+        <TextButton label={otherwise(code)} onpress={() => speak(code)} />
       {/if}
     {/each}
   </Climb>

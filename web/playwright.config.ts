@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 /** Set it to test a running container instead of a local build. */
@@ -5,11 +6,15 @@ const external = process.env["BATTUTA_BASE_URL"];
 const port = process.env["BATTUTA_E2E_PORT"] ?? "8431";
 const local = `http://localhost:${port}`;
 
-/** The app during development: it can show the page of a lesson with any text. */
+/**
+ * The app during development: it can show the page of a lesson with any text, and its `content/`
+ * has one more language, which nobody has told the code about.
+ */
 const look = process.env["BATTUTA_LOOK_URL"] ?? "http://127.0.0.1:8434";
 process.env["BATTUTA_LOOK_URL"] = look;
 const development = {
-  command: `pnpm exec vite --port ${new URL(look).port}`,
+  command: `node tests/invented.ts && pnpm exec vite --port ${new URL(look).port}`,
+  env: { BATTUTA_CONTENT: resolve(import.meta.dirname, "../target/invented") },
   url: look,
   reuseExistingServer: true,
 };

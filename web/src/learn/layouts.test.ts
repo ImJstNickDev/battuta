@@ -8,6 +8,7 @@ import {
   fingerOf,
   guessLayout,
   layoutLike,
+  infoOf,
   placeOf,
 } from "./layouts";
 import type { Layout } from "./types";
@@ -67,12 +68,6 @@ group.each(layouts)("$id", (one) => {
     for (const value of values)
       if (value !== null && typeof value !== "string")
         expect(one.dead).toHaveProperty([value.dead]);
-  });
-
-  it("has the letters, the digits and the marks of its language", () => {
-    const italian = one.id.startsWith("it");
-    expect(canType(one, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")).toBe(true);
-    expect(canType(one, `0123456789 .,;:!?'"()-\n${italian ? "àèéìòù" : ""}`)).toBe(true);
   });
 });
 
@@ -169,24 +164,41 @@ group("fingers", () => {
 
 const says = (keys: Record<string, string>) => new Map(Object.entries(keys));
 
+const infos = layouts.map(infoOf);
+const like = (platform: string, languages: string[], keys?: ReadonlyMap<string, string>) =>
+  layoutLike(infos, platform, languages, keys);
+
 group("layoutLike", () => {
   it("believes the browser before the language", () => {
     const italian = says({ Semicolon: "ò", Backslash: "ù", Quote: "à" });
-    expect(layoutLike("Linux x86_64", ["en-US"], italian)).toBe("it-linux");
-    expect(layoutLike("MacIntel", ["en-US"], italian)).toBe("it-mac");
+    expect(like("Linux x86_64", ["en-US"], italian)).toBe("it-linux");
+    expect(like("MacIntel", ["en-US"], italian)).toBe("it-mac");
     const british = says({ Semicolon: ";", Backslash: "#", Quote: "'" });
-    expect(layoutLike("Windows", ["it"], british)).toBe("uk-windows");
+    expect(like("Windows", ["it"], british)).toBe("uk-windows");
     const american = says({ Semicolon: ";", Backslash: "\\", Quote: "'" });
-    expect(layoutLike("Windows", ["it"], american)).toBe("us");
+    expect(like("Windows", ["it"], american)).toBe("us");
     const international = says({ Semicolon: ";", Backslash: "\\", Quote: "´" });
-    expect(layoutLike("Windows", ["it"], international)).toBe("us-intl-windows");
+    expect(like("Windows", ["it"], international)).toBe("us-intl-windows");
+  });
+
+  it("knows a keyboard by all of its keys, not by those that many share", () => {
+    for (const one of layouts) {
+      const keys = Object.entries(one.keys).flatMap(([code, [own]]): [string, string][] =>
+        typeof own === "string" ? [[code, own]] : own ? [[code, "´"]] : [],
+      );
+      const platform = one.system === "any" ? "Linux" : one.system;
+      expect(like(platform, ["fr"], new Map(keys)), one.id).toBe(one.id);
+    }
+    const german = says({ Semicolon: "ö", Quote: "ä", KeyY: "z", KeyZ: "y", KeyQ: "q", KeyA: "a" });
+    expect(like("Linux", ["it"], german)).toBe("it-linux");
   });
 
   it("falls back on the first language it has", () => {
-    expect(layoutLike("Win32", ["de-DE", "it-IT", "en"])).toBe("it-windows");
-    expect(layoutLike("MacIntel", ["en-GB"])).toBe("uk-mac");
-    expect(layoutLike("Linux", ["de"], says({ Semicolon: "ö" }))).toBe("us");
-    expect(layoutLike("", [])).toBe("us");
+    expect(like("Win32", ["de-DE", "it-IT", "en"])).toBe("it-windows");
+    expect(like("MacIntel", ["en-GB"])).toBe("uk-mac");
+    expect(like("Linux", ["en-GB"])).toBe("uk-windows");
+    expect(like("Linux", ["de"], says({ Semicolon: "ö" }))).toBe("us");
+    expect(like("", [])).toBe("us");
   });
 
   it("only names keyboards that exist", () => {
@@ -196,11 +208,11 @@ group("layoutLike", () => {
         for (const Semicolon of ["ò", ";", "ö"])
           for (const Quote of ["'", "´"]) {
             const keys = says({ Semicolon, Quote, Backslash: "\\" });
-            expect(ids).toContain(layoutLike(platform, [language], keys));
+            expect(ids).toContain(like(platform, [language], keys));
           }
   });
 
   it("does not fail where the browser says nothing", async () => {
-    expect(layouts.map(({ id }) => id)).toContain(await guessLayout());
+    expect(layouts.map(({ id }) => id)).toContain(await guessLayout(infos));
   });
 });

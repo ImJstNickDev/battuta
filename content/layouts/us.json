@@ -2,6 +2,7 @@
   "id": "us",
   "name": { "en": "US", "it": "Americana" },
   "system": "any",
+  "suggest": ["en"],
   "shape": "ansi",
   "keys": {
     "Backquote": ["`", "~", null, null],

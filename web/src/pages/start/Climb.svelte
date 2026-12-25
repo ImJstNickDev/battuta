@@ -80,6 +80,13 @@
     font-size: max(1.125rem, calc(26 * var(--d)));
   }
 
+  /* Many short ones, such as the languages, share their lines: the button stays in sight. */
+  .others:has(> :global(:nth-child(4))) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+  }
+
   /* One line stands up as one piece. */
   .others > :global(*),
   .back {

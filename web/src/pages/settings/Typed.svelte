@@ -6,12 +6,13 @@
   import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
+  import { ownName } from "../account/languages";
   import { ASKED, isAsked, layoutOf, layoutsLike, type Pressed } from "../start/keyboard";
   import { titleOf } from "../start/words";
   import Board from "./Board.svelte";
   import Code from "./Code.svelte";
   import { keep } from "./keep";
-  import { inOurs, nameOf } from "./names";
+  import { inOurs } from "./names";
 
   const settings = $derived(app.settings);
   const path = $derived(app.path);
@@ -21,7 +22,7 @@
     { value: "row", label: m.settings_digits_row() },
     { value: "keypad", label: m.settings_digits_keypad() },
   ] as const;
-  const TYPED = LANGUAGES.map(({ code }) => ({ value: code, label: nameOf(code) }));
+  const TYPED = LANGUAGES.map(({ code }) => ({ value: code, label: ownName(code) }));
   const codes = $derived(
     (app.course?.branches ?? [])
       .filter(({ family }) => family?.id === "code")

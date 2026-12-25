@@ -135,7 +135,7 @@ The spaces at the beginning of a line of code are never typed and never counted.
 
 ## Content
 
-`web/content-parts.ts`, a plugin of Vite, cuts `content/` into parts: files with a hash in their name, downloaded once and only when a page needs them. The languages and the keyboards on offer are read from the folder too, so a new one needs no change to the code.
+`web/content-parts.ts`, a plugin of Vite, cuts `content/` into parts: files with a hash in their name, downloaded once and only when a page needs them. The languages and the keyboards on offer are read from the folder too, so a new one needs no change to the code: [the guide](translate.md) says how to bring it. `web/tests/invented.ts` makes one for the browser tests, and so says at once when a language is written into the code.
 
 | Part | What it leaves out, or cuts |
 | --- | --- |

@@ -17,7 +17,8 @@ export interface CourseFile {
   readonly branches: readonly BranchFile[];
 }
 
-export interface BranchFile extends GroupFile {
+export interface BranchFile extends Omit<GroupFile, "units"> {
+  readonly units?: readonly UnitFile[];
   readonly reason?: Names;
   readonly family?: { readonly id: string; readonly names: Names };
   readonly book?: string;
@@ -89,7 +90,10 @@ export function assemble(course: Course): Course {
 }
 
 export function readCourse(file: CourseFile): Course {
-  const unitsOf = ({ id: group, units, hard }: GroupFile, needed: number): Unit[] =>
+  const unitsOf = (
+    { id: group, units = [], hard }: GroupFile | BranchFile,
+    needed: number,
+  ): Unit[] =>
     units.map((unit, index) => {
       const { id, kind, names, without, reason, keys = [], drill, source, recipe = kind } = unit;
       const steps = unit.stops ?? file.recipes[recipe];

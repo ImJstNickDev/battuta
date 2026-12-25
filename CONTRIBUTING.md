@@ -53,11 +53,9 @@ Their texts, runs and points come out of the same functions as everybody's (`web
 - **Migrations are never edited** once released: add a new file in `server/migrations`.
 - **Claims need sources.** If you change how the app teaches or measures, update the page in `docs/research`.
 
-## Translate the interface
+## Bring a language
 
-1. Copy the folder `web/messages/en` to `web/messages/<code>` and translate the values. Plurals use the [ICU format](https://unicode-org.github.io/icu/userguide/format_parse/messages/).
-2. Add the code to `locales` in `web/project.inlang/settings.json`.
-3. Run `pnpm check web`: it lists what is missing.
+A translation of the interface, a language to type and a keyboard need no code: [docs/translate.md](docs/translate.md) has a guide for each.
 
 ## Commits
 

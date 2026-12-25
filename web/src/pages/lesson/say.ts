@@ -61,6 +61,6 @@ export function directions(layout: Layout, key: string): string {
   return m.lesson_next({ letter: kindOf(key) === "letter" ? key : nameOf(key), how });
 }
 
-/** A group of letters is spelled: only a word with a vowel can be read. */
+/** A group of Latin consonants is spelled: only a word with something else in it can be read. */
 export const spelled = (word: string): string =>
-  /[aeiouàèéìòù]/iu.test(word) && word.length > 2 ? word : Array.from(word).join(" ");
+  /(?![b-df-hj-np-tv-xz])\p{L}/iu.test(word) && word.length > 2 ? word : Array.from(word).join(" ");

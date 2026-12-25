@@ -48,5 +48,7 @@ describe("what is said of a key", () => {
 
   it("spells what nobody can read", () => {
     expect([spelled("fjf"), spelled("casa"), spelled("è")]).toEqual(["f j f", "casa", "è"]);
+    // Vowels that Italian does not have, and an alphabet without consonants of ours.
+    expect([spelled("tåg"), spelled("был")]).toEqual(["tåg", "был"]);
   });
 });

@@ -768,7 +768,7 @@
             "it": "Parole con l'accento"
           },
           "keys": ["è", "é", "à", "ù", "ì", "ò"],
-          "source": "words:accented",
+          "source": "words:with:è,é,à,ù,ì,ò",
           "recipe": "words-rain"
         },
         {

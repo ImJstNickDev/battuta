@@ -35,7 +35,7 @@ export const LESSONS: readonly Lesson[] = [
   { kind: "words", source: "words:same-finger" },
   { kind: "words", source: "words:one-hand" },
   { kind: "words", source: "words:long" },
-  { kind: "keys", keys: "àèéìòù", source: "words:accented" },
+  { kind: "keys", keys: "àèéìòù", source: "words:with:à,è,é,ì,ò,ù" },
   { kind: "keys", keys: "'", source: "words:apostrophe" },
   { kind: "keys", keys: "JKLUIOPYHNM", source: "words:capitals" },
   { kind: "keys", keys: "FDSAGREWQTVCXZB", source: "words:capitals" },

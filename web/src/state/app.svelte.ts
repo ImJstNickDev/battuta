@@ -17,7 +17,7 @@ import { rankOf, ranksOf } from "../game/ranks";
 import { obstacleTo, winsOf } from "../game/shop";
 import { streakOf } from "../game/streak";
 import type { Item, Level, RankState, Streak, Wallet } from "../game/types";
-import { keepIn, LANGUAGES, loadCourse, loadLayout } from "../learn/content";
+import { keepIn, LANGUAGES, LAYOUTS, loadCourse, loadLayout } from "../learn/content";
 import { courseFor } from "../learn/keyboard";
 import { guessLayout } from "../learn/layouts";
 import {
@@ -116,9 +116,9 @@ const isLanguage = (code: string | undefined) => LANGUAGES.some((one) => one.cod
 
 /** What this browser seems to type, until somebody says it on the page `/start`. */
 async function guess(): Promise<Partial<Settings>> {
-  const spoken = [...navigator.languages.map((one) => one.slice(0, 2)), getLocale()];
+  const spoken = [...navigator.languages.map((one) => one.split("-")[0]), getLocale()];
   const language = spoken.find(isLanguage);
-  return { ...(language && { language }), layout: await guessLayout() };
+  return { ...(language && { language }), layout: await guessLayout(LAYOUTS) };
 }
 
 /**

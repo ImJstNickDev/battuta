@@ -68,7 +68,7 @@ export function fitted(
   }
   const last = text.at(-1) ?? "";
   if ((last === "." || last === "!") && !allowed.has(last) && text.at(-2) !== ".")
-    text = text.slice(0, -1) + (allowed.has(".") ? "." : "");
+    text = text.slice(0, -1).trimEnd() + (allowed.has(".") ? "." : "");
   return madeOf(text, allowed) ? text : undefined;
 }
 

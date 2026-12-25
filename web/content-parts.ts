@@ -9,9 +9,11 @@ import { basename, resolve } from "node:path";
 import type { Plugin } from "vite";
 import type { LanguageInfo } from "./src/learn/content";
 import type { Names } from "./src/learn/types";
+import { infoOf } from "./src/learn/layouts.ts";
 import { chaptersOf, lettersOf } from "./src/learn/records.ts";
 
-const CONTENT = resolve(import.meta.dirname, "../content");
+/** The tests give the app a language that nobody has ever met. */
+const CONTENT = resolve(process.env["BATTUTA_CONTENT"] ?? `${import.meta.dirname}/../content`);
 const LIST = "virtual:content";
 const PART = "virtual:content/";
 /** The words of most lessons: the others wait until somebody needs them. */
@@ -22,6 +24,7 @@ interface Language {
   readonly name: Names;
   /** Words that always have a capital, although the list of words has none. */
   readonly capitals?: readonly string[];
+  readonly spaced?: string;
   readonly missing?: LanguageInfo["missing"];
 }
 
@@ -105,17 +108,13 @@ function listOf(names: Iterable<string>): string {
     existsSync(resolve(CONTENT, "languages", folder, "language.json")),
   );
   const languages = folders.map((folder) => {
-    const { code, name, missing }: Language = json(`languages/${folder}/language.json`);
-    const own = name[code] ?? name["en"] ?? code;
-    return { code, name: own.charAt(0).toLocaleUpperCase(code) + own.slice(1), missing };
+    const { code, name, spaced, missing }: Language = json(`languages/${folder}/language.json`);
+    return { code, names: name, spaced, missing };
   });
   const all = Array.from(names).filter((name) => !/^books\/.+\/\d+$/u.test(name));
   const layouts = all
     .filter((name) => name.startsWith("layouts/"))
-    .map((path) => {
-      const { id, name, system } = json(`${path}.json`);
-      return { id, name, system };
-    });
+    .map((path) => infoOf(json(`${path}.json`)));
   const loaders = all.map(
     (name) => `${JSON.stringify(name)}: () => import(${JSON.stringify(PART + name)})`,
   );
@@ -138,7 +137,12 @@ export function contentParts(): Plugin {
       watcher.add(CONTENT);
       watcher.on("all", (_, path) => {
         if (!path.startsWith(CONTENT)) return;
-        parts = partsIn();
+        try {
+          parts = partsIn();
+        } catch {
+          // Of a folder that goes away, or a book not finished, news comes file by file.
+          return;
+        }
         moduleGraph.invalidateAll();
         ws.send({ type: "full-reload" });
       });

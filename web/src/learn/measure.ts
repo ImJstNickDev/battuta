@@ -3,6 +3,7 @@ import type { Run } from "../model";
 import type { Sort } from "../metrics/run";
 import type { Hand, Reach } from "../metrics/times";
 import { chordsFor, fingerOf, placeOf } from "./layouts";
+import { firstLate } from "./course";
 import { findStop } from "./path";
 import type { Course, Layout } from "./types";
 
@@ -34,7 +35,9 @@ const ORDINARY = /^(?:words:\d|sentences:|file:)/u;
  * all the letters are there: every new key makes everybody slower for a while.
  */
 export function sortIn(course: Course): (run: Pick<Run, "place" | "glue" | "score">) => Sort {
-  const letters = [...(course.units.at(-1)?.known ?? [])].filter((key) => /^[a-z]$/u.test(key));
+  // The rows of the keys bring the alphabet: what comes after them is accents, capitals and marks.
+  const whole = course.units.find(({ group }) => group === firstLate(course));
+  const letters = [...(whole?.known ?? [])].filter((key) => /^[\p{Ll}\p{Lo}]$/u.test(key));
   // Branches are made of code, numbers and tongue twisters.
   const path = new Set(course.units.map(({ id }) => id));
   // The same stops come back for years, and looking for one means to go through all of them.

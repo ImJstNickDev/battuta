@@ -122,30 +122,15 @@
 </Page>
 
 {#snippet aside()}
-  <div class="aside">
-    {#if !door.waiting}
-      {#if guests}<TextButton label={m.account_guest_play()} href="/" />{/if}
-      {#each locales.filter((locale) => locale !== getLocale()) as locale (locale)}
-        <span lang={locale}><TextButton label={ownName(locale)} onpress={() => speak(locale)} /></span>
-      {/each}
-    {/if}
-  </div>
+  {#if !door.waiting}
+    {#if guests}<TextButton label={m.account_guest_play()} href="/" />{/if}
+    {#each locales.filter((locale) => locale !== getLocale()) as locale (locale)}
+      <span lang={locale}><TextButton label={ownName(locale)} onpress={() => speak(locale)} /></span>
+    {/each}
+  {/if}
 {/snippet}
 
 <style>
-  .aside {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 1.75rem;
-  }
-
-  @media (max-width: 480px) {
-    .aside {
-      gap: 0 1.125rem;
-      font-size: 1.0625rem;
-    }
-  }
-
   form {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

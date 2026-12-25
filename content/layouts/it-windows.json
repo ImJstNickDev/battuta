@@ -2,6 +2,7 @@
   "id": "it-windows",
   "name": { "en": "Italian (Windows)", "it": "Italiana (Windows)" },
   "system": "windows",
+  "suggest": ["it"],
   "shape": "iso",
   "keys": {
     "Backquote": ["\\", "|", null, null],

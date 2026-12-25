@@ -6,6 +6,7 @@
   import { m } from "../../paraglide/messages";
   import { getLocale } from "../../paraglide/runtime";
   import { app } from "../../state/app.svelte";
+  import { ownName } from "../account/languages";
   import { chosenNow, filter, runsNow } from "./filter.svelte";
   import { kindIn, kindName } from "./kinds";
 
@@ -38,7 +39,7 @@
   const chosen = $derived(
     [
       PERIODS.find(({ value }) => value === filter.period)?.label,
-      languages.length > 1 && languages.find(({ code }) => code === now.language)?.name,
+      languages.length > 1 && ownName(now.language),
       layouts.length > 1 && layoutName(now.layout),
       now.kind && kindName(now.kind),
     ]
@@ -60,7 +61,7 @@
     {#if languages.length > 1}
       <Choice
         label={m.me_filter_language()}
-        options={languages.map(({ code, name }) => ({ value: code, label: name }))}
+        options={languages.map(({ code }) => ({ value: code, label: ownName(code) }))}
         bind:value={() => now.language, (code) => (filter.language = code)}
       />
     {/if}

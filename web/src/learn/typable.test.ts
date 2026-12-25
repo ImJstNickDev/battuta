@@ -15,6 +15,8 @@ it("gives up the capital and the end of a sentence, and nothing else", () => {
   expect(as(".", "Che fortuna!")).toBe("che fortuna.");
   expect(as(".!", "Che fortuna!")).toBe("che fortuna!");
   expect(as(".", "L'acqua bolle.")).toBe("l'acqua bolle.");
+  // In some languages the mark has a space before it, and that goes with it.
+  expect(as("", "Il gatto dorme !")).toBe("il gatto dorme");
   for (const waits of [
     "Che ore sono?",
     "Marco dorme.",
@@ -30,7 +32,7 @@ it("knows what each keyboard can type", async () => {
     const all = typable(await loadLayout(id));
     for (const character of " aZ0.,;'\"()?!") expect(all).toContain(character);
     expect(all).not.toContain("\n");
-    expect(all.has("ò")).toBe(id !== "us" && id !== "uk-windows");
+    if (id.startsWith("it-") || id === "us") expect(all.has("ò"), id).toBe(id !== "us");
   }
 });
 

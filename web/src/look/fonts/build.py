@@ -28,8 +28,12 @@ LETTERS = "abcdefghijklmnopqrstuvwxyz" "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 ITALIAN = "àèéìòùÀÈÉÌÒÙ"
 WESTERN = "áâãäåæçêëíîïñóôõöøœßúûüýÿÁÂÃÄÅÆÇÊËÍÎÏÑÓÔÕÖØŒÚÛÜÝŸ"
 FIGURES = "0123456789"
-MARKS = " !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~£§°€«»‘’“”–—…·\u00a0\u202f"
+MARKS = " !¡\"#$%&'()*+,-./:;<=>?¿@[\\]^_`{|}~£§°ªº€«»‘’‚“”„–—…·\u00a0\u202f"
 CHARACTERS = LETTERS + ITALIAN + WESTERN + FIGURES + MARKS
+# The letters of the other languages with a Latin alphabet, as far as each source has them. Those of
+# the first typeface are in a file of their own, for whoever meets one of them.
+MORE = "".join(map(chr, [*range(0x100, 0x180), *range(0x218, 0x21C), *range(0x1E80, 0x1E86), 0x1E9E]))
+MORE = "".join(letter for letter in MORE if letter not in CHARACTERS)
 
 HERE = Path(__file__).parent
 # Of the first typeface, in ems: the lines of a lesson are made for these.
@@ -65,26 +69,26 @@ FACES = {
 def save(font: TTFont, target: Path) -> None:
     font.flavor = "woff2"
     font.save(target)
-    print(f"{target.name}: {target.stat().st_size / 1000:.1f} KB, {len(CHARACTERS)} characters")
+    print(f"{target.name}: {target.stat().st_size / 1000:.1f} KB, {len(font.getBestCmap())} characters")
 
 
-def subset(font: TTFont, features: list[str], names: list[int]) -> None:
+def subset(font: TTFont, features: list[str], names: list[int], text: str) -> None:
     options = Options(
         layout_features=features, hinting=False, notdef_outline=True, name_IDs=names
     )
     subsetter = Subsetter(options)
-    subsetter.populate(text=CHARACTERS)
+    subsetter.populate(text=text)
     subsetter.subset(font)
 
 
-def cut_first(source: Path) -> None:
+def cut_first(source: Path, text: str, name: str) -> None:
     # The date stays that of the source, so the same input gives the same file.
     font = TTFont(source, recalcTimestamp=False)
     # Subsetting expects a (possibly empty) entry for every glyph.
     for glyph in font.getGlyphOrder():
         font["gvar"].variations.setdefault(glyph, [])
-    subset(font, ["kern", "mark", "tnum"], [0, 1, 2, 3, 4, 5, 6, 13, 14])
-    save(instantiateVariableFont(font, {"wght": (300, 800)}), HERE / "atkinson-next.woff2")
+    subset(font, ["kern", "mark", "tnum"], [0, 1, 2, 3, 4, 5, 6, 13, 14], text)
+    save(instantiateVariableFont(font, {"wght": (300, 800)}), HERE / f"{name}.woff2")
 
 
 def box(font: TTFont, glyph: str) -> tuple[float, float, float, float]:
@@ -120,7 +124,7 @@ def cut_worn(name: str, face: Face, source: Path) -> None:
     missing = [one for one in CHARACTERS if ord(one) not in font.getBestCmap()]
     if missing:
         raise SystemExit(f"{name} has no {' '.join(missing)}")
-    subset(font, ["kern"], [0, 1, 2, 4, 6, 13, 14])
+    subset(font, ["kern"], [0, 1, 2, 4, 6, 13, 14], CHARACTERS + MORE)
     # Some licences keep the name of the typeface for the original.
     for record in font["name"].names:
         if record.nameID in (1, 4, 6):
@@ -143,6 +147,8 @@ def cut_worn(name: str, face: Face, source: Path) -> None:
 
 
 SOURCE = Path(sys.argv[1])
-cut_first(SOURCE / "atkinsonhyperlegiblenext/AtkinsonHyperlegibleNext[wght].ttf")
+FIRST = SOURCE / "atkinsonhyperlegiblenext/AtkinsonHyperlegibleNext[wght].ttf"
+cut_first(FIRST, CHARACTERS, "atkinson-next")
+cut_first(FIRST, MORE, "more/atkinson-next-more")
 for name, face in FACES.items():
     cut_worn(name, face, SOURCE)

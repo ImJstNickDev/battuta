@@ -31,10 +31,11 @@ function downloadSize(file: string): number {
 const sum = (files: Iterable<string>) =>
   Array.from(files, downloadSize).reduce((total, size) => total + size, 0);
 
-const loaded = firstLoad();
+/** The letters of other languages come only with a page that has one of them: not at a first visit. */
+const loaded = new Set([...firstLoad()].filter((file) => !file.includes("-next-more-")));
 const isFont = (file: string) => extname(file) === ".woff2";
 const fonts = [...loaded].filter(isFont);
-/** Only who wears a typeface of the shop downloads it. */
+/** Only who wears a typeface of the shop, or meets those letters, downloads it. */
 const worn = readdirSync(DIST, { recursive: true, encoding: "utf8" }).filter(
   (file) => isFont(file) && !loaded.has(file),
 );

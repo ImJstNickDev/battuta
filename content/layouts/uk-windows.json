@@ -2,6 +2,7 @@
   "id": "uk-windows",
   "name": { "en": "UK (Windows)", "it": "Britannica (Windows)" },
   "system": "windows",
+  "suggest": ["en-gb", "en-ie"],
   "shape": "iso",
   "keys": {
     "Backquote": ["`", "¬", "¦", null],
