@@ -1,6 +1,6 @@
 /** Makes the text of a stop. The same request always gives the same text. */
 import { streak } from "../../../shared/params.json";
-import { loadCommon, loadSentences } from "./content";
+import { APART, loadCommon, loadSentences } from "./content";
 import { blend, fingersOn, type HandOf, movementsIn, rhythm, scramble } from "./groups";
 import {
   CLOSED,
@@ -771,9 +771,6 @@ function counted(dice: Dice, items: readonly string[], count: number): string[] 
 export async function sentencesOf(
   language: string,
 ): Promise<readonly { readonly text: string; readonly code: string; readonly kind: string }[]> {
-  const [early, others] = await Promise.all([
-    loadSentences(language, ["early"]),
-    loadSentences(language),
-  ]);
-  return [...others, ...early].map(({ text, kind }) => ({ text, kind, code: codeOf(text) }));
+  const all = await Promise.all([loadSentences(language), loadSentences(language, APART)]);
+  return all.flat().map(({ text, kind }) => ({ text, kind, code: codeOf(text) }));
 }

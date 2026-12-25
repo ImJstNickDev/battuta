@@ -68,11 +68,14 @@ export const loadNumbers = (language: string) => linesIn(`languages/${language}/
 
 export interface Sentence {
   readonly text: string;
-  /** `absurd`, `everyday`, `proverbs`, `facts`, `early`, or a kind added later. */
+  /** `absurd`, `everyday`, `proverbs`, `facts`, `early`, `exam`, or a kind added later. */
   readonly kind: string;
 }
 
-/** The kinds of sentences of a language, `early` too. */
+/** Only for who asks for them: easier copies of the others, and the reserve of the official tests. */
+export const APART: readonly string[] = ["early", "exam"];
+
+/** The kinds of sentences of a language, those apart too. */
 const kindsOf = (language: string) => {
   const folder = `languages/${language}/sentences/`;
   return Object.keys(parts)
@@ -80,13 +83,13 @@ const kindsOf = (language: string) => {
     .map((name) => ({ name, kind: name.slice(folder.length).split("-")[0] ?? "" }));
 };
 
-/** Sentences of some kinds. Without any, all of them except `early`. */
+/** Sentences of some kinds. Without any, all of them except those apart. */
 export async function loadSentences(
   language: string,
   kinds: readonly string[] = [],
 ): Promise<readonly Sentence[]> {
   const files = kindsOf(language).filter(({ kind }) =>
-    kinds.length > 0 ? kinds.includes(kind) : kind !== "early",
+    kinds.length > 0 ? kinds.includes(kind) : !APART.includes(kind),
   );
   const lists = await Promise.all(files.map(({ name }) => linesIn(name)));
   return lists.flatMap((texts, index) =>

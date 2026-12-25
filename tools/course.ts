@@ -53,6 +53,8 @@ function stockOf(code: string): Stock {
   for (const file of readdirSync(join(ROOT, folder, "sentences")).toSorted()) {
     if (!file.endsWith(".tsv")) continue;
     const kind = file.replace(/(?:-.*)?\.tsv$/u, "");
+    // Nobody meets the sentences of the official tests on the path.
+    if (kind === "exam") continue;
     const texts = firsts(`${folder}/sentences/${file}`);
     sentences.set(kind, [...(sentences.get(kind) ?? []), ...texts]);
   }

@@ -85,10 +85,12 @@ function countStages(path: string, texts: readonly string[], language: Language)
   return Array.from(counts, ([stage, count]) => `${stage} ${count}`).join(", ");
 }
 
+const plainOf = (text: string) => text.toLowerCase().replaceAll(/[^\p{L}\p{N}]+/gu, " ");
+
 function checkDoubles(path: string, texts: readonly string[]): void {
   const seen = new Map<string, number>();
   texts.forEach((text, index) => {
-    const key = text.toLowerCase().replaceAll(/[^\p{L}\p{N}]+/gu, " ");
+    const key = plainOf(text);
     const before = seen.get(key);
     if (before !== undefined) complain(path, index + 1, `same as line ${before + 1}: ${text}`);
     else seen.set(key, index);
@@ -115,6 +117,9 @@ function checkWords(path: string, language: Language): void {
   );
 }
 
+/** Where each sentence of the other files was met. */
+const met = new Map<string, string>();
+
 function checkSentences(path: string, language: Language): void {
   const rows = linesOf(path).map((line) => line.split("\t"));
   // "facts-sky" and "facts-body" are both facts.
@@ -133,6 +138,14 @@ function checkSentences(path: string, language: Language): void {
   });
   const texts = rows.map(([text = ""]) => text);
   checkDoubles(path, texts);
+  // The early ones may be easier copies of the others.
+  if (kind !== "early")
+    texts.forEach((text, index) => {
+      const key = `${dirname(path)} ${plainOf(text)}`;
+      const before = met.get(key);
+      if (before && before !== path) complain(path, index + 1, `also in ${before}: ${text}`);
+      met.set(key, path);
+    });
   report.push(
     `${path}: ${texts.length} sentences${kind === "early" ? ` (${countStages(path, texts, language)})` : ""}`,
   );

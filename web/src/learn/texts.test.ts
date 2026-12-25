@@ -1,7 +1,7 @@
 import { parts } from "virtual:content";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import codes from "../../../shared/vectors/codes.json";
-import { loadCommon, loadCourse, loadEarly, loadLayout, loadRare } from "./content";
+import { loadCommon, loadCourse, loadEarly, loadLayout, loadRare, loadSentences } from "./content";
 import { courseFor } from "./keyboard";
 import { bareNumbers, sentencesFor, vocabulary } from "./pools";
 import { diceOf } from "./random";
@@ -480,6 +480,15 @@ describe("texts that belong to no stop", () => {
 });
 
 describe("sentences", () => {
+  it("keep the reserve of the official tests for them alone", async () => {
+    for (const language of ["it", "en"]) {
+      const reserve = (await loadSentences(language, ["exam"])).map(({ text }) => text);
+      expect(reserve.length).toBeGreaterThanOrEqual(600);
+      const others = new Set((await loadSentences(language)).map(({ text }) => text));
+      expect(reserve.filter((text) => others.has(text))).toEqual([]);
+    }
+  });
+
   it("have the codes that the server gives them", () => {
     expect(codes.length).toBeGreaterThan(4);
     for (const { text, code } of codes) expect(codeOf(text)).toBe(code);
@@ -490,7 +499,7 @@ describe("sentences", () => {
     expect(all.length).toBeGreaterThan(3000);
     expect(new Set(all.map(({ code }) => code)).size).toBe(all.length);
     expect(all.map(({ kind }) => kind)).toEqual(
-      expect.arrayContaining(["absurd", "everyday", "facts", "proverbs", "early"]),
+      expect.arrayContaining(["absurd", "everyday", "facts", "proverbs", "early", "exam"]),
     );
   });
 });

@@ -45,6 +45,7 @@ The list of words is in small letters. Words that always have a capital, such as
 | `marks` | sentences for the marks that the others rarely have: `;`, `()`, `-`, `"` |
 | `possessives` | only in English: "My sister's bike is leaning against the baker's window." |
 | `early` | any of these, written with the letters of the first rows only, without capitals and marks |
+| `exam` | the reserve of the official tests: everyday sentences, all about equally hard. Nothing else may use them, so that nobody has met them before a test |
 
 **`branches/<id>.txt`**, **`code/<id>.txt`** and **`books/<code>/<id>.txt`** are lists of records. A record starts with a line `# title` and goes on until the next one. In `branches` and `books` every other line is a paragraph, and empty lines do not count. In `code` lines are kept as they are, with spaces and never tabs.
 
