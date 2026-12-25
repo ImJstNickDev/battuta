@@ -1,30 +1,66 @@
 # Install
 
-Battuta is one container with one volume. It serves the web app and the API on port 8080, and expects a reverse proxy with HTTPS in front.
+Battuta is one container with one volume. It serves the web app and the API on port 8080, and expects a reverse proxy with HTTPS in front. HTTPS is required: passkeys and secure cookies do not work without it.
 
-HTTPS is required: passkeys and secure cookies do not work without it. The only exception is `http://localhost`.
+You need Docker with Compose, a domain that points to your server, and a reverse proxy in Docker. This guide uses [Nginx Proxy Manager](https://nginxproxymanager.com); any other one does the same with [these headers](#another-proxy).
+
+Only want to have a look? `http://localhost` works without HTTPS: clone the repository and run `docker compose -f compose.dev.yml up --build`, then open <http://localhost:8420>. The first build takes some minutes.
 
 ## Start
 
-1. Put [`compose.yml`](../compose.yml) and a copy of [`.env.example`](../.env.example), renamed to `.env`, in a folder.
-2. Fill in `.env`.
-3. Run `docker compose up -d`.
-4. Find the setup token in the log of the container: `docker compose logs battuta`.
-5. Open the address in the same line of the log, type the token and create the owner.
+1. Make a folder on the server, with [`compose.yml`](../compose.yml) and [`.env.example`](../.env.example) in it, the second one under the name `.env`:
 
-The token works once and does not expire. If the log no longer has it, this prints it again:
+   ```sh
+   mkdir battuta && cd battuta
+   curl -O https://raw.githubusercontent.com/ImJstNickDev/battuta/main/compose.yml
+   curl -o .env https://raw.githubusercontent.com/ImJstNickDev/battuta/main/.env.example
+   ```
 
-```sh
-docker compose exec battuta /battuta setup-token
-```
+2. Write your values in `.env`:
 
-Everybody else joins with an invite, made on the **Invites** page.
+   | Variable | Meaning |
+   | --- | --- |
+   | `BATTUTA_VERSION` | [Release](https://github.com/ImJstNickDev/battuta/releases) to run, such as `1.0.0` |
+   | `BATTUTA_URL` | Address people open, such as `https://battuta.example.com`. No path after the domain |
+   | `PROXY_NETWORK` | Docker network of the proxy: `docker network ls` lists them. If Nginx Proxy Manager is in a folder called `npm`, it is `npm_default` |
 
-| Variable | Meaning |
+3. Start it. Every command of this guide is for this folder:
+
+   ```sh
+   docker compose up -d
+   ```
+
+4. In Nginx Proxy Manager, add a proxy host for your domain:
+
+   - Scheme `http`, forward host `battuta`, forward port `8080`.
+   - **Cache Assets: off.** It removes the cache headers Battuta sends, and pages load slower.
+   - **Websockets Support: on.** Live races need it: without it nobody gets into a room.
+   - In the SSL tab: a certificate, Force SSL, HTTP/2 support and HSTS.
+
+5. Open the address. The page asks for a token, so that only somebody who can read the log of the server becomes the owner. This shows it:
+
+   ```sh
+   docker compose logs battuta
+   ```
+
+   It works once, and lasts until it is used. If the log no longer has it, this prints it again:
+
+   ```sh
+   docker compose exec battuta /battuta setup-token
+   ```
+
+Everybody else joins with an invite, which you make in **Administration**. It is at the top of the first questions, and behind your name after them.
+
+### When it does not open
+
+| What you see | Why |
 | --- | --- |
-| `BATTUTA_VERSION` | Release to run, such as `0.1.0` |
-| `BATTUTA_URL` | Address people open, such as `https://battuta.example.com`. No path after the domain |
-| `PROXY_NETWORK` | Docker network shared with the proxy |
+| `network … declared as external, but could not be found` | `PROXY_NETWORK` in `.env` is not the name of a network |
+| 502 in the browser | The proxy does not reach Battuta. `docker compose ps` says whether it runs; if it does, the two are not on the same network |
+| `restarting` in `docker compose ps` | The last line of `docker compose logs battuta` says what is wrong |
+| The page opens, but takes neither the token nor a password | The address in the browser is not the one in `BATTUTA_URL` |
+
+### Other settings
 
 These have a default inside the image and rarely need a change:
 
@@ -36,18 +72,13 @@ These have a default inside the image and rarely need a change:
 
 To change one of them, add it under `environment` in `compose.yml`: that file passes only `BATTUTA_URL` from `.env` to the container.
 
-## Nginx Proxy Manager
-
-Add a proxy host with these values:
-
-- Scheme `http`, forward host `battuta`, forward port `8080`.
-- **Cache Assets: off.** It removes the cache headers Battuta sends, and pages load slower.
-- **Websockets Support: on.** Live races need it: without it nobody gets into a room.
-- In the SSL tab: a certificate, Force SSL, HTTP/2 support and HSTS.
-
-Proxy and Battuta must share a Docker network: that is `PROXY_NETWORK`.
+## The proxy
 
 Battuta limits the password attempts from each IP address, and keeps the addresses only in memory. The proxy may write them in its own log: how long they stay there is up to you. Battuta takes that address from the last entry of `X-Forwarded-For`, and only when the request comes from a private network, such as the one of Docker. Do not publish the port of Battuta beside the proxy: whoever reaches it from a private network can write any address in that header. If there is another proxy in front of this one, configure this one to restore the real address, or everybody will share one limit. When Battuta limits an address of a private network, its log says so. A browser in which somebody has signed in before has a limit of its own.
+
+### Another proxy
+
+It has to forward to `battuta:8080` over HTTP/1.1, pass `X-Forwarded-For` with the address of the visitor as its last entry, pass `Upgrade` and `Connection` for the live races, and let requests of 2 MB through.
 
 ### Visitors over IPv6
 
@@ -59,19 +90,19 @@ On one proxy network every installation answers to the name `battuta`, and the p
 
 ## Forgotten passwords
 
-Battuta sends no e-mail. An admin makes a link on the **People** page, or on the server, also while Battuta is running:
+Battuta sends no e-mail. An admin makes a link on the **People** page. For the owner, or when no admin can sign in, make it on the server, also while Battuta is running:
 
 ```sh
 docker compose exec battuta /battuta reset-link Ada
 ```
 
-The link works once, for 24 hours. Using it closes every session of that person and removes their passkeys. For the owner, only the command can make one.
+The link works once, for 24 hours. Using it closes every session of that person and removes their passkeys.
 
 Whoever has the link chooses the password, so an admin could use it before the person does. Whoever uses it can read everything in the account. For a month Battuta tells that person that a link was used, when, and who made it, and opens that page when they sign in again. Somebody whose password came from another admin's link cannot become an admin until they have used a new one made by the owner.
 
 Suspending an admin closes their sessions, their links and their invites, but they may still know a password that they gave to somebody. The **Log** page has a line for each link that they made. Make new ones for those people.
 
-Suspending somebody does not close the invite with which they joined. If it is still open, revoke it too, or they can join again with another name.
+Suspending or erasing somebody does not close the invite with which they joined. If it is still open, the page says so. Revoke it too, or they can join again with another name.
 
 ## Reminders
 
@@ -129,7 +160,7 @@ docker compose run --rm battuta restore battuta-2026-12-25-030000-night.db
 docker compose up -d
 ```
 
-The names are on the **Backups** page, and in the folder `backup`. For a file that is not there, such as one you downloaded, use this second line instead:
+The names are on the **Backups** page, and `docker compose run --rm battuta restore` without a name lists them. For a file that is not there, such as one you downloaded, use this second line instead:
 
 ```sh
 docker compose run --rm -T battuta restore - < battuta.db
@@ -157,10 +188,10 @@ docker compose pull && docker compose up -d
 Every image is signed by the workflow that built it. To check that yours comes from this repository, with the [GitHub CLI](https://cli.github.com):
 
 ```sh
-gh attestation verify oci://ghcr.io/imjstnickdev/battuta:0.1.0 --repo ImJstNickDev/battuta
+gh attestation verify oci://ghcr.io/imjstnickdev/battuta:1.0.0 --repo ImJstNickDev/battuta
 ```
 
-A tag can be moved, a digest cannot. To run exactly what you have checked, write the digest after the version in `.env`: `BATTUTA_VERSION=0.1.0@sha256:…`.
+A tag can be moved, a digest cannot. To run exactly what you have checked, write the digest after the version in `.env`: `BATTUTA_VERSION=1.0.0@sha256:…`.
 
 When a release changes the database, Battuta first makes a backup, with a name that ends in `-upgrade.db`.
 

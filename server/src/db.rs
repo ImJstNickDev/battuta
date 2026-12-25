@@ -507,7 +507,12 @@ fn migrate(
         transaction.pragma_update(None, "application_id", APPLICATION_ID)?;
         transaction.pragma_update(None, "user_version", version)?;
         transaction.commit()?;
-        tracing::info!(version, "database upgraded");
+    }
+    let version = migrations.len();
+    if done == 0 {
+        tracing::info!(version, "database created");
+    } else if done < version {
+        tracing::info!(from = done, version, "database upgraded");
     }
     Ok(())
 }

@@ -244,7 +244,8 @@ class Keeper implements Store {
     } catch (error) {
       failed = true;
       const code = error instanceof ApiError ? error.code : undefined;
-      this.#online = code !== "offline";
+      // A server that fails, on a full disk for one, keeps nothing either.
+      this.#online = code !== "offline" && code !== "internal";
       this.#signedOut = code === "unauthorized";
       if (error instanceof ApiError && error.wait !== undefined) wait = error.wait * 1000;
       if (code === undefined) console.error(error);

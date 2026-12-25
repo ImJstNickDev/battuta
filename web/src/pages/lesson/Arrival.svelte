@@ -204,7 +204,7 @@
   }
 
   h1 {
-    font-size: min(max(3.5rem, calc(124 * var(--d))), 8.3vw);
+    font-size: min(max(3.5rem, calc(116 * var(--d))), 7.7vw);
     letter-spacing: -0.025em;
     white-space: nowrap;
   }

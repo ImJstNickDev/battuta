@@ -45,7 +45,10 @@ export function sentenceIn({ action, subject }: AuditRow): readonly [string, str
 }
 
 /** `subject` is what the row is about, as people read it. */
-export function said({ actor, action }: AuditRow, subject: string): string {
+export function said(row: AuditRow, subject: string): string {
+  const { action } = row;
+  // A command signs as `$ battuta backup`: nobody has such a name.
+  const actor = row.actor.startsWith("$") ? m.admin_log_server() : row.actor;
   // The server is newer than this page: better its own word than a hole.
   const what = ACTIONS[action]?.({ actor, subject }) ?? `${actor}: ${action}`;
   return subject && (APART.test(action) || !ACTIONS[action])

@@ -26,6 +26,7 @@
   onMount(toTitle);
   const first = untrack(() => title);
 
+  const me = $derived(app.info?.me);
   const others = locales.filter((locale) => locale !== getLocale());
 </script>
 
@@ -35,8 +36,13 @@
 </Page>
 
 {#snippet aside()}
-  <!-- On another computer, whoever has an account is new too. -->
-  {#if app.info && !app.info.me}<TextButton label={m.settings_guest_login()} href="/login" />{/if}
+  {#if app.info && !me}
+    <!-- On another computer, whoever has an account is new too. -->
+    <TextButton label={m.settings_guest_login()} href="/login" />
+  {:else if me && me.role !== "user"}
+    <!-- Whoever installs it can invite the others first, or from a computer without a keyboard. -->
+    <TextButton label={m.admin_name()} href="/admin" />
+  {/if}
   {#each others as locale (locale)}
     <span lang={locale}><TextButton label={ownName(locale)} onpress={() => app.set("locale", locale)} /></span>
   {/each}

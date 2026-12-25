@@ -44,6 +44,8 @@ services:
             target: /src/web,
             ignore: [node_modules/, dist/, src/paraglide/],
           }
+        - { action: sync, initial_sync: true, path: content, target: /src/content }
+        - { action: sync, initial_sync: true, path: shared, target: /src/shared }
         - { action: rebuild, path: pnpm-lock.yaml }
 
   server:
@@ -66,6 +68,8 @@ services:
     develop:
       watch:
         - { action: sync+restart, initial_sync: true, path: server, target: /src/server }
+        - { action: sync+restart, initial_sync: true, path: content, target: /src/content }
+        - { action: sync+restart, initial_sync: true, path: shared, target: /src/shared }
         - { action: rebuild, path: Cargo.lock }
 
 volumes:

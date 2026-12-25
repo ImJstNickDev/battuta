@@ -24,7 +24,7 @@ async function until(what: string, ready: () => Promise<boolean> | boolean): Pro
 }
 
 /** The server says so when it creates its tables or changes them. */
-const upgrades = () => docker("logs", name).split("database upgraded").length - 1;
+const upgrades = () => docker("logs", name).split(/database (?:created|upgraded)/u).length - 1;
 
 const healthy = () => {
   try {

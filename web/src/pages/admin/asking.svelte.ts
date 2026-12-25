@@ -17,8 +17,12 @@ function said(error: unknown): string {
       return m.admin_wrong_gone();
     case "given_password":
       return m.admin_wrong_given();
+    case "full":
+      return m.admin_wrong_full();
     case "too_many_requests":
-      return m.admin_wrong_wait();
+      return m.admin_wrong_wait({ count: error.wait ?? 60 });
+    case "internal":
+      return m.admin_wrong_internal();
     default:
       return m.admin_wrong();
   }

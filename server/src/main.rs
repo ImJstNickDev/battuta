@@ -171,8 +171,10 @@ fn backup_command(to: Option<&str>) -> Result<String, Box<dyn Error>> {
 }
 
 fn restore_command(from: Option<&str>) -> Result<String, Box<dyn Error>> {
-    let from = from.ok_or("say which file, or - for the standard input")?;
     let data = config::data_from_env();
+    // The container has no shell to look into the folder.
+    let which = |said: &str| format!("{said}. {}", backups(&data));
+    let from = from.ok_or_else(|| which("say which backup, or - for the standard input"))?;
     let (mut file, name): (Box<dyn Read>, _) = if from == "-" {
         (Box::new(std::io::stdin()), "".into())
     } else {
@@ -182,7 +184,7 @@ fn restore_command(from: Option<&str>) -> Result<String, Box<dyn Error>> {
         } else {
             from.into()
         };
-        let file = File::open(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+        let file = File::open(&path).map_err(|error| which(&format!("{from}: {error}")))?;
         let name = Path::new(from).file_name().unwrap_or_default();
         (Box::new(file), name.to_string_lossy())
     };
@@ -194,6 +196,18 @@ fn restore_command(from: Option<&str>) -> Result<String, Box<dyn Error>> {
         ),
         None => "Restored.".into(),
     })
+}
+
+/// The names that `battuta restore` takes, the latest first.
+fn backups(data: &Path) -> String {
+    let rows = backup::list(data).unwrap_or_default();
+    if rows.is_empty() {
+        return format!("There are no backups in {}", data.join("backup").display());
+    }
+    rows.iter()
+        .fold("The backups here, the latest first:".into(), |list, row| {
+            format!("{list}\n  {}", row.name)
+        })
 }
 
 fn serve_command() -> ExitCode {
@@ -355,6 +369,17 @@ mod tests {
             parts.headers,
             String::from_utf8_lossy(&bytes).into_owned(),
         )
+    }
+
+    #[test]
+    fn whoever_restores_reads_the_names_of_the_backups() {
+        let (app, folder) = testing::app();
+        drop(app);
+        assert!(backups(folder.path()).starts_with("There are no backups in "));
+        let name = backup::command(folder.path(), None)
+            .expect("a backup")
+            .expect("its name");
+        assert!(backups(folder.path()).ends_with(&format!("\n  {name}")));
     }
 
     #[tokio::test]

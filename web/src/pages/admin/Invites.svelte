@@ -15,10 +15,10 @@
   import { app } from "../../state/app.svelte";
   import { Asking } from "./asking.svelte";
   import Frame from "./Frame.svelte";
-  import { isOpen } from "./invites";
+  import { cameWith, isOpen } from "./invites";
   import Once from "./Once.svelte";
   import Part from "./Part.svelte";
-  import { dateOf, momentOf, namesOf } from "./say";
+  import { dateOf, momentOf } from "./say";
   import Wrong from "./Wrong.svelte";
 
   /** As many as they are. */
@@ -87,7 +87,6 @@
 
   /** What stands below the name of an invite. */
   function about(row: InviteRow): string {
-    const joined = m.admin_invite_joined({ count: row.uses });
     return [
       // Without a note, only its moment says which one it is.
       row.note
@@ -95,10 +94,7 @@
         : m.admin_invite_made({ moment: momentOf(row.created_at, now) }),
       stateOf(row),
       row.role === "admin" && m.admin_invite_admin(),
-      // Whoever has erased their account has still used it, but has no name any more.
-      row.joined.length > 0
-        ? m.admin_log_about({ what: joined, subject: namesOf(row.joined) })
-        : joined,
+      cameWith(row),
     ]
       .filter(Boolean)
       .map((part) => `${part}.`)

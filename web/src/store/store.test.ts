@@ -13,6 +13,7 @@ const server = new Server();
 let requests: SyncRequest[] = [];
 let farewells: string[] = [];
 let network = true;
+let full = false;
 const opened: Store[] = [];
 
 const run = (id: string, letters = 10): Run => ({
@@ -35,6 +36,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", (_: string, { body, keepalive }: { body: string; keepalive: boolean }) => {
     if (keepalive) farewells.push(body);
     if (!network) return Promise.reject(new TypeError("no network"));
+    if (full) return Promise.resolve(Response.json({ error: "internal" }, { status: 500 }));
     const request: SyncRequest = JSON.parse(body);
     requests.push(request);
     return Promise.resolve(Response.json(server.answer(request)));
@@ -47,6 +49,7 @@ afterEach(async () => {
   requests = [];
   farewells = [];
   network = true;
+  full = false;
   page.visibilityState = "visible";
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -82,6 +85,14 @@ it("keeps what it cannot send, and sends it when the network is back", async () 
   network = true;
   page.dispatchEvent(new Event("online"));
   await vi.waitFor(() => expect(last()).toMatchObject({ online: true, waiting: 0 }));
+});
+
+it("does not say that a server with a full disk has the runs", async () => {
+  full = true;
+  const { store, last } = await open();
+  await store.addRun(run("three"));
+  expect(await store.sync()).toBe(false);
+  expect(last()).toMatchObject({ online: false, waiting: 1 });
 });
 
 it("does not say that the server is there after the network has gone", async () => {

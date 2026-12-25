@@ -4,9 +4,9 @@ import { expect, type Installation, PASSWORD, test } from "./installation.ts";
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const name = (page: Page) => page.getByRole("textbox", { name: "Name" });
 const password = (page: Page) => page.getByLabel("Password", { exact: true });
-async function signIn(page: Page, who: string): Promise<void> {
+async function signIn(page: Page, who: string, secret = PASSWORD): Promise<void> {
   await name(page).fill(who);
-  await password(page).fill(PASSWORD);
+  await password(page).fill(secret);
   await page.keyboard.press("Enter");
 }
 
@@ -399,6 +399,17 @@ test("a passkey is made in the settings, and opens the door with one press", asy
   await page.getByRole("button", { name: "Remove Laptop at home" }).click();
   await page.getByRole("button", { name: "Remove the passkey" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Laptop at home" })).toHaveCount(0);
+
+  // The device still has it, and answers by itself: the page must not ask it for ever.
+  let answers = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.postData()?.includes("credential")) answers += 1;
+  });
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByText("This passkey is not valid.")).toBeVisible();
+  await signIn(page, "Olga", "five quick black cats");
+  await signedIn(page, "Olga");
+  expect(answers).toBeLessThan(3);
 });
 
 test("the account: the others are signed out, the password changes, and all of it goes away", async ({

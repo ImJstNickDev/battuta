@@ -77,6 +77,7 @@
   "account_lost_name": "NAME",
   "account_error_offline": "The server is not answering. Try again soon.",
   "account_error_internal": "Server error. Try again soon.",
+  "account_error_elsewhere": "This address is not the one in BATTUTA_URL. Open that one.",
   "account_error_wait": "{count, plural, one {Wait # second, then try again.} other {Wait # seconds, then try again.}}",
   "account_error_suspended": "This account is suspended. Ask an admin.",
   "account_error_expired": "Too much time has passed. Try again.",

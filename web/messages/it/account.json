@@ -77,6 +77,7 @@
   "account_lost_name": "NOME",
   "account_error_offline": "Il server non risponde. Riprova più tardi.",
   "account_error_internal": "Errore del server. Riprova più tardi.",
+  "account_error_elsewhere": "Questo indirizzo non è quello di BATTUTA_URL. Apri quello.",
   "account_error_wait": "{count, plural, one {Aspetta # secondo, poi riprova.} other {Aspetta # secondi, poi riprova.}}",
   "account_error_suspended": "Questo account è sospeso. Chiedi a un admin.",
   "account_error_expired": "È passato troppo tempo. Riprova.",

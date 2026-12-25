@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { changeUser, makeResetLink, removeUser } from "../../api/client";
+  import { changeUser, getInvites, makeResetLink, removeUser, revokeInvite } from "../../api/client";
+  import type { InviteRow } from "../../api/generated/InviteRow";
   import type { Link } from "../../api/generated/Link";
   import type { UserChange } from "../../api/generated/UserChange";
   import type { UserRow } from "../../api/generated/UserRow";
@@ -9,6 +10,7 @@
   import Toggle from "../../look/Toggle.svelte";
   import { m } from "../../paraglide/messages";
   import { Asking } from "./asking.svelte";
+  import { isOpen } from "./invites";
   import Wrong from "./Wrong.svelte";
 
   interface Props {
@@ -24,12 +26,24 @@
 
   const asking = new Asking();
   let open = $state(false);
+  /** The one that they came in with, while it still lets people in. */
+  let invite = $state.raw<InviteRow>();
   let place: HTMLElement;
 
   async function turn(to: boolean): Promise<void> {
     open = to;
+    if (to) void look();
     await tick();
     place.querySelector<HTMLElement>("input:checked, button")?.focus();
+  }
+
+  async function look(): Promise<void> {
+    const invites = await getInvites().catch(() => []);
+    invite = invites.find((one) => isOpen(one, Date.now()) && one.joined.includes(user.name));
+  }
+
+  async function revoke({ id }: InviteRow): Promise<void> {
+    if (await asking.ask(() => revokeInvite(id))) invite = undefined;
   }
 
   /** The answer shows at once, and goes back if the server refuses it. */
@@ -69,6 +83,13 @@
         (yes) => void change({ role: null, suspended: !yes }, { suspended: !yes })
       }
     />
+    <div role="status">
+      {#if user.suspended && invite}
+        {@const way = invite}
+        <p>{m.admin_person_invite()}</p>
+        <TextButton label={m.admin_invite_revoke_yes()} onpress={() => void revoke(way)} />
+      {/if}
+    </div>
     {#if asking.wrong}<Wrong text={asking.wrong} />{/if}
     <p>
       <TextButton
@@ -79,7 +100,9 @@
     <Ask
       label={m.admin_person_erase()}
       question={m.admin_person_erase_ask({ name: user.name })}
-      more={m.admin_person_erase_more()}
+      more={invite && !user.suspended
+        ? `${m.admin_person_erase_more()} ${m.admin_person_invite()}`
+        : m.admin_person_erase_more()}
       yes={m.admin_person_erase()}
       onyes={erase}
     />
@@ -95,5 +118,10 @@
     gap: 1rem;
     width: 100%;
     padding: 0.5rem 0 1.5rem;
+  }
+
+  /* Nothing has happened yet: it takes no room, and neither does the gap around it. */
+  [role="status"]:empty {
+    display: none;
   }
 </style>

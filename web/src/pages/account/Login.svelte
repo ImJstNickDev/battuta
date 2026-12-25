@@ -52,6 +52,8 @@
   /** Nothing where the installation, or the browser, cannot have passkeys. */
   let question = $state.raw<PasskeyQuestion>();
   let offer: AbortController | undefined;
+  /** Some keys answer by themselves: one that was refused would come back for ever. */
+  let refused = false;
   let stale: ReturnType<typeof setTimeout> | undefined;
 
   function withdraw(): void {
@@ -70,7 +72,7 @@
       if (mine.signal.aborted) return;
       question = asked;
       stale = setTimeout(() => void prepare(), FRESH);
-      if (!(await offersInside())) return;
+      if (refused || !(await offersInside())) return;
       await answer(asked, await answerWith(asked, mine.signal));
     } catch {
       // Without a question there is no button, and nobody has asked for anything yet.
@@ -83,7 +85,9 @@
       const credential = quietly ?? (await answerWith(asked));
       await enter(await answerPasskeyLogin(asked.id, { name: null, credential }));
     });
-    if (!done) void prepare();
+    if (done) return;
+    refused = quietly !== undefined;
+    void prepare();
   }
 
   function press(): void {

@@ -175,8 +175,18 @@
     attempt.forget();
   }
 
+  /** Where there is a field, its form hears Enter: whoever has pressed it so far goes on here too. */
+  function onkeydown(event: KeyboardEvent): void {
+    if (event.key !== "Enter" || event.repeat || question !== "language" || door.waiting) return;
+    if (event.target instanceof Element && event.target.closest("a, button")) return;
+    event.preventDefault();
+    if (!attempt.held) void onsubmit();
+  }
+
   const seen = $derived({ error, shown, oninput: write });
 </script>
+
+<svelte:window {onkeydown} />
 
 {#snippet kept()}
   <!-- Whoever keeps the passwords finds both together, on the last step too. -->

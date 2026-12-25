@@ -9,6 +9,8 @@ const WORDS: Words = {
   offline: m.account_error_offline,
   suspended: m.account_error_suspended,
   expired: m.account_error_expired,
+  // The server hears only the pages of its own address.
+  forbidden: m.account_error_elsewhere,
   unauthorized: m.account_error_unauthorized,
 };
 

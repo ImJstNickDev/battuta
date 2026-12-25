@@ -4,7 +4,7 @@ import type { AuditRow } from "../../api/generated/AuditRow";
 import { LANGUAGES, loadSentences, loadSources, sentenceKinds } from "../../learn/content";
 import { codeOf } from "../../learn/sentences";
 import { chaptersOf, find, type Line, linesOf } from "./book";
-import { isOpen } from "./invites";
+import { cameWith, isOpen } from "./invites";
 import { ACTIONS, said, sentenceIn } from "./log";
 import { dateOf, dayNamed, dayOf, namesOf, sizeOf } from "./say";
 
@@ -80,6 +80,11 @@ describe("the log", () => {
     expect(said(row("made_of_tomorrow", "x"), "x")).toContain("made_of_tomorrow");
   });
 
+  it("speaks of a command as of somebody", () => {
+    const text = said({ ...row("backup_made"), actor: "$ battuta backup" }, "it.db");
+    expect(text).toBe("Somebody on the server made a backup: it.db");
+  });
+
   it("finds the sentence of a change", () => {
     const code = codeOf("Il cane dorme.");
     expect(sentenceIn(row("sentence_hidden", `it ${code}`))).toEqual(["it", code]);
@@ -94,6 +99,13 @@ test("an invite is open until it is revoked, late or used up", () => {
   expect(isOpen(invite, 10)).toBe(false);
   expect(isOpen({ ...invite, uses: 2 }, 9)).toBe(false);
   expect(isOpen({ ...invite, revoked: true }, 9)).toBe(false);
+});
+
+test("an invite names those who came with it, and counts whoever has gone", () => {
+  expect(cameWith({ uses: 0, joined: [] })).toBe("Nobody has joined");
+  expect(cameWith({ uses: 1, joined: ["Ada"] })).toBe("One person has joined: Ada");
+  expect(cameWith({ uses: 2, joined: ["Ada"] })).toBe("2 people have joined. Still here: Ada");
+  expect(cameWith({ uses: 1, joined: [] })).toBe("One person has joined");
 });
 
 test("days are said as people count them, by midnight and not by hours", () => {

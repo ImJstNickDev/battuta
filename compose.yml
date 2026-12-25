@@ -11,11 +11,6 @@ services:
       BATTUTA_URL: ${BATTUTA_URL:?set the public address, for example https://battuta.example.com}
     volumes: ["battuta-data:/data"]
     networks: [proxy]
-    healthcheck:
-      test: ["CMD", "/battuta", "health"]
-      interval: 30s
-      timeout: 3s
-      retries: 3
 
 volumes:
   battuta-data:

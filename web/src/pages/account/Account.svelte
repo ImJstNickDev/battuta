@@ -55,6 +55,7 @@
 <!-- What a person can do with their account. Only for somebody who is signed in. -->
 {#if me}
   <Part title={m.account_you({ name: me.name })} help={ROLES[me.role]()}>
+    {#if me.role !== "user"}<TextButton href="/admin" label={m.admin_name()} />{/if}
     <TextButton label={m.account_out()} onpress={() => void out()} />
     <p role="alert">{leaving.said}</p>
     <YourName name={me.name} />
