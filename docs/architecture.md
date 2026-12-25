@@ -25,7 +25,7 @@ How the parts of Battuta fit together. Read it before you change something that 
 | `web/src/pages/<area>/` | pages, one folder for each area, loaded when they are opened | all of the above |
 | `web/messages/<locale>/<area>.json` | the words of the interface, keys start with the area: `path_start` | |
 | `server/src/wire.rs` | every JSON shape of the API; `cargo test` writes the TypeScript ones | |
-| `server/src/engine/` | the same typing, replay and rules as in the browser, checked on the same examples | |
+| `server/src/engine/` | the same typing, replay and rules as in the browser, checked on the same examples | `wire` |
 | `server/src/{accounts,admin,sync,exams,races,push}/` | one folder for each part of the API | `engine`, `wire`, `db` |
 | `shared/` | `params.json`, the thresholds; `vectors/`, examples that both sides must agree on | |
 | `content/` | words, sentences, books, code, keyboards ([rules](../content/README.md)) | |
@@ -73,7 +73,17 @@ What somebody typed in one go. `web/src/model.ts` has the exact type.
 
 Times are exact to a tenth of a millisecond, and the browser writes whole milliseconds: no keyboard tells more, and the rest would be noise. Presses that did nothing are in the log too, except the spaces and the Backspaces before the first letter.
 
-`replay(text, manner, strokes, glue)` types the log again on an empty text and says what every press did, where `text` is the lines joined by `glue`. Every number comes from there, in the browser and on the server, so a better formula also improves the past. `shared/vectors/typing.json` holds the examples that both have to agree on.
+`replay(text, manner, strokes, glue)` types the log again on an empty text and says what every press did, where `text` is the lines joined by `glue`. Every number comes from there, in the browser and on the server, so a better formula also improves the past. `shared/vectors/typing.json` holds the examples that both have to agree on. After a change in either engine, `pnpm compare` makes twenty thousand more by chance and checks them.
+
+### What the server believes
+
+The server types every key log again when it arrives, and `server/src/engine/check.rs` says whether a pair of hands could have made it. It refuses only what is certainly false, because an honest person must never lose a result:
+
+- the text is not the one that was given, or the score is not what the log gives;
+- more than 25 characters a second, for longer than it takes to slide one long word on a phone;
+- the times between two keys, or those that a key stays down, are nearly all the same: 98 out of 100, when there are at least 150. Backspace is left out, because it repeats itself.
+
+An official test, a race or a challenge that is refused does not count. A run of practice stays, because it is what the person has, but it is worth nothing in the leaderboards: its `points` are empty, as when it has no key log. So are those of the runs that come after five seconds of typing again in one request: an honest browser needs a fraction of one, and logs made to be slow must not keep a processor busy.
 
 ### Event
 

@@ -20,8 +20,9 @@ export interface Reading {
  */
 export function read(typed: readonly string[], wanted: readonly string[]): Reading {
   const width = wanted.length + 1;
-  // cost[i * width + j]: how much it takes from character i and letter j to the end of both.
-  const cost = new Uint8Array((typed.length + 1) * width);
+  // cost[i * width + j]: how much it takes from character i and letter j to the end of both. Two
+  // lines skipped are more than 255 letters.
+  const cost = new Uint16Array((typed.length + 1) * width);
   const from = (i: number, j: number) =>
     i <= typed.length && j < width ? (cost[i * width + j] ?? 0) : Number.POSITIVE_INFINITY;
   const swapped = (i: number, j: number) =>

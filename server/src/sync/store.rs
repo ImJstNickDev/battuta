@@ -2,7 +2,7 @@
 
 use rusqlite::{OptionalExtension as _, Transaction};
 
-use super::{Batch, RunBody, json};
+use super::{Batch, Log, RunBody, json};
 use crate::{
     app::{DAY_OF, now},
     wire::{EventRecord, RunRecord, SettingRecord},
@@ -42,9 +42,9 @@ pub(super) fn store(
         writer.event(event)?;
     }
     let runs = std::mem::take(&mut batch.request.runs).into_iter();
-    for (run, log) in runs.zip(std::mem::take(&mut batch.logs)) {
+    for (run, mut log) in runs.zip(std::mem::take(&mut batch.logs)) {
         if run.at >= nothing {
-            let log = log.filter(|_| run.at >= no_keys);
+            log.keys = log.keys.filter(|_| run.at >= no_keys);
             writer.run(run, log)?;
         }
     }
@@ -149,7 +149,11 @@ impl Writer<'_> {
         Ok(())
     }
 
-    fn run(&mut self, run: RunRecord, log: Option<Vec<u8>>) -> rusqlite::Result<()> {
+    fn run(&mut self, run: RunRecord, log: Log) -> rusqlite::Result<()> {
+        let Log { keys, worth } = log;
+        let points = worth.map(|score| score.right);
+        let typed = worth.map(|score| score.typed);
+        let time = worth.map(|score| score.time);
         let body = json(&RunBody {
             lines: run.lines,
             glue: run.glue,
@@ -160,8 +164,10 @@ impl Writer<'_> {
         let new = self
             .change
             .prepare_cached(
-                "INSERT INTO run (user, id, seq, at, day, place, language, layout, body, keys)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10) ON CONFLICT (user, id) DO NOTHING",
+                "INSERT INTO run (user, id, seq, at, day, place, language, layout, body, keys,
+                     points, typed, time)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+                 ON CONFLICT (user, id) DO NOTHING",
             )?
             .execute((
                 self.user,
@@ -173,18 +179,21 @@ impl Writer<'_> {
                 run.language,
                 run.layout,
                 body,
-                &log,
+                &keys,
+                points,
+                typed,
+                time,
             ))?
             == 1;
         self.tick(new);
-        if !new && log.is_some() {
+        if !new && keys.is_some() {
             // After a restored backup, a browser without the key log may have sent the run first.
             self.change
                 .prepare_cached(
-                    "UPDATE run SET keys = ?3
+                    "UPDATE run SET keys = ?3, points = ?5, typed = ?6, time = ?7
                      WHERE user = ?1 AND id = ?2 AND keys IS NULL AND at = ?4",
                 )?
-                .execute((self.user, run.id, log, run.at))?;
+                .execute((self.user, run.id, keys, run.at, points, typed, time))?;
         }
         Ok(())
     }

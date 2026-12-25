@@ -16,7 +16,7 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use crate::{
     app::now,
     backup::{self, Shelf},
-    sync::mark,
+    sync::{mark, worth},
     wire::{BackupKind, BackupRow, Backups},
 };
 
@@ -32,6 +32,8 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0003_practice.sql"),
     include_str!("../migrations/0004_play.sql"),
     include_str!("../migrations/0005_sync.sql"),
+    include_str!("../migrations/0006_exams.sql"),
+    include_str!("../migrations/0007_points.sql"),
 ];
 
 #[derive(Clone)]
@@ -179,6 +181,18 @@ impl Db {
                 | FunctionFlags::SQLITE_DETERMINISTIC
                 | FunctionFlags::SQLITE_INNOCUOUS,
             |context| Ok(mark(context.get_raw(0).as_str()?)),
+        )?;
+        // For a migration.
+        writer.create_scalar_function(
+            "run_worth",
+            2,
+            FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC,
+            |context| {
+                Ok(worth(
+                    context.get_raw(0).as_str()?,
+                    context.get_raw(1).as_blob()?,
+                ))
+            },
         )?;
         // The server may have stopped between an erasure and its `forget_deleted`.
         empty_log(&writer)?;

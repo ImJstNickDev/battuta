@@ -565,6 +565,46 @@ async fn every_place_of_the_document_is_welcome() {
 }
 
 #[tokio::test]
+async fn a_run_is_worth_what_its_key_log_says() {
+    let (app, _folder) = app();
+    let cookie = person(&app, "Ada", Role::User).await;
+    let mut dice = Dice(1);
+    let [mut honest, liar, mut bare] = [0; 3].map(|_| run_at(&mut dice, now()));
+    honest["score"]["right"] = json!(2);
+    bare.as_object_mut().expect("a run").remove("keys");
+    let body = request(&json!(0), &[&honest, &liar, &bare], &[], &[]);
+    let reply = synced(&app, &cookie, body).await;
+    // Whatever they are worth, they are what somebody typed.
+    assert_eq!(reply["runs"].as_array().map(Vec::len), Some(3));
+
+    let worth = async |app: &App| -> Vec<(String, u32, u32, u32)> {
+        app.db
+            .read(|connection| {
+                connection
+                    .prepare("SELECT id, points, typed, time FROM run WHERE points IS NOT NULL")?
+                    .query_map([], |row| row.try_into())?
+                    .collect()
+            })
+            .await
+            .expect("the runs")
+    };
+    let id = honest["id"].as_str().expect("an id").to_owned();
+    let judged = [(id, 2, 2, 3005)];
+    assert_eq!(worth(&app).await, judged);
+
+    // Those that were there before the server could judge them get theirs from a migration. It
+    // runs by itself here: later ones cannot be repeated.
+    app.db
+        .write(|change| {
+            change.execute_batch("UPDATE run SET points = NULL, typed = NULL, time = NULL")?;
+            change.execute_batch(include_str!("../../migrations/0007_points.sql"))
+        })
+        .await
+        .expect("an older database");
+    assert_eq!(worth(&app).await, judged);
+}
+
+#[tokio::test]
 async fn what_is_not_valid_is_refused_alone() {
     let (app, _folder) = app();
     let cookie = person(&app, "Ada", Role::User).await;

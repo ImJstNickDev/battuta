@@ -3,11 +3,27 @@
  * rules change on purpose, this writes them again:
  *
  *   pnpm --filter @battuta/web test src/engine/vectors.test.ts -u
+ *
+ * `pnpm compare` asks for many more, in a folder of its own.
  */
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, it } from "vitest";
 import { ERASE, ERASE_WORD, type Glue, type Manner, type Stroke } from "../model";
 import { replay, scoreOf } from "./replay";
-import { below, codeOf, mess, pick, randomFrom, SLIPS, slip, textOf, timed } from "./typist";
+import {
+  below,
+  codeOf,
+  KEYS,
+  mess,
+  pick,
+  type Random,
+  randomFrom,
+  SLIPS,
+  slip,
+  textOf,
+  timed,
+} from "./typist";
 import { characters } from "./typing";
 
 interface Case {
@@ -21,6 +37,8 @@ interface Case {
 /** `<` is Backspace and `«` erases a word. */
 const keysOf = (keys: string) =>
   characters(keys).map((key) => (key === "<" ? ERASE : key === "«" ? ERASE_WORD : key));
+
+const MANNERS = ["flow", "flow", "stop", "word"] as const;
 
 const GATTO = "il gatto dorme";
 const FAR = "la strada bella del mondo";
@@ -74,6 +92,14 @@ const RULES: [name: string, manner: Manner, text: string, keys: string, glue?: G
   ["long rubbish, then on from there", "flow", GATTO, `il ${"x".repeat(24)}to dorxe`],
   ["rubbish found far ahead", "flow", FAR, `la qwxqwxqwxqwxqwxqwx${FAR}`],
   ["a line skipped", "flow", `${FAR}, il gatto dorme bene`, "la gatto dorme bene"],
+  ["as far as it looks", "flow", `${".".repeat(191)}abcdefghijkl`, "zabcdefghijkl"],
+  ["further than it looks", "flow", `${".".repeat(192)}abcdefghijkl`, "zabcdefghijkl"],
+  [
+    "one line skipped, and at once another",
+    "flow",
+    `${".".repeat(180)}abcdefghijkl${",".repeat(180)}fghijklnopqr`,
+    "zabcdefghijklnopqr",
+  ],
   ["a hammer on the space bar", "flow", GATTO, "          "],
   ["one letter corrected", "flow", GATTO, "il gx<atto dorme"],
   ["noticed two letters later", "flow", GATTO, "il gxat<<<atto dorme"],
@@ -139,23 +165,80 @@ function cases(): Case[] {
   return some;
 }
 
-it("types the shared examples in the same way", async () => {
-  const lines = cases().map(({ name, text, manner, glue, strokes }) => {
-    const { marks, slipped, reached } = replay(text, manner, strokes, glue);
+/** One example for each line, so that a change shows what it changes. */
+function fileOf(some: readonly Case[]): string {
+  const lines = some.map(({ name, text, manner, glue, strokes }) => {
+    const { presses, marks, slipped, reached } = replay(text, manner, strokes, glue);
     return JSON.stringify({
       name,
       text,
       manner,
       glue,
       strokes: strokes.map(({ key, at, hold }) => [key, at, hold]),
+      // `r4`: right, on the fifth character.
+      presses: presses.map(({ cell, did }) => `${did[0]}${cell < 0 ? "" : cell}`).join(" "),
       marks: marks.join(""),
       slipped: slipped.flatMap((wrong, cell) => (wrong ? [cell] : [])),
       reached,
       score: scoreOf(text, manner, strokes, glue),
     });
   });
-  expect(lines.length).toBeGreaterThan(145);
-  await expect(`[\n${lines.join(",\n")}\n]\n`).toMatchFileSnapshot(
-    "../../../shared/vectors/typing.json",
-  );
+  return `[\n${lines.join(",\n")}\n]\n`;
+}
+
+it("types the shared examples in the same way", async () => {
+  const some = cases();
+  expect(some.length).toBeGreaterThan(145);
+  await expect(fileOf(some)).toMatchFileSnapshot("../../../shared/vectors/typing.json");
+});
+
+/** Characters that a text or a keyboard may hold, one or more code points each. */
+const ODD = characters("èéÈßñçœ€«»“”’–…№Ωжяю한日本ๆกำक्षि👍🏽👩‍👩‍👧🇮🇹🇫🇷❤️ẹ̀q̃\r\n\t\u00A0");
+
+/** Texts that nobody would give, to look for what the examples above do not think of. */
+function wild(random: Random): Case {
+  const glue = pick(random, [" ", " ", "\n", ""] as const);
+  // With few letters the same group is found everywhere, and with odd ones nowhere.
+  const letters = pick(random, [
+    ["a", "b", " "],
+    ["a", " "],
+    ["a", "b", "c", "d", " ", " "],
+    ["a", "\n", " ", " ", "b"],
+    [...characters("abcdefghi  "), pick(random, ODD), pick(random, ODD)],
+    ["e", "\u0301", "\u0300", "o", "\u0323", " ", "\u200D", pick(random, ODD)],
+  ]);
+  const any = (most: number, from: readonly string[]) =>
+    Array.from({ length: below(random, most) }, () => pick(random, from));
+  const natural = random() < 0.4;
+  const line = pick(random, [6, 30, 300]);
+  const text = natural
+    ? pick(random, [codeOf, textOf])(random, 1 + below(random, 30))
+    : any(line, letters).join("");
+
+  const keys: string[] = [];
+  const plain = characters(text);
+  // Pieces of the text, from anywhere, between rubbish: they have to be found again.
+  for (let piece = below(random, 6), at = 0; piece >= 0; piece--) {
+    const some = plain.slice(at, at + below(random, pick(random, [8, 40, 400])));
+    keys.push(...mess(random, some.join(""), pick(random, [0, 0.03, 0.1, 0.4])));
+    keys.push(...any(pick(random, [2, 6, 30]), natural ? KEYS : letters));
+    keys.push(...any(pick(random, [1, 1, 5]), [ERASE, ERASE, ERASE_WORD]));
+    at = random() < 0.6 ? at + some.length + below(random, 4) : below(random, plain.length + 1);
+  }
+  if (random() < 0.1) keys.splice(below(random, keys.length), 0, pick(random, ["", "ab", ...ODD]));
+  const strokes = timed(random, keys, pick(random, [0.1, 1, 8])).map(({ key, at, hold }) => ({
+    key,
+    at: Math.round(at * 10) / 10,
+    hold: Math.round(hold * 10) / 10,
+  }));
+  return { name: "wild", text, manner: pick(random, MANNERS), glue, strokes };
+}
+
+const folder = process.env["BATTUTA_CASES"];
+
+it.runIf(folder)("writes many more examples", { timeout: 600_000 }, () => {
+  const seed = Number(process.env["BATTUTA_SEED"]);
+  const random = randomFrom(seed);
+  const some = Array.from({ length: 20_000 }, () => wild(random));
+  writeFileSync(join(folder ?? "", "typing.json"), fileOf(some));
 });

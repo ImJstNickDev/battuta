@@ -4,7 +4,11 @@
  *
  * `shared/vectors/game.json` is written from here: after a change of the rules, run
  * `pnpm --filter @battuta/web exec vitest run src/game/vectors.test.ts -u`.
+ *
+ * `pnpm compare` asks for many more, in a folder of its own.
  */
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "vitest";
 import type { Exam } from "../model";
 import { addDays, daysBetween, mondayOf, seasonOf, weekOf } from "./calendar";
@@ -623,57 +627,89 @@ test.each(ranked)("ranks: $name", (example) => {
   expect(rankOf(exams, LANGUAGE, LAYOUT, today)).toEqual(want);
 });
 
-test("the file has the same examples", async () => {
-  const typing: [string, Typed[]][] = [
-    ...points.map(([name, runs]): [string, Typed[]] => [name, runs]),
-    ...seeds(6).map((seed): [string, Typed[]] => [`seed ${seed}`, seededPoints(seed)]),
-  ];
-  file["points"] = typing.map(([name, runs]) => ({
-    name,
-    runs,
-    want: earnedOf(runs.map(runOf)),
-  }));
+type Names<T> = readonly (readonly [name: string, facts: T])[];
 
-  const facts = [
-    ...streaks.map(({ name, today, runs, events = [] }) => ({
+function fileOf(
+  dates: Record<string, unknown[]>,
+  typing: Names<Typed[]>,
+  facts: readonly ReturnType<typeof seededStreak>[],
+  tests: readonly { name: string; today: string; exams: readonly Exam[] }[],
+): string {
+  const all: Record<string, unknown[]> = {
+    ...dates,
+    points: typing.map(([name, runs]) => ({ name, runs, want: earnedOf(runs.map(runOf)) })),
+    streaks: facts.map(({ name, today, runs, events }) => ({
       name,
-      today: dec(today),
+      today,
       runs,
       events,
+      want: streakFor(runs, events, today),
     })),
-    ...seeds(8).map(seededStreak),
-  ];
-  file["streaks"] = facts.map(({ name, today, runs, events }) => ({
-    name,
-    today,
-    runs,
-    events,
-    want: streakFor(runs, events, today),
-  }));
-
-  const tests = [
-    ...ranked.map(({ name, today = "2027-02-28", exams }) => ({ name, today, exams })),
-    ...seeds(8).map((seed) => ({
-      name: `seed ${seed}`,
-      today: "2027-03-20",
-      exams: seededExams(seed),
+    ranks: tests.map(({ name, today, exams }) => ({
+      name,
+      language: LANGUAGE,
+      layout: LAYOUT,
+      today,
+      exams,
+      want: rankOf(exams, LANGUAGE, LAYOUT, today),
     })),
-  ];
-  file["ranks"] = tests.map(({ name, today, exams }) => ({
-    name,
-    language: LANGUAGE,
-    layout: LAYOUT,
-    today,
-    exams,
-    want: rankOf(exams, LANGUAGE, LAYOUT, today),
-  }));
-
+  };
   // One example for each line, so that a change shows what it changes.
-  const lists = Object.entries(file).map(
+  const lists = Object.entries(all).map(
     ([name, examples]) =>
       `  ${JSON.stringify(name)}: [\n${examples.map((one) => `    ${JSON.stringify(one)}`).join(",\n")}\n  ]`,
   );
-  await expect(`{\n${lists.join(",\n")}\n}\n`).toMatchFileSnapshot(
-    "../../../shared/vectors/game.json",
+  return `{\n${lists.join(",\n")}\n}\n`;
+}
+
+const pointsOf = (seed: number) => [`seed ${seed}`, seededPoints(seed)] as const;
+const examsOf = (seed: number) => ({
+  name: `seed ${seed}`,
+  today: "2027-03-20",
+  exams: seededExams(seed),
+});
+
+test("the file has the same examples", async () => {
+  const text = fileOf(
+    file,
+    [...points.map(([name, runs]) => [name, runs] as const), ...seeds(6).map(pointsOf)],
+    [
+      ...streaks.map(({ name, today, runs, events = [] }) => ({
+        name,
+        today: dec(today),
+        runs: [...runs],
+        events: [...events],
+      })),
+      ...seeds(8).map(seededStreak),
+    ],
+    [
+      ...ranked.map(({ name, today = "2027-02-28", exams }) => ({ name, today, exams })),
+      ...seeds(8).map(examsOf),
+    ],
   );
+  await expect(text).toMatchFileSnapshot("../../../shared/vectors/game.json");
+});
+
+const folder = process.env["BATTUTA_CASES"];
+
+test.runIf(folder)("writes many more examples", { timeout: 600_000 }, () => {
+  const first = Number(process.env["BATTUTA_SEED"]);
+  const many = Array.from({ length: 3000 }, (_, index) => first + index);
+  const days = many.map((_, index) => addDays("1999-12-01", 5 * index));
+  const text = fileOf(
+    {
+      calendar: days.map((day) => ({
+        day,
+        week: weekOf(day),
+        monday: mondayOf(day),
+        season: seasonOf(day),
+      })),
+      distances: days.map((from, index) => ({ from, to: addDays(from, index), days: index })),
+      levels: many.map((_, index) => index * 347).map((of) => ({ points: of, want: levelOf(of) })),
+    },
+    many.map(pointsOf),
+    many.map(seededStreak),
+    many.map(examsOf),
+  );
+  writeFileSync(join(folder ?? "", "game.json"), text);
 });

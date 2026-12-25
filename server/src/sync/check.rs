@@ -9,7 +9,10 @@ use miniz_oxide::inflate::{
 use serde::Deserialize;
 use uuid::{Uuid, Variant};
 
-use crate::wire::{EventRecord, RunRecord, SettingRecord};
+use crate::{
+    engine::calendar::Day,
+    wire::{EventRecord, RunRecord, SettingRecord},
+};
 
 const HOUR: i64 = 3_600_000;
 const DAY: i64 = 24 * HOUR;
@@ -131,38 +134,9 @@ fn moment(id: &str, at: i64, day: &str, now: i64) -> bool {
 
 /// Noon UTC of a day such as `2026-12-25`.
 fn noon(day: &str) -> Option<i64> {
-    let digits = |from: usize, to: usize| {
-        let part = day.get(from..to)?;
-        part.bytes()
-            .all(|byte| byte.is_ascii_digit())
-            .then(|| part.parse::<i64>().ok())?
-    };
-    if day.len() != 10 || day.get(4..5) != Some("-") || day.get(7..8) != Some("-") {
-        return None;
-    }
-    let (year, month, date) = (digits(0, 4)?, digits(5, 7)?, digits(8, 10)?);
-    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
-    let longest = match month {
-        2 => 28 + i64::from(leap),
-        4 | 6 | 9 | 11 => 30,
-        1..=12 => 31,
-        _ => return None,
-    };
-    if !(1..=longest).contains(&date) {
-        return None;
-    }
-    // Years that begin in March end with the day that not every year has.
-    let (year, month) = if month > 2 {
-        (year, month - 3)
-    } else {
-        (year - 1, month + 9)
-    };
-    let days = year * 365 + year.div_euclid(4) - year.div_euclid(100)
-        + year.div_euclid(400)
-        + (153 * month + 2) / 5
-        + date
-        - 719_469;
-    Some(days * DAY + 12 * HOUR)
+    let day: Day = day.parse().ok()?;
+    let days = Day::new(1970, 1, 1)?.until(day);
+    Some(i64::from(days) * DAY + 12 * HOUR)
 }
 
 fn score(score: &serde_json::Value) -> bool {

@@ -40,6 +40,7 @@ ureq = { version = "3.6.0", default-features = false, features = [
   "rustls-no-provider",
   "rustls-webpki-roots",
 ] }
+unicode-segmentation = "1.13.3"
 url = "2.5.9"
 uuid = { version = "1.29.3", features = ["v7"] }
 webauthn-rs = { version = "0.6.3", default-features = false, features = ["conditional-ui"] }

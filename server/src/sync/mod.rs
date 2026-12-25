@@ -8,6 +8,8 @@ pub mod store;
 #[cfg(test)]
 mod tests;
 
+use std::time::{Duration, Instant};
+
 use axum::{
     Json, Router,
     body::Bytes,
@@ -23,6 +25,10 @@ use serde_json::value::RawValue;
 
 use crate::{
     app::{App, now},
+    engine::{
+        check::{check as retype, judge},
+        replay::Score,
+    },
     error::{Answer, ApiError},
     guard::Signed,
     wire::{
@@ -36,6 +42,10 @@ pub use mark::mark;
 const BODY: usize = 8 << 20;
 /// Facts in one request.
 const FACTS: usize = 1000;
+/// How long the runs of one request are typed again. Those of an honest browser take a fraction of
+/// a second. With logs made to be slow, a request could keep a processor busy for minutes: what
+/// comes after this time is worth nothing.
+const PATIENCE: Duration = Duration::from_secs(5);
 /// Facts in one answer, and about how many bytes. The tests have to turn pages too.
 const PAGE: u32 = if cfg!(test) { 7 } else { 500 };
 const PAGE_BYTES: usize = 1 << 20;
@@ -106,11 +116,19 @@ struct Closed<'a> {
     settings: Vec<&'a RawValue>,
 }
 
+/// The key log of a run, and what it is worth once it is typed again: nothing if no hand could
+/// have typed it.
+#[derive(Default)]
+pub struct Log {
+    pub keys: Option<Vec<u8>>,
+    pub worth: Option<Score>,
+}
+
 /// What passed the checks.
 struct Batch {
     /// Its runs have lost their `keys`: they are in `logs`, one for each run.
     request: SyncRequest,
-    logs: Vec<Option<Vec<u8>>>,
+    logs: Vec<Log>,
     refused: Vec<String>,
 }
 
@@ -121,10 +139,15 @@ impl Batch {
             return Err(ErrorCode::TooLarge);
         }
         let mut refused = Vec::new();
+        let start = Instant::now();
         let (runs, logs) = sift(&closed.runs, &mut refused, |mut run: RunRecord| {
-            let log = check::run(&run, now)?;
+            let keys = check::run(&run, now)?;
+            let worth = (start.elapsed() < PATIENCE)
+                .then(|| retype(&run, &run.lines).ok())
+                .flatten()
+                .map(|checked| checked.replay.score);
             run.keys = None;
-            Some((run, log))
+            Some((run, Log { keys, worth }))
         })
         .into_iter()
         .unzip();
@@ -183,6 +206,16 @@ struct RunBody {
     manner: String,
     score: serde_json::Value,
     grain: f64,
+}
+
+/// Points, letters and time of a run that the database already has, for `0007_points.sql`.
+pub fn worth(body: &str, keys: &[u8]) -> Option<String> {
+    let body: RunBody = serde_json::from_str(body).ok()?;
+    let checked = judge(&body.lines, &body.glue, &body.manner, &body.score, keys).ok()?;
+    let Score {
+        right, typed, time, ..
+    } = checked.replay.score;
+    Some(format!("[{right},{typed},{time}]"))
 }
 
 fn json<T: Serialize>(value: &T) -> rusqlite::Result<String> {
