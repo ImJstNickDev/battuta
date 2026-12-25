@@ -37,15 +37,11 @@ export async function numbersIn(
   runs: readonly Run[],
   letters = Number.POSITIVE_INFINITY,
 ): Promise<readonly Numbers[]> {
-  const erased = Math.max(
-    0,
-    ...app.events.flatMap((event) => (event.kind === "erase" ? [event.data.before] : [])),
-  );
   const found: Numbers[] = [];
   let typed = 0;
   for (const run of runs.toReversed()) {
     if (typed >= letters) break;
-    if (run.at < erased) {
+    if (run.at < app.erased) {
       known.delete(run.id);
       continue;
     }

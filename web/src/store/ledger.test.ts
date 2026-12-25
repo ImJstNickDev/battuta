@@ -46,6 +46,8 @@ it("works out the same digest as the server", () => {
   for (const { id, mark } of vectors.runs) expect(digestOf([id])).toBe(mark);
 });
 
+const own = (id: string) => run(id, { place: "text:t.0.0", lines: ["my secret"] });
+
 describe("Ledger", () => {
   it("sends a long absence in several requests", async () => {
     const { ledger, requests, post, server } = setUp();
@@ -81,6 +83,35 @@ describe("Ledger", () => {
     await ledger.sync(post);
     expect((await ledger.read()).settings.get("theme")).toBe("light");
     expect(server.shelf.settings.map(({ row }) => row.value)).toEqual(["light"]);
+  });
+
+  it("takes the words of a dropped text from its runs too", async () => {
+    const { ledger, server, post } = setUp();
+    const other = new Ledger(new Memory(), USER, () => server.now, 1);
+    await ledger.addEvent({
+      ...fact,
+      id: "t",
+      kind: "text",
+      data: { id: "t", title: "Diary", author: "" },
+    });
+    await ledger.addRun(own("before"));
+    await ledger.sync(post);
+    await other.sync(post);
+    await ledger.addEvent({ ...fact, id: "drop", kind: "drop", data: { id: "t" } });
+    // Whoever is typing it on this device, and whoever has not heard yet.
+    await ledger.addRun(own("here"));
+    await other.addRun(own("there"));
+    await ledger.sync(post);
+    await other.sync(post);
+    await ledger.sync(post);
+    for (const one of [ledger, other]) {
+      const { runs } = await one.read();
+      expect(runs.map(({ lines, score }) => [lines, score.right])).toEqual(
+        Array.from({ length: 3 }, () => [[], 5]),
+      );
+      for (const { id } of runs) expect(await one.keysOf(id)).toBeUndefined();
+    }
+    expect(JSON.stringify(server.shelf)).not.toMatch(/secret|keys of/u);
   });
 
   it("carries the body of a text apart from its event, until it is dropped", async () => {
@@ -136,6 +167,8 @@ describe("Ledger", () => {
     await ledger.sync(strict);
     expect(server.shelf.runs).toHaveLength(299);
     expect((await ledger.read()).runs).toHaveLength(300);
+    // Whoever signs out has to hear of it.
+    expect([await ledger.waiting(), await ledger.unsent()]).toEqual([[], 1]);
     // It does not count as one that the server has, or everything would start again.
     await ledger.sync(post);
     expect(server.shelf.runs).toHaveLength(299);

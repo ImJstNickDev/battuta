@@ -251,6 +251,18 @@ describe("people", () => {
     expect(next.runs).toEqual([]);
   });
 
+  it("does not go on showing whoever has signed out in another tab", async () => {
+    me = PERSON;
+    const [app, other] = [await open(), await open()];
+    await app.finish(typed("stop:it.fj.1", TEXT));
+    await vi.waitFor(() => expect(other.runs).toHaveLength(1));
+    me = null;
+    await app.change(info(), true);
+    page.dispatchEvent(new Event("storage"));
+    // The gate shows only the way in.
+    await vi.waitFor(() => expect(other.gone?.me).toBeNull());
+  });
+
   it("keeps for its owner what is typed when the session has just been closed", async () => {
     me = PERSON;
     const app = await open();

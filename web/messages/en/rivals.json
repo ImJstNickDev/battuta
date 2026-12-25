@@ -61,6 +61,7 @@
   "rivals_duel": "{name} challenges you",
   "rivals_duel_ready": "The ball of {name} starts with your first letter.",
   "rivals_duel_more": "They typed this text at {speed}. The faster one wins.",
+  "rivals_duel_erased": "The key times of this challenge were erased.",
   "rivals_duel_wait": "Waiting for {name}",
   "rivals_duel_wait_link": "Waiting for whoever has the link",
   "rivals_nobody_yet": "Nobody yet",

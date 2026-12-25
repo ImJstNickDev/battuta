@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { changePassword, getPasskeys } from "../../api/client";
   import Field from "../../look/Field.svelte";
   import SpaceBar from "../../look/SpaceBar.svelte";
@@ -8,6 +8,7 @@
   import { app } from "../../state/app.svelte";
   import { Attempt } from "./attempt.svelte";
   import { daysAgo } from "./days";
+  import { door } from "./enter.svelte";
   import Part from "./Part.svelte";
   import { isLong, lengthOf } from "./rules";
 
@@ -25,9 +26,11 @@
     const reset = app.info?.me?.reset;
     if (!reset) return "";
     const day = daysAgo(reset.at, Date.now());
-    return reset.by === null
-      ? m.account_yours_link_server({ day })
-      : m.account_yours_link({ day, by: reset.by });
+    const last =
+      reset.by === null
+        ? m.account_yours_link_server({ day })
+        : m.account_yours_link({ day, by: reset.by });
+    return reset.count > 1 ? `${last} ${m.account_yours_links({ count: reset.count })}` : last;
   });
   let open = $state(false);
   let done = $state(false);
@@ -48,6 +51,13 @@
   const about = $derived(
     attempt.code === "wrong_credentials" ? "current" : attempt.code === "weak_password" ? "new" : "",
   );
+
+  /** It is far down the page, and whoever has been brought here has to see it. */
+  function show(): void {
+    // A new page goes to its top first.
+    if (door.link) requestAnimationFrame(() => place.scrollIntoView({ block: "center" }));
+    door.link = false;
+  }
 
   const length = $derived(lengthOf(password));
   const rule = $derived(
@@ -79,7 +89,7 @@
   }
 </script>
 
-<div bind:this={place}>
+<div bind:this={place} {@attach () => untrack(show)}>
   <Part title={m.account_yours()} help={link}>
     {#if open}
       <form bind:this={form} {onsubmit}>

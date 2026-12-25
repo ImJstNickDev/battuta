@@ -195,6 +195,12 @@ export class App {
     walletOf(this.runs, this.events, winsOf(this.#level, this.#streak, this.#ranks)),
   );
   readonly #texts = $derived(textsIn(this.events));
+  readonly #erased = $derived(
+    this.events.reduce(
+      (last, { kind, data }) => (kind === "erase" ? Math.max(last, data.before) : last),
+      0,
+    ),
+  );
   readonly #language = $derived(this.settings.language);
   readonly #keyboard = $derived(this.settings.layout);
   readonly #rank = $derived(rankOf(this.exams, this.#language, this.#keyboard, this.today));
@@ -229,6 +235,10 @@ export class App {
 
     addEventListener("online", () => void this.#ask());
     addEventListener("offline", () => (this.online = false));
+    // Somebody has come or gone in another tab: this one must not go on showing who was here.
+    addEventListener("storage", () => {
+      if (this.gone || rememberedInfo()?.me?.id !== this.info?.me?.id) void this.#ask();
+    });
     const last = rememberedInfo();
     if (last) {
       await this.#next(() => this.#enter(last, false));
@@ -262,6 +272,11 @@ export class App {
   /** For the language and the keyboard chosen. */
   get rank(): RankState {
     return this.#rank;
+  }
+
+  /** The key logs of the runs before this time are gone. */
+  get erased(): number {
+    return this.#erased;
   }
 
   /** The texts that the person brought, the latest first. */
@@ -393,7 +408,7 @@ export class App {
     await this.#record({ kind: "text", data: { id, title: short(title), author: short(author) } });
   }
 
-  /** From every device, and from the server. The runs typed on it stay. */
+  /** From every device, and from the server. The runs typed on it stay, without its words. */
   dropText(id: string): Promise<void> {
     return this.#record({ kind: "drop", data: { id } });
   }
@@ -432,6 +447,12 @@ export class App {
   async sync(): Promise<void> {
     await this.#kept.sync();
     await this.#reading;
+  }
+
+  /** Sends what it can, then says how many facts only this browser has. */
+  async unsent(): Promise<number> {
+    await this.sync();
+    return this.#kept.unsent();
   }
 
   /**

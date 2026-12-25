@@ -42,8 +42,8 @@
   const name = $derived(seen?.other?.name ?? "");
   const mine = $derived(app.runs.findLast((run) => run.place === place));
   const letters = $derived([...(duel?.lines.join(" ") ?? "")].length);
-  /** How fast the one who made it was: the ghost knows. */
-  const pace = $derived((60_000 * letters) / Math.max(1, duel?.ghost.at(-1) ?? 1));
+  /** How fast the one who made it was: the ghost knows, unless its person has erased the times. */
+  const pace = $derived(duel?.ghost.length ? (60_000 * letters) / Math.max(1, duel.ghost.at(-1) ?? 1) : 0);
 
   async function read(): Promise<void> {
     try {
@@ -139,6 +139,7 @@
     if (doing === "kept") return m.rivals_duel_kept();
     if (doing === "again") return m.rivals_duel_again_more();
     if (!seen) return "";
+    if (!seen.mine && !pace) return m.rivals_duel_erased();
     if (seen.state === "answer") return m.rivals_duel_more({ speed: told(pace) });
     if (seen.state === "wait") return m.rivals_duel_yours({ speed: told(pace) });
     const result = seen.state === "even" ? m.rivals_duel_same({ speed: told(seen.mine) }) : apart(seen);

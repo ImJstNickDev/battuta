@@ -61,7 +61,7 @@
 
 {#snippet names({ title: name }: Kept)}
     {#if naming}
-      <form onsubmit={save}>
+      <form onsubmit={save} {@attach (form) => form.querySelector("input")?.focus()}>
         <Field label={m.free_title_field()} required maxlength={120} bind:value={title} />
         <Field label={m.free_author_field()} maxlength={120} bind:value={author} />
         <p class="links">

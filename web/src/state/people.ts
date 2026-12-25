@@ -156,6 +156,7 @@ export async function storeOf(
       return body === undefined ? undefined : inflated(body);
     },
     sync: () => Promise.resolve(false),
+    unsent: () => Promise.resolve(0),
     close: () => undefined,
   };
 }

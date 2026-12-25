@@ -83,6 +83,9 @@ const erases = ({ kind }: EventRecord) => kind === "erase" || kind === "reset";
 const before = ({ data }: EventRecord): number => Object(data).before;
 const textOfEvent = ({ data }: EventRecord): string => Object(data).id;
 
+const isOnOne = ({ place }: Pick<Run, "place">, texts: ReadonlySet<string>): boolean =>
+  texts.has(/^text:([^.]+)/u.exec(place)?.[1] ?? "");
+
 function withoutKeys(run: RunRecord): RunRecord {
   const { keys: _, ...rest } = run;
   return rest;
@@ -131,6 +134,9 @@ export class Server {
     );
     shelf.left.push(...gone.map(({ place }) => place));
     shelf.events = shelf.events.filter((one) => !gone.includes(one));
+    for (const one of shelf.runs) {
+      if (isOnOne(one.row, dropped)) one.row = { ...withoutKeys(one.row), lines: [] };
+    }
   }
 
   #store(request: SyncRequest): string[] {
@@ -165,6 +171,7 @@ export class Server {
       else if (!known) shelf.runs.push({ place: this.#place(), row });
       else if (row.keys !== undefined) known.row.keys = row.keys;
     }
+    this.#drop();
     this.#obey();
     return refused;
   }
@@ -398,6 +405,11 @@ export async function tellStory({ seed, steps }: Options): Promise<void> {
     return reply;
   };
 
+  const textsOn = async ({ disk }: Device): Promise<string[]> => {
+    const { events } = await contentsOf(disk);
+    return [...events.values()].filter(({ kind }) => kind === "text").map(textOfEvent);
+  };
+
   const act = async (tab: Tab): Promise<void> => {
     const { device, ledger } = tab;
     const at = server.now + device.drift;
@@ -410,10 +422,11 @@ export async function tellStory({ seed, steps }: Options): Promise<void> {
     const fact = { id, at, day: dayOf(at) };
     const dice = chance.next();
     if (dice < 0.6) {
+      const texts = dice < 0.15 ? await textsOn(device) : [];
       void keep(
         ledger.addRun({
           ...fact,
-          place: "stop:it.fj.1",
+          place: texts.length > 0 ? `text:${chance.of(texts)}.0.0` : "stop:it.fj.1",
           language: "it",
           layout: "it",
           lines: ["fj fj"],
@@ -431,10 +444,9 @@ export async function tellStory({ seed, steps }: Options): Promise<void> {
       void keep(ledger.addEvent({ ...fact, kind: "text", data }));
     } else if (dice < 0.86) {
       // A person sees a text before they change it.
-      const { events } = await contentsOf(device.disk);
-      const texts = [...events.keys()].filter((known) => events.get(known)?.kind === "text");
+      const texts = await textsOn(device);
       if (texts.length === 0) return;
-      const text = textOfEvent(events.get(chance.of(texts)) ?? wrong("no text"));
+      const text = chance.of(texts);
       if (chance.is(0.5)) {
         const data = { id: text, title: id, author: "" };
         void keep(ledger.addEvent({ ...fact, kind: "text", data }));
@@ -511,6 +523,10 @@ export async function tellStory({ seed, steps }: Options): Promise<void> {
     0,
     ...shelf.events.filter(({ row }) => erases(row)).map(({ row }) => before(row)),
   );
+  // A tab can die before it writes a drop down.
+  const gone = new Set(
+    shelf.events.filter(({ row }) => row.kind === "drop").map(({ row }) => textOfEvent(row)),
+  );
   for (const [index, { disk }] of devices.entries()) {
     const { runs, keys, events, exams, settings, outbox, refused } = await contentsOf(disk);
     const who = `device ${index}`;
@@ -526,7 +542,8 @@ export async function tellStory({ seed, steps }: Options): Promise<void> {
     for (const id of keys) {
       if (events.has(id)) continue;
       const run = runs.get(id);
-      if (!run || run.at < keyLimit) wrong(`${who} still has the key log of ${id}`);
+      if (!run || run.at < keyLimit || isOnOne(run, gone))
+        wrong(`${who} still has the key log of ${id}`);
     }
   }
 
@@ -537,7 +554,7 @@ export async function tellStory({ seed, steps }: Options): Promise<void> {
     if (fact.at < asked.reset) continue;
     if ("kind" in fact && fact.kind === "text" && dropped.has(fact.data.id)) continue;
     if (!stored.has(id)) wrong(`${id} is lost`);
-    if (!("place" in fact) || fact.at < asked.erase) continue;
+    if (!("place" in fact) || fact.at < asked.erase || isOnOne(fact, dropped)) continue;
     if (!(await contentsOf(device.disk)).keys.has(id)) wrong(`the key log of ${id} is lost`);
   }
   for (const { row } of shelf.settings) {

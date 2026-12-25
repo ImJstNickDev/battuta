@@ -47,7 +47,7 @@ Add a proxy host with these values:
 
 Proxy and Battuta must share a Docker network: that is `PROXY_NETWORK`.
 
-Battuta limits the password attempts from each IP address. It takes that address from the last entry of `X-Forwarded-For`, and only when the request comes from a private network, such as the one of Docker. Do not publish the port of Battuta beside the proxy: whoever reaches it from a private network can write any address in that header. If there is another proxy in front of this one, configure this one to restore the real address, or everybody will share one limit. When Battuta limits an address of a private network, its log says so. A browser in which somebody has signed in before has a limit of its own.
+Battuta limits the password attempts from each IP address, and keeps the addresses only in memory. The proxy may write them in its own log: how long they stay there is up to you. Battuta takes that address from the last entry of `X-Forwarded-For`, and only when the request comes from a private network, such as the one of Docker. Do not publish the port of Battuta beside the proxy: whoever reaches it from a private network can write any address in that header. If there is another proxy in front of this one, configure this one to restore the real address, or everybody will share one limit. When Battuta limits an address of a private network, its log says so. A browser in which somebody has signed in before has a limit of its own.
 
 ### Visitors over IPv6
 
@@ -67,7 +67,7 @@ docker compose exec battuta /battuta reset-link Ada
 
 The link works once, for 24 hours. Using it closes every session of that person and removes their passkeys. For the owner, only the command can make one.
 
-Whoever has the link chooses the password, so an admin could use it before the person does. For a month Battuta tells that person that a link was used, when, and who made it. Somebody whose password came from another admin's link cannot become an admin until they have used a new one made by the owner.
+Whoever has the link chooses the password, so an admin could use it before the person does. Whoever uses it can read everything in the account. For a month Battuta tells that person that a link was used, when, and who made it, and opens that page when they sign in again. Somebody whose password came from another admin's link cannot become an admin until they have used a new one made by the owner.
 
 Suspending an admin closes their sessions, their links and their invites, but they may still know a password that they gave to somebody. The **Log** page has a line for each link that they made. Make new ones for those people.
 
@@ -76,6 +76,10 @@ Suspending somebody does not close the invite with which they joined. If it is s
 ## Reminders
 
 People can ask for a reminder at the hour they like. Then, and only then, the server calls the notification service of their browser: `fcm.googleapis.com` (`jmt17.google.com` for test versions of Chrome), `*.push.services.mozilla.com`, `*.push.apple.com` or `*.notify.windows.com`, on port 443. If a firewall stops outgoing requests, let these through. The message is empty: those services learn that a browser has a reminder from your address, and nothing else. Apple only accepts them from an address with HTTPS.
+
+## Privacy
+
+If you give accounts to people outside your family, you answer for their data. [privacy.md](privacy.md) has a notice to fill in, in English and in Italian.
 
 ## Data
 
@@ -113,7 +117,7 @@ docker compose exec battuta /battuta backup
 docker compose exec -T battuta /battuta backup - > battuta.db
 ```
 
-A backup contains everybody's data. Passwords and links are in it only as hashes. An erased account stays in the backups for about four weeks, and its name stays in the log for six months. Battuta cannot delete the backups that you keep elsewhere.
+A backup contains everybody's data. Passwords and links are in it only as hashes. What somebody erases, or a whole erased account, stays in the backups for about four weeks. The name of an erased account stays in the log for six months. Battuta cannot delete the backups that you keep elsewhere.
 
 ## Restore
 
@@ -135,6 +139,7 @@ docker compose run --rm -T battuta restore - < battuta.db
 - The database that was there before goes into `backup`, with a name that ends in `-restore.db`. If it was too damaged for a normal backup, it goes there as it is, and its name ends in `-damaged.db`.
 - If the power goes in the middle, the next start finds either the old database or the new one, whole.
 - What people typed after the backup comes back from their browsers, when they next open Battuta.
+- What people erased after the backup is there again. A browser in which they are still signed in erases it once more, when they next open Battuta. The others have to erase it again.
 - Whoever joined after the backup is not in it: they need a new invite, and what they typed does not come back.
 - Links for a new password that were still open stop working: make new ones.
 - Whatever was closed after the backup is open again: erased and suspended accounts, former admins, old passwords and passkeys, invites, sessions. Check people and invites after a restore.

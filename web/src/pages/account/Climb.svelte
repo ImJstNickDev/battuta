@@ -130,6 +130,8 @@
 {#snippet aside()}
   {#if !door.waiting}
     {#if guests}<TextButton label={m.account_guest_play()} onpress={() => void playAsGuest()} />{/if}
+    <!-- Whoever is asked for a name can read first what is kept of them. -->
+    {#if !app.info?.setup}<TextButton label={m.settings_privacy_name()} href="/privacy" />{/if}
     {#each locales.filter((locale) => locale !== getLocale()) as locale (locale)}
       <span lang={locale}><TextButton label={ownName(locale)} onpress={() => speak(locale)} /></span>
     {/each}

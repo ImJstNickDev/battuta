@@ -43,8 +43,10 @@
   const closed = $derived(all.filter(({ state }) => state !== "answer" && state !== "wait"));
   const known = $derived([...new Set(all.flatMap(({ other }) => (other ? [other.name] : [])))]);
 
-  /** The last text that somebody else can type too. */
-  const last = $derived(app.runs.findLast(({ place }) => /^(?:test|text|hard):/u.test(place)));
+  /** The last text that somebody else can type too: never one's own, which nobody else sees. */
+  const last = $derived(
+    app.runs.findLast(({ place, at }) => /^(?:test|hard):/u.test(place) && at >= app.erased),
+  );
 
   let to = $state("");
 

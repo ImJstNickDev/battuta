@@ -1,4 +1,5 @@
 /** What a person can do with their data: take it away, or erase it. */
+import { columnsOf } from "../../engine/log";
 import type { Event, Exam, Run, Settings, Stroke } from "../../model";
 
 /** The end of a local day, or now if it is not over: what is typed later has to stay. */
@@ -19,7 +20,9 @@ interface Facts {
   readonly events: readonly Event[];
   readonly exams: readonly Exam[];
   readonly settings: Readonly<Settings>;
+  readonly texts: readonly { readonly id: string }[];
   strokes(run: string): Promise<readonly Stroke[]>;
+  textOf(id: string): Promise<string | undefined>;
 }
 
 /** What a guest has, in a shape close to the one of `GET /export`: no server knows about it. */
@@ -28,11 +31,14 @@ export async function copyOf(app: Facts): Promise<Blob> {
   // One at a time: there may be thousands.
   for (const run of app.runs) {
     const strokes = await app.strokes(run.id);
-    const keys = strokes.length > 0 ? { strokes } : {};
+    const keys = strokes.length > 0 ? { keys: columnsOf(strokes) } : {};
     runs.push(JSON.stringify({ ...run, ...keys }));
   }
+  const texts = await Promise.all(
+    app.texts.map(async ({ id }) => ({ id, text: await app.textOf(id) })),
+  );
   const { events, exams, settings } = app;
-  const head = JSON.stringify({ app: "battuta", format: 1, settings, events, exams });
+  const head = JSON.stringify({ app: "battuta", format: 1, settings, events, exams, texts });
   return new Blob([head.slice(0, -1), ',"runs":[\n', runs.join(",\n"), "\n]}\n"], {
     type: "application/json",
   });

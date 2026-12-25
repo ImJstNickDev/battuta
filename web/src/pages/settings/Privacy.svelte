@@ -20,6 +20,7 @@
     [m.settings_privacy_you(), "", m.settings_privacy_you_link()],
     [m.settings_privacy_others(), m.settings_privacy_others_how()],
     [m.settings_privacy_admin(), m.settings_privacy_admin_how()],
+    [m.settings_privacy_link(), m.settings_privacy_link_how()],
     [m.settings_privacy_host(), m.settings_privacy_host_how()],
   ] as const;
 

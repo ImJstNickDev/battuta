@@ -19,6 +19,16 @@ const trouble = async (one: File): Promise<Trouble | undefined> => {
 
 const fact = (id: string) => ({ id, at: 0, day: "2026-12-25" });
 
+it("shows names that cannot turn a page around, nor climb over it", () => {
+  const data = {
+    id: "a",
+    title: `\u202eoiraiD\u200b\u0000 q${"\u0301".repeat(40)}`,
+    author: "\u2067",
+  };
+  const [text] = textsIn([{ ...fact("a"), kind: "text", data }]);
+  expect(text).toEqual({ id: "a", title: "oiraiD q\u0301\u0301", author: "" });
+});
+
 it("knows the texts of a person by their last names, the latest first", () => {
   const named = (id: string, text: string, title: string): Event => ({
     ...fact(id),

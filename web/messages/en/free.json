@@ -47,7 +47,7 @@
   "free_rename": "Change title",
   "free_remove": "Remove",
   "free_remove_question": "Remove “{title}”?",
-  "free_remove_more": "It disappears from all your devices. Points and progress stay.",
+  "free_remove_more": "It disappears from all your devices, and from the exercises you did with it. Your points stay.",
   "free_remove_yes": "Remove the text",
   "free_space": "space",
   "free_end_words": "{count, plural, one {# word a minute} other {# words a minute}}",

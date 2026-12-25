@@ -30,12 +30,13 @@
   async function change(token: string, name: string): Promise<void> {
     wrong = isLong(password, shortest) ? "" : m.account_password_short({ count: shortest });
     if (wrong) return;
+    let told = false;
     const done = await attempt.run(async () => {
       if (given === undefined) await resetPassword({ token, password });
       given ??= password;
-      await enter(await login({ name, password: given }));
+      told = await enter(await login({ name, password: given }), 1);
     });
-    if (done) go("/", true);
+    if (done && !told) go("/", true);
   }
 </script>
 

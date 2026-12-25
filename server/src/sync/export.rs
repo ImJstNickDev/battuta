@@ -118,7 +118,9 @@ fn head(connection: &Connection, user: i64) -> rusqlite::Result<(String, String)
     let day = connection.query_row(&format!("SELECT {DAY_OF}"), [at], |row| row.get(0))?;
     let person: String = connection.query_row(
         "SELECT json_object('name', name, 'role', role, 'created_at', created_at,
-             'seen_day', seen_day, 'runs', runs)
+             'seen_day', seen_day, 'runs', runs, 'password', json((
+             SELECT json_object('changed_at', changed_at, 'given_at', given_at, 'given_by', given_by)
+             FROM password WHERE user = id)))
          FROM user WHERE id = ?1",
         [user],
         |row| row.get(0),

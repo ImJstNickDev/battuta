@@ -5,6 +5,7 @@
   import { inFigures } from "../../app/numbers";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
+  import { door } from "../account/enter.svelte";
   import Data from "./Data.svelte";
   import { PARTS } from "./parts";
   import Played from "./Played.svelte";
@@ -32,7 +33,10 @@
       data: () => m.settings_title_data({ count, runs: inFigures(count) }),
     }[part](),
   );
-  const lead = $derived(part === "account" && !app.info?.me ? m.settings_guest_more() : "");
+  const guest = $derived(
+    door.left > 0 ? m.account_out_left({ count: door.left }) : m.settings_guest_more(),
+  );
+  const lead = $derived(part === "account" && !app.info?.me ? guest : "");
 </script>
 
 {#snippet told()}<Parts label={m.settings_parts()} parts={PARTS} {part} />{/snippet}

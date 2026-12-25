@@ -593,6 +593,34 @@ async fn duel(app: &App, cookie: &str, to: Option<&str>) -> (StatusCode, Value) 
     (status, body)
 }
 
+/// Nobody else sees a text of one's own, nor times that were erased.
+#[tokio::test]
+async fn what_belongs_to_one_person_is_no_challenge() {
+    let (app, _folder) = crate::testing::app();
+    let ada = person(&app, "Ada", Role::User).await;
+    let make = async |run: &RunRecord| {
+        let body = json!({ "run": run, "to": null });
+        ask(&app, Method::POST, "/api/duels", &ada, Some(body))
+            .await
+            .0
+    };
+    let mut run = good(&text(), 200.0);
+    assert_eq!(make(&run).await, StatusCode::OK);
+    run.place = "text:01a2ab94-1127-770f-8a87-00a59afec378.0.0".into();
+    assert_eq!(make(&run).await, StatusCode::BAD_REQUEST);
+    run.place = "test:60s".into();
+    app.db
+        .write(|change| {
+            change.execute(
+                "INSERT INTO event VALUES (1, 'e', 1, 1, '2026-12-25', 'erase', ?1)",
+                [json!({ "before": crate::app::now() + 1 }).to_string()],
+            )
+        })
+        .await
+        .expect("an event");
+    assert_eq!(make(&run).await, StatusCode::BAD_REQUEST);
+}
+
 #[tokio::test]
 async fn a_challenge_and_its_answer() {
     let (app, _folder) = crate::testing::app();
@@ -608,7 +636,10 @@ async fn a_challenge_and_its_answer() {
     let (_, _, seen) = ask(&app, Method::GET, &path, &bea, None).await;
     assert_eq!(seen["row"]["mine"], false);
     assert_eq!(seen["lines"], json!(text()));
-    assert_eq!(seen["ghost"].as_array().expect("a ghost").len(), 46);
+    let ghost: Vec<u32> = serde_json::from_value(seen["ghost"].clone()).expect("a ghost");
+    assert_eq!(ghost.len(), 46);
+    // How each key was pressed is nobody's business.
+    assert!(ghost[..45].iter().all(|at| at % 250 == 0) && ghost.is_sorted());
     assert_eq!(
         ask(&app, Method::GET, &path, &eva, None).await.0,
         StatusCode::NOT_FOUND

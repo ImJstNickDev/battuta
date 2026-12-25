@@ -1188,6 +1188,37 @@ async fn a_text_stays_until_it_is_dropped() {
     assert_eq!(count(&app, "SELECT count(*) FROM text").await, 0);
 }
 
+/// Whoever types a text writes its words again. The runs stay, without them.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_words_of_a_dropped_text_leave_its_runs() {
+    let (app, folder) = app();
+    let cookie = person(&app, "Ada", Role::User).await;
+    let mut dice = Dice(1);
+    let text = text_at(&mut dice, now(), "Una riga.");
+    let place = format!("text:{}.0.0", text["id"].as_str().expect("an id"));
+    let mut typed = |place: &str| {
+        let mut run = run_at(&mut dice, now());
+        run["place"] = json!(place);
+        run["lines"] = json!(["words of nobody else"]);
+        run
+    };
+    let (before, late, other) = (typed(&place), typed(&place), typed("test:60s"));
+    let line = b"words of nobody else";
+    synced(&app, &cookie, request(&json!(0), &[&before], &[&text], &[])).await;
+    assert!(on_disk(&folder, line));
+    let drop = event_at(&mut dice, now(), "drop", &json!({"id": text["id"]}));
+    synced(&app, &cookie, request(&json!(0), &[], &[&drop], &[])).await;
+    assert!(!on_disk(&folder, line));
+    // From a device that did not know yet.
+    synced(&app, &cookie, request(&json!(0), &[&late], &[], &[])).await;
+    assert!(!on_disk(&folder, line));
+    synced(&app, &cookie, request(&json!(0), &[&other], &[], &[])).await;
+    let empty = "SELECT count(*) FROM run WHERE keys IS NULL AND body ->> '$.lines' = '[]'";
+    assert_eq!(count(&app, empty).await, 2);
+    drifted(&app, 1).await;
+    assert_eq!(count(&app, "SELECT count(*) FROM run").await, 3);
+}
+
 #[tokio::test]
 async fn there_is_an_end_to_new_texts() {
     let (app, _folder) = app();
@@ -1206,7 +1237,8 @@ async fn there_is_an_end_to_new_texts() {
     assert_eq!(count(&app, "SELECT count(*) FROM text").await, 20);
 }
 
-/// A challenge has the times of its maker, as the key log does.
+/// A challenge has the times of its maker, as the key log does. It may be made days after its text
+/// was typed: that is the time that counts.
 #[tokio::test]
 async fn erasing_the_timings_takes_the_ghost_too() {
     let (app, _folder) = app();
@@ -1216,9 +1248,9 @@ async fn erasing_the_timings_takes_the_ghost_too() {
         .write(|change| {
             change.execute_batch(
                 "INSERT INTO duel VALUES
-                     ('mine', 1, 'it', 1, 2, '[]', '[7]', 200, 210),
-                     ('later', 100, 'it', 1, NULL, '[]', '[7]', 200, NULL),
-                     ('theirs', 1, 'it', 2, 1, '[]', '[7]', 200, NULL);",
+                     ('mine', 100, 'it', 1, 2, '[]', '[7]', 200, 210, 1),
+                     ('later', 100, 'it', 1, NULL, '[]', '[7]', 200, NULL, 60),
+                     ('theirs', 1, 'it', 2, 1, '[]', '[7]', 200, NULL, 1);",
             )
         })
         .await
@@ -1244,9 +1276,9 @@ async fn a_reset_takes_exams_and_duels_too() {
                      ('later', 1, 'it', 'us', 0, '[]', 100, 200, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
                      ('theirs', 2, 'it', 'us', 0, '[]', 1, 2, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
                  INSERT INTO duel VALUES
-                     ('mine', 1, 'it', 1, NULL, '[]', '[]', 200, NULL),
-                     ('against', 1, 'it', 2, 1, '[]', '[]', 200, 210),
-                     ('theirs', 1, 'it', 2, NULL, '[]', '[]', 200, NULL);",
+                     ('mine', 100, 'it', 1, NULL, '[]', '[]', 200, NULL, 1),
+                     ('against', 1, 'it', 2, 1, '[]', '[]', 200, 210, 1),
+                     ('theirs', 1, 'it', 2, NULL, '[]', '[]', 200, NULL, 1);",
             )
         })
         .await
@@ -1315,6 +1347,15 @@ async fn the_export_has_everything_of_one_person() {
     ];
     let events = [&buy, &texts[0], &texts[1]];
     synced(&app, &cookie, request(&json!(0), &runs, &events, &[&theme])).await;
+    app.db
+        .write(|change| {
+            change.execute(
+                "INSERT INTO password VALUES (1, 'a hash', 2, 1, 'Olga')",
+                [],
+            )
+        })
+        .await
+        .expect("a password");
     let (status, headers, file) = ask(&app, Method::GET, "/api/export", &cookie, None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
@@ -1329,6 +1370,8 @@ async fn the_export_has_everything_of_one_person() {
         (&file["person"]["name"], &file["person"]["runs"]),
         (&json!("Ada"), &json!(7))
     );
+    let password = json!({"changed_at": 2, "given_at": 1, "given_by": "Olga"});
+    assert_eq!(file["person"]["password"], password);
     assert_eq!(file["sessions"].as_array().map(Vec::len), Some(1));
     let mut bodies = json!([
         {"id": texts[0]["id"], "text": "Prima “riga”.\nSeconda."},

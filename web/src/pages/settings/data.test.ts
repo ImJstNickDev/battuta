@@ -33,9 +33,13 @@ test("the copy of a guest is JSON with the keys inside", async () => {
     events: [],
     exams: [],
     settings: DEFAULTS,
+    texts: [{ id: "t" }],
     strokes: (id: string) => Promise.resolve(id === "a" ? strokes : []),
+    textOf: (id: string) => Promise.resolve(`words of ${id}`),
   };
   const read = JSON.parse(await (await copyOf(facts)).text());
-  expect(read).toMatchObject({ app: "battuta", runs: [{ id: "a", strokes }, { id: "b" }] });
-  expect(read.runs[1]).not.toHaveProperty("strokes");
+  expect(read).toMatchObject({ app: "battuta", runs: [{ id: "a" }, { id: "b" }] });
+  expect(read.runs[0].keys).toEqual({ k: ["f"], t: [0], h: [80] });
+  expect(read.runs[1]).not.toHaveProperty("keys");
+  expect(read.texts).toEqual([{ id: "t", text: "words of t" }]);
 });

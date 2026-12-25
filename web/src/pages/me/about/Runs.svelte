@@ -31,7 +31,7 @@
         <p>{m.me_right({ right: accuracyOf(run.score) })}. {placeName(run, course)}, {timeOf(run.at)}.</p>
       {/snippet}
       {#snippet action(run)}
-        {#if run.at >= erased}
+        {#if run.at >= erased && run.lines.length > 0}
           <TextButton
             label={m.me_replay()}
             about="{placeName(run, course)}, {timeOf(run.at)}"

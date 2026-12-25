@@ -20,7 +20,7 @@
   import { chosenNow, filter } from "./filter.svelte";
   import { FROM_KEYS, headOf, NAMES, readyFor, type Subject, SUBJECTS } from "./heads";
   import { columnsOf, isWeekly } from "./practice";
-  import { erasedBefore, readings } from "./readings.svelte";
+  import { readings } from "./readings.svelte";
 
   const { params }: PageProps = $props();
   const subject = $derived<Subject>(SUBJECTS.find((one) => one === params["subject"]) ?? "speed");
@@ -30,7 +30,7 @@
   const head = $derived(
     readyFor(subject, read) ? headOf(subject, { runs, speeds, keys, known }) : undefined,
   );
-  const someErased = $derived(runs.some(({ at }) => at < erasedBefore()));
+  const someErased = $derived(runs.some(({ at }) => at < app.erased));
 </script>
 
 <Page
@@ -55,7 +55,7 @@
     {:else if subject === "language" && known}<Language {known} />
     {:else if subject === "runs"}
       {#if someErased}<p>{m.me_erased()}</p>{/if}
-      <Runs {runs} {course} erased={erasedBefore()} />
+      <Runs {runs} {course} erased={app.erased} />
     {/if}
   {:else if head && hands.typing}
     <div><SpaceBar alone label={m.me_path_go()} onpress={() => go("/")} /></div>

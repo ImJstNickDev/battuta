@@ -1,5 +1,6 @@
 import { getInfo } from "../../api/client";
 import type { Me } from "../../api/generated/Me";
+import { go } from "../../app/router.svelte";
 import { app } from "../../state/app.svelte";
 import { passOn } from "../start/progress";
 
@@ -10,13 +11,26 @@ interface Waiting {
   readonly answer: (mine: boolean) => void;
 }
 
-export const door = $state<{ waiting?: Waiting | undefined }>({});
+/** The last link for a new password that this browser has told of. */
+const TOLD = "battuta:link";
+
+export const door = $state<{
+  waiting?: Waiting | undefined;
+  /** What whoever went out last has here, because the server never got it. */
+  left: number;
+  /** There is something to read about the password. */
+  link: boolean;
+}>({ left: 0, link: false });
 
 /**
  * Somebody is in: the pages get their facts, and those of the guest who was here, unless they say
  * that somebody else has typed them. Whoever goes away without an answer keeps them.
+ *
+ * Whoever makes a link for a new password could use it before the person does. So a browser that
+ * meets one opens their account, once: it stands there. `used`: links that they have just used
+ * themselves. True when it has opened that page.
  */
-export async function enter(me: Me): Promise<void> {
+export async function enter(me: Me, used = 0): Promise<boolean> {
   // The secret of the link has done its work.
   history.replaceState(null, "");
   const guest = !app.info?.me;
@@ -31,5 +45,13 @@ export async function enter(me: Me): Promise<void> {
     else location.assign("/");
   } finally {
     door.waiting = undefined;
+    door.left = 0;
   }
+  const { reset } = me;
+  if (!reset || localStorage.getItem(TOLD) === String(reset.at)) return false;
+  localStorage.setItem(TOLD, String(reset.at));
+  if (reset.count <= used) return false;
+  door.link = true;
+  go("/settings/account", true);
+  return true;
 }

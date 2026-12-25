@@ -25,17 +25,16 @@ export async function inflated(base64: string): Promise<string> {
   return new TextDecoder().decode(await through(packed, new DecompressionStream("deflate-raw")));
 }
 
+/** One column after the other: what looks alike stays together, and takes less room. */
+export const columnsOf = (strokes: readonly Stroke[]) => ({
+  k: strokes.map(({ key }) => key),
+  t: strokes.map(({ at }, index) => (ticks(at) - ticks(strokes[index - 1]?.at ?? 0)) / 10),
+  h: strokes.map(({ hold }) => ticks(hold) / 10),
+});
+
 /** Packs the strokes: JSON with times as differences, raw deflate, Base64. */
-export function pack(strokes: readonly Stroke[]): Promise<string> {
-  // One column after the other: what looks alike stays together, and takes less room.
-  return deflated(
-    JSON.stringify({
-      k: strokes.map(({ key }) => key),
-      t: strokes.map(({ at }, index) => (ticks(at) - ticks(strokes[index - 1]?.at ?? 0)) / 10),
-      h: strokes.map(({ hold }) => ticks(hold) / 10),
-    }),
-  );
-}
+export const pack = (strokes: readonly Stroke[]): Promise<string> =>
+  deflated(JSON.stringify(columnsOf(strokes)));
 
 /** The strokes of a packed key log. Fails when it is broken. */
 export async function unpack(keys: string): Promise<Stroke[]> {

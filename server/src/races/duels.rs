@@ -18,6 +18,7 @@ use crate::{
     error::Answer,
     guard::Signed,
     person::person,
+    sync::store::bounds,
     wire::{Duel, DuelRequest, DuelRow, ErrorCode, RunRecord},
 };
 
@@ -31,6 +32,9 @@ const OPEN_FOR_ONE: u32 = 5;
 /// Challenges of one person that have not gone away yet, answered ones too: each has a text.
 const MOST: u32 = 500;
 const LIST: u32 = 200;
+
+/// Milliseconds between two looks of the page at a ghost: `OFTEN` in web/src/pages/rivals/Duel.svelte.
+const LOOK: u32 = 250;
 
 const COLUMNS: &str = "code, at, language, maker, rival, speed, answer";
 
@@ -60,16 +64,21 @@ pub async fn make(
 ) -> Answer<Json<DuelRow>> {
     let to = request.to.as_deref().map(names::fold);
     let run = request.run;
+    // A text that somebody brought is seen by nobody else.
+    if run.place.starts_with("text:") {
+        return Err(ErrorCode::BadRequest.into());
+    }
     let language = run.language.clone();
     // The page of the other would look for its keyboard and its words.
     content::sentences(&language).ok_or(ErrorCode::BadRequest)?;
+    let typed_at = run.at;
     let judged = in_turn(&app, signed.id, move || judge(&run, now())).await??;
     if !TEXT.contains(&judged.ghost.len()) {
         return Err(ErrorCode::BadRequest.into());
     }
     let (me, speed) = (signed.id, judged.score.speed());
     let lines = serde_json::to_string(&judged.lines).expect("text is JSON");
-    let ghost: Vec<_> = judged.ghost.iter().map(|at| at / 10).collect();
+    let ghost = blurred(&judged.ghost);
     let ghost = serde_json::to_string(&ghost).expect("numbers are JSON");
     let row = signed
         .write(&app, move |change| {
@@ -103,6 +112,11 @@ pub async fn make(
             if rival.is_some() && open(rival)? >= OPEN_FOR_ONE {
                 return Ok(Err(ErrorCode::Full));
             }
+            // Another device may have erased the times, and this one does not know yet.
+            let (no_keys, nothing) = bounds(change, me)?;
+            if typed_at < no_keys.max(nothing) {
+                return Ok(Err(ErrorCode::BadRequest));
+            }
             let known = Known {
                 code: letters::<10>(),
                 at,
@@ -113,8 +127,8 @@ pub async fn make(
                 answer: None,
             };
             change.execute(
-                "INSERT INTO duel (code, at, language, maker, rival, lines, ghost, speed)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                "INSERT INTO duel (code, at, language, maker, rival, lines, ghost, speed, typed_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
                 (
                     &known.code,
                     known.at,
@@ -124,6 +138,7 @@ pub async fn make(
                     &lines,
                     &ghost,
                     known.speed,
+                    typed_at,
                 ),
             )?;
             known.row(change, me).map(Ok)
@@ -216,6 +231,16 @@ fn rival(connection: &Connection, folded: &str) -> rusqlite::Result<Option<i64>>
             |row| row.get(0),
         )
         .optional()
+}
+
+/// In milliseconds, and no finer than the page looks: the exact time of every key would tell the other
+/// person how somebody types. The last one stays as it is, because the speed comes from it.
+fn blurred(ghost: &[u32]) -> Vec<u32> {
+    let last = ghost.last().map_or(0, |at| at / 10);
+    ghost
+        .iter()
+        .map(|at| (at / 10).next_multiple_of(LOOK).min(last))
+        .collect()
 }
 
 /// The lines, and when the ghost reached every letter.

@@ -61,6 +61,7 @@
   "rivals_duel": "{name} ti sfida",
   "rivals_duel_ready": "La pallina di {name} parte con la tua prima lettera.",
   "rivals_duel_more": "Ha scritto questo testo a {speed}. Vince chi è più veloce.",
+  "rivals_duel_erased": "I tempi dei tasti di questa sfida sono stati cancellati.",
   "rivals_duel_wait": "Tocca a {name}",
   "rivals_duel_wait_link": "Tocca a chi ha il link",
   "rivals_nobody_yet": "Nessuno",

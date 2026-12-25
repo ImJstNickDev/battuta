@@ -83,6 +83,20 @@ const droppedIn = (events: Iterable<Event>): ReadonlySet<string> =>
 const isAbout = ({ kind, data }: Event, texts: ReadonlySet<string>): boolean =>
   kind === "text" && texts.has(data.id);
 
+/** Typed on one of these texts: its lines and its keys are the words of that text. */
+const isOn = ({ place }: Run, texts: ReadonlySet<string>): boolean =>
+  place.startsWith("text:") && texts.has(place.slice(5).split(".")[0] ?? "");
+
+/** The runs stay when their text goes, without a word of it. */
+async function emptyRuns(page: Page, texts: ReadonlySet<string>): Promise<void> {
+  await openPacks(page);
+  for (const run of await page.all("runs")) {
+    if (!isOn(run, texts)) continue;
+    page.put("runs", run.id, { ...run, lines: [] });
+    page.drop("keys", run.id);
+  }
+}
+
 /** What the pages give may be a proxy of Svelte, which no database takes, or change later. */
 function plain<Value>(value: Value): Value {
   const other: Value = JSON.parse(JSON.stringify(value));
@@ -203,16 +217,27 @@ export class Ledger {
     return this.#disk.look((page) => page.ids("outbox"));
   }
 
+  /** With what it has refused: that may come from a clock that ran ahead, and be taken later. */
+  unsent(): Promise<number> {
+    return this.#disk.look(async (page) => {
+      const ids = await Promise.all([page.ids("outbox"), page.ids("refused")]);
+      return new Set(ids.flat()).size;
+    });
+  }
+
   addRun(run: Run): Promise<Run> {
     return this.#disk.change(async (page) => {
       // Sent twice, it would wait for ever: the server gives back only what is new to it.
       const known = await page.get("runs", run.id);
       if (known) return known;
-      const limits = limitsOf(await page.all("events"));
+      const events = await page.all("events");
+      const limits = limitsOf(events);
       const { keys, ...rest } = afterReset(plain(run), limits);
       page.put("runs", run.id, rest);
       if (keys !== undefined && rest.at >= limits.keys) page.put("keys", run.id, keys);
       page.put("outbox", run.id, 1);
+      const dropped = droppedIn(events);
+      if (isOn(run, dropped)) await emptyRuns(page, dropped);
       return { ...rest, ...(keys === undefined ? {} : { keys }) };
     });
   }
@@ -226,7 +251,10 @@ export class Ledger {
       if (fact.kind === "text" || fact.kind === "drop") {
         const text = new Set([fact.data.id]);
         const others = known.filter((one) => isAbout(one, text));
-        if (fact.kind === "drop") for (const { id } of others) dropFact(page, "events", id);
+        if (fact.kind === "drop") {
+          for (const { id } of others) dropFact(page, "events", id);
+          await emptyRuns(page, text);
+        }
         // Whoever changes a text has seen it, whatever the clock says. And a reset between the two
         // must not take the drop alone.
         const latest = Math.max(fact.at, ...others.map(({ at }) => at + 1));
@@ -447,6 +475,7 @@ export class Ledger {
         if (run.at < limits.all) continue;
         page.put("runs", run.id, run);
       }
+      if (told.some(({ kind }) => kind === "drop")) await emptyRuns(page, dropped);
 
       const confirmed = reply.runs.filter((run) => run.at >= limits.all);
       await tally(

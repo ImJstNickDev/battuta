@@ -49,6 +49,8 @@ export interface Store {
    * every change, when the network or the page comes back, and again after a failure.
    */
   sync(): Promise<boolean>;
+  /** How many facts only this browser has: still to be sent, or refused by the server. */
+  unsent(): Promise<number>;
   close(): void;
 }
 
@@ -147,7 +149,7 @@ class Keeper implements Store {
   async addEvent(event: Event): Promise<void> {
     const fact = await this.#ledger.addEvent(event);
     this.#fresh.set(event.id, { events: [fact] });
-    this.#changed(fact.at !== event.at || fact.kind === "reset");
+    this.#changed(fact.at !== event.at || fact.kind === "reset" || fact.kind === "drop");
   }
 
   async set(key: string, value: unknown): Promise<void> {
@@ -174,6 +176,10 @@ class Keeper implements Store {
       if (error instanceof ApiError && error.code === "not_found") return undefined;
       throw error;
     }
+  }
+
+  unsent(): Promise<number> {
+    return this.#ledger.unsent();
   }
 
   sync(): Promise<boolean> {

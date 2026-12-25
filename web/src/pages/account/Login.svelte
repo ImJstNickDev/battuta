@@ -138,7 +138,7 @@
   <Climb
     title={lost ? m.account_lost() : count > 0 ? m.account_closed() : m.account_login()}
     name={m.account_in()}
-    lead={lost ? whom : lead}
+    lead={lost ? whom : door.left > 0 ? m.account_out_left({ count: door.left }) : lead}
     {told}
     typed={{ name }}
     steps={inside()}

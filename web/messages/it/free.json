@@ -47,7 +47,7 @@
   "free_rename": "Cambia titolo",
   "free_remove": "Cancella",
   "free_remove_question": "Cancellare “{title}”?",
-  "free_remove_more": "Sparisce da tutti i tuoi dispositivi. I punti e i progressi restano.",
+  "free_remove_more": "Sparisce da tutti i tuoi dispositivi, anche dagli esercizi che hai fatto. I punti restano.",
   "free_remove_yes": "Cancella il testo",
   "free_space": "spazio",
   "free_end_words": "{count, plural, one {# parola al minuto} other {# parole al minuto}}",

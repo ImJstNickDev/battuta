@@ -37,6 +37,7 @@
     align-content: center;
     min-width: 0;
     min-height: calc(150 * var(--d));
+    overflow-wrap: anywhere;
   }
 
   /* It begins outside the window, however tall it is. */

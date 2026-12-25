@@ -94,6 +94,7 @@ const LOOKALIKES: readonly (readonly [RegExp, string])[] = [
   [/ł/gu, "l"],
   [/Ł/gu, "L"],
   [/\s+/gu, " "],
+  [/\p{Cc}/gu, ""],
 ];
 
 /** The same text with the plain characters of a keyboard: straight quotes, short dashes. */

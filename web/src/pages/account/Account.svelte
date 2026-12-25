@@ -7,6 +7,7 @@
   import { app } from "../../state/app.svelte";
   import { Attempt } from "./attempt.svelte";
   import Browsers from "./Browsers.svelte";
+  import { door } from "./enter.svelte";
   import Part from "./Part.svelte";
   import Passkeys from "./Passkeys.svelte";
   import YourName from "./YourName.svelte";
@@ -35,10 +36,13 @@
     if (app.info) await app.change({ ...app.info, me: null }, erased);
   }
 
+  /** Whoever sits here next finds nothing. Only what the server never got stays, for its person. */
   const out = () =>
     leaving.run(async () => {
+      const left = await app.unsent();
       await logout();
-      await gone(false);
+      await gone(left === 0);
+      door.left = left;
     });
 
   const erase = () =>

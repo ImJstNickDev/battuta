@@ -64,8 +64,12 @@ pub(super) fn store(
     }
     let (no_keys, nothing) = bounds(change, user)?;
     let left = room(change, user)?;
+    let mut dropped = false;
     for (event, text) in events.iter().filter(|(event, _)| event.at >= nothing) {
-        if event.kind == "text" && writer.is_dropped(event)? {
+        if event.kind == "text"
+            && let Some(text) = event.data["id"].as_str()
+            && writer.is_dropped(text)?
+        {
             continue;
         }
         if left <= if event.kind == "drop" { -MARGIN } else { 0 } {
@@ -82,19 +86,32 @@ pub(super) fn store(
         }
         if writer.event(event)? && event.kind == "drop" {
             writer.drop_text(event)?;
+            dropped = true;
         }
     }
+    if dropped {
+        writer.empty_runs()?;
+    }
     let runs = std::mem::take(&mut batch.request.runs).into_iter();
-    for (run, mut log) in runs.zip(std::mem::take(&mut batch.logs)) {
+    for (mut run, mut log) in runs.zip(std::mem::take(&mut batch.logs)) {
         if run.at < nothing {
             continue;
         }
-        if left > 0 {
-            log.keys = log.keys.filter(|_| run.at >= no_keys);
-            writer.run(run, log)?;
-        } else if !writer.has("run", &run.id)? {
-            batch.refused.push(run.id);
+        if left <= 0 {
+            if !writer.has("run", &run.id)? {
+                batch.refused.push(run.id);
+            }
+            continue;
         }
+        let own = run.place.strip_prefix("text:");
+        if let Some(text) = own.and_then(|place| place.split('.').next())
+            && writer.is_dropped(text)?
+        {
+            run.lines.clear();
+            log.keys = None;
+        }
+        log.keys = log.keys.filter(|_| run.at >= no_keys);
+        writer.run(run, log)?;
     }
     for setting in &batch.request.settings {
         if left <= 0 || !writer.setting(setting, batch.request.cursor)? {
@@ -232,7 +249,7 @@ impl Writer<'_> {
             &[
                 "UPDATE run SET keys = NULL WHERE user = ?1 AND at < ?2 AND keys IS NOT NULL",
                 // A challenge has the times of its maker too. It goes on, with nobody to chase.
-                "UPDATE duel SET ghost = '[]' WHERE maker = ?1 AND at < ?2",
+                "UPDATE duel SET ghost = '[]' WHERE maker = ?1 AND typed_at < ?2",
             ],
         )
     }
@@ -247,7 +264,7 @@ impl Writer<'_> {
                      AND id IN (SELECT id FROM event WHERE user = ?1 AND at < ?2)",
                 "DELETE FROM event WHERE user = ?1 AND at < ?2 AND kind NOT IN ('erase', 'reset')",
                 "DELETE FROM exam WHERE user = ?1 AND coalesce(at, given_at) < ?2",
-                "DELETE FROM duel WHERE (maker = ?1 OR rival = ?1) AND at < ?2",
+                "DELETE FROM duel WHERE (maker = ?1 AND typed_at < ?2) OR (rival = ?1 AND at < ?2)",
             ],
         )
     }
@@ -260,13 +277,13 @@ impl Writer<'_> {
     }
 
     /// Whether this text is gone already, from another device: nothing brings it back.
-    fn is_dropped(&self, event: &EventRecord) -> rusqlite::Result<bool> {
+    fn is_dropped(&self, text: &str) -> rusqlite::Result<bool> {
         self.change
             .prepare_cached(
                 "SELECT EXISTS (SELECT 1 FROM event
                  WHERE user = ?1 AND kind = 'drop' AND data ->> 'id' = ?2)",
             )?
-            .query_row((self.user, event.data["id"].as_str()), |row| row.get(0))
+            .query_row((self.user, text), |row| row.get(0))
     }
 
     /// Keeps the body of a text. False when there is no room for another one.
@@ -297,6 +314,19 @@ impl Writer<'_> {
             self.change
                 .execute(change, (self.user, event.data["id"].as_str()))?;
         }
+        Ok(())
+    }
+
+    /// Takes the words of the texts that are gone from the runs that typed them: they are in the
+    /// lines and in the keys. Once for all of them, because it reads every run of the person.
+    fn empty_runs(&self) -> rusqlite::Result<()> {
+        self.change.execute(
+            "UPDATE run SET keys = NULL, body = json_set(body, '$.lines', json('[]'))
+             WHERE user = ?1 AND place GLOB 'text:*' AND body ->> '$.lines' <> '[]'
+                 AND EXISTS (SELECT 1 FROM event INDEXED BY event_named WHERE event.user = ?1
+                     AND kind = 'drop' AND data ->> 'id' = substr(place, 6, 36))",
+            [self.user],
+        )?;
         Ok(())
     }
 

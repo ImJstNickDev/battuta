@@ -17,6 +17,18 @@ export const LONGEST_NAME = 120;
 /** Where it is typed: followed by a paragraph and a character, like the page of a book. */
 export const ownPlace = (id: string): string => `text:${id}`;
 
+/**
+ * A name as it can stand on a page: some characters turn the line around, or pile up over the lines
+ * above, and those that nobody sees make two names look the same.
+ */
+const shown = (name: string): string =>
+  name
+    .normalize("NFC")
+    .replaceAll(/\s+/gu, " ")
+    .replaceAll(/[\p{Cc}\p{Cf}]/gu, "")
+    .replaceAll(/(\p{M}{2})\p{M}+/gu, "$1")
+    .trim();
+
 /** The texts that a person has now, the latest first. */
 export function textsIn(events: readonly Event[]): readonly Kept[] {
   const names = new Map<string, Kept>();
@@ -25,7 +37,11 @@ export function textsIn(events: readonly Event[]): readonly Kept[] {
   for (const { id, kind, data } of events) {
     if (kind === "drop") dropped.add(data.id);
     if (kind !== "text") continue;
-    names.set(data.id, { id: data.id, title: data.title, author: data.author });
+    names.set(data.id, {
+      id: data.id,
+      title: shown(data.title) || "…",
+      author: shown(data.author),
+    });
     // A name alone, whose text went away with a reset, is not a text.
     if (data.id === id) here.unshift(id);
   }

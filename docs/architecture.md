@@ -215,7 +215,7 @@ Everything is below `/api`, JSON in and out, never cached. A wrong answer is `{"
 | --- | --- |
 | `GET /info` | version, whether the owner still has to be created, settings of the installation, hidden sentences, who is signed in |
 | `POST /setup` | creates the owner, with the token printed in the log of the container |
-| `POST /login`, `POST /logout` | signing in, here and with `setup`, `join` and a passkey, sets the cookies and answers with the person: `me` has `reset`, for a month, if a link gave them a new password |
+| `POST /login`, `POST /logout` | signing in, here and with `setup`, `join` and a passkey, sets the cookies and answers with the person: `me` has `reset`, for a month, if a link gave them a new password: when the last one was used, who made it, and how many in that month |
 | `POST /token` | what an invite, a reset link or the token of the first start is for, before it is used |
 | `POST /join`, `POST /reset` | uses an invite, or a reset link. A reset closes every session and removes the passkeys: sign in afterwards |
 | `POST /name`, `POST /password`, `GET /sessions`, `DELETE /sessions/{id}`, `POST /leave` | own account. Another name asks for the password, and the old one is free again at once. A new password closes the other sessions and gives this one another cookie; `leave` erases everything |
@@ -293,12 +293,15 @@ The answer carries `runs` (without `keys`), `events`, `settings` and `exams` tha
 
 **Erasing.** `erase` and `reset` are events: both sides apply them by the same rule, on what they have and on what arrives later. So their runs stay the same, and so do count and digest.
 
-- `erase {before}` removes the key log of every run with `at < before`. The runs stay. On the server the ghosts of the challenges that the person made are emptied too: they are times of keys. A run that arrives later with an older `at` is stored without its key log.
+- `erase {before}` removes the key log of every run with `at < before`. The runs stay. On the server the ghosts of the challenges that the person made are emptied too: they are times of keys. What counts is when the text was typed (`duel.typed_at`), not when the challenge was made. A run that arrives later with an older `at` is stored without its key log.
 - `reset {before}` removes every run and exam with `at < before`, every event with `at < before` that is not itself an `erase` or a `reset`, and on the server also the duels. Settings stay. A fact with an older `at` that arrives later is dropped without a word, even if it is still in the outbox of a device that was off: that device empties its outbox when the `reset` reaches it.
 - The browser applies its own `erase` or `reset` when it makes it, and one from another device when it arrives. To erase everything, `before` is the time of the device or one millisecond after the latest `at` that it has, whichever is later.
-- `drop {id}` removes the `text` events with that `id` in their data, and the body. One that arrives later is dropped without a word. A new name and a `drop` are always later than what they change, whatever the clock says: or an old name would come back, and a `reset` between a text and its `drop` would take the `drop` alone.
+- `drop {id}` removes the `text` events with that `id` in their data, and the body. The runs typed from it stay, for their points and days, without `lines` and key log: both would tell its words. One that arrives later is dropped without a word, and a run of it is emptied. A new name and a `drop` are always later than what they change, whatever the clock says: or an old name would come back, and a `reset` between a text and its `drop` would take the `drop` alone.
 - `before` can be one day ahead of the clock of the server at most, like the `at` of runs and events. An `erase` or a `reset` that was refused is forgotten by the browser, or it would go on applying it alone; the runs come back by themselves, because count and digest no longer match.
 - After an `erase`, a `reset` or a `drop`, the server answers, to a repeated request too, when the data is gone from the pages of its file and from the write-ahead log too. Backups made earlier still have it. If one is restored, the browsers that know the `erase` or the `reset` send it again after an `again`.
+- In a browser the rows are gone from IndexedDB at once. The files of the browser may keep the bytes until it tidies them up: no page can change that.
+
+**Signing out.** The browser sends what is waiting, and then forgets the person: facts, texts and key logs. If something could not be sent, or was refused because the clock here runs ahead, it keeps all of it for the next time they sign in there, and says so. The other tabs hear that somebody has gone, or come, and ask the server who is here. A session that expired, or was closed from elsewhere, takes nothing away: that browser may have the only copy.
 
 **When `again` is true.** The server looks at two things:
 
@@ -328,21 +331,23 @@ An answer holds at most 500 facts, or about 1 MB. `GET /runs/{id}/keys` gives th
 ```json
 {
   "app": "battuta", "format": 1, "version": "0.1.0", "at": 1798150000000,
-  "person": {"name": "…", "role": "user", "created_at": …, "seen_day": "…", "runs": 1200},
+  "person": {"name": "…", "role": "user", "created_at": …, "seen_day": "…", "runs": 1200,
+             "password": {"changed_at": …, "given_at": …, "given_by": "…"}},
   "sessions": […], "passkeys": […], "reminders": […],
   "settings": […], "events": […], "exams": […], "duels": […],
   "texts": [{"id": "…", "text": "…"}], "runs": […]
 }
 ```
 
-Settings, events and runs have the shape that they have in a sync. The body of a text is not in its event but in `texts`, unpacked. There are two differences in a run: `keys` is the key log itself, `{"k", "t", "h"}`, so that no tool is needed to read it, and `points` is what the server has worked out, or `null`. Exams and duels also have their texts. Secrets are left out: no password, no passkey, no address for reminders.
+A guest gets the same from their browser, without what only the server has. Settings, events and runs have the shape that they have in a sync. The body of a text is not in its event but in `texts`, unpacked. There are two differences in a run: `keys` is the key log itself, `{"k", "t", "h"}`, so that no tool is needed to read it, and `points` is what the server has worked out, or `null`. Exams and duels also have their texts. Of the password there is when it was changed, and who made the last link that gave one. Secrets are left out: no password, no passkey, no address for reminders. The audit is left out too: its lines have only names, and a name can go to somebody else later.
 
 ### Challenges at a distance
 
-A run that somebody has just typed becomes a text for somebody else. The server types it again and keeps the text, the speed, and the *ghost*: when each letter was reached. A text left in the middle ends with its last whole word.
+A run that somebody has just typed becomes a text for somebody else. The server types it again and keeps the text, the speed, and the *ghost*: when each letter was reached, to a quarter of a second, as often as the page looks at it. The exact times would show the other person how somebody types. A text left in the middle ends with its last whole word.
 
 - `to` is a name. One that does not exist, somebody who is suspended, and somebody who has switched off the setting `duels` all give `not_found`. Without a name, the first one who answers through the link is the other.
 - Only the two people of a challenge see it, or anybody signed in while it waits for whoever has the link. For everybody else it is `not_found`.
+- A text of one's own (`text:`) is never a challenge: it would show it to others. Nor is a run older than an `erase` or a `reset`: its times are gone.
 - Only prose in a language of `content/`, and the answer is the whole text typed in `flow`: `inconsistent` if it is not.
 - The first answer counts. The same person who sends one again gets the row as it is, so a page can repeat a request that was lost.
 - Somebody can have fifty challenges open, five of them for the same person, and five hundred with the answered ones: then `full`, whether the name exists or not. After 60 days they go away.

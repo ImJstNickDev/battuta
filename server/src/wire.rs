@@ -65,8 +65,9 @@ wire! {
         pub reset: Option<ResetNote>,
     }
 
-    /// Who made the link, or nobody for one made on the server, and when it was used.
-    struct ResetNote { pub by: Option<String>, pub at: i64 }
+    /// Who made the last link that gave a password, or nobody for one made on the server, and when it
+    /// was used. `count`: all those used in a month, because the person may know only of one.
+    struct ResetNote { pub by: Option<String>, pub at: i64, pub count: u32 }
 
     struct SetupRequest { pub token: String, pub name: String, pub password: String, pub language: String }
     struct LoginRequest { pub name: String, pub password: String }

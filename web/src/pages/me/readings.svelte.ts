@@ -14,13 +14,6 @@ import { knownOf } from "./language";
 import { type Example, examplesOf } from "./slips";
 import { take } from "./take";
 
-/** Key logs older than this are gone. */
-export const erasedBefore = (): number =>
-  app.events.reduce(
-    (last, { kind, data }) => (kind === "erase" ? Math.max(last, data.before) : last),
-    0,
-  );
-
 /** Enough to find some mistakes of every kind. */
 const SOME = 20;
 
@@ -84,7 +77,7 @@ export function readings(chosen: () => Chosen, period: () => number) {
   const partial = $derived(
     !!keys &&
       keys.letters < params.metrics.recent &&
-      keys.runs < runs.filter(({ at }) => at >= erasedBefore()).length,
+      keys.runs < runs.filter(({ at }) => at >= app.erased).length,
   );
   return {
     get runs() {

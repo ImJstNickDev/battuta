@@ -1038,6 +1038,7 @@ async fn whoever_made_a_link_does_not_stay_inside() {
     ] {
         assert_eq!(reply["reset"]["by"], "Adam");
         assert!(reply["reset"]["at"].is_number());
+        assert_eq!(reply["reset"]["count"], 1);
     }
     refused(&promote().await, 409, "given_password");
     assert_eq!(
@@ -1050,6 +1051,8 @@ async fn whoever_made_a_link_does_not_stay_inside() {
     refused(&use_passkey(&app, &mut key).await, 401, "wrong_credentials");
     let ugo = login(&app, "Ugo", OTHER).await;
     assert_eq!(ugo.2["reset"]["by"], "Olga");
+    // Adam may have used his before giving Ugo another one.
+    assert_eq!(ugo.2["reset"]["count"], 2);
     assert_eq!(promote().await.0, StatusCode::OK);
     for old in [&inside, &cookie(&ugo)] {
         refused(&get(&app, "/sessions", old).await, 401, "unauthorized");
