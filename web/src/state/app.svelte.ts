@@ -6,7 +6,7 @@
  * copy of what is here.
  */
 import params from "../../../shared/params.json" with { type: "json" };
-import { ApiError, getInfo } from "../api/client";
+import { ApiError, getInfo, rememberInfo } from "../api/client";
 import type { Info } from "../api/generated/Info";
 import { clockGrain } from "../engine/clock";
 import { pack } from "../engine/log";
@@ -17,7 +17,7 @@ import { rankOf, ranksOf } from "../game/ranks";
 import { obstacleTo, winsOf } from "../game/shop";
 import { streakOf } from "../game/streak";
 import type { Item, Level, RankState, Streak, Wallet } from "../game/types";
-import { LANGUAGES, loadCourse, loadLayout } from "../learn/content";
+import { keepIn, LANGUAGES, loadCourse, loadLayout } from "../learn/content";
 import { courseFor } from "../learn/keyboard";
 import { guessLayout } from "../learn/layouts";
 import { branchPathOf, findStop, type Marks, marksOf, pathOf, usualOf } from "../learn/path";
@@ -100,6 +100,9 @@ const soon = (work: Promise<unknown>): Promise<unknown> =>
     }),
   ]);
 
+/** On the keyboards used so far. The same course each time: its word lists are kept with it. */
+const courses = new Map<string, Promise<Course>>();
+
 const isLanguage = (code: string | undefined) => LANGUAGES.some((one) => one.code === code);
 
 /** What this browser seems to type, until somebody says it on the page `/start`. */
@@ -176,6 +179,8 @@ export class App {
   /** Goes up at every change made here: whatever was read before it is old. */
   #changes = 0;
   #reading: Promise<void> = Promise.resolve();
+  /** Goes up when somebody signs in or out here. */
+  #visits = 0;
   /** People come and go one at a time. */
   #coming: Promise<void> = Promise.resolve();
   #clock: ReturnType<typeof setTimeout> | undefined;
@@ -206,7 +211,8 @@ export class App {
       // The answer decides which page comes first.
       await soon(this.#ask());
       if (!this.#store) await this.#next(() => this.#enter(this.info, false));
-      if (!extractLocaleFromNavigator()) await speak(this.info?.language ?? "");
+      if (!this.settings.locale && !extractLocaleFromNavigator())
+        await speak(this.info?.language ?? "");
     }
     this.ready = true;
   }
@@ -243,7 +249,9 @@ export class App {
 
   /** Keeps a run, sends it, and says what it has changed. */
   async finish(typed: Typed): Promise<Outcome> {
-    const { place, lines, glue, manner, strokes, at, words } = typed;
+    const { place, lines, glue, manner, strokes, words } = typed;
+    // Whoever has let the rain fall has no first press.
+    const at = strokes.length > 0 ? typed.at : Date.now();
     const named = partsOf(place)[1];
     const language = typed.language ?? (isLanguage(named) ? named : undefined);
     const { language: chosen, layout } = this.settings;
@@ -308,11 +316,12 @@ export class App {
   }
 
   /** The course of a language on the keyboard in use: `course`, when it is that one. */
-  async courseIn(language: string): Promise<Course> {
+  courseIn(language: string): Promise<Course> {
     const { layout } = this.settings;
-    if (this.course?.language === language && this.layout?.id === layout) return this.course;
-    const [course, keyboard] = await Promise.all([loadCourse(language), loadLayout(layout)]);
-    return courseFor(course, keyboard);
+    return keepIn(courses, `${language} ${layout}`, async () => {
+      const [course, keyboard] = await Promise.all([loadCourse(language), loadLayout(layout)]);
+      return courseFor(course, keyboard);
+    });
   }
 
   /** False when it cannot be bought: `obstacleTo` in `game/shop` says why. */
@@ -328,10 +337,13 @@ export class App {
     return this.#record({ kind: "start", data: { language: this.settings.language, unit } });
   }
 
-  /** Erases the key logs of the runs before a time, or everything. */
+  /** Erases the key logs of the runs before a time, or everything that there is now. */
   async erase(what: "keys" | "everything", before: number): Promise<void> {
-    await this.#record({ kind: what === "keys" ? "erase" : "reset", data: { before } });
-    if (what === "keys") return;
+    if (what === "keys") return this.#record({ kind: "erase", data: { before } });
+    // Some facts may come from a clock that is ahead of this one.
+    let end = before;
+    for (const { at } of [...this.runs, ...this.events, ...this.exams]) end = Math.max(end, at + 1);
+    await this.#record({ kind: "reset", data: { before: end } });
     await this.#read();
     // Nobody goes on wearing what they do not have any more.
     for (const key of LOOKS)
@@ -361,6 +373,13 @@ export class App {
    * `erased`: the account of the person who goes away is gone, and so is what this browser has.
    */
   change(info: Info, erased = false): Promise<void> {
+    this.#visits++;
+    // Without a network, the next start must not find whoever has just gone away.
+    rememberInfo(info);
+    return this.#become(info, erased);
+  }
+
+  #become(info: Info, erased = false): Promise<void> {
     return this.#next(async () => {
       const user = this.#user;
       await this.#enter(info, true);
@@ -445,6 +464,7 @@ export class App {
   }
 
   async #ask(): Promise<void> {
+    const visits = this.#visits;
     let info: Info;
     try {
       info = await getInfo();
@@ -454,7 +474,9 @@ export class App {
       return;
     }
     this.online = true;
-    await this.change(info);
+    // Somebody has come or gone in the meantime, and this answer may not know it.
+    if (visits !== this.#visits) return this.#ask();
+    await this.#become(info);
     // What could not be downloaded without a network.
     await this.#prepare();
   }
@@ -465,6 +487,7 @@ export class App {
     const now = Date.now();
     const midnight = new Date(now).setHours(24, 0, 0, 0);
     this.#clock = setTimeout(() => this.#wake(), Math.min(midnight - now, 60_000));
+    if (this.ready) void this.#prepare();
     const today = dayOf(now);
     if (today === this.today) return;
     this.today = today;
@@ -482,7 +505,7 @@ export class App {
       this.layout = keyboard;
       this.course = course;
     } catch (error) {
-      // Without a network: the next answer of the server tries again.
+      // Without a network, or with a bad one: `#wake` tries again.
       console.error(error);
     }
   }

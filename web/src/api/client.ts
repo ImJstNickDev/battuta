@@ -103,12 +103,16 @@ const INFO = "battuta-info";
 /** Remembered, for the starts without the server. */
 export async function getInfo(): Promise<Info> {
   const info = await ask<Info>("GET", "/info");
+  rememberInfo(info);
+  return info;
+}
+
+export function rememberInfo(info: Info): void {
   try {
     localStorage.setItem(INFO, JSON.stringify(info));
   } catch {
     // The next start without the server will be the one of a guest.
   }
-  return info;
 }
 
 export function rememberedInfo(): Info | undefined {

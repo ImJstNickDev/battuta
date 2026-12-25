@@ -22,6 +22,8 @@ let kept = new Map<string, string>();
 let server = new Server();
 let network = true;
 let asked = 0;
+/** The next answer about who is here waits for this. */
+let slow: Promise<unknown> | undefined;
 let me: Info["me"] = null;
 const PERSON = { id: USER, name: "Marta", role: "user", passkeys: 0 } as const;
 
@@ -52,12 +54,14 @@ beforeEach(() => {
   for (const name of ["addEventListener", "removeEventListener"] as const)
     vi.stubGlobal(name, page[name].bind(page));
   vi.stubGlobal("location", { search: "", reload });
-  vi.stubGlobal("fetch", (path: string, { body }: { body?: string }) => {
-    if (!network) return Promise.reject(new TypeError("no network"));
-    if (path === "/api/info") asked++;
-    return Promise.resolve(
-      Response.json(path === "/api/info" ? info() : server.answer(JSON.parse(body ?? ""))),
-    );
+  vi.stubGlobal("fetch", async (path: string, { body }: { body?: string }) => {
+    if (!network) throw new TypeError("no network");
+    if (path !== "/api/info") return Response.json(server.answer(JSON.parse(body ?? "")));
+    asked++;
+    const [wait, answer] = [slow, info()];
+    slow = undefined;
+    await wait;
+    return Response.json(answer);
   });
 });
 
@@ -67,6 +71,7 @@ afterEach(() => {
   network = true;
   me = null;
   asked = 0;
+  slow = undefined;
   reload.mockClear();
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -164,6 +169,8 @@ describe("opening", () => {
       ["branch", { it: 3 }],
       ["future", { any: "thing" }],
       ["title", "title.owl"],
+      ["constructor", 1],
+      ["__proto__", 1],
     ];
     await keep("guest", ...strange);
     const app = await open();
@@ -176,6 +183,19 @@ describe("opening", () => {
     const store = await openStore("guest");
     expect((await store.read()).settings.get("path")).toBe("tunnel");
     store.close();
+  });
+
+  it("tries again to get a course that did not arrive", async () => {
+    const app = new App();
+    vi.spyOn(app, "courseIn").mockRejectedValueOnce(new Error("no network"));
+    const told = vi.spyOn(console, "error").mockReturnValue();
+    network = false;
+    await app.open();
+    await vi.waitFor(() => expect(told).toHaveBeenCalledTimes(1));
+    expect(app.course).toBeUndefined();
+    page.dispatchEvent(new globalThis.Event("focus"));
+    await vi.waitFor(() => expect(app.path?.unit.id).toBe("it.fj"));
+    told.mockRestore();
   });
 
   it("speaks the language that the person has chosen, and tries only once", async () => {
@@ -201,6 +221,32 @@ describe("people", () => {
     await app.change(info());
     expect(app.runs).toEqual([]);
     expect(app.info?.me).toBeNull();
+  });
+
+  it("does not open the facts of whoever has signed out, without a network either", async () => {
+    me = PERSON;
+    const app = await open();
+    await app.finish(typed("stop:it.fj.1", TEXT));
+    network = false;
+    await app.change({ ...info(), me: null });
+    const next = await open();
+    expect(next.info?.me).toBeNull();
+    expect(next.runs).toEqual([]);
+  });
+
+  it("does not believe an answer that is older than a sign in", async () => {
+    await open();
+    const { promise, resolve } = Promise.withResolvers<void>();
+    slow = promise;
+    // It asks who is here, and the answer is still on its way.
+    const app = await open();
+    me = PERSON;
+    await app.change(info());
+    resolve();
+    await vi.waitFor(() => expect(asked).toBe(3));
+    await app.sync();
+    expect(app.info?.me?.name).toBe("Marta");
+    expect((await open()).info?.me?.name).toBe("Marta");
   });
 
   it("waits for the past of whoever signs in on a new browser", async () => {
@@ -252,6 +298,14 @@ describe("the end of a text", () => {
     expect(again.firstToday).toBe(false);
     // Three hundred letters a minute are the usual now.
     expect(again.usual).toBeGreaterThan(290);
+  });
+
+  it("gives to today a rain in which nobody has typed", async () => {
+    const app = await open();
+    const nothing = { ...typed("game:rain.1", ""), glue: "" as const, at: 0 };
+    const { run, points } = await app.finish({ ...nothing, words: { taken: 0, all: 9 } });
+    expect(run).toMatchObject({ at: NOON, day: "2026-12-25", score: { typed: 0 } });
+    expect(points).toBe(0);
   });
 
   it("opens the next unit when its challenge is won, and only then", async () => {
@@ -343,6 +397,16 @@ describe("the rest", () => {
     expect(app.runs).toEqual([]);
     expect(app.wallet).toMatchObject({ earned: 0, balance: 0 });
     expect(app.settings).toMatchObject({ ball: "plain", theme: "dark" });
+  });
+
+  it("erases also what a clock that is ahead has written", async () => {
+    await keep("guest", old("a", 0), old("b", -0.5));
+    const app = await open();
+    await app.erase("everything", Date.now());
+    expect(app.runs).toEqual([]);
+    const { run } = await app.finish(typed("stop:it.fj.1", TEXT));
+    await vi.waitFor(() => expect(app.runs[0]?.at).toBeGreaterThan(run.at));
+    expect((await open()).runs).toHaveLength(1);
   });
 
   it("works out again only what has changed", async () => {

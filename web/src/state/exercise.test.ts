@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { dayOf } from "../game/calendar";
 import { loadCourse, loadLayout } from "../learn/content";
 import { courseFor } from "../learn/keyboard";
-import { DEFAULTS, type Run } from "../model";
+import { DEFAULTS, type Event, type Run } from "../model";
 import { app } from "./app.svelte";
 import { exerciseAt } from "./exercise";
 
@@ -24,6 +24,15 @@ const run = (place: string, more: Partial<Run> = {}): Run => ({
   grain: 1,
   ...more,
 });
+
+/** Every letter is known. */
+const FAR: Event = {
+  id: "s",
+  at: 1,
+  day: "2026-01-01",
+  kind: "start",
+  data: { language: "it", unit: "it.slow-pairs" },
+};
 
 const lengthOf = (lines: readonly string[]) => lines.join(" ").length;
 
@@ -93,6 +102,7 @@ it("makes a review out of what went wrong", async () => {
 it("saves only the day that can still be saved", async () => {
   const at = NOW - 2 * 86_400_000;
   expect(await exerciseAt("repair:2026-12-24")).toBeUndefined();
+  expect(await exerciseAt("repair:undefined")).toBeUndefined();
   app.runs = [run("stop:it.fj.1", { at, day: dayOf(at) })];
   expect(await exerciseAt("repair:2026-12-24")).toMatchObject({ minutes: 10 });
   expect(await exerciseAt("repair:2026-12-23")).toBeUndefined();
@@ -119,26 +129,44 @@ it("gives tests their time or their words, and the same text again", async () =>
   expect((await exerciseAt("test:50w"))?.text.lines).not.toEqual(counted?.text.lines);
 });
 
-it("has something for games, code, pairs and the week", async () => {
-  app.events = [
-    {
-      id: "s",
-      at: 1,
-      day: "2026-01-01",
-      kind: "start",
-      data: { language: "it", unit: "it.office" },
-    },
-  ];
+it("lets the clock end a sprint, long before its text is over", async () => {
+  const sprint = await exerciseAt("stop:it.sprints.1");
+  expect(sprint).toMatchObject({ seconds: 60, stop: { kind: "sprint" } });
+  // Forty letters a minute, before anybody has typed.
+  expect(lengthOf(sprint?.text.lines ?? [])).toBeGreaterThan(3 * 40);
+});
+
+it("has something for games, code and the week", async () => {
+  app.events = [FAR];
   expect(await exerciseAt("game:rain.7")).toMatchObject({
     stop: { kind: "rain" },
     text: { glue: "" },
   });
   expect(await exerciseAt("code:python")).toMatchObject({ text: { glue: "\n" } });
-  expect(await exerciseAt("pairs:it.ch-sc")).toMatchObject({ stop: { kind: "review" } });
   expect(await exerciseAt("hard:it.2026-W52")).toMatchObject({
     place: "hard:it.2026-W52",
     minutes: 4,
   });
+});
+
+const trained = async (pairs: string) =>
+  (await exerciseAt(`pairs:it.${pairs}`))?.text.lines.join(" ").match(/ch|sc/gu)?.length ?? 0;
+
+it("trains the pairs that were asked for, wherever the person is on the path", async () => {
+  for (const unit of ["it.common-100", "it.d38", "it.slow-pairs"]) {
+    app.events = [{ ...FAR, data: { language: "it", unit } }];
+    expect(await trained("ch-sc"), unit).toBeGreaterThan(5);
+    expect(await trained("lu-ma"), unit).toBeLessThan(4);
+  }
+});
+
+it("reads pairs with accents, and writes them without", async () => {
+  app.events = [FAR];
+  const pairs = ["hé", "-p", ".u"].map(encodeURIComponent).join("-");
+  const found = await exerciseAt(`pairs:it.${pairs}`);
+  expect(found?.place).toBe("pairs:it.h%C3%A9--p-.u");
+  expect(found?.text.lines.join(" ")).toMatch(/hé/u);
+  expect(await exerciseAt("pairs:it.hé--p-.u")).toEqual(found);
 });
 
 it("types another language when the place says so", async () => {
@@ -146,6 +174,7 @@ it("types another language when the place says so", async () => {
 });
 
 it("has nothing for what it does not know, or what others bring", async () => {
-  for (const place of ["stop:it.nothing.1", "exam:1", "duel:abc", "race:abc", "book:it.none", ""])
-    expect(await exerciseAt(place), place).toBeUndefined();
+  const others = ["exam:1", "duel:abc", "race:abc", "constructor:it", "__proto__:it", ""];
+  const wrong = ["stop:it.nothing.1", "book:it.none", "pairs:ch-sc", "pairs:it.", "pairs:it.%"];
+  for (const place of [...others, ...wrong]) expect(await exerciseAt(place), place).toBeUndefined();
 });

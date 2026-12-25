@@ -26,7 +26,7 @@ export interface Exercise {
   readonly fresh: ReadonlySet<string>;
   /** How long it takes at the usual speed, or at the speed that a game asks for. */
   readonly minutes: number;
-  /** A test that the clock ends, not the text. */
+  /** The clock ends it, not the text. */
   readonly seconds?: number;
   /** Its `kind` says what there is to do. A test, a book or a repair has none. */
   readonly stop?: Stop;
@@ -42,9 +42,13 @@ type Made = Pick<Exercise, "text" | "minutes"> & Partial<Exercise>;
 const PAGE = 3;
 const GAME = 1.5;
 const FREE = 2;
+/** The clock ends a sprint, and nobody should get to the end of its text before. */
+const SPARE = 5;
 
 /** Pairs of letters that come first in a text made for somebody. */
 const MOST_PAIRS = 8;
+/** Milliseconds that a text waits to know which they are. The next one will have them. */
+const PATIENCE = 200;
 
 /** Finds the text of a place. */
 type Maker = (place: string, language: string) => Promise<Made | undefined>;
@@ -63,7 +67,8 @@ const MAKERS: Readonly<Record<string, Maker>> = {
       : undefined),
   async repair(place, language) {
     // Only the day before can still be saved, and only once.
-    if (place !== `repair:${app.streak.repair?.day}`) return undefined;
+    const { repair } = app.streak;
+    if (!repair || place !== `repair:${repair.day}`) return undefined;
     const request = await requestFor(place, language);
     const { unit } = request;
     return { text: await textForRepair(request), minutes: params.streak.repairMinutes, unit };
@@ -72,12 +77,21 @@ const MAKERS: Readonly<Record<string, Maker>> = {
   test,
   game,
   async pairs(place, language) {
-    // `pairs:it.ch-sc`. A pair can hold a point or a hyphen too, so what counts is its length.
-    const pairs = Array.from(place.slice(place.indexOf(".") + 1));
-    const slow = pairs.flatMap((one, at) => (at % 3 === 0 ? [one + (pairs[at + 1] ?? "")] : []));
-    const request = await requestFor(place, language);
-    const stop: Stop = { id: `${request.unit.id} pairs`, kind: "review", minutes: FREE };
-    return made({ ...request, slow, stop });
+    const asked = pairsAt(place);
+    if (!asked) return undefined;
+    // What a run writes has no accents, however the address was written.
+    const own = `pairs:${language}.${encodeURIComponent(asked)}`;
+    const request = await requestFor(own, language);
+    // A pair can hold a point or a hyphen too, so what counts is its length.
+    const letters = Array.from(asked);
+    const slow = letters.flatMap((one, at) =>
+      at % 3 === 0 ? [one + (letters[at + 1] ?? "")] : [],
+    );
+    // Words are full of any pair of letters. Marks are only in the sentences.
+    const kind = /^[\p{L} ]+$/u.test(slow.join("")) ? "words" : "sentences";
+    const unit = { ...request.unit, id: own, source: "own", keys: [] };
+    const stop: Stop = { id: own, kind, minutes: FREE };
+    return { ...(await made({ ...request, slow, unit, stop })), place: own };
   },
   async code(place, language) {
     const [, code = ""] = partsOf(place);
@@ -103,10 +117,19 @@ export async function exerciseAt(place: string): Promise<Exercise | undefined> {
   const [kind = "", named] = partsOf(place);
   const known = LANGUAGES.some(({ code }) => code === named);
   const language = known && named ? named : app.settings.language;
-  const found = await MAKERS[kind]?.(place, language);
+  const found = Object.hasOwn(MAKERS, kind) ? await MAKERS[kind]?.(place, language) : undefined;
   if (!found || found.text.lines.length === 0) return undefined;
   const fresh = new Set(found.text.fresh.toLowerCase());
   return { place, language, manner: app.settings.manner, fresh, ...found };
+}
+
+/** `ch-hé` for `pairs:it.ch-h%C3%A9`, or nothing when there are none. */
+function pairsAt(place: string): string | undefined {
+  try {
+    return decodeURIComponent(/^pairs:[^.]+\.(.+)$/u.exec(place)?.[1] ?? "");
+  } catch {
+    return undefined;
+  }
 }
 
 const hiddenIn = (language: string) => new Set(app.info?.hidden[language]);
@@ -118,9 +141,10 @@ const pathIn = (course: Course): PathState =>
 
 /** What every text is made from. The unit is the one where the path is now. */
 async function requestFor(place: string, language: string): Promise<Omit<TextRequest, "stop">> {
-  const [course, layout] = await Promise.all([
+  const [course, layout, slow] = await Promise.all([
     app.courseIn(language),
     loadLayout(app.settings.layout),
+    slowPairs(),
   ]);
   const path = pathIn(course);
   return {
@@ -130,7 +154,7 @@ async function requestFor(place: string, language: string): Promise<Omit<TextReq
     usual: path.usual,
     seed: timesAt(place),
     hidden: hiddenIn(language),
-    slow: slowPairs(),
+    slow,
   };
 }
 
@@ -143,6 +167,12 @@ async function onPath(place: string, language: string): Promise<Made | undefined
   const request = await requestFor(place, language);
   const found = findStop(request.course, place);
   if (!found) return undefined;
+  const { kind, minutes } = found.stop;
+  if (kind === "sprint")
+    return {
+      ...(await made({ ...request, ...found, usual: SPARE * request.usual })),
+      seconds: 60 * minutes,
+    };
   if (!place.startsWith("review:")) return made({ ...request, ...found });
   const branch = request.course.branches.find(({ id }) => id === found.unit.group);
   const path = branch
@@ -171,8 +201,16 @@ async function wrongPairs(run: Run): Promise<readonly string[]> {
   return [...times].toSorted(([, a], [, b]) => b - a).map(([pair]) => pair);
 }
 
-/** The pairs that take this person longer than the others. Nobody measures them yet. */
-const slowPairs = (): readonly string[] => [];
+/** Nothing, rather than a lesson that opens late or not at all. */
+async function slowPairs(): Promise<readonly string[]> {
+  // Before the first run there is nothing to measure, and nothing more to download.
+  if (app.runs.length === 0) return [];
+  const pairs = import("./numbers").then(({ slowNow }) => slowNow());
+  const late = new Promise<readonly string[]>((resolve) => {
+    setTimeout(resolve, PATIENCE, []);
+  });
+  return (await Promise.race([pairs, late]).catch(() => [])).slice(0, MOST_PAIRS);
+}
 
 async function book(place: string): Promise<Made | undefined> {
   // `book:it.pinocchio.3.120`, or `book:it.pinocchio` for the page where the person is.
