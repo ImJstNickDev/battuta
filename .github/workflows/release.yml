@@ -61,6 +61,13 @@ jobs:
           # The merged image gets its own attestation below.
           provenance: false
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+      # Before it has a name that somebody could download, on the processor it is made for.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - name: Try the image
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: pnpm check:image "$IMAGE@$DIGEST"
       - name: Hand the digest to the next job
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
