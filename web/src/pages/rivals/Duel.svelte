@@ -111,10 +111,9 @@
   });
 
   const title = $derived.by(() => {
-    if (doing === "refused") return m.rivals_duel_refused();
+    if (doing === "refused" || doing === "again") return m.rivals_duel_refused();
     if (!row || !seen) return "";
     if (doing === "kept") return m.rivals_duel_typed();
-    if (doing === "again") return m.rivals_duel_again();
     if (seen.state === "answer") return m.rivals_duel({ name });
     if (seen.state === "wait") return row.to ? m.rivals_duel_wait({ name }) : m.rivals_duel_wait_link();
     if (seen.state === "even") return m.rivals_duel_even();

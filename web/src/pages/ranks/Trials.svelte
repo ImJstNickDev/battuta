@@ -37,7 +37,6 @@
     {:else if index === exam.placement}
       <div class="other">
         <p class="name"><Upright text={m.ranks_yours()} /></p>
-        <p><Upright text={m.ranks_yours_more()} /></p>
       </div>
       <div class="all">
         {#each ranks as { id, speeds }, rank (id)}<span><Emblem standing={{ rank, division: speeds.length - 1 }} size={84} /></span>{/each}

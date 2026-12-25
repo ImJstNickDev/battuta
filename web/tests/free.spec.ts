@@ -43,7 +43,7 @@ test("a speed test, the same text again, and then a new one", async ({ page }) =
   await expect(title(page)).toHaveText("The first day!");
   await page.getByRole("button", { name: "Press space to go on" }).click();
   expect(await type(page)).toBe(first);
-  await expect(page.getByText("this one does not count")).toBeVisible();
+  await expect(page.getByText("does not change your usual speed")).toBeVisible();
 
   // What was done last is the first thing to do.
   await page.goto("/free");
@@ -60,7 +60,7 @@ test("the arrows go from one thing to the next, and the space bar starts it", as
   await expect(page.getByRole("button", { name: "Press space to add" })).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("radio", { name: "Rain" })).toBeChecked();
-  await expect(page.getByText("Words fall")).toBeVisible();
+  await expect(page.getByText("before they touch the ground")).toBeVisible();
   await page.keyboard.press("Space");
   await expect(page).toHaveURL("/type/game:rain.1");
 });
@@ -109,13 +109,13 @@ test("a book of one's own keeps its place until it is removed", async ({ page })
 
   await page.goto("/free");
   await expect(page.getByText(/Typed so far: [1-9]/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Press space to continue" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Press space to go on" })).toBeVisible();
 
   await page.goto(own);
   await page.getByRole("button", { name: "Remove" }).click();
   await page.getByRole("button", { name: "Remove the text" }).click();
   await expect(page).toHaveURL("/free");
-  await expect(page.getByRole("radio", { name: "Your own texts" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Your texts" })).toBeVisible();
   await expect(page.getByText("The lamp")).toHaveCount(0);
 });
 

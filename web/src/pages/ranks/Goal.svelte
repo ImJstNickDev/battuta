@@ -26,7 +26,7 @@
     const { next } = rank;
     if (!next) return m.ranks_top();
     const speed = inWords(next.speed * LETTERS_IN_A_WORD, app.settings.unit);
-    return (next.passage ? m.ranks_gate : m.ranks_goal)({
+    return m.ranks_goal({
       rank: nameOf(next.standing),
       speed,
       needed,

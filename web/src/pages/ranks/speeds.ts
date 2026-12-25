@@ -57,6 +57,10 @@ export function pastOf({ past }: RankState): RankState["past"] {
   return [last, best].filter((one) => one !== undefined);
 }
 
+/** How long an official test is, and what makes it count. */
+export const rulesOf = (): string =>
+  m.ranks_note({ minutes: rules.seconds / 60, accuracy: rules.accuracy });
+
 /** Until when a test can be handed in: Unix time in milliseconds. */
 export const hourOf = (until: number): string =>
   new Date(until).toLocaleTimeString(getLocale(), { timeStyle: "short" });

@@ -31,7 +31,7 @@
     gone: { title: m.rivals_race_gone, more: m.rivals_race_gone_more },
     full: { title: m.rivals_race_full, more: m.rivals_race_full_more },
     elsewhere: { title: m.rivals_race_elsewhere, more: m.rivals_race_elsewhere_more },
-    out: { title: m.rivals_guest_title, more: m.rivals_guest_more },
+    out: { title: m.rivals_guest_title, more: () => "" },
   };
 
   let live = $state.raw<Live>();
@@ -167,7 +167,6 @@
   <div class="again">
     {#if hosting}
       <SpaceBar alone deaf={1200} label={m.rivals_race_again()} onpress={() => live?.start()} />
-      <p>{m.rivals_race_again_more()}</p>
     {:else if host}<p>{m.rivals_race_again_wait({ name: host.person.name })}</p>{/if}
     <TextButton label={m.rivals_back()} href="/rivals" />
   </div>

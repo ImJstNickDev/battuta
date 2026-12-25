@@ -9,6 +9,7 @@
   import Climb from "./Climb.svelte";
   import { endingOf, type Result } from "./ending";
   import Goal from "./Goal.svelte";
+  import { rulesOf } from "./speeds";
   import Trials from "./Trials.svelte";
 
   interface Props {
@@ -61,7 +62,7 @@
       {@const next = m.ranks_test({ number: valid.length + 1 })}
       <Trials exams={valid} moved={won}>
         <h2 style:--letters={next.length}><Upright text={next} /></h2>
-        <p><Upright text={m.ranks_test_more({ left: after.placement })} /></p>
+        <p><Upright text={rulesOf()} /></p>
         <SpaceBar {...go} />
       </Trials>
     {/if}

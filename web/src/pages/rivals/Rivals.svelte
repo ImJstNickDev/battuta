@@ -31,7 +31,7 @@
     readonly people: readonly Person[];
   }
 
-  const { accuracy: needed } = params.hard;
+  const { accuracy: needed, minutes } = params.hard;
   const me = $derived(app.info?.me);
   const week = $derived(hardOfWeek(app.runs, app.settings.language, app.today));
   const { pauses } = $derived(app.streak);
@@ -64,7 +64,7 @@
 
   const steps = $derived.by((): Step[] => {
     const [first] = waiting;
-    const guest = m.rivals_guest_step();
+    const guest = m.rivals_guest_title();
     const duel: Step = {
       id: "duels",
       href: "/rivals/duels",
@@ -86,20 +86,18 @@
   const here = $derived(week.won && me ? 1 : 0);
 
   const title = $derived(
-    week.won ? m.rivals_week_won() : pauses < params.streak.pauses ? m.rivals_week_open() : m.rivals_week_full(),
+    week.won ? m.rivals_week_won() : pauses < params.streak.pauses ? m.rivals_week_open() : m.rivals_week_full({ most: pauses }),
   );
-  const lead = $derived.by(() => {
-    if (week.won) return m.rivals_week_won_more({ kept: pauses, day: dayName(addDays(week.until, 1)) });
-    if (pauses < params.streak.pauses) return m.rivals_week_open_more({ kept: pauses, most: params.streak.pauses });
-    return m.rivals_week_full_more({ most: pauses });
-  });
+  const lead = $derived(
+    week.won ? m.rivals_week_won_more({ day: dayName(addDays(week.until, 1)) }) : m.rivals_week_open_more(),
+  );
 </script>
 
 {#snippet told()}
   <p class="lead">{lead}</p>
   <div class="pauses"><Pauses kept={pauses} prize={week.won ? "won" : "open"} /></div>
   {#if !me}
-    <p class="guest">{m.rivals_guest()} <TextButton label={m.rivals_guest_login()} href="/login" /></p>
+    <p><TextButton label={m.rivals_guest_login()} href="/login" /></p>
   {:else if room.problem}<p role="alert">{room.problem}</p>{/if}
 {/snippet}
 
@@ -119,14 +117,14 @@
             {#if one.id === "week"}
               <h2 style:--letters={one.name.length}><Upright text={one.name} /></h2>
               <p>
-                <Upright text={best > 0 && !week.won ? m.rivals_week_again({ best, needed }) : m.rivals_week_task({ needed })} />
+                <Upright text={best > 0 && !week.won ? m.rivals_week_again({ best, needed }) : m.rivals_week_task({ minutes, needed })} />
               </p>
               {#if hands.typing}<SpaceBar label={m.rivals_begin()} onpress={() => go(one.href)} />
               {:else}<p class="touch"><Upright text={m.rivals_touch()} /></p>{/if}
             {:else if one.id === "duels"}
               {@const name = waiting[0]?.from.name ?? ""}
               <h2 style:--letters={m.rivals_duel({ name }).length}><Upright text={m.rivals_duel({ name })} /></h2>
-              <p><Upright text={m.rivals_duels_task()} /></p>
+              <p><Upright text={m.rivals_duels_lead()} /></p>
               <SpaceBar label={m.rivals_duels_go()} onpress={() => go(`/duel/${waiting[0]?.code}`)} />
             {:else}
               <h2 style:--letters={one.name.length}><Upright text={one.name} /></h2>
@@ -155,10 +153,6 @@
   /* Beside the highest step. */
   p.lead {
     max-width: max(17em, min(24em, 50vw));
-  }
-
-  p.guest {
-    max-width: 22em;
   }
 
   .pauses {

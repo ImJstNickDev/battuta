@@ -18,7 +18,7 @@
 </script>
 
 <Gate>
-  <Page ground="pink" here="rivals" title={m.rivals_race_title()} name={m.rivals_race()} lead={m.rivals_race_lead()}>
+  <Page ground="pink" here="rivals" title={m.rivals_race()} lead={m.rivals_race_task()}>
     <Track lanes={[{ id: 0, person: myself(), me: true, at: 0 }]} room={8} label={m.rivals_race()} />
     <div>
       <SpaceBar alone label={m.rivals_race_make()} onpress={room.make} busy={room.busy} />

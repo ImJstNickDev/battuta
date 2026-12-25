@@ -15,7 +15,7 @@
   import Typing, { type Written } from "../lesson/Typing.svelte";
   import End from "./End.svelte";
   import type { Result } from "./ending";
-  import { validOf } from "./speeds";
+  import { rulesOf, validOf } from "./speeds";
 
   let over = $state.raw<{ paper: ExamPaper; outcome: Outcome; before: RankState }>();
   /** Another text: every one of them is typed once. */
@@ -97,7 +97,7 @@
         layout={app.layout}
         known={new Set(characters(paper.lines.join(" ")))}
         usual={app.path?.usual ?? params.speed.first}
-        intro={m.ranks_note({ accuracy: params.exam.accuracy })}
+        intro={rulesOf()}
         seconds={paper.seconds}
         strict
         onfinish={(written) => finish(paper, written).catch((error: unknown) => (broken = error))}

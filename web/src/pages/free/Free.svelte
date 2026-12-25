@@ -129,7 +129,7 @@
 </script>
 
 <!-- A room with six things to do, each on its step. The white one is wide, and says the rest. -->
-<Page ground="mint" here="free" over="wide" title={m.free_title()} name={m.free_name()} lead={m.free_lead()}>
+<Page ground="mint" here="free" over="wide" title={m.free_title()} name={m.free_name()}>
   <div class="room" bind:this={room} role="group" aria-label={m.free_title()}>
     {#each THINGS as thing, index (thing)}
       {@const on = thing === here}

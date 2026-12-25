@@ -19,12 +19,12 @@
 
 <!-- What is between people needs an account, and the server. -->
 {#if !app.info?.me && !away}
-  <Page ground="pink" here="rivals" title={m.rivals_guest_title()} lead={m.rivals_guest_more()}>
+  <Page ground="pink" here="rivals" title={m.rivals_guest_title()}>
     <SpaceBar alone label={m.rivals_back_space()} onpress={() => go("/rivals")} />
     <TextButton label={m.rivals_guest_login()} href="/login" />
   </Page>
 {:else if away}
-  <Page ground="pink" here="rivals" title={m.rivals_offline()} lead={m.rivals_offline_more()}>
+  <Page ground="pink" here="rivals" title={m.rivals_offline()}>
     <SpaceBar alone label={m.rivals_retry()} onpress={onretry} />
     <TextButton label={m.rivals_back()} href="/rivals" />
   </Page>

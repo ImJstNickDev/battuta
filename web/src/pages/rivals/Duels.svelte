@@ -6,7 +6,7 @@
   import Rows from "../../look/Rows.svelte";
   import SpaceBar from "../../look/SpaceBar.svelte";
   import TextButton from "../../look/TextButton.svelte";
-  import { accuracyOf, speedOf } from "../../model";
+  import { speedOf } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import { seenBy } from "./duels";
@@ -66,7 +66,7 @@
   const title = $derived.by(() => {
     const name = waiting[0]?.other?.name ?? "";
     if (name) return m.rivals_duels_waiting({ count: waiting.length, name });
-    return all.length > 0 ? m.rivals_duels_calm() : m.rivals_duels_empty();
+    return m.rivals_duels_empty();
   });
 
   type One = (typeof all)[number];
@@ -79,8 +79,7 @@
   };
   const moreOf = ({ state, row, mine, theirs }: One) => {
     const day = dateOf(row.at);
-    if (state === "answer") return m.rivals_row_answer_more({ day });
-    if (state === "wait") return m.rivals_row_wait_more({ day });
+    if (state === "answer" || state === "wait") return day;
     return m.rivals_row_speeds({ mine: told(mine), theirs: told(theirs), day });
   };
 </script>
@@ -100,7 +99,7 @@
         <section>
           <h2>{m.rivals_duels_send()}</h2>
           {#if last}
-            <p>{m.rivals_duels_which({ speed: told(speedOf(last.score)), accuracy: accuracyOf(last.score) })}</p>
+            <p>{m.rivals_duels_which({ speed: told(speedOf(last.score)) })}</p>
             <div class="send"><Send run={last} {known} main bind:name={to} onsent={() => void read()} /></div>
           {:else}
             <p>{m.rivals_duels_no_text()}</p>

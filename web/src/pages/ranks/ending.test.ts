@@ -60,12 +60,12 @@ const passing = (...speeds: readonly number[]) =>
 test("before a rank opens the page says what the texts that are left have to do", () => {
   const rank = nameOf({ rank: 3, division: 0 });
   const speed = m.ranks_speed({ unit: "words", speed: 39 });
-  const says = (missing: number, left: number) => m.ranks_passing({ rank, missing, left, speed });
-  expect(passing(41)).toBe(says(1, 2));
-  expect(passing(30)).toBe(says(2, 2));
-  expect(passing(41, 30)).toBe(m.ranks_passing_last({ rank, speed }));
-  expect(passing(41, 41)).toBe(says(0, 1));
-  expect(passing(30, 30)).toBe(m.ranks_passing_over({ rank, needed: 2, speed }));
+  const says = (missing: number) => m.ranks_passing({ rank, missing, speed });
+  expect(passing(41)).toBe(says(1));
+  expect(passing(30)).toBe(says(2));
+  expect(passing(41, 30)).toBe(says(1));
+  expect(passing(41, 41)).toBe(says(0));
+  expect(passing(30, 30)).toBe(m.ranks_passing_over({ rank }));
 });
 
 test("whoever goes up reads the speed that did it", () => {

@@ -104,7 +104,6 @@
     {/if}
     <SpaceBar submit alone {busy} label={m.free_add_this()} />
   </form>
-  <p>{m.free_rights()}</p>
 </Page>
 
 <style>

@@ -125,7 +125,7 @@
     {/if}
   </Page>
 {:else}
-  <Page ground="mint" here="free" title={m.free_text_gone()} lead={m.free_text_gone_more()}>
+  <Page ground="mint" here="free" title={m.free_text_gone()}>
     <SpaceBar alone label={m.free_back()} onpress={() => go("/free", true)} />
   </Page>
 {/if}

@@ -82,18 +82,18 @@ test("without a network a test waits, and goes when the page is opened again", a
   network.away = true;
   await expect(title(page)).toHaveText("The test is over", { timeout: 10_000 });
   await page.keyboard.press("Escape");
-  await expect(page.getByText("Your last test is waiting for the server.")).toBeVisible();
+  await expect(page.getByText("Your last test has not reached the server yet.")).toBeVisible();
   network.away = false;
   await page.reload();
   await expect.poll(() => handed.length).toBe(1);
   expect(handed[0]).toMatchObject({ place: "exam:0192-a", lines: LINES });
-  await expect(page.getByText("Your last test is waiting for the server.")).toBeHidden();
+  await expect(page.getByText("Your last test has not reached the server yet.")).toBeHidden();
 });
 
 test("whoever has no account is told why there are no tests", async ({ page }) => {
   await page.route("**/api/info", (route) => route.fulfill({ json: info }));
   await page.goto("/ranks");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText("No rank yet");
-  await page.getByRole("link", { name: "Sign in with your account" }).click();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("No rank");
+  await page.getByRole("link", { name: "Sign in" }).click();
   await expect(page).toHaveURL("/login");
 });

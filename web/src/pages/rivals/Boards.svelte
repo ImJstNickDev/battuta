@@ -72,7 +72,7 @@
   const lead = $derived.by(() => {
     if (board === "week") return m.rivals_board_week_more();
     if (board === "rank") return m.rivals_board_rank_more({ day: dayName(seasonOf(app.today).to) });
-    return m.rivals_board_streak_more();
+    return "";
   });
 
   const rows = $derived(boards?.[board] ?? []);

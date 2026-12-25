@@ -36,15 +36,15 @@ test("a guest has the challenge of the week, and hears what needs an account", a
   await installation.own();
   await installation.letGuestsIn();
   await page.goto(`${installation.address}/rivals`);
-  await expect(title(page)).toHaveText("There is a pause to win");
-  await expect(page.getByText("they need an account")).toBeVisible();
+  await expect(title(page)).toHaveText("Win a pause");
+  await expect(page.getByText("You need an account").last()).toBeVisible();
   await expect(page.getByRole("link", { name: "Live race" })).toHaveCount(0);
   await page.keyboard.press("Space");
   await expect(field(page)).toBeFocused();
   await expect(page).toHaveURL(/\/type\/hard:en\.\d{4}-W\d\d$/u);
   // Somebody has sent them the address of a race.
   await page.goto(`${installation.address}/race/bcdfg`);
-  await expect(title(page)).toHaveText("This needs an account");
+  await expect(title(page)).toHaveText("You need an account");
 });
 
 test("a challenge goes to somebody with a text, and comes back with who was faster", async ({
@@ -90,7 +90,7 @@ test("two people race in a room, also when the network goes away for a moment", 
   await rosa.goto("/rivals/race");
   await rosa.getByRole("button", { name: "Press space" }).waitFor();
   await rosa.keyboard.press("Space");
-  await expect(title(rosa)).toHaveText("You are on your own");
+  await expect(title(rosa)).toHaveText("You are the only one");
   const { pathname } = new URL(rosa.url());
 
   const milo = await enter(browser, installation, "Milo");
@@ -149,10 +149,10 @@ test("the leaderboards show nobody who has not joined, and let everybody out", a
   await page.goto("/rivals/boards");
   await page.getByRole("button", { name: "Press space" }).waitFor();
   await page.keyboard.press("Space");
-  await expect(title(page)).toHaveText("You are the only one so far");
+  await expect(title(page)).toHaveText("You are the only one");
   await expect(page.getByRole("listitem").getByText("Rosa")).toBeVisible();
   await page.getByRole("button", { name: "Leave the leaderboards" }).click();
-  await expect(title(page)).toHaveText("Do you want to go up too?");
+  await expect(title(page)).toHaveText("Join the leaderboards?");
   // The server hears it too, and the others see them no more.
   const status = () => page.evaluate(async () => (await fetch("/api/boards?language=en")).status);
   await expect.poll(status).toBe(403);

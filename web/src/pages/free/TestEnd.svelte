@@ -114,7 +114,7 @@
     <h1>{(inWords ? m.free_end_words : m.free_end_letters)({ count: speed })}</h1>
     <p>{compared}</p>
     <p>
-      {score.right === score.typed ? m.free_end_perfect({ typed: score.typed }) : m.free_end_right({ right: score.right, typed: score.typed })}
+      {m.free_end_right({ right: score.right, typed: score.typed })}
       {#if wrong.length > 0}{m.free_end_wrong({ letters, more: wrong.length > MOST ? "yes" : "no" })}{/if}
     </p>
     <p class="links">

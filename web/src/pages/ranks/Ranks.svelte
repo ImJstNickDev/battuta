@@ -15,11 +15,11 @@
   import { hands } from "../path/hands.svelte";
   import Climb from "./Climb.svelte";
   import Goal from "./Goal.svelte";
-  import { hourOf, inWords, pastOf, typical, validOf } from "./speeds";
+  import { hourOf, inWords, pastOf, rulesOf, typical, validOf } from "./speeds";
   import Trials from "./Trials.svelte";
 
   const { settings, rank } = $derived(app);
-  const { standing, placement } = $derived(rank);
+  const { standing } = $derived(rank);
   const valid = $derived(validOf(app.exams, rank, settings));
   const usual = $derived(typical(valid) ?? (app.runs.length > 0 ? app.path?.usual : undefined));
   const guest = $derived(!app.info?.me);
@@ -70,7 +70,7 @@
   {:else if standing}
     <Goal {rank} {standing} {valid} label={m.ranks_go()} onpress={test} />
   {:else}
-    {@render none(name, m.ranks_test_more({ left: placement }))}
+    {@render none(name, rulesOf())}
     <SpaceBar label={m.ranks_go()} onpress={test} />
   {/if}
 {/snippet}
