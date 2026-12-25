@@ -2,8 +2,8 @@
   import { type Snippet, untrack } from "svelte";
   import Ball from "./Ball.svelte";
   import { reached } from "./focus";
-  import { staged } from "./stage";
-  import { endOf, LEAN, mix, shiftOf, type Stage, stairs, topOf, trace } from "./stairs";
+  import { beside, staged } from "./stage";
+  import { type Box, endOf, LEAN, mix, RISE, shiftOf, type Stage, stairs, topOf, trace } from "./stairs";
   import { flight } from "./trail.svelte";
   import { Walk } from "./walk.svelte";
 
@@ -27,8 +27,6 @@
     /** Height that the wide step needs, and how much of the last one is in sight, in design pixels. */
     need?: number;
     tail?: number;
-    /** Height of the words that lie over the steps. */
-    told?: number;
     /** How wide the others can be: a few steps fill the window too. */
     widest?: number;
     /** `seen` is how much of the step is in the window, at its top. */
@@ -47,29 +45,28 @@
     aside = -1,
     need,
     tail,
-    told = 0,
     widest,
     step,
   }: Props = $props();
 
   let room = $state.raw<Stage>();
-  const stage = $derived(room && { ...room, told });
+  let words = $state.raw<readonly Box[]>([]);
+  const stage = $derived(room && { ...room, words });
   let list = $state<HTMLElement>();
   const walk = new Walk(() => here, untrack(() => from), untrack(() => climb));
   const { place, start, clock, share, way, next } = $derived(walk);
 
   const smooth = $derived(share * share * (3 - 2 * share));
-  const steps = $derived.by(() => {
-    if (!stage) return [];
-    const now = stairs(count, place, stage, need, tail, aside, widest);
-    return share > 0 ? mix(now, stairs(count, next, stage, need, tail, aside, widest), smooth) : now;
-  });
+  const stepsAt = (at: number) => (stage ? stairs(count, at, stage, need, tail, aside, widest) : []);
+  const now = $derived(stepsAt(place));
+  const then = $derived(stepsAt(next));
+  const steps = $derived(share > 0 ? mix(now, then, smooth) : now);
   /** The wide step once the ball is on it: what is written there can have its place before. */
-  const goal = $derived(stage && stairs(count, here, stage, need, tail, aside)[here]);
+  const goal = $derived(stepsAt(here)[here]);
   const shift = $derived.by(() => {
     if (!stage) return 0;
-    const [now, then] = [shiftOf(steps, place, stage), shiftOf(steps, next, stage)];
-    return now + (then - now) * smooth;
+    const [before, after] = [shiftOf(steps, place, stage), shiftOf(steps, next, stage)];
+    return before + (after - before) * smooth;
   });
   /** How far somebody has moved the steps by hand, when the window is too narrow for all of them. */
   let pan = $state(0);
@@ -78,7 +75,7 @@
     return last && stage ? Math.max(shift, endOf(last, stage)) : 0;
   });
   const moved = $derived(Math.max(0, Math.min(most, shift + pan)));
-  const rise = $derived(96 * (stage?.d ?? 1));
+  const rise = $derived(RISE * (stage?.d ?? 1));
   /** The ball comes in from the left edge. */
   const entry = $derived([-110 * (stage?.d ?? 1), -0.72 * (steps[0]?.height ?? 0)] as const);
   const tops = $derived(stage ? steps.map((one) => topOf(one, stage as Stage)) : []);
@@ -124,7 +121,7 @@
   }
 </script>
 
-<div class="stairs" role="presentation" {onwheel} onpointerdown={({ clientX }) => (finger = clientX)} {onpointermove} {onfocusin} {@attach staged((found) => (room = found))}>
+<div class="stairs" role="presentation" {onwheel} onpointerdown={({ clientX }) => (finger = clientX)} {onpointermove} {onfocusin} {@attach staged((found) => (room = found))} {@attach beside((found) => (words = found))}>
   {#if stage}
     <div class="strip" style:transform="translateX({-moved}px)" style:--narrow="{Math.min(...steps.map(({ width }) => width))}px" style:--wide="{goal?.width ?? 0}px" style:--tall="{goal?.height ?? 0}px">
       <svg class="jumps" aria-hidden="true">

@@ -62,8 +62,9 @@
     --thick: max(1.75rem, calc(36 * var(--d)));
 
     display: grid;
-    flex: 1 0 100%;
-    margin: 0 calc(8 * var(--d));
+    flex: 0 0 calc(100% - var(--thick) * 5 / 12);
+    /* It leans by its thickness, and its corners stand at the margins. */
+    margin: 0 calc(var(--thick) * 5 / 24);
   }
 
   .bar i {

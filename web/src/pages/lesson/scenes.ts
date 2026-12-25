@@ -4,6 +4,7 @@ import { inFigures } from "../../app/numbers";
 import { levelName } from "../../app/levels";
 import type { Ground } from "../../app/Page.svelte";
 import { daysBetween } from "../../game/calendar";
+import { repairedBy } from "../../game/streak";
 import { groundOf } from "../../look/stairs";
 import type { Settings } from "../../model";
 import { m } from "../../paraglide/messages";
@@ -50,6 +51,7 @@ const prizeName = (id: string) => PRIZES[id]?.() ?? "";
 const slotOf = (id: string) => id.split(".")[0] ?? "";
 
 const NAMES = params.level.names.map(([, name]) => String(name));
+const pauses = (count: number) => m.lesson_scene_pause_name({ count });
 const minutes = (count: number) => m.lesson_scene_minutes({ count });
 
 /** The cheapest ball: with its price in hand, points are worth knowing about. */
@@ -111,17 +113,18 @@ export function scenesOf(
       ground: "mint",
       title: branch ? m.lesson_scene_branch({ name: named(branch.names) }) : m.lesson_scene_path(),
       lead: m.lesson_scene_over_more(),
-      behind: branch ? [] : sections.slice(-2).map(({ names }) => named(names)),
+      behind: branch ? [] : sections.slice(-1).map(({ names }) => named(names)),
       name: m.path_choose(),
       detail: "",
       // The last step is the widest one.
-      ahead: [...others.slice(0, 4), ...others.slice(4).slice(-1)],
+      ahead: [...others.slice(0, 3), ...others.slice(3).slice(-1)],
     });
   }
 
+  // The end of the long exercise that saves them has counted them already.
   // Midnight has passed while somebody was typing: the day that is done is the one before.
   const late = daysBetween(run.day, today);
-  if (firstToday && streak.days > 0 && late <= 1) {
+  if (firstToday && !repairedBy(run) && streak.days > 0 && late <= 1) {
     const { days, longest } = streak;
     const past = Math.min(3, days - 1);
     const best = days > 3 && days === longest;
@@ -134,8 +137,8 @@ export function scenesOf(
           ? m.lesson_scene_streak_best()
           : m.lesson_scene_streak_more({ next: days + 1 }),
       behind: Array.from({ length: past }, (_, index) => weekday(run.day, index - past)),
-      name: inFigures(days),
-      detail: m.lesson_scene_done({ count: days }),
+      name: m.lesson_scene_day({ late: late ? "yes" : "no" }),
+      detail: m.lesson_scene_done(),
       ahead: [
         late ? m.lesson_today() : m.path_tomorrow(),
         late ? m.path_tomorrow() : weekday(run.day, 2),
@@ -145,14 +148,15 @@ export function scenesOf(
   }
 
   if (pause) {
+    const numbers = Array.from({ length: params.streak.pauses }, (_, index) => index + 1);
     scenes.push({
       ground: "mint",
       title: m.lesson_scene_pause(),
       lead: m.lesson_scene_pause_more(),
-      behind: [m.lesson_today()],
-      name: m.lesson_scene_pause_name({ count: streak.pauses }),
-      detail: m.lesson_scene_pause_aside({ most: params.streak.pauses }),
-      ahead: ["", "", ""],
+      behind: numbers.slice(0, streak.pauses - 1).map(pauses),
+      name: pauses(streak.pauses),
+      detail: "",
+      ahead: numbers.slice(streak.pauses).map(pauses),
     });
   }
 

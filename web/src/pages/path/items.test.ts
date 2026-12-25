@@ -10,6 +10,7 @@ import {
   repairOf,
   rowOf,
   spotOf,
+  starsIn,
   weekday,
   widestOfTwo,
 } from "./items";
@@ -138,4 +139,13 @@ it("goes on after the path in the branch that is open, or with the choice of one
   expect(afterPath({ course, finished: true }, { it: "it.typing" })).toBe("Dattilografia");
   expect(afterPath({ course, finished: true }, {})).toBe("Scegli un ramo");
   expect(afterPath({ course, finished: false }, {})).toBeUndefined();
+});
+
+it("the stars of a unit are out of all those that somebody can win there", () => {
+  const stops = [
+    stop("a", "done", { stars: 3 }),
+    stop("b", "done", { stars: 1 }),
+    stop("c", "now", { stop: { id: "c", kind: "hard", minutes: 3 }, stars: 2 }),
+  ];
+  expect(starsIn(stops)).toEqual({ won: 4, all: 6 });
 });

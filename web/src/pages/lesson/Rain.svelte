@@ -304,8 +304,8 @@
   </header>
   <h1 class="unseen">{name}</h1>
 
-  {#if stay.leaving}<p class="ready">{m.lesson_leaving()}</p>
-  {:else if stay.caps}<p class="ready">{m.lesson_caps()}</p>
+  {#if stay.leaving}<p class="ready notice">{m.lesson_leaving()}</p>
+  {:else if stay.caps}<p class="ready notice">{m.lesson_caps()}</p>
   {:else if !stay.begun}<p class="ready" id="intro">{intro}</p>{/if}
   <div class="sky-above" lang={language} aria-hidden="true" bind:this={sky}>
     {#each drops as drop (drop.id)}
@@ -319,7 +319,7 @@
     {/each}
   </div>
   <div class="earth">
-    {#if lost > 0}<p class="count"><Count value={lost} /><span>{m.lesson_fallen({ count: lost })}</span></p>{/if}
+    {#if lost > 0}<p class="count" style:--digits={String(lost).length}><Count value={lost} /><span>{m.lesson_fallen({ count: lost })}</span></p>{/if}
   </div>
 
   <textarea
@@ -400,6 +400,26 @@
     letter-spacing: -0.02em;
     text-align: center;
     text-wrap: balance;
+  }
+
+  /* The words go on falling behind it. */
+  .notice {
+    inset-inline: 0;
+    justify-self: center;
+    width: fit-content;
+    max-width: calc(100% - 4 * var(--margin));
+    padding: 0.4em 1.25em;
+    color: var(--on-done);
+    font-size: max(1.375rem, calc(32 * var(--d)));
+  }
+
+  .notice::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: var(--done);
+    content: "";
+    transform: skewX(var(--lean));
   }
 
   .drop {
@@ -516,6 +536,11 @@
     height: calc(88 * var(--d));
     padding: 0 var(--margin);
     background: var(--later);
+  }
+
+  /* `Count` keeps the room of three digits: those that are not there would push it from the margin. */
+  .earth .count {
+    transform: translateX(calc((var(--digits) - 3) * 1.8rem));
   }
 
   textarea {

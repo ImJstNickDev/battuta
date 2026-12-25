@@ -155,7 +155,7 @@ In `web/src/look/`. Use them before you draw something new, and extend them rath
 | --- | --- |
 | `Page` | in `web/src/app/`: ground, header, title, two sentences, and what the page is about |
 | `Parts` | in `web/src/app/` too: the names of the parts of a page that would be too long, each with an address. The ball rests on the open one |
-| `Stairs` | the steps, their jumps and the ball. With `climb` the ball touches every step on its way |
+| `Stairs` | the steps, their jumps and the ball. With `climb` the ball touches every step on its way. The words in `.told`, in the same `main`, are never crossed: where they stand, the steps go up later |
 | `Ball` | you: it waits, jumps, grows with the points |
 | `Disc` | a ball that stays still, of any size and look: in a lesson, beside a name, in the shop |
 | `Metronome` | you, on the road: the path as keys on a winding road, for whoever prefers it to the steps |
@@ -173,6 +173,7 @@ In `web/src/look/`. Use them before you draw something new, and extend them rath
 | `Field` | a white band to write in, with its label above and its error below |
 | `Choice` | a few leaning blocks: the one that is on is ink and stands taller, and the ball hops there while somebody chooses. With `shown`, what each answer looks like stands beside it |
 | `Toggle` | yes or no, as two blocks before their words |
+| `Flight` | in `web/src/pages/path/`: a low flight of steps with its name above, for the whole path and for the branches |
 | `Rows` | a list, with one large thing for each row, and yours in petrol |
 | `TextButton` | an underlined word, for everything that is not the main thing to do |
 | `Name` | somebody as the others see them: ball, name, title, plate, and what the row says at its end |

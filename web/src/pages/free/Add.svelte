@@ -118,7 +118,6 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
     gap: 1rem 4px;
-    max-width: 64rem;
     margin: 1rem 0 0 1.25rem;
   }
 
@@ -164,6 +163,11 @@
 
   form > :global(.field) {
     width: 100%;
+  }
+
+  /* The text is what the page is about. */
+  form > :global(.tall) {
+    max-width: none;
   }
 
   .file {

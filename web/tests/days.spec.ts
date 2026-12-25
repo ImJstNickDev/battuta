@@ -88,7 +88,7 @@ test("a stop done on another computer moves the ball of the page that is open", 
   await send([stop(0)]);
   await page.evaluate(() => dispatchEvent(new Event("online")));
   await expect(now).toContainText("Groups");
-  await expect(page.getByText("1 day in a row", { exact: true })).toBeVisible();
+  await expect(page.locator("header")).toContainText("1 day in a row");
   await page.keyboard.press("Space");
   await expect(page).toHaveURL(/stop:en\.fj\.2$/);
 });

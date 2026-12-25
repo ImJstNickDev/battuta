@@ -5,10 +5,14 @@
   import { bookmarkOf, loadBook, progressOf } from "../../learn/books";
   import { branchPathOf } from "../../learn/path";
   import type { Branch, Course } from "../../learn/types";
+  import SpaceBar from "../../look/SpaceBar.svelte";
   import TextButton from "../../look/TextButton.svelte";
   import Upright from "../../look/Upright.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
+  import Band from "../free/Band.svelte";
+  import Flight from "./Flight.svelte";
+  import { keyboard } from "../../look/keyboard.svelte";
   import { named } from "./items";
   import { familiesOf, followed } from "./place";
 
@@ -19,6 +23,20 @@
     app.set("branch", { ...app.settings.branch, [course.language]: id });
     go("/");
   }
+
+  const isOver = (course: Course, branch: Branch): boolean => {
+    if (!branch.book) return branchPathOf(course, branch, app.runs, app.events)?.finished ?? true;
+    // Only the book knows where it ends, and it is still to be read.
+    return false;
+  };
+
+  /** What the space bar opens: the branch of the last time, another one that has begun, or the first new one. */
+  const next = $derived.by(() => {
+    if (!path?.finished) return undefined;
+    const { course } = path;
+    const last = course.branches.find(({ id }) => id === app.settings.branch[course.language]);
+    return [...(last ? [last] : []), ...mine, ...course.branches].find((one) => !isOver(course, one));
+  });
 
   /** Where somebody is in a branch, in a few words. */
   async function placeIn(course: Course, branch: Branch): Promise<string> {
@@ -35,36 +53,37 @@
     return m.path_branch_at({ number: own.unit.number, all: branch.units.length });
   }
 
-  /** What a press does, or how long the branch is for whoever cannot begin it yet. */
-  function says(course: Course, branch: Branch, open: boolean): string {
-    if (!open) return m.path_branch_long({ units: branch.units.length });
-    if (!mine.has(branch)) return m.path_branch_go();
-    return branchPathOf(course, branch, app.runs, app.events)?.finished ? m.path_branch_open() : m.path_branch_on();
-  }
+  /** What a branch is, or how long it is for whoever cannot begin it yet. */
+  const says = ({ reason, units }: Branch, open: boolean): string => {
+    if (reason) return named(reason);
+    return open ? "" : m.path_branch_long({ units: units.length });
+  };
 </script>
-
-{#snippet block(course: Course, branch: Branch, open: boolean, label: string, family: string)}
-  {@const begun = mine.has(branch)}
-  {#snippet words()}
-    <span class="name"><Upright text={label || says(course, branch, open)} /></span>
-    {#if begun}
-      {#await placeIn(course, branch) then text}<span class="place"><Upright {text} /></span>{/await}
-    {:else if branch.book && branch.reason}<span class="place"><Upright text={named(branch.reason)} /></span>{/if}
-  {/snippet}
-  {#if open}
-    <button
-      type="button"
-      class="block"
-      class:begun
-      class:book={branch.book}
-      aria-describedby={label ? undefined : family}
-      onclick={() => choose(course, branch)}>{@render words()}</button
-    >
-  {:else}<div class="block" class:book={branch.book}>{@render words()}</div>{/if}
-{/snippet}
 
 {#if path}
   {@const { course, finished } = path}
+  {@const families = familiesOf(course)}
+  {@const alone = families.filter(({ branches }) => branches.length === 1)}
+  {#snippet flight(title: string, branches: readonly Branch[])}
+    {@const wide = branches.some(({ reason }) => reason)}
+    <Flight {title} count={branches.length} across={Math.max(4, branches.length)} least={wide ? 10 : 7} lines={wide && !finished ? 4 : 2}>
+      {#snippet step(index)}
+        {@const branch = branches[index]}
+        {#if branch}
+          {@const begun = mine.has(branch)}
+          {#snippet words()}
+            <b><Upright text={named(branch.names)} /></b>
+            {#if begun}{#await placeIn(course, branch) then text}<span><Upright {text} /></span>{/await}
+            {:else}<span><Upright text={says(branch, finished)} /></span>{/if}
+          {/snippet}
+          {#if finished}
+            <button type="button" class="block" class:done={begun} onclick={() => choose(course, branch)}>{@render words()}</button>
+          {:else}<div class="block">{@render words()}</div>{/if}
+        {/if}
+      {/snippet}
+    </Flight>
+  {/snippet}
+
   <Page ground="mint" here="path" title={finished ? m.path_choose() : m.path_end()}>
     {#snippet told()}
       <p>
@@ -73,97 +92,35 @@
         {:else}{m.path_choose_first()}{/if}
         <TextButton label={m.path_whole()} href="/path" />
       </p>
+      {#if !finished}
+        <div class="back"><SpaceBar alone label={keyboard.here ? m.path_back() : m.path_back_touch()} onpress={() => go("/")} /></div>
+      {/if}
     {/snippet}
-    <ul class="families">
-      {#each familiesOf(course) as { id, names, reason, branches } (id)}
-        <li>
-          <div>
-            <h2 {id}>{named(names)}</h2>
-            {#if reason}<p>{named(reason)}</p>{/if}
-          </div>
-          <div class="blocks">
-            {#each branches as branch (branch.id)}
-              {@render block(course, branch, finished, branch.family ? named(branch.names) : "", id)}
-            {/each}
-          </div>
-        </li>
-      {/each}
-    </ul>
+    {#if next}
+      <div class="band">
+        <Band label={mine.has(next) ? m.free_go_on() : m.free_go()} onpress={() => choose(course, next)}>
+          <h2>{named(next.names)}</h2>
+          <p>
+            {#if mine.has(next)}{#await placeIn(course, next) then text}{text}{/await}
+            {:else}{says(next, false)}{/if}
+          </p>
+        </Band>
+      </div>
+    {/if}
+    {@render flight(m.path_themes(), alone.flatMap(({ branches }) => branches))}
+    {#each families.filter((family) => !alone.includes(family)) as { id, names, branches } (id)}
+      {@render flight(named(names), branches)}
+    {/each}
   </Page>
 {/if}
 
 <style>
-  .families {
-    display: grid;
-    gap: calc(32 * var(--d));
+  /* The ball stays clear of the title. */
+  .band {
+    margin-top: calc(24 * var(--d));
   }
 
-  .families > li {
-    display: grid;
-    grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
-    gap: 0.75rem 3rem;
-    align-items: start;
-  }
-
-  h2 {
-    font-size: max(1.75rem, calc(34 * var(--d)));
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
-  }
-
-  .blocks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .block {
-    display: grid;
-    align-content: center;
-    min-width: 9rem;
-    max-width: 100%;
-    min-height: 3.75rem;
-    padding: 0.5rem 1.25rem;
-    background: var(--later);
-    line-height: 1.2;
-    transform: skewX(var(--lean));
-  }
-
-  /* Its name comes with a sentence: two fill a row. */
-  .book {
-    flex: 1 1 24rem;
-  }
-
-  button:hover {
-    background: color-mix(in oklab, var(--later), var(--ink) 14%);
-  }
-
-  .begun {
-    background: var(--done);
-    color: var(--on-done);
-  }
-
-  .begun:hover {
-    background: color-mix(in oklab, var(--done), var(--on-done) 16%);
-  }
-
-  .name {
-    font-weight: 700;
-  }
-
-  .place {
-    font-size: 1.0625rem;
-  }
-
-  @media (max-width: 860px) {
-    .families > li {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    /* The corners that lean out. */
-    .blocks {
-      margin-inline: 1rem;
-    }
+  .back {
+    margin-top: calc(18 * var(--d));
   }
 </style>

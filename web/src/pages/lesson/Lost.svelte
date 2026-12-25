@@ -35,7 +35,7 @@
     display: grid;
     align-content: center;
     min-height: var(--tall);
-    padding: 0.25em var(--margin);
+    padding: 0.25em var(--margin) 0.25em var(--from, var(--margin));
     background: var(--done);
     color: var(--on-done);
   }

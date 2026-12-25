@@ -2,9 +2,10 @@
   import type { Snippet } from "svelte";
   import Ball from "../../look/Ball.svelte";
   import SpaceBar from "../../look/SpaceBar.svelte";
+  import { m } from "../../paraglide/messages";
 
   interface Props {
-    /** What the space bar does. */
+    /** What the space bar does. Nothing where nobody can type. */
     label: string;
     onpress: () => void;
     children: Snippet;
@@ -16,7 +17,7 @@
 <!-- The white line that is typed in the lessons, with the ball on it. -->
 <div class="band">
   <div class="words">{@render children()}</div>
-  <div class="go"><SpaceBar {label} {onpress} /></div>
+  {#if label}<div class="go"><SpaceBar {label} {onpress} /></div>{:else}<p class="touch">{m.path_touch()}</p>{/if}
   <div class="ball"><Ball x={0} y={0} /></div>
 </div>
 
@@ -38,6 +39,14 @@
     min-width: 0;
     min-height: calc(150 * var(--d));
     overflow-wrap: anywhere;
+  }
+
+  .words :global(h2) {
+    font-family: var(--titles);
+    font-size: max(1.75rem, calc(48 * var(--d)));
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
   }
 
   /* It begins outside the window, however tall it is. */

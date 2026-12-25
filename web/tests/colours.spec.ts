@@ -43,3 +43,21 @@ test("the window and the bar of the browser follow the page", async ({ page }) =
   await expect(bar(page)).toHaveAttribute("content", await ground());
   expect(await page.evaluate(() => localStorage["ground"])).toBe("pink");
 });
+
+test("a set of colours from the shop is there before the app, as when it was left", async ({
+  page,
+}) => {
+  // Marta wears the ones of citrus.
+  await page.goto(`${process.env["BATTUTA_LOOK_URL"]}/settings?as=rich`);
+  await page.getByRole("heading", { level: 1 }).waitFor();
+  const ground = await page.evaluate(
+    () => getComputedStyle(document.querySelector(".battuta")!).backgroundColor,
+  );
+  await expect.poll(() => around(page)).toBe(ground);
+  // During development the first colours come with the code: only a build can show them alone.
+  const kept = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
+  await page.addInitScript((values) => Object.assign(localStorage, values), kept);
+  await page.route("**/assets/*.js", (route) => route.abort());
+  await page.goto("/");
+  expect(await around(page)).toBe(ground);
+});

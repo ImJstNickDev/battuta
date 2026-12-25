@@ -29,9 +29,8 @@
 <!-- With a wrong clock nobody knows which day is today. -->
 {#if !app.ahead}
 <p class="days">
-  <!-- After some days away nobody has to read a zero. -->
-  {#if streak.days > 0}<span>{m.path_streak({ days: streak.days })}</span>
-  {:else if streak.longest > 1}<span>{m.path_streak_longest({ days: streak.longest })}</span>{/if}
+  <!-- How many they are is in the header. After some days away nobody has to read a zero. -->
+  {#if streak.days === 0 && streak.longest > 1}<span>{m.path_streak_longest({ days: streak.longest })}</span>{/if}
   <!-- The days are steps too. One that was missed is not there. -->
   <span class="week" role="list">
     {#each week as { day, state }, index (day)}
@@ -64,11 +63,6 @@
     margin-left: 0.25rem;
     font-size: max(0.9375rem, calc(18 * var(--d)));
     line-height: 1;
-  }
-
-  /* Below, where the steps are low. */
-  .days > :global(:last-child):not(.week) {
-    flex-basis: 100%;
   }
 
   .day {

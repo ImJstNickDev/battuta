@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount, type Snippet } from "svelte";
-  import { innerWidth } from "svelte/reactivity/window";
   import Header from "../../app/Header.svelte";
   import params from "../../../../shared/params.json";
   import { groundOf } from "../../look/stairs";
@@ -39,16 +38,12 @@
     return cameFrom(stand(now), now, row.items.map((item) => item.place));
   }
 
-  let tall = $state(0);
-
   const view = $derived({
     row,
     from,
     tempo: params.ranks[app.rank.standing?.rank ?? 0]?.tempo ?? 0,
     entered: unit > 1,
     next: groundOf(unit),
-    // On a phone they have their own place.
-    told: (innerWidth.current ?? 0) > 640 ? tall : 0,
   });
 
   /** The arrows go from stop to stop, as Tab does, from any place on the page. */
@@ -70,7 +65,7 @@
 <div class="battuta page {groundOf(unit - 1)}" class:road>
   <Header here="path" />
   <main>
-  <div class="told" bind:offsetHeight={tall}>
+  <div class="told">
     <h1>{title}</h1>
     {@render told()}
   </div>
@@ -117,6 +112,11 @@
 
   .road .view {
     grid-row: 1 / -1;
+  }
+
+  /* The ground of what comes next begins below it. */
+  .road > :global(header) {
+    background: var(--ground);
   }
 
   .told {

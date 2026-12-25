@@ -260,20 +260,41 @@
     margin: 0.125rem 0;
   }
 
+  /* A band from the edge of the window, as the line that is typed. */
   .news {
-    width: 100%;
-    padding-bottom: 0.5rem;
-    font-size: 1.0625rem;
+    position: relative;
+    z-index: 0;
+    width: fit-content;
+    max-width: 100%;
+    margin-bottom: 0.25rem;
+    padding: 0.3em 1.5em 0.3em 0;
+    color: var(--on-done);
+    font-size: max(1.125rem, calc(20 * var(--d)));
+    font-weight: 600;
+    line-height: 1.2;
   }
 
-  /* There is room below the names: nothing moves when it comes. */
+  .news::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 0 calc(-1 * var(--margin) - 4rem);
+    background: var(--done);
+    content: "";
+    transform: skewX(var(--lean));
+  }
+
+  /* There is room below the name, on the other side of the title: nothing moves when it comes. */
   @media (min-width: 1180px) {
+    .news::before {
+      inset: 0 -4rem 0 0;
+    }
+
     .news {
       position: absolute;
-      top: 3.5rem;
-      width: auto;
-      padding: 0;
-      line-height: 1.2;
+      top: 3.625rem;
+      right: 0;
+      margin: 0;
+      padding: 0.3em var(--margin) 0.3em 1.5em;
     }
   }
 

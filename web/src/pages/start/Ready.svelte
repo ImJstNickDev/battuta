@@ -98,23 +98,16 @@
 
   .you {
     position: absolute;
-    top: 0;
+    /* The end of the title is above it. */
+    top: calc(84 * var(--d));
     right: calc(1.5 * var(--margin));
-    width: min(38vw, calc(440 * var(--d)));
+    width: min(38vw, calc(370 * var(--d)));
   }
 
-  /* Its words begin after those of the title. */
   .asked {
+    top: calc(104 * var(--d));
     right: var(--margin);
     width: min(38vw, calc(400 * var(--d)));
-  }
-
-  /* The title reaches it there: it moves down, as far as the hands let it. */
-  @media (min-width: 1001px) and (max-aspect-ratio: 159/100) {
-    .you {
-      top: calc(76 * var(--d));
-      width: calc(370 * var(--d));
-    }
   }
 
   /* Below the title, or nowhere: it stands beside it only in a wide window. */

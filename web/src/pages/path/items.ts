@@ -129,6 +129,15 @@ export function rowOf(path: Pick<PathState, "stateOf" | "stopsOf">, unit: Unit, 
   return { items, here: now ? items.findIndex(({ state }) => state === "now") : -1, prize };
 }
 
+/** Stars won in a unit. What nobody has to do does not count. */
+export function starsIn(stops: readonly StopState[]): {
+  readonly won: number;
+  readonly all: number;
+} {
+  const counted = stops.filter(({ stop }) => stop.kind !== "hard");
+  return { won: counted.reduce((sum, { stars }) => sum + stars, 0), all: 3 * counted.length };
+}
+
 /** The last item that is behind, when the ball is not there to say it. */
 export const behind = (items: readonly Item[]): number =>
   items.findLastIndex(({ state }) => state === "done");
@@ -191,6 +200,4 @@ export interface ViewProps {
   readonly entered: boolean;
   /** The colour of what comes next. */
   readonly next: string;
-  /** Height of the words that lie over the drawing. */
-  readonly told?: number;
 }

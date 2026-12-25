@@ -14,6 +14,8 @@
   const { ground, title, lead, behind, name, detail, ahead, looks, link } = $derived(scene);
   const here = $derived(behind.length);
   const steps = $derived([...behind, "", ...ahead]);
+  /** The names have one size, for the longest of them. The last step has more room than the others. */
+  const letters = $derived(Math.max(...steps.slice(0, -1).map(widest)));
 
   $effect(toTitle);
 </script>
@@ -40,7 +42,7 @@
         {:else}
           {@const other = steps[index] ?? ""}
           <div class="name">
-            <b style:--letters={widest(other)}><Upright text={other} /></b>
+            <b style:--letters={Math.max(letters, widest(other))}><Upright text={other} /></b>
             {#if look}<span class="look"><Disc {look} /></span>{/if}
           </div>
         {/if}

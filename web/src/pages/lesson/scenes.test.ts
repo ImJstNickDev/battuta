@@ -128,6 +128,22 @@ describe("the days in a row at the end of a stop", () => {
     expect(done("2026-12-26")?.lead).toMatch(/^Se finisci una tappa anche oggi, arrivi a 6/u);
     expect(done("2026-12-26")?.ahead).toEqual(["oggi", "domani", "lun"]);
   });
+
+  it("are said by the title, and the white step says the day", () => {
+    expect(done("2026-12-25")?.name).toBe("Oggi");
+    expect(done("2026-12-26")?.name).toBe("Ieri");
+  });
+});
+
+it("the long exercise that saves the days has said them already", () => {
+  const saved = { ...run, place: "repair:2026-12-24" };
+  expect(titles({ run: saved, firstToday: true })).toEqual([]);
+});
+
+it("a pause won is a step, and those that can still be won are to come", () => {
+  const won = { ...PLAIN, pause: true };
+  const [scene] = scenesOf(won, unit("it.fj"), course, "neutral", run.day, 0);
+  expect(scene).toMatchObject({ behind: ["1 pausa"], name: "2 pause", ahead: ["3 pause"] });
 });
 
 const titleOn = (day: string) => {

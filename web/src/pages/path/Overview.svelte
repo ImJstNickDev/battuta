@@ -1,20 +1,20 @@
 <script lang="ts">
   import Page from "../../app/Page.svelte";
-  import type { Section } from "../../learn/types";
+  import type { Section, Unit } from "../../learn/types";
   import Disc from "../../look/Disc.svelte";
+  import Stars from "../../look/Stars.svelte";
+  import { keyboard } from "../../look/keyboard.svelte";
   import TextButton from "../../look/TextButton.svelte";
   import Upright from "../../look/Upright.svelte";
   import { m } from "../../paraglide/messages";
-  import { getLocale } from "../../paraglide/runtime";
   import { app } from "../../state/app.svelte";
-  import { keyboard } from "../../look/keyboard.svelte";
-  import { named } from "./items";
+  import Flight from "./Flight.svelte";
+  import { named, starsIn, widest } from "./items";
   import Known from "./Known.svelte";
   import { familiesOf } from "./place";
 
   const path = $derived(app.path);
   const TOLD = { done: m.path_done, now: m.path_now, later: m.path_later };
-  const listed = new Intl.ListFormat(getLocale(), { type: "unit" });
   let known = $state(false);
 
   /** The hard challenge of a section that is behind, while nobody has won it. */
@@ -23,174 +23,93 @@
     if (!path || !last || path.stateOf(last) !== "done") return undefined;
     return path.stopsOf(last).find(({ stop, state }) => stop.kind === "hard" && state === "now");
   };
+
+  /** On a phone three of them stand side by side, or two when a word is too long for that. */
+  const leastOf = ({ units }: Section) =>
+    Math.max(...units.map(({ names }) => widest(named(names)))) > 11 ? 8.5 : 6.5;
+
+  /** The page opens where the ball is. */
+  function seen(ball: HTMLElement): void {
+    if (ball.getBoundingClientRect().bottom > innerHeight - 100) ball.scrollIntoView({ block: "center" });
+  }
 </script>
 
 {#if path}
   {@const { units, sections, branches } = path.course}
   {@const done = units.filter((unit) => path.stateOf(unit) === "done").length}
   {@const all = units.length}
+  {#snippet block(unit: Unit)}
+    {@const state = path.stateOf(unit)}
+    {@const here = state === "now" && !path.finished}
+    {#if here}<i {@attach seen}><Disc /></i>{/if}
+    <a class="block {state}" href={here ? "/" : `/path/${unit.id}`} aria-current={state === "now" ? "step" : undefined}>
+      <b><Upright text={named(unit.names)} /></b><span class="unseen">, {TOLD[state]()}</span>
+      {#if state === "done" && !path.skipped.has(unit.id)}
+        {@const stars = starsIn(path.stopsOf(unit))}
+        <span class="stars">
+          <Stars won={1} all={1} label={m.path_unit_stars()} />
+          <Upright text={m.path_unit_won(stars)} />
+        </span>
+      {/if}
+    </a>
+  {/snippet}
   <Page
     ground="sky"
     here="path"
     title={m.path_whole()}
     lead={path.finished ? m.path_whole_done({ all }) : m.path_whole_more({ done, all })}
   >
-    <ol class="sections">
-      {#each sections as section (section.id)}
-        {@const now = section.id === path.unit.group && !path.finished}
-        {@const hard = hardOf(section)}
-        <li>
-          <div class="name">
-            <h2>{named(section.names)}</h2>
-            {#if now && keyboard.here}<TextButton label={m.path_known()} onpress={() => (known = !known)} />{/if}
-            {#if hard}<TextButton label={m.path_hard_open()} about={named(section.names)} href="/type/{hard.place}" />{/if}
-          </div>
-          <ol class="units">
-            {#each section.units as unit, index (unit.id)}
-              {@const state = path.stateOf(unit)}
-              {@const here = state === "now" && !path.finished}
-              <li style:--rise={index}>
-                {#if here}<i><Disc /></i>{/if}
-                <a
-                  class={state}
-                  href={here ? "/" : `/path/${unit.id}`}
-                  aria-current={state === "now" ? "step" : undefined}
-                  ><span><Upright text={named(unit.names)} /></span><span class="unseen">, {TOLD[state]()}</span></a
-                >
-              </li>
-            {/each}
-          </ol>
+    {#each sections as section (section.id)}
+      {@const now = section.id === path.unit.group && !path.finished}
+      {@const hard = hardOf(section)}
+      <Flight title={named(section.names)} count={section.units.length} across={Math.max(8, section.units.length)} least={leastOf(section)} here={now ? section.units.indexOf(path.unit) : -1}>
+        {#snippet links()}
+          {#if now && keyboard.here}<TextButton label={m.path_known()} onpress={() => (known = !known)} />{/if}
+          {#if hard}<TextButton label={m.path_hard_open()} about={named(section.names)} href="/type/{hard.place}" />{/if}
           {#if now && known}<div class="known"><Known {section} oncancel={() => (known = false)} /></div>{/if}
-        </li>
-      {/each}
-      {#if branches.length > 0}
-        <li>
-          <div class="name"><h2>{m.path_end()}</h2></div>
-          <div>
-            <p>{listed.format(familiesOf(path.course).map(({ names }) => named(names)))}</p>
-            <TextButton label={m.path_branches()} href="/branches" />
-          </div>
-        </li>
-      {/if}
-    </ol>
+        {/snippet}
+        {#snippet step(index)}{@const unit = section.units[index]}{#if unit}{@render block(unit)}{/if}{/snippet}
+      </Flight>
+    {/each}
+    {#if branches.length > 0}
+      {@const families = familiesOf(path.course)}
+      <Flight title={m.path_end()} count={families.length} across={families.length} least={9}>
+        {#snippet links()}<TextButton label={m.path_branches()} href="/branches" />{/snippet}
+        {#snippet step(index)}<div class="block"><b><Upright text={named(families[index]?.names ?? {})} /></b></div>{/snippet}
+      </Flight>
+    {/if}
   </Page>
 {/if}
 
 <style>
-  .sections {
-    display: grid;
-    gap: calc(22 * var(--d));
-  }
-
-  .sections > li {
-    display: grid;
-    grid-template-columns: max(10.5rem, calc(152 * var(--d))) minmax(0, 1fr);
-    gap: 0.5rem 2.25rem;
-    align-items: end;
-  }
-
-  h2 {
-    font-size: max(1.625rem, calc(23 * var(--d)));
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
-  }
-
   .known {
-    grid-column: 1 / -1;
+    flex-basis: 100%;
+    margin-top: 0.5rem;
   }
 
-  .units {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    align-items: end;
-    font-size: max(1rem, calc(14.4 * var(--d)));
-  }
-
-  .units li {
-    position: relative;
-    flex: 1 1 5rem;
-    max-width: 10em;
-  }
-
-  /* Each section is a flight of steps. */
-  a {
-    display: block;
-    min-height: calc(3.25em + 0.3em * var(--rise));
-    padding: 0.5em 0.2em 0.5em 0.625em;
-    background: var(--later);
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    line-height: 1.15;
-    text-decoration: none;
-    transform: skewX(var(--lean));
-    transform-origin: 0 100%;
-  }
-
-  /* You are here. */
+  /* You are here: on the step, or on its foot where another row is right above. */
   i {
     position: absolute;
-    bottom: calc(100% + 1px);
-    left: 1.75em;
-    width: 1.25em;
-    height: 1.25em;
+    z-index: 1;
+    right: 0.75em;
+    bottom: 0.4em;
+    width: 1.75em;
+    height: 1.75em;
   }
 
-  a:hover {
-    background: color-mix(in oklab, var(--later), var(--ink) 14%);
-  }
-
-  .done {
-    background: var(--done);
-    color: var(--on-done);
-  }
-
-  .done:hover {
-    background: color-mix(in oklab, var(--done), var(--on-done) 16%);
-  }
-
-  .now,
-  .now:hover {
-    background: var(--strike);
-    color: var(--on-strike);
-  }
-
-  @media (max-width: 1100px) {
-    /* As tall as the others, so that they form columns. The corners lean out on the left. */
-    .units {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(6.6rem, 1fr));
-      align-items: stretch;
-      margin-left: 1.5rem;
-    }
-
-    .units li {
-      max-width: none;
-    }
-
-    a {
-      height: 100%;
-      min-height: 3.75rem;
-      padding-left: 0.5em;
-    }
-
+  @media (min-width: 1101px) {
     i {
-      display: none;
+      right: calc(50% + 0.55em);
+      bottom: 100%;
+      width: 2.5em;
+      height: 2.5em;
     }
-
   }
 
-  @media (max-width: 860px) {
-    .sections > li {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .name {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0 1.5rem;
-      align-items: baseline;
-    }
+  .stars {
+    display: flex;
+    gap: 0.35em;
+    align-items: center;
+    font-size: 1rem;
   }
 </style>

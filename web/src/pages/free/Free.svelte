@@ -306,7 +306,7 @@
   }
 
   b {
-    font-size: max(1.125rem, calc(23 * var(--d)));
+    font-size: max(1.125rem, calc(21 * var(--d)));
     font-weight: 700;
   }
 

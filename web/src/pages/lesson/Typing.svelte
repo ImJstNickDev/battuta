@@ -561,10 +561,15 @@
     --ahead: 1;
     --at: calc(2.3 * var(--type));
     --tall: var(--strip);
+    /* Whoever types sits in front of the middle: in a very wide window the text comes nearer to it. */
+    --from: max(
+      var(--margin),
+      min(calc(50vw - 62.5rem), calc((100vw - 1rem - var(--ems, 26) * var(--type)) / 2))
+    );
 
     position: relative;
     margin: 0 calc(-1 * var(--margin));
-    padding: var(--at) var(--margin) 0;
+    padding: var(--at) var(--margin) 0 var(--from);
     font-family: var(--face);
     font-size: var(--type);
     font-weight: 500;

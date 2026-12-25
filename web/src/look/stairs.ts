@@ -18,6 +18,14 @@ export interface Step {
   readonly height: number;
 }
 
+/** Where some words are, measured as a `Point`. */
+export interface Box {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+
 /** The room for the steps, in pixels. */
 export interface Stage {
   readonly width: number;
@@ -25,8 +33,8 @@ export interface Stage {
   readonly margin: number;
   /** One design pixel. */
   readonly d: number;
-  /** Height of the words that lie over it, from the top: the ball stays below them. */
-  readonly told?: number;
+  /** The words that lie over it: neither the ball nor its way touches them. */
+  readonly words?: readonly Box[];
   /** What somebody has put between the letters, in ems: words take more lines. */
   readonly spaced?: number;
 }
@@ -38,8 +46,10 @@ const [TAIL, HEAD] = [100, 190];
 /** No step but the wide one is larger than this, in design pixels. */
 const WIDEST = 150;
 
-/** The ball, and some air above it, in design pixels. */
-const BALL = 130;
+/** In design pixels: how high the ball jumps. */
+export const RISE = 96;
+/** The ball, and the air around the words. */
+const [RADIUS, AIR] = [51, 14];
 
 const GAP = 6;
 /** Heights are shares of the stage. */
@@ -49,6 +59,7 @@ const [LOW, HIGH, FALL] = [0.42, 0.857, 0.082];
  * Steps that go up. The ones behind are lower, the last one is always as high and leaves the
  * window. `here` is the wide one, which holds the button, or -1 before the first. `aside` is out of
  * the way, and lower than its place: the ball jumps over it. `widest` is how wide the others can be.
+ * Where there are words they go up later, and all at once.
  */
 export function stairs(
   count: number,
@@ -59,9 +70,29 @@ export function stairs(
   aside = -1,
   widest = WIDEST,
 ): Step[] {
-  const { width, margin, d, spaced = 0 } = stage;
+  const { words = [] } = stage;
+  let [best, fewest]: [Step[], number] = [[], Infinity];
+  for (let late = 0; late <= 10 && fewest > 0; late++) {
+    const steps = flightOf(count, here, stage, need, tail, aside, widest, late / 10);
+    const touched = words.length > 0 ? touching(steps, here, aside, stage, words) : 0;
+    if (touched < fewest) [best, fewest] = [steps, touched];
+  }
+  return best;
+}
+
+/** `late` is 0 for steps that go up evenly, and 1 for those that stay low as long as they can. */
+function flightOf(
+  count: number,
+  here: number,
+  { width, margin, d, spaced = 0, height: all }: Stage,
+  need: number,
+  tail: number,
+  aside: number,
+  widest: number,
+  late: number,
+): Step[] {
   // A tall window has air above the steps, not steps as tall as a building.
-  const height = Math.min(stage.height, Math.max(420, 0.62 * width));
+  const height = Math.min(all, Math.max(420, 0.62 * width));
   const last = count - 1;
   // Letters stop shrinking before the drawings do, and on a phone the button takes two lines.
   const lines = width < 480 ? 40 : 0;
@@ -69,15 +100,14 @@ export function stairs(
     0.75,
     (need * (1 + 4 * spaced) * Math.max(d, 0.72 * d + 0.28) + lines) / height,
   );
-  const free = (stage.height - (stage.told ?? 0) - BALL * d) / height;
-  const rising = Math.min(free, LOW + LOW * Math.max(0, here / last - 1 / 3));
-  const low = here < 0 ? 0.24 : Math.max(least, rising);
+  const rising = LOW + LOW * Math.max(0, here / last - 1 / 3);
+  const low = here < 0 ? between(0.24, 0.12, late) : Math.max(least, between(rising, least, late));
   const fall = Math.min(FALL, (low - 0.18) / Math.max(1, here));
   const heightOf = (index: number) =>
     height *
     (index <= here
       ? low - fall * (here - index)
-      : low + (HIGH - low) * ((index - here) / (last - here)) ** 1.15);
+      : low + (HIGH - low) * ((index - here) / (last - here)) ** (1.15 + 2 * late));
 
   const start = margin + LEAN * heightOf(0);
   // All of it fits in a phone, with the corner that leans out on the left.
@@ -101,6 +131,37 @@ export function stairs(
 }
 
 const between = (from: number, to: number, share: number) => from + (to - from) * share;
+
+/** How many places of the ball, of its way and of the steps lie over the words, or too near. */
+function touching(
+  steps: readonly Step[],
+  here: number,
+  aside: number,
+  stage: Stage,
+  words: readonly Box[],
+): number {
+  const { d } = stage;
+  const shift = shiftOf(steps, here, stage);
+  const count = ([x, y]: Point, around: number) =>
+    words.filter(
+      ({ left, right, top, bottom }) =>
+        x - shift > left - around &&
+        x - shift < right + around &&
+        y > top - around &&
+        y < bottom + around,
+    ).length;
+  const tops = steps.filter((_, index) => index !== aside).map((step) => topOf(step, stage));
+  const ways = tops.slice(1).flatMap((to, index) => {
+    const from = tops[index] ?? to;
+    return Array.from({ length: 13 }, (_, part) => during(from, to, RISE * d, part / 12));
+  });
+  const corners = steps.map(({ x, height }): Point => [x - LEAN * height, -height]);
+  const ball = steps[here] && topOf(steps[here], stage);
+  return (
+    [...ways, ...corners].reduce((sum, point) => sum + count(point, AIR * d), 0) +
+    (ball ? count([ball[0], ball[1] - RADIUS * d], (RADIUS + AIR) * d) : 0)
+  );
+}
 
 /** Between two stairs with the same steps. */
 export const mix = (from: readonly Step[], to: readonly Step[], share: number): Step[] =>

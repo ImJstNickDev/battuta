@@ -5,6 +5,7 @@
   import Choice from "../../look/Choice.svelte";
   import { m } from "../../paraglide/messages";
   import Band from "../free/Band.svelte";
+  import { keyboard } from "../../look/keyboard.svelte";
   import { chapterName, pagesFrom, pagesOf, reminderOf } from "./book";
 
   interface Props {
@@ -51,7 +52,7 @@
 
 <!-- The page to type now, and every other place to begin from. -->
 <div class="band">
-  <Band label={going ? m.free_go_on() : m.free_go()} onpress={start}>
+  <Band label={!keyboard.here ? "" : going ? m.free_go_on() : m.free_go()} onpress={start}>
     <h2>{name}</h2>
     <p>{more}</p>
   </Band>
@@ -59,6 +60,7 @@
 {@render children?.()}
 {#if several}
   <Choice
+    --most="none"
     label={m.free_chapters()}
     options={book.chapters.map((_, chapter) => ({ value: chapter, label: chapterName(book, chapter) }))}
     value={open}
@@ -76,11 +78,10 @@
     line-clamp: 2;
   }
 
+  /* What hangs below the last line, in a typeface for titles, is cut with the third one. */
   h2 {
-    font-size: max(1.75rem, calc(48 * var(--d)));
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    line-height: 1.05;
+    padding-bottom: 0.25em;
+    margin-bottom: -0.2em;
   }
 
   /* The last words are the ones that say where. */

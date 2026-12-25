@@ -278,6 +278,7 @@
 
   .told :global(.link) {
     margin-top: calc(14 * var(--d));
+    font-size: max(1.125rem, calc(22 * var(--d)));
   }
 
   .room {
@@ -408,7 +409,8 @@
     /* One line for each, as wide as what comes next. */
     li {
       display: flex;
-      gap: 1.25rem;
+      /* The top corner of the step leans towards the star. */
+      gap: 2rem;
       align-items: center;
       max-width: 35rem;
       margin-bottom: 6px;

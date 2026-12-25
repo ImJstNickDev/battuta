@@ -58,7 +58,7 @@
           </div>
         {:else if one}
           <div class="sign" class:key={one.key}>
-            <p><Upright text={one.name} /></p>
+            <p class:word={one.key && one.name.length > 1}><Upright text={one.name} /></p>
             {#if state === "done" && one.onchange}
               <p class="back">
                 <TextButton label={m.start_change()} about={one.name} onpress={one.onchange} />
@@ -100,13 +100,13 @@
     line-height: 1.15;
   }
 
-  .key p {
+  .key p:first-child:not(.word) {
     font-size: max(2rem, calc(64 * var(--d)));
     line-height: 1;
   }
 
   /* Enter has a word, not a letter. */
-  .key p:not(:only-child),
+  .word,
   .back {
     font-size: max(1rem, calc(20 * var(--d)));
     font-weight: 500;
