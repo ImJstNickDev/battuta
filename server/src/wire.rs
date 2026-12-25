@@ -167,7 +167,7 @@ wire! {
         pub layout: String,
         pub speed: f64,
         pub accuracy: u32,
-        /// One of the three texts that open the next rank: the server decides.
+        /// One of the texts that open the next rank: the server decides.
         pub passage: bool,
         /// Long and precise enough for the rank. One that is not never comes with a sync.
         #[serde(default)]
@@ -212,12 +212,14 @@ wire! {
 
     struct ExamRequest { pub language: String, pub layout: String, pub passage: bool }
 
-    /// A text for an official test. It has to come back before `expires_at`.
+    /// A text for an official test.
     struct ExamPaper {
         pub id: String,
         pub lines: Vec<String>,
         pub seconds: u32,
-        pub expires_at: i64,
+        /// Milliseconds in which it has to come back. Not a time: the clock of a browser may be
+        /// wrong.
+        pub valid: i64,
     }
 
     /// Somebody as the others see them.

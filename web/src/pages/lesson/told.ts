@@ -3,7 +3,7 @@ import params from "../../../../shared/params.json";
 import { inFigures } from "../../app/numbers";
 import { levelIn, passed as wonGame, PASSED } from "../../learn/free";
 import { isQuick, marksOf, wordsNeeded } from "../../learn/path";
-import { accuracyOf, type Run, type Settings, speedOf } from "../../model";
+import { accuracyOf, figureOf, type Run, type Settings, speedOf } from "../../model";
 import { m } from "../../paraglide/messages";
 import type { Outcome } from "../../state/app.svelte";
 import { shareOf } from "../path/book";
@@ -19,8 +19,7 @@ export interface Mark {
   readonly won: boolean;
 }
 
-const inUnit = (letters: number, unit: Settings["unit"]) =>
-  inFigures(Math.round(unit === "words" ? letters / 5 : letters));
+const inUnit = (letters: number, unit: Settings["unit"]) => inFigures(figureOf(letters, unit));
 
 function fastOf(run: Run, usual: number, unit: Settings["unit"], game: Game, first: boolean) {
   const { score } = run;

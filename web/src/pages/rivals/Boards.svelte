@@ -107,7 +107,15 @@
     return place ? m.rivals_board_streak_more() : m.rivals_absent_streak_more();
   });
   const people = $derived(
-    rows.map((row): Climber => ({ person: row.person, me: row.me, place: row.place, told: resultOf(row) })),
+    rows.map(
+      (row): Climber => ({
+        person: row.person,
+        me: row.me,
+        place: row.place,
+        told: resultOf(row),
+        standing: board === "rank" ? row.standing : undefined,
+      }),
+    ),
   );
 
   /** As the others would see this person, before they join. */
@@ -117,6 +125,7 @@
         person: myself(),
         me: true,
         place: undefined,
+        standing: app.rank.standing,
         told: [
           ...(app.rank.standing ? [nameOf(app.rank.standing)] : []),
           ...(app.streak.days > 0 ? [m.rivals_days({ count: app.streak.days })] : []),

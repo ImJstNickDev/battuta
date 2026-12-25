@@ -1,10 +1,10 @@
 <script lang="ts">
   import params from "../../../../shared/params.json";
   import Upright from "../../look/Upright.svelte";
-  import type { Exam } from "../../model";
+  import { type Exam, figureOf } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
-  import { figure, inWords } from "./speeds";
+  import { inWords } from "./speeds";
 
   interface Props {
     /** The tests that still count, and whether each was fast enough. */
@@ -23,7 +23,7 @@
     <li class:won={tries[index]} class:lost={tries[index] === false}>
       {#if speed === undefined}<span class="unseen">{m.ranks_try_open()}</span>
       {:else}
-        <b aria-hidden="true"><Upright text={String(figure(speed, unit))} /></b>
+        <b aria-hidden="true"><Upright text={String(figureOf(speed, unit))} /></b>
         <span class="unseen">{(tries[index] ? m.ranks_try_won : m.ranks_try_lost)({ speed: inWords(speed, unit) })}</span>
       {/if}
     </li>

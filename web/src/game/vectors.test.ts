@@ -443,10 +443,10 @@ const ranked: Tests[] = [
     next: ["Moderato 1", 39, ""],
   },
   {
-    name: "a passage is decided at its third text",
+    name: "a passage is over as soon as two texts are fast enough",
     exams: january(36, 36, 36, -40, -40),
-    standing: "Andante 3",
-    next: ["Moderato 1", 39, "++"],
+    standing: "Moderato 1",
+    next: ["Moderato 2", 43, ""],
   },
   {
     name: "two above out of three open the next rank",
@@ -455,10 +455,10 @@ const ranked: Tests[] = [
     next: ["Moderato 2", 43, ""],
   },
   {
-    name: "a passage that fails starts again from nothing",
-    exams: january(36, 36, 36, -30, -30, -40, -40),
+    name: "a passage starts again from nothing as soon as two texts are too slow",
+    exams: january(36, 36, 36, -30, -30, -40, -30),
     standing: "Andante 3",
-    next: ["Moderato 1", 39, "+"],
+    next: ["Moderato 1", 39, "+-"],
   },
   {
     name: "a text of a passage counts as a test where no passage is asked",

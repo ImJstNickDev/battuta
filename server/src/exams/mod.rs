@@ -77,7 +77,7 @@ async fn give(
         id,
         lines,
         seconds,
-        expires_at: given_at + VALID,
+        valid: VALID,
     };
     let given = paper.clone();
     signed
@@ -97,7 +97,7 @@ async fn give(
                     layout,
                     serde_json::json!(given.lines).to_string(),
                     given_at,
-                    given.expires_at,
+                    given_at + VALID,
                 ),
             )?;
             change.execute(

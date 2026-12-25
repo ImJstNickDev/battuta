@@ -100,8 +100,8 @@ const passed = (id: string, accuracy: number) => {
 };
 
 /** Stars of a run, for somebody who writes 100 letters a minute as a rule. */
-const starsFor = (one: Try) =>
-  Object.values(marksOf(run("test:60s", one), 100)).filter(Boolean).length;
+const starsFor = (one: Try, usual = 100) =>
+  Object.values(marksOf(run("test:60s", one), usual)).filter(Boolean).length;
 
 const branch = (id: string) => {
   const found = COURSE.branches.find((one) => one.id === id);
@@ -348,8 +348,9 @@ describe("stars and speed", () => {
     expect(starsFor({ accuracy: 95, speed: 100 })).toBe(3);
     expect(starsFor({ accuracy: 94, speed: 100 })).toBe(2);
     expect(starsFor({ accuracy: 95, speed: 97 })).toBe(2);
-    // Both are 20 words a minute.
-    expect(starsFor({ accuracy: 95, speed: 98 })).toBe(3);
+    // Both are shown as 20 words a minute, and 99 letters as 19.
+    expect(starsFor({ accuracy: 95, speed: 101 }, 104)).toBe(3);
+    expect(starsFor({ accuracy: 95, speed: 99 }, 104)).toBe(2);
     expect(starsFor({ accuracy: 84, speed: 300 })).toBe(1);
     expect(starsFor({ speed: 20, glue: "", words: { taken: 18, all: 20 } })).toBe(3);
     expect(starsFor({ speed: 200, glue: "", words: { taken: 17, all: 20 } })).toBe(2);

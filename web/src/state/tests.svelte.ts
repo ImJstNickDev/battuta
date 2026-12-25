@@ -14,12 +14,15 @@ const AGAIN = 10_000;
 
 export interface Waiting {
   readonly id: string;
-  /** Unix time in milliseconds after which the server does not take it any more. */
+  /** When the server no longer takes it, on the clock of this browser: Unix time in milliseconds. */
   readonly until: number;
 }
 
-/** What the server says, or why it says nothing: no network, too late, or not as it was given. */
-export type Judgement = ExamRecord | "away" | "late" | "refused";
+export type Paper = ExamPaper & Waiting;
+
+/** What the server says, or why it says nothing: no network, too late, another test was begun after
+    this one, or it is not as it was given. */
+export type Judgement = ExamRecord | "away" | "late" | "closed" | "refused";
 
 function remembered(): Waiting | undefined {
   try {
@@ -38,14 +41,16 @@ class Tests {
   #again: ReturnType<typeof setTimeout> | undefined;
 
   /** A new text makes the server forget the one before: that one goes first. */
-  async ask(): Promise<ExamPaper> {
+  async ask(): Promise<Paper> {
     if (this.waiting && (await this.handIn()) === "away") throw new ApiError("offline");
     const { language, layout } = app.settings;
-    return askExam({ language, layout, passage: app.rank.next?.passage ?? false });
+    const asked = Date.now();
+    const paper = await askExam({ language, layout, passage: app.rank.next?.passage ?? false });
+    return { ...paper, until: asked + paper.valid };
   }
 
   /** Keeps a test that is over, whatever the network does from now on. */
-  keep({ id, expires_at: until }: ExamPaper): void {
+  keep({ id, until }: Waiting): void {
     this.#remember({ id, until });
   }
 
@@ -71,13 +76,16 @@ class Tests {
         lines: [...run.lines],
         keys: run.keys,
       });
+      // Before the sync: a page that sees a new rank wants to know which test has given it.
+      this.#done(waiting.id, record);
       await app.sync();
-      return this.#done(waiting.id, record);
+      return record;
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       if (Date.now() >= waiting.until) return this.#done(waiting.id, "late");
-      // Expired before its time: another device has asked for a text, and this one was closed.
-      if (["expired", "not_found", "inconsistent", "bad_request"].includes(error.code)) {
+      // Expired before its time: another window has asked for a text.
+      if (error.code === "expired") return this.#done(waiting.id, "closed");
+      if (["not_found", "inconsistent", "bad_request"].includes(error.code)) {
         return this.#done(waiting.id, "refused");
       }
       clearTimeout(this.#again);

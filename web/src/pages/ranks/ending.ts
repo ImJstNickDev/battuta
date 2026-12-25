@@ -1,15 +1,22 @@
 /** What the page says when a test is over. */
 import params from "../../../../shared/params.json";
 import { nameOf, speedOf } from "../../game/ranks";
-import type { RankState } from "../../game/types";
-import { accuracyOf, type Exam, LETTERS_IN_A_WORD, type Score, type Settings } from "../../model";
+import type { RankState, Standing } from "../../game/types";
+import {
+  accuracyOf,
+  type Exam,
+  figureOf,
+  LETTERS_IN_A_WORD,
+  type Score,
+  type Settings,
+} from "../../model";
 import { m } from "../../paraglide/messages";
 import { getLocale } from "../../paraglide/runtime";
 import type { Judgement } from "../../state/tests.svelte";
-import { figure, hourOf, inWords } from "./speeds";
+import { hourOf, inWords } from "./speeds";
 import { verdictOf } from "./verdict";
 
-const { accuracy: precise, letters, needed, placement, window } = params.exam;
+const { accuracy: precise, letters, needed, placement } = params.exam;
 
 /** How a test ended. */
 export interface Result {
@@ -31,8 +38,8 @@ export interface Ending {
   readonly won: boolean;
   /** Somebody stands where they never stood in this season. */
   readonly arrived: boolean;
-  /** It did not count: the space bar begins another one. */
-  readonly again: boolean;
+  /** What the space bar does: the next test, another try, or back to the page of the ranks. */
+  readonly next: "test" | "again" | "back";
 }
 
 const lost = (title: string, lead: string): Ending => ({
@@ -40,14 +47,21 @@ const lost = (title: string, lead: string): Ending => ({
   lead,
   won: false,
   arrived: false,
-  again: true,
+  next: "again",
 });
-const ended = (title: string, lead: string, won: boolean, arrived = false): Ending => ({
+const ended = (title: string, lead: string, won: boolean): Ending => ({
   title,
   lead,
   won,
-  arrived,
-  again: false,
+  arrived: false,
+  next: "test",
+});
+const arrived = (standing: Standing, lead: string): Ending => ({
+  title: `${nameOf(standing)}!`,
+  lead,
+  won: true,
+  arrived: true,
+  next: "back",
 });
 
 export function endingOf(result: Result, unit: Settings["unit"]): Ending {
@@ -60,9 +74,13 @@ export function endingOf(result: Result, unit: Settings["unit"]): Ending {
     return lost(m.ranks_imprecise({ accuracy }), m.ranks_imprecise_more({ needed: precise }));
   if (judgement === "late")
     return lost(m.ranks_expired(), m.ranks_expired_more({ time: hourOf(until) }));
+  if (judgement === "closed") return lost(m.ranks_refused(), m.ranks_closed_more());
   if (judgement === "refused") return lost(m.ranks_refused(), m.ranks_refused_more());
   if (judgement === "away")
-    return ended(m.ranks_kept(), m.ranks_kept_more({ time: hourOf(until) }), false);
+    return {
+      ...ended(m.ranks_kept(), m.ranks_kept_more({ time: hourOf(until) }), false),
+      next: "back",
+    };
 
   const speed = inWords(judgement.speed, unit);
   const { standing } = after;
@@ -75,13 +93,12 @@ export function endingOf(result: Result, unit: Settings["unit"]): Ending {
       .map((one) => one.speed)
       .toSorted((a, b) => a - b)
       .map((one, index) =>
-        index < placement - 1 ? String(figure(one, unit)) : inWords(one, unit),
+        index < placement - 1 ? String(figureOf(one, unit)) : inWords(one, unit),
       );
     const list = new Intl.ListFormat(getLocale()).format(speeds);
-    return ended(`${nameOf(standing)}!`, m.ranks_placed({ speeds: list }), true, true);
+    return arrived(standing, m.ranks_placed({ speeds: list }));
   }
-  if (standing && verdict === "up")
-    return ended(`${nameOf(standing)}!`, m.ranks_up({ speed }), true, true);
+  if (standing && verdict === "up") return arrived(standing, m.ranks_up({ speed }));
 
   const goal = before.next;
   if (!goal) return ended(speed, m.ranks_top(), true);
@@ -92,12 +109,8 @@ export function endingOf(result: Result, unit: Settings["unit"]): Ending {
   if (verdict === "over") return ended(speed, m.ranks_over({ rank }), false);
   if (verdict === "passing") {
     const tries = after.next?.tries ?? [];
-    const missing = Math.max(0, needed - tries.filter(Boolean).length);
-    const lead =
-      missing > window - tries.length
-        ? m.ranks_passing_over({ rank })
-        : m.ranks_passing({ rank, missing, speed: asked });
-    return ended(speed, lead, tries.at(-1) === true);
+    const missing = needed - tries.filter(Boolean).length;
+    return ended(speed, m.ranks_passing({ rank, missing, speed: asked }), tries.at(-1) === true);
   }
   return ended(speed, m.ranks_below({ rank, speed: asked }), false);
 }

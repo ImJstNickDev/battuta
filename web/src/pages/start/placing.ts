@@ -1,11 +1,11 @@
 /** Where a path begins for whoever already types, from the lines that they have just typed. */
 import params from "../../../../shared/params.json" with { type: "json" };
 import type { Course, Unit } from "../../learn/types";
-import { accuracyOf, LETTERS_IN_A_WORD, type Score, speedOf } from "../../model";
+import { accuracyOf, figureOf, LETTERS_IN_A_WORD, type Score, speedOf } from "../../model";
 
 const { start } = params;
 
-export const wordsOf = (score: Score): number => Math.round(speedOf(score) / LETTERS_IN_A_WORD);
+export const wordsOf = (score: Score): number => figureOf(speedOf(score), "words");
 
 /** Most of the letters are right: below that, a speed says nothing. */
 export const makesSense = (score: Score): boolean => accuracyOf(score) >= start.sense;

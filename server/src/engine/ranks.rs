@@ -29,7 +29,7 @@ impl Standing {
         letters_a_minute >= f64::from(self.speed() * LETTERS_IN_A_WORD)
     }
 
-    /// The next rank opens with three texts in a row.
+    /// The next rank opens with texts of its own: what was typed before does not count.
     const fn opens_a_rank(self) -> bool {
         self.division == 0
     }
@@ -63,7 +63,7 @@ pub struct Next {
     pub standing: Standing,
     /// Words a minute.
     pub speed: u32,
-    /// It takes three texts in a row.
+    /// It opens a rank: two texts out of three, counted from nothing.
     pub passage: bool,
     /// How the latest tests that still count went, the last one at the end.
     pub tries: Vec<bool>,
@@ -100,15 +100,15 @@ fn climb(exams: &[&ExamRecord]) -> Option<Climb> {
         }
         tries.push(exam.speed);
         let above = tries.iter().filter(|speed| next.reached_by(**speed));
-        let enough = above.count() >= rules.needed;
-        let full = tries.len() == rules.window;
-        if if opens { full } else { enough } {
-            if enough {
-                at += 1;
-                speed = tries.iter().copied().fold(0.0, f64::max);
-            }
+        let won = above.count();
+        if won >= rules.needed {
+            at += 1;
+            speed = tries.iter().copied().fold(0.0, f64::max);
             tries.clear();
-        } else if full {
+        } else if opens && tries.len() - won > rules.window - rules.needed {
+            // The texts that are left could not be enough: nobody has to type them.
+            tries.clear();
+        } else if tries.len() == rules.window {
             tries.remove(0);
         }
     }

@@ -2,19 +2,18 @@
 import params from "../../../../shared/params.json";
 import { placeOf } from "../../game/ranks";
 import type { RankState } from "../../game/types";
-import { type Exam, LETTERS_IN_A_WORD, type Settings } from "../../model";
+import { sortIn } from "../../learn/measure";
+import type { Course } from "../../learn/types";
+import { comparableOf, typicalOf } from "../../metrics/progress";
+import { type Exam, figureOf, type Run, type Settings } from "../../model";
 import { m } from "../../paraglide/messages";
 import { getLocale } from "../../paraglide/runtime";
 
 const { exam: rules } = params;
 
-/** Rounded down: a speed that is not enough never looks as if it was. */
-export const figure = (speed: number, unit: Settings["unit"]): number =>
-  Math.floor(unit === "words" ? speed / LETTERS_IN_A_WORD : speed);
-
 /** `speed` in letters a minute: "31 words a minute". */
 export const inWords = (speed: number, unit: Settings["unit"]): string =>
-  m.ranks_speed({ unit, speed: figure(speed, unit) });
+  m.ranks_speed({ unit, speed: figureOf(speed, unit) });
 
 /** The tests of this season that count for a rank, from the first. */
 export const validOf = (
@@ -49,6 +48,14 @@ export function typical(valid: readonly Exam[]): number | undefined {
   const last = valid.slice(-3).map(({ speed }) => speed);
   return last.toSorted((a, b) => a - b)[Math.floor(last.length / 2)];
 }
+
+/** Before the first test: the speed of the progress page, and only from texts like those of a test.
+    The first stops are two letters, and everybody is fast there. */
+export const likely = (
+  runs: readonly Run[],
+  settings: Pick<Settings, "language" | "layout">,
+  course: Course,
+): number | undefined => typicalOf(comparableOf(runs, settings, sortIn(course)))?.speed;
 
 /** The rank of the last season, and the best one of those before. There is room for two. */
 export function pastOf({ past }: RankState): RankState["past"] {

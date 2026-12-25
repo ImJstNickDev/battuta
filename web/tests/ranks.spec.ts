@@ -33,7 +33,7 @@ async function serve(page: Page, network = { away: false }) {
     id: "0192-a",
     lines: LINES,
     seconds: 6,
-    expires_at: Date.now() + 600_000,
+    valid: 600_000,
   }));
   await reply("**/api/exams/*", (route) => {
     const run = route.request().postDataJSON();
@@ -68,8 +68,7 @@ test("a test is typed, handed in once and judged", async ({ page }) => {
   await page.keyboard.type("near ");
   await page.waitForTimeout(300);
   await expect(title(page)).toHaveText("40 words a minute");
-  await page.waitForTimeout(1000);
-  await page.keyboard.press("Space");
+  await page.keyboard.press("Escape");
   await expect(page).toHaveURL("/ranks");
   await expect(title(page)).toBeFocused();
 });
@@ -90,10 +89,95 @@ test("without a network a test waits, and goes when the page is opened again", a
   await expect(page.getByText("Your last test has not reached the server yet.")).toBeHidden();
 });
 
+test("what the end of a test has said is not said again on the page of the ranks", async ({
+  page,
+}) => {
+  test.slow();
+  await serve(page);
+  await page.route("**/api/exams/*", (route) =>
+    route.fulfill({ status: 400, json: { error: "inconsistent" } }),
+  );
+  await take(page);
+  await expect(title(page)).toHaveText("This test does not count", { timeout: 10_000 });
+  await page.getByRole("link", { name: "Speed", exact: true }).click();
+  await expect(page).toHaveURL("/ranks");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("First test");
+  await expect(page.getByText("Your last test does not count.")).toBeHidden();
+});
+
 test("whoever has no account is told why there are no tests", async ({ page }) => {
   await page.route("**/api/info", (route) => route.fulfill({ json: info }));
   await page.goto("/ranks");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText("No rank");
   await page.getByRole("link", { name: "Sign in" }).click();
   await expect(page).toHaveURL("/login");
+});
+
+/** One that counts, in the season of today. */
+const examOf = (id: string, speed: number, day: string) => ({
+  id,
+  day,
+  at: Date.parse(day),
+  language: "en",
+  layout: "us",
+  speed,
+  accuracy: 98,
+  passage: false,
+  counts: true,
+});
+
+test("a rank won without a network is seen when the network is back", async ({ page }) => {
+  // An hour ahead of the server: the ten minutes of a text do not depend on it.
+  const now = Date.now() + 3_600_000;
+  await page.clock.install({ time: now });
+  const day = new Date(now).toLocaleDateString("sv");
+  // Moderato 1, and a first test at the speed of the next place.
+  const exams = [200, 200, 200, 220].map((speed, index) => examOf(`0192-${index}`, speed, day));
+  let away = false;
+  let given = 0;
+  const reply = (path: string, answer: (route: Route) => object) =>
+    page.route(path, (route) => (away ? route.abort() : route.fulfill({ json: answer(route) })));
+  await reply("**/api/info", () => ({ ...info, me }));
+  await reply("**/api/sync", (route) => ({
+    ...nothing,
+    more: false,
+    again: false,
+    refused: [],
+    exams: exams.slice(route.request().postDataJSON().cursor),
+    cursor: exams.length,
+  }));
+  await reply("**/api/exams", () => {
+    given++;
+    return { id: `0192-b${given}`, lines: LINES, seconds: 6, valid: 600_000 };
+  });
+  await reply("**/api/exams/*", (route) => {
+    const exam = examOf(`0192-b${given}`, given === 1 ? 150 : 220, day);
+    exams.push({ ...exam, at: route.request().postDataJSON().at });
+    return exams.at(-1)!;
+  });
+  const rank = page.getByRole("heading", { level: 2 });
+  const write = async () => {
+    await expect(field(page)).toBeFocused();
+    await page.keyboard.type(LINES.slice(0, 7).join(" "));
+    await page.clock.fastForward(6000);
+  };
+
+  await page.goto("/ranks");
+  await expect(rank).toHaveText("Moderato\u00A01");
+  await page.keyboard.press("Space");
+  await write();
+  await expect(title(page)).toHaveText("30 words a minute");
+  // The next one begins at once.
+  await page.clock.fastForward(1000);
+  await page.keyboard.press("Space");
+  await expect.poll(() => given).toBe(2);
+  away = true;
+  await write();
+  await expect(title(page)).toHaveText("The test is over");
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("Your last test has not reached the server yet.")).toBeVisible();
+  await expect(rank).toHaveText("Moderato\u00A01");
+  away = false;
+  await page.clock.fastForward(10_000);
+  await expect(rank).toHaveText("Moderato\u00A02");
 });

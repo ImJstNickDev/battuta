@@ -139,8 +139,7 @@ async fn a_test_is_given_typed_and_judged() {
     let ada = person(&app, "Ada", Role::User).await;
     let paper = paper(&app, &ada).await;
     assert_eq!(paper["seconds"], 120);
-    let left = paper["expires_at"].as_i64().expect("a time") - now();
-    assert!((VALID - 60_000..=VALID).contains(&left), "{left}");
+    assert_eq!(paper["valid"], VALID);
     assert!(text(&paper).chars().count() >= 2999);
 
     let run = run(&paper, &typed(&paper, 600, 12));
@@ -424,8 +423,9 @@ async fn forged_runs_are_refused_and_leave_the_text_open() {
 async fn a_short_or_careless_test_has_no_rank() {
     // Letters, wrong ones, and whether it counts.
     for (letters, wrong, counts) in [
-        (199, 0, false),
-        (200, 0, true),
+        (39, 0, false),
+        // Four words a minute: the first rank is for whoever has just begun.
+        (40, 0, true),
         (400, 32, true),
         (400, 33, false),
         (0, 0, false),

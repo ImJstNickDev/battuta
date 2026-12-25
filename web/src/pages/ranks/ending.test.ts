@@ -31,26 +31,32 @@ test("three tests give the rank of the middle one", () => {
   const end = endOf([29, 33, 31]);
   expect(end.title).toBe(`${nameOf({ rank: 2, division: 1 })}!`);
   expect(end.lead).toMatch(/29.*31.*33/);
-  expect(end).toMatchObject({ won: true, arrived: true, again: false });
+  expect(end).toMatchObject({ won: true, arrived: true, next: "back" });
+});
+
+test("the first rank is for whoever has just begun", () => {
+  const slow = { version: 1 as const, typed: 42, right: 40, kept: 41, time: 120_000 };
+  expect(endOf([3, 4.1, 4.5], { score: slow }).title).toBe(`${nameOf({ rank: 0, division: 0 })}!`);
 });
 
 test("a slower test takes nothing away, and is no victory", () => {
   const end = endOf([31, 31, 31, 28]);
-  expect(end).toMatchObject({ won: false, arrived: false, again: false });
+  expect(end).toMatchObject({ won: false, arrived: false, next: "test" });
   expect(end.lead).toContain(nameOf({ rank: 2, division: 2 }));
 });
 
 test("a test that does not count says why, the first reason first", () => {
-  const few = { version: 1 as const, typed: 150, right: 90, kept: 140, time: 120_000 };
+  const few = { version: 1 as const, typed: 45, right: 30, kept: 39, time: 120_000 };
   const wrong = { version: 1 as const, typed: 400, right: 364, kept: 398, time: 120_000 };
   const three = [31, 31, 31];
   expect(endOf(three, { score: few }, "away").title).toBe(m.ranks_short());
   // Nobody has to wait for the server to know this.
   expect(endOf(three, { score: wrong }, "away").title).toBe(m.ranks_imprecise({ accuracy: 91 }));
   expect(endOf(three, {}, "late").title).toBe(m.ranks_expired());
+  expect(endOf(three, {}, "closed").lead).toBe(m.ranks_closed_more());
   expect(endOf(three, {}, "refused").title).toBe(m.ranks_refused());
-  expect(endOf(three, {}, "away")).toMatchObject({ title: m.ranks_kept(), again: false });
-  expect(endOf(three, {}, "late").again).toBe(true);
+  expect(endOf(three, {}, "away")).toMatchObject({ title: m.ranks_kept(), next: "back" });
+  expect(endOf(three, {}, "late").next).toBe("again");
 });
 
 /** At Andante 3: Moderato 1 opens at 39, with two of three texts. */
@@ -64,8 +70,8 @@ test("before a rank opens the page says what the texts that are left have to do"
   expect(passing(41)).toBe(says(1));
   expect(passing(30)).toBe(says(2));
   expect(passing(41, 30)).toBe(says(1));
-  expect(passing(41, 41)).toBe(says(0));
-  expect(passing(30, 30)).toBe(m.ranks_passing_over({ rank }));
+  // A third text could not open it any more.
+  expect(passing(30, 30)).toBe(m.ranks_over({ rank }));
 });
 
 test("whoever goes up reads the speed that did it", () => {

@@ -1,6 +1,6 @@
 /** How this page writes numbers, days and lengths of time. */
 import { daysBetween } from "../../game/calendar";
-import { LETTERS_IN_A_WORD } from "../../model";
+import { figureOf, LETTERS_IN_A_WORD } from "../../model";
 import { m } from "../../paraglide/messages";
 import { getLocale } from "../../paraglide/runtime";
 import { app } from "../../state/app.svelte";
@@ -18,8 +18,7 @@ export const count = (value: number, digits = 0): string =>
 export const list = (words: readonly string[]): string => all.format(words);
 
 /** From letters a minute to what the person has chosen to read. */
-export const inUnit = (speed: number): number =>
-  Math.round(app.settings.unit === "words" ? speed / LETTERS_IN_A_WORD : speed);
+export const inUnit = (speed: number): number => figureOf(speed, app.settings.unit);
 
 /** Judged as it is written: 45 is between 43 and 45, whatever comes after the comma. */
 export const isWithin = (speed: number, low: number, high: number): boolean =>

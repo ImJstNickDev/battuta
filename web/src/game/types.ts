@@ -63,7 +63,7 @@ export interface RankState {
     readonly standing: Standing;
     /** Words a minute. */
     readonly speed: number;
-    /** The next rank opens with three texts in a row. */
+    /** It opens a rank: two texts out of three, counted from nothing. */
     readonly passage: boolean;
     /** How the latest tests that still count went, the last one at the end. */
     readonly tries: readonly boolean[];

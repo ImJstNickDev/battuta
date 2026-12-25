@@ -23,7 +23,7 @@
   const { result, points, onagain, onclose }: Props = $props();
 
   const { before, after, valid } = $derived(result);
-  const { title, lead, won, arrived, again } = $derived(endingOf(result, app.settings.unit));
+  const { title, lead, won, arrived, next } = $derived(endingOf(result, app.settings.unit));
   const { standing } = $derived(after);
 
   /** The time ends in the middle of a word, and the hands go on for a while: their spaces are not an
@@ -31,11 +31,11 @@
   const STILL = 800;
   let last = performance.now();
   const go = $derived({
-    label: again ? m.ranks_again() : m.ranks_on(),
+    label: { test: m.ranks_go, again: m.ranks_again, back: m.ranks_on }[next](),
     onpress() {
       if (performance.now() - last < STILL) return;
-      if (again) onagain();
-      else onclose();
+      if (next === "back") onclose();
+      else onagain();
     },
   });
 

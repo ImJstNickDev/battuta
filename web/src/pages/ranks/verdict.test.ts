@@ -25,10 +25,12 @@ test("three tests give a place, then two out of three the next one", () => {
   ]);
 });
 
-test("a rank opens at the third text, or starts again", () => {
+test("a rank opens with two texts out of three, and two too slow ones start it again", () => {
   // Largo 3 at 10, Adagio 1 at 15.
-  expect(verdicts(12, 12, 12, 16, 12, 12, 16, 16, 12).slice(3)).toEqual([
+  expect(verdicts(12, 12, 12, 16, 12, 12, 12, 12, 16, 12, 16).slice(3)).toEqual([
     "passing",
+    "passing",
+    "over",
     "passing",
     "over",
     "passing",

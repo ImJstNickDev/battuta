@@ -1,6 +1,6 @@
 /** Where somebody is on a path. Pure: the same facts always give the same path. */
 import params from "../../../shared/params.json" with { type: "json" };
-import { accuracyOf, type Event, LETTERS_IN_A_WORD, type Run, speedOf } from "../model";
+import { accuracyOf, type Event, figureOf, type Run, speedOf } from "../model";
 import type { Branch, Course, PathState, Section, Stop, StopState, Unit } from "./types";
 
 /** What all the tries at one place say. */
@@ -267,7 +267,7 @@ export interface Marks {
 }
 
 /** In whole words a minute, as the pages show them: `12, as a rule 12` has to be a star. */
-const inWords = (speed: number) => Math.round(speed / LETTERS_IN_A_WORD);
+const inWords = (speed: number) => figureOf(speed, "words");
 
 /**
  * What the third star asks for in a game. A word of the rain is taken in the end, after a mistake

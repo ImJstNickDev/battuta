@@ -40,9 +40,12 @@ function climb(exams: readonly Exam[]): { at: number; tries: boolean[] } | undef
     const opens = next.division === 0;
     if (opens && !passage) continue;
     tries.push(reaches(speed, next));
-    const enough = tries.filter(Boolean).length >= rules.needed;
-    if (opens ? tries.length === rules.window : enough) {
-      if (enough) at += 1;
+    const won = tries.filter(Boolean).length;
+    if (won >= rules.needed) {
+      at += 1;
+      tries = [];
+    } else if (opens && tries.length - won > rules.window - rules.needed) {
+      // The texts that are left could not be enough: nobody has to type them.
       tries = [];
     } else if (tries.length === rules.window) {
       tries.shift();

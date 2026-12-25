@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { examOn } from "../../game/fixtures";
+import { examOn, runOf, typedOn } from "../../game/fixtures";
 import { rankOf } from "../../game/ranks";
+import { readCourse } from "../../learn/course";
 import type { Exam } from "../../model";
-import { lately, pastOf, typical, validOf } from "./speeds";
+import { lately, likely, pastOf, typical, validOf } from "./speeds";
 
 const PAIR = { language: "it", layout: "it" };
 
@@ -54,4 +56,18 @@ test("of the past there is the last season, and the best one before it", () => {
       ...season("2026-11", 20),
     ),
   ).toEqual(["2026-4", "2026-2"]);
+});
+
+const three = (place: string) =>
+  [1, 2, 3].map((index) =>
+    Object.assign(runOf(typedOn(day(index), place), index), { lines: [`${place} ${index}`] }),
+  );
+
+test("before the first test, only real texts say how fast somebody is", () => {
+  const file = new URL("../../../../content/languages/it/course.json", import.meta.url);
+  const course = readCourse(JSON.parse(readFileSync(file, "utf8")));
+  expect(likely(three("stop:it.fj.1"), PAIR, course)).toBeUndefined();
+  expect(likely(three("test:60s").slice(1), PAIR, course)).toBeUndefined();
+  expect(likely(three("test:60s"), PAIR, course)).toBe(100);
+  expect(likely(three("test:60s"), { language: "en", layout: "it" }, course)).toBeUndefined();
 });

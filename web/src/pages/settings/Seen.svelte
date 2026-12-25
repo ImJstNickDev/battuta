@@ -3,7 +3,7 @@
   import { inFigures } from "../../app/numbers";
   import Choice from "../../look/Choice.svelte";
   import TextButton from "../../look/TextButton.svelte";
-  import { LETTERS_IN_A_WORD } from "../../model";
+  import { figureOf, LETTERS_IN_A_WORD } from "../../model";
   import { m } from "../../paraglide/messages";
   import { getLocale, locales } from "../../paraglide/runtime";
   import { app } from "../../state/app.svelte";
@@ -39,7 +39,7 @@
   const units = $derived.by(() => {
     const letters = app.path?.usual ?? 0;
     const said = letters >= LETTERS_IN_A_WORD;
-    const words = inFigures(Math.round(letters / LETTERS_IN_A_WORD));
+    const words = inFigures(figureOf(letters, "words"));
     return [
       {
         value: "words",
@@ -48,7 +48,7 @@
       {
         value: "letters",
         label: said
-          ? m.settings_unit_letters({ speed: inFigures(Math.round(letters)) })
+          ? m.settings_unit_letters({ speed: inFigures(figureOf(letters, "letters")) })
           : m.settings_unit_letters_plain(),
       },
     ] as const;

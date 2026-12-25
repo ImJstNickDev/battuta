@@ -6,7 +6,7 @@ export type ExamRecord = { id: string,
  */
 at: number, day: string, language: string, layout: string, speed: number, accuracy: number, 
 /**
- * One of the three texts that open the next rank: the server decides.
+ * One of the texts that open the next rank: the server decides.
  */
 passage: boolean, 
 /**

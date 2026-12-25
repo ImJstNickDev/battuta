@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import type { Person } from "../../api/generated/Person";
+  import type { Standing } from "../../api/generated/Standing";
 
   export interface Climber {
     readonly person: Person;
@@ -8,11 +9,14 @@
     readonly place: number | undefined;
     /** What brought them here: "42 words a minute". */
     readonly told: string;
+    /** In a wide window its emblem stands before the words. */
+    readonly standing?: Standing | undefined;
   }
 </script>
 
 <script lang="ts">
   import Disc from "../../look/Disc.svelte";
+  import Emblem from "../../look/Emblem.svelte";
   import Plate from "../../look/Plate.svelte";
   import { staged } from "../../look/stage";
   import type { Stage } from "../../look/stairs";
@@ -85,7 +89,9 @@
                   <strong>{one.person.name}</strong>
                   {#if besides(one.person)}<small>{titleOf(one.person.title)}</small>{/if}
                 </span>
-                <span>{one.told}</span>
+                <span class="told">
+                  {#if wide && one.standing}<Emblem standing={one.standing} size={28} />{/if}{one.told}
+                </span>
               </p>
             </li>
           {/if}
@@ -158,6 +164,13 @@
 
   small {
     font-size: inherit;
+  }
+
+  .told {
+    display: flex;
+    gap: 0.375rem;
+    align-items: center;
+    justify-content: end;
   }
 
   .plated {

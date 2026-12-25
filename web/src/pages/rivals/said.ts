@@ -2,7 +2,7 @@
 import { ApiError } from "../../api/client";
 import type { Person } from "../../api/generated/Person";
 import { app } from "../../state/app.svelte";
-import { LETTERS_IN_A_WORD } from "../../model";
+import { figureOf } from "../../model";
 import { m } from "../../paraglide/messages";
 import { getLocale } from "../../paraglide/runtime";
 
@@ -12,8 +12,7 @@ export const MOST = 8;
 export const inLetters = () => app.settings.unit === "letters";
 
 /** Letters a minute, as the number that this person reads. */
-export const rounded = (speed: number): number =>
-  Math.round(inLetters() ? speed : speed / LETTERS_IN_A_WORD);
+export const rounded = (speed: number): number => figureOf(speed, app.settings.unit);
 
 export function told(speed: number): string {
   const count = rounded(speed);

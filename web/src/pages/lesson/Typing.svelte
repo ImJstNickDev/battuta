@@ -65,7 +65,7 @@
   import Hands from "../../look/Hands.svelte";
   import Way from "../../look/Way.svelte";
   import { worn } from "../../look/worn.svelte";
-  import { type Glue, LETTERS_IN_A_WORD, type Manner } from "../../model";
+  import { figureOf, type Glue, type Manner } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import { isDigit } from "../../look/keypad";
@@ -380,7 +380,7 @@
       {#if counter}
         {@render counter()}
       {:else if counted === "speed"}
-        <Count value={Math.round(inWords ? speed / LETTERS_IN_A_WORD : speed)} still />
+        <Count value={figureOf(speed, app.settings.unit)} still />
         <span>{inWords ? m.lesson_speed_words() : m.lesson_speed_letters()}</span>
       {:else}
         <Count value={run} /><span>{m.lesson_in_a_row({ count: 2 })}</span>

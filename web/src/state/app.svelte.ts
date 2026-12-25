@@ -628,7 +628,7 @@ function passedBy(run: Omit<Run, "keys">, needed?: number): boolean | undefined 
   if (needed !== undefined) return accuracy >= needed;
   if (run.place.startsWith("hard:")) return accuracy >= params.hard.accuracy;
   if (run.place.startsWith("exam:"))
-    return accuracy >= params.exam.accuracy && run.score.typed >= params.exam.letters;
+    return accuracy >= params.exam.accuracy && run.score.kept >= params.exam.letters;
   return undefined;
 }
 

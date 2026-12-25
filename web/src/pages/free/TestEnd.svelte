@@ -9,7 +9,7 @@
   import TextButton from "../../look/TextButton.svelte";
   import Upright from "../../look/Upright.svelte";
   import { nameOf } from "./say";
-  import { LETTERS_IN_A_WORD, speedOf } from "../../model";
+  import { figureOf, speedOf } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app, type Outcome } from "../../state/app.svelte";
 
@@ -29,8 +29,8 @@
   const { outcome, test, usual, wrong, onagain, onchallenge, onleave }: Props = $props();
   const { score, place } = $derived(outcome.run);
 
-  const inWords = app.settings.unit === "words";
-  const shown = (speed: number) => Math.round(inWords ? speed / LETTERS_IN_A_WORD : speed);
+  const { unit } = app.settings;
+  const shown = (speed: number) => figureOf(speed, unit);
   const speed = $derived(shown(speedOf(score)));
 
   const compared = $derived.by(() => {
@@ -111,7 +111,7 @@
 
 <main class="battuta sun end" class:small>
   <div class="told">
-    <h1>{(inWords ? m.free_end_words : m.free_end_letters)({ count: speed })}</h1>
+    <h1>{(unit === "words" ? m.free_end_words : m.free_end_letters)({ count: speed })}</h1>
     <p>{compared}</p>
     <p>
       {m.free_end_right({ right: score.right, typed: score.typed })}

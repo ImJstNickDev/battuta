@@ -56,7 +56,7 @@
   ],
   "exam": {
     "seconds": 120,
-    "letters": 200,
+    "letters": 40,
     "accuracy": 92,
     "placement": 3,
     "window": 3,

@@ -105,7 +105,7 @@ export interface Exam {
   readonly speed: number;
   /** Letters right at the first strike, out of 100, rounded down. */
   readonly accuracy: number;
-  /** One of the three texts that open the next rank. */
+  /** One of the texts that open the next rank. */
   readonly passage: boolean;
 }
 
@@ -208,3 +208,8 @@ export const speedOf = ({ kept, time }: Score): number =>
 
 /** Five letters are a word, everywhere in the world. */
 export const LETTERS_IN_A_WORD = 5;
+
+/** A speed in letters a minute, as the number that somebody reads. Rounded down on every page: a
+    test has one number, and a speed that is not enough never looks as if it was. */
+export const figureOf = (speed: number, unit: Settings["unit"]): number =>
+  Math.floor(unit === "words" ? speed / LETTERS_IN_A_WORD : speed);

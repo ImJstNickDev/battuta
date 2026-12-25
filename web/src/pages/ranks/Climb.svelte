@@ -1,15 +1,16 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import { type Snippet, untrack } from "svelte";
   import params from "../../../../shared/params.json";
   import { nameOf, placeOf, speedOf, STANDINGS } from "../../game/ranks";
   import type { Standing } from "../../game/types";
   import Emblem from "../../look/Emblem.svelte";
   import Stairs from "../../look/Stairs.svelte";
   import Upright from "../../look/Upright.svelte";
-  import { LETTERS_IN_A_WORD } from "../../model";
+  import { figureOf, LETTERS_IN_A_WORD } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
-  import { figure, inWords } from "./speeds";
+  import { soundEnd } from "../../state/sounds";
+  import { inWords } from "./speeds";
 
   interface Props {
     /** Where the ball stands, and where a test found it: `null` is below the first rank. */
@@ -33,6 +34,13 @@
   const start = $derived(from === undefined ? undefined : Math.max(-1, from ? placeOf(from) - first : -1));
   const arrived = $derived(start !== undefined && start !== place - first);
   const { unit } = $derived(app.settings);
+
+  /** The blow of a new block, or the building of a new emblem. */
+  const sound = () =>
+    untrack(() => {
+      const rank = standing.rank > (from?.rank ?? -1);
+      if (arrived) void soundEnd({ stars: 0, rank, level: !rank });
+    });
 </script>
 
 <Stairs
@@ -49,14 +57,14 @@
     {#if state === "now"}
       <div class="strike">{@render children()}</div>
       {#if !guess}<!-- It is built when the ball lands. -->
-      <div class="mine"><Emblem {standing} from={arrived ? (from ?? { rank: -1, division: 0 }) : undefined} size={arrived ? 162 : 130} /></div>{/if}
+      <div class="mine" {@attach sound}><Emblem {standing} from={arrived ? (from ?? { rank: -1, division: 0 }) : undefined} size={arrived ? 162 : 130} /></div>{/if}
     {:else if one}
       {@const speed = speedOf(one) * LETTERS_IN_A_WORD}
       <div class="other">
         <div class="emblem"><Emblem standing={one} size={66} /></div>
         <p class="name"><Upright text={nameOf(one)} /></p>
         {#if speed > 0}
-          <p class="speed" aria-hidden="true"><Upright text={String(figure(speed, unit))} /></p>
+          <p class="speed" aria-hidden="true"><Upright text={String(figureOf(speed, unit))} /></p>
           <!-- The last step has room for what the numbers are. -->
           {#if index === count - 1}<p class="unit" aria-hidden="true"><Upright text={m.ranks_unit({ unit })} /></p>{/if}
           <p class="unseen">{inWords(speed, unit)}, {state === "done" ? m.ranks_passed() : m.ranks_ahead()}</p>

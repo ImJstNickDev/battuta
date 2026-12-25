@@ -11,7 +11,7 @@
   "ranks_alphabet": "Il testo usa tutte le lettere, anche quelle più avanti nel percorso.",
   "ranks_test": "{number, select, 1 {Prima prova} 2 {Seconda prova} other {Terza prova}}",
   "ranks_yours": "Il tuo grado",
-  "ranks_goal": "Per {rank} servono {needed} prove su {window} a {speed}.",
+  "ranks_goal": "Per {rank} servono {needed} prove su {window} a {speed}.",
   "ranks_top": "È il grado più alto.",
   "ranks_go": "Premi spazio per la prova",
   "ranks_try_won": "{speed}, superata",
@@ -35,7 +35,7 @@
   "ranks_counted": "{left, plural, one {Ancora una prova e avrai il tuo grado.} other {Ancora # prove e avrai il tuo grado.}}",
   "ranks_placed": "Tra {speeds} conta quella di mezzo.",
   "ranks_up": "Hai scritto {speed}.",
-  "ranks_passing": "{missing, plural, =0 {Ancora una prova per {rank}, a qualsiasi velocità.} one {Ancora una prova a {speed} per {rank}.} other {Ancora # prove a {speed} per {rank}.}}",
+  "ranks_passing": "{missing, plural, one {Ancora una prova a {speed} per {rank}.} other {Ancora # prove a {speed} per {rank}.}}",
   "ranks_below": "Per {rank} servono {speed}.",
   "ranks_over": "Non basta per {rank}. Ricominci da capo.",
   "ranks_imprecise": "{accuracy, plural, one {Una lettera giusta su 100} other {# lettere giuste su 100}}",
@@ -51,8 +51,8 @@
   "ranks_text": "Prova ufficiale",
   "ranks_note": "{minutes, plural, one {Dura # minuto.} other {Dura # minuti.}} Servono almeno {accuracy} lettere giuste su 100.",
   "ranks_asking": "Il server sceglie il testo",
-  "ranks_passing_over": "Non basta per {rank}. Dopo la prossima prova ricominci da capo.",
   "ranks_refused": "Questa prova non vale",
+  "ranks_closed_more": "Hai aperto un’altra prova.",
   "ranks_refused_more": "Il server non ha riconosciuto il testo.",
-  "ranks_lost": "{reason, select, late {La tua ultima prova è arrivata tardi al server e non vale.} other {La tua ultima prova non vale. Il server non ha riconosciuto il testo.}}"
+  "ranks_lost": "{reason, select, late {La tua ultima prova è arrivata tardi al server e non vale.} closed {La tua ultima prova non vale. Ne hai aperta un’altra.} other {La tua ultima prova non vale. Il server non ha riconosciuto il testo.}}"
 }
