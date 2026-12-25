@@ -7,18 +7,21 @@ const DOORS = new Set(["/login", "/join", "/reset", "/setup", "/sources", "/priv
 /**
  * The address of the page to show at `path`. Whoever has to sign in finds the question there, and
  * then the page itself: the address does not change. Nothing, when the page is not for them.
+ * `fresh`: whoever has never typed here answers a few questions before the first step.
  */
 export function admitted(
   path: string,
   info: Pick<Info, "setup" | "guests" | "me"> | undefined,
+  fresh = false,
 ): string | undefined {
   if (import.meta.env.DEV && path.startsWith("/look")) return path;
+  const first = fresh && path === "/" ? "/start" : path;
   // Without an answer nobody knows, and what has been typed here can be read here.
-  if (!info) return path;
+  if (!info) return first;
   if (info.setup) return "/setup";
   const { me } = info;
   if (!me && !info.guests && !DOORS.has(path)) return "/login";
   if (me && path === "/login") return "/";
   if (/^\/admin(\/|$)/u.test(path) && (!me || me.role === "user")) return undefined;
-  return path;
+  return first;
 }

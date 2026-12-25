@@ -20,6 +20,11 @@ const answer = (page: Page, change: object) =>
     }),
   );
 
+/** Whoever has never typed meets the questions of the first visit, unless they are only looking around. */
+test.beforeEach(({ page }) =>
+  page.addInitScript(() => sessionStorage.setItem("battuta:later", "1")),
+);
+
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 
 test("another page begins from its title, and going back works", async ({ page }) => {
@@ -63,11 +68,12 @@ test("a part that does not arrive is asked for once more, then the page says so"
   page,
 }) => {
   await answer(page, {});
+  // Not the requests for the part: a browser may fetch it ahead, and then ask again.
   let asked = 0;
-  await page.route("**/assets/Shop-*.js", (route) => {
-    asked += 1;
-    return route.fulfill({ status: 404 });
+  page.on("request", (request) => {
+    if (request.isNavigationRequest()) asked += 1;
   });
+  await page.route("**/assets/Shop-*.js", (route) => route.fulfill({ status: 404 }));
   await page.goto("/shop");
   await expect(title(page)).toHaveText("Something went wrong");
   expect(asked).toBe(2);

@@ -5,9 +5,11 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import Way from "../look/Way.svelte";
+  import { onMount } from "svelte";
   import { m } from "../paraglide/messages";
   import { app } from "../state/app.svelte";
   import { levelName } from "./levels";
+  import { show, theNews } from "./network.svelte";
   import { inFigures } from "./numbers";
 
   interface Props {
@@ -28,6 +30,8 @@
     { id: "free", href: "/free", name: m.free_name },
     { id: "shop", href: "/shop", name: m.shop_name },
   ] as const;
+
+  onMount(show);
 
   const me = $derived(app.info?.me);
   /** Before signing in there is nowhere to go. */
@@ -68,10 +72,15 @@
     </nav>
     <a class="person" class:full={facts} href="/me" aria-current={here === "me" ? "page" : undefined}>
       <span><b>{name}</b>{#if facts}, {facts.level}{/if}</span>
-      {#if facts}<Way share={facts.share} /><span>{facts.more}</span>{/if}
+      {#if facts}<Way share={facts.share} /><span class="more">
+          <!-- Its drawing comes on its own: nobody has a rank on the first day. -->
+          {#if app.rank.standing}{#await import("./Rank.svelte") then { default: Rank }}<Rank standing={app.rank.standing} />{/await}{/if}
+          {facts.more}
+        </span>{/if}
     </a>
   {/if}
-  <p class="offline" role="status">{app.online ? "" : m.app_offline()}</p>
+  <!-- The frame says it aloud. -->
+  {#if theNews()}<p class="news" aria-hidden="true">{theNews()}</p>{/if}
 </header>
 
 <style>
@@ -178,8 +187,15 @@
     line-height: 1.2;
   }
 
-  .person b {
+  .person:not([aria-current]) b {
     font-weight: 700;
+  }
+
+  .more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+    align-items: center;
   }
 
   /* How far the next level is. */
@@ -189,14 +205,21 @@
     margin: 0.125rem 0;
   }
 
-  /* It is always there: who listens hears only what changes in a place that they know. */
-  .offline {
+  .news {
     width: 100%;
+    padding-bottom: 0.5rem;
     font-size: 1.0625rem;
   }
 
-  .offline:not(:empty) {
-    padding-bottom: 0.5rem;
+  /* There is room below the names: nothing moves when it comes. */
+  @media (min-width: 1180px) {
+    .news {
+      position: absolute;
+      top: 3rem;
+      width: auto;
+      padding: 0;
+      line-height: 1.2;
+    }
   }
 
   @media (max-width: 1179px) {
@@ -221,7 +244,7 @@
       width: 100%;
     }
 
-    .offline {
+    .news {
       order: 2;
     }
   }

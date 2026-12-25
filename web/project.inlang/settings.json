@@ -19,6 +19,8 @@
       "./messages/{locale}/shop.json",
       "./messages/{locale}/me.json",
       "./messages/{locale}/settings.json",
+      "./messages/{locale}/offline.json",
+      "./messages/{locale}/reminder.json",
       "./messages/{locale}/sounds.json",
       "./messages/{locale}/account.json",
       "./messages/{locale}/admin.json"

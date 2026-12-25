@@ -22,6 +22,7 @@
   "app_failed_offline": "This page is not on this device yet, and the server is not answering. Try again later.",
   "app_reload": "Press space to reload",
   "app_offline": "The server is not answering. Keep going: what you type stays here.",
+  "app_back": "The server is back, and now it has what you typed in the meantime too.",
   "level_novice": "Novice",
   "level_apprentice": "Apprentice",
   "level_copyist": "Copyist",

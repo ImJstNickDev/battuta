@@ -5,7 +5,7 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
-    "build": "vite build && node ../tools/precompress.ts dist",
+    "build": "vite build && node ../tools/precompress.ts dist && node worker/build.ts",
     "messages": "paraglide-js compile --silent",
     "types": "svelte-check --fail-on-warnings",
     "test": "vitest run",
@@ -13,7 +13,7 @@
     "learners": "vitest run src/learners/learners.test.ts --disable-console-intercept",
     "translations": "inlang check --project ./project.inlang",
     "e2e": "playwright test",
-    "bench": "node bench/run.ts",
+    "bench": "pnpm messages && node bench/run.ts",
     "prototypes": "vite --config prototypes/vite.config.ts"
   },
   "devDependencies": {

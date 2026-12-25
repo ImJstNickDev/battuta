@@ -23,6 +23,8 @@ test("the window has the colours of the last visit before the app is there", asy
 
 test("the window and the bar of the browser follow the page", async ({ page }) => {
   await page.goto("/nowhere");
+  // Until then the ground is the one of the last visit.
+  await page.getByRole("heading", { level: 1 }).waitFor();
   const ground = () =>
     page.evaluate(() => getComputedStyle(document.querySelector(".battuta")!).backgroundColor);
   const light = await ground();

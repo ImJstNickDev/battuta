@@ -22,6 +22,7 @@
   "app_failed_offline": "Questa pagina non è ancora su questo dispositivo, e il server non risponde. Riprova più tardi.",
   "app_reload": "Premi spazio per ricaricare",
   "app_offline": "Il server non risponde. Puoi continuare: quello che scrivi resta qui.",
+  "app_back": "Il server è tornato, e adesso ha anche quello che hai scritto nel frattempo.",
   "level_novice": "{form, select, feminine {Novizia} neutral {Noviziato} other {Novizio}}",
   "level_apprentice": "{form, select, feminine {Apprendista} neutral {Apprendistato} other {Apprendista}}",
   "level_copyist": "{form, select, feminine {Copista} neutral {Copiatura} other {Copista}}",

@@ -2,7 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 /** Set it to test a running container instead of a local build. */
 const external = process.env["BATTUTA_BASE_URL"];
-const local = "http://localhost:8431";
+const port = process.env["BATTUTA_E2E_PORT"] ?? "8431";
+const local = `http://localhost:${port}`;
 
 /** The app during development: it can show the page of a lesson with any text. */
 const look = process.env["BATTUTA_LOOK_URL"] ?? "http://127.0.0.1:8434";
@@ -18,7 +19,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env["CI"]),
   reporter: "list",
-  use: { baseURL: external ?? local, locale: "en-US" },
+  // Answers written by a test would not reach a page with a service worker.
+  use: { baseURL: external ?? local, locale: "en-US", serviceWorkers: "block" },
   projects: [
     // The full browser in headless mode, not the reduced shell.
     { name: "chromium", use: { ...devices["Desktop Chrome"], channel: "chromium" } },
@@ -35,8 +37,8 @@ export default defineConfig({
           url: `${local}/api/health`,
           env: {
             BATTUTA_URL: local,
-            BATTUTA_LISTEN: "127.0.0.1:8431",
-            BATTUTA_DATA: "target/e2e-data",
+            BATTUTA_LISTEN: `127.0.0.1:${port}`,
+            BATTUTA_DATA: `target/e2e-data-${port}`,
           },
           timeout: 180_000,
         },

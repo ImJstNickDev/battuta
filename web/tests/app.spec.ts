@@ -21,7 +21,7 @@ test("the first stop works in a build, without a server too", async ({ page }) =
   await expect(page.locator("#intro")).toHaveText(/F and J/);
   // Every letter is a key of every keyboard.
   await page.keyboard.type((await page.locator("#text").textContent()) ?? "");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your first stop!");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("First stop!");
 });
 
 test("follows the language of the browser", async ({ browser, baseURL }) => {

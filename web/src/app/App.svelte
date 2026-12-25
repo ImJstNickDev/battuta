@@ -7,12 +7,14 @@
   import Stairs from "../look/Stairs.svelte";
   import { wear } from "../look/typeface";
   import Upright from "../look/Upright.svelte";
-  import { looksOf, worn } from "../look/worn.svelte";
+  import { looksOf, tried, worn } from "../look/worn.svelte";
   import { m } from "../paraglide/messages";
+  import { isNew } from "../pages/start/progress";
   import { app } from "../state/app.svelte";
   import { admitted } from "./gate";
   import Header from "./Header.svelte";
   import Page from "./Page.svelte";
+  import { theNews, watch } from "./network.svelte";
   import { follow, go, here, placeOf, renew, startAt } from "./router.svelte";
   import type { PageProps } from "./routes";
   import { paint } from "./theme";
@@ -21,19 +23,27 @@
 
   /** The page on the screen: it stays until the next one is here. */
   let shown = $state.raw<Shown>();
-  const target = $derived(admitted(here().path, app.info));
+  const target = $derived(admitted(here().path, app.info, isNew(app.runs, app.events)));
 
   $effect(follow);
+  $effect(() => watch(app.online, app.waiting));
   $effect(() => {
     // Before that nobody knows, and the window looks as in the last visit.
-    if (app.ready) paint(app.settings);
+    if (app.ready) paint(app.settings, tried.colours);
   });
-  $effect(() => void Object.assign(worn, looksOf(app.settings)));
+  $effect(() => void Object.assign(worn, looksOf(app.settings), tried));
   $effect(() => {
     app.open().catch((error: unknown) => {
       console.error(error);
       shown = { wrong: "failed" };
     });
+  });
+
+  // An official test that the server has not judged yet is handed in on any page.
+  $effect(() => {
+    if (app.info?.me && localStorage.getItem("battuta-exam")) {
+      void import("../state/tests.svelte").then(({ tests }) => tests.handIn());
+    }
   });
 
   let version: string | undefined;
@@ -114,6 +124,9 @@
     () => location.reload(),
   )}
 {/snippet}
+
+<!-- Always there, whatever the page: who listens hears only what changes in a place that stays. -->
+<p class="unseen" role="status">{theNews()}</p>
 
 {#if !shown}
   <!-- Most of the times nobody sees it: it waits for a fifth of a second, on the

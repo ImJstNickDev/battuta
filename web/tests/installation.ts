@@ -19,7 +19,7 @@ const freePort = (): Promise<number> =>
     });
   });
 
-class Installation {
+export class Installation {
   readonly address: string;
   readonly #folder: string;
   #owner = "";

@@ -36,3 +36,10 @@ test("guests go everywhere but to the administration", () => {
 test("without an answer of the server nothing is locked", () => {
   expect(admitted("/me", undefined)).toBe("/me");
 });
+
+test("whoever has never typed here meets the questions first, once they may come in", () => {
+  expect(admitted("/", signed("user"), true)).toBe("/start");
+  expect(admitted("/", nobody, true)).toBe("/login");
+  expect(admitted("/shop", signed("user"), true)).toBe("/shop");
+  expect(admitted("/", undefined, true)).toBe("/start");
+});

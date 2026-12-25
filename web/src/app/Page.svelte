@@ -20,8 +20,11 @@
     aside?: Snippet;
     /** What has to stand with the title, below the lead. */
     told?: Snippet;
-    /** For steps and other drawings: the content fills the window, and the title lies over it. */
-    over?: boolean;
+    /**
+     * For steps and other drawings: the content fills the window, and the title lies over it. `wide`
+     * is for a drawing that leaves room for the title only in a wide window.
+     */
+    over?: boolean | "wide";
     children?: Snippet;
   }
 
@@ -40,7 +43,7 @@
 
 <svelte:head><title>{name} - Battuta</title></svelte:head>
 
-<div class="battuta page {ground}" class:over>
+<div class="battuta page {ground}" class:over class:wide={over === "wide"}>
   <Header {here} {aside} />
   <main>
     <div class="told">
@@ -115,6 +118,11 @@
     padding: 0;
   }
 
+  /* Safari does not stretch it by itself, and steps without a height are not seen. */
+  .over .content > :global(*) {
+    height: 100%;
+  }
+
   /* No room for the title beside the drawing. */
   @media (max-width: 640px), (max-height: 540px) {
     .over main {
@@ -124,6 +132,16 @@
     .over .content {
       grid-row: 2;
       min-height: 22rem;
+    }
+  }
+
+  @media (max-width: 1119px) {
+    .wide main {
+      grid-template-rows: auto 1fr;
+    }
+
+    .wide .content {
+      grid-row: 2;
     }
   }
 </style>
