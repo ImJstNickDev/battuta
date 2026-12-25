@@ -114,7 +114,7 @@ A recipe is a list of stops: what to do, and for how many minutes. Every kind of
 
 A unit can have a second name, `without`, for the keyboards that lack some characters that it is about.
 
-A branch is a section with a `reason`. Branches that belong together share a `family`, such as all the programming languages. A branch that is a whole book has `book` instead of units: it is read page after page, from where the person stopped.
+A `reason` is one useful fact in at most eight words, for a unit or a branch whose name does not say enough. Branches that belong together share a `family`, such as all the programming languages. A branch that is a whole book has `book` instead of units: it is read page after page, from where the person stopped.
 
 **A sentence is known by its text**: the app hides one, or counts it, by [a short code](../docs/architecture.md#content) made from the text itself. Changing a sentence makes a new one.
 

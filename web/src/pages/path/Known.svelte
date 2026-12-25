@@ -2,7 +2,6 @@
   import { go } from "../../app/router.svelte";
   import type { Section, Unit } from "../../learn/types";
   import { m } from "../../paraglide/messages";
-  import { named } from "./items";
   import TextButton from "../../look/TextButton.svelte";
 
   interface Props {
@@ -26,8 +25,8 @@
 <div role="group" aria-label={m.path_known()} {@attach (box) => box.querySelector("button")?.focus()}>
   <p>{m.path_known_more()}</p>
   <p class="ways">
-    {#if unit}<TextButton label={m.path_skip_unit({ name: named(unit.names) })} onpress={() => go(`/type/skip:${unit.id}`)} />{/if}
-    <TextButton label={m.path_skip_section({ name: named(section.names) })} onpress={() => go(`/type/skip:${section.id}`)} />
+    {#if unit}<TextButton label={m.path_skip_unit()} onpress={() => go(`/type/skip:${unit.id}`)} />{/if}
+    <TextButton label={m.path_skip_section()} onpress={() => go(`/type/skip:${section.id}`)} />
     <TextButton label={m.path_cancel()} onpress={cancel} />
   </p>
 </div>

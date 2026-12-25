@@ -217,7 +217,7 @@ test.describe("the window", () => {
 
   test("says how to go on when the keys go elsewhere", async ({ page }) => {
     await open(page, { lines: "il gatto dorme" });
-    const lost = page.getByText("Click here, or press space, to go on");
+    const lost = page.getByText("Click here or press space to go on");
     await expect(lost).toBeHidden();
     await page.keyboard.type("il");
     await field(page).evaluate((element) => element.blur());
@@ -244,10 +244,10 @@ test.describe("leaving", () => {
     await open(page, { lines: "il gatto dorme" });
     await page.keyboard.type("il");
     await page.keyboard.press("Escape");
-    await expect(note(page, "what you typed does not count")).toBeVisible();
+    await expect(note(page, "this exercise does not count")).toBeVisible();
     // Whoever goes on typing has answered.
     await page.keyboard.type(" g");
-    await expect(note(page, "what you typed does not count")).toBeHidden();
+    await expect(note(page, "this exercise does not count")).toBeHidden();
     expect(await behind(page)).toBe(4);
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
@@ -258,7 +258,7 @@ test.describe("leaving", () => {
 test("who listens hears the letter and the way to it, in the pauses only", async ({ page }) => {
   await open(page, { lines: "fjf jfj", layout: "it-windows" });
   const status = page.getByRole("main").getByRole("status");
-  await expect(status).toHaveText("f j f. f: left index finger, where it rests.");
+  await expect(status).toHaveText("f j f. f: left index finger, home row.");
   await status.evaluate((element) => {
     const said: (string | null)[] = [];
     Object.assign(globalThis, { said });
@@ -348,9 +348,7 @@ test.describe("from one stop to the next", () => {
     await type(page);
     await expect(title(page)).toHaveText("First stop!");
     await expect(title(page)).toBeFocused();
-    await expect(title(page)).toHaveAccessibleDescription(
-      /first \d+ letters.*Press space to go on/s,
-    );
+    await expect(title(page)).toHaveAccessibleDescription(/worth a point.*Press space to go on/s);
     await page.keyboard.press("Space");
     await expect(title(page)).toHaveText("First stop!");
     // A key that somebody still holds is not an answer.

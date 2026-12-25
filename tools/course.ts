@@ -276,7 +276,7 @@ export function checkCourse(path: string): { problems: string[]; report: string 
   for (const branch of branches) {
     checkId(branch.id);
     checkNames(branch.id, branch.names);
-    checkNames(branch.id, branch.reason);
+    if (branch.reason) checkNames(branch.id, branch.reason);
     if (branch.family) checkNames(branch.id, branch.family.names);
     if (branch.book ? branch.units.length > 0 : branch.units.length === 0)
       complain(branch.id, "a branch has either units or a book");

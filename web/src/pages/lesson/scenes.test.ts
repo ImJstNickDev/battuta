@@ -71,7 +71,7 @@ describe("the scenes after a stop", () => {
       "5 giorni di",
       "Hai vinto una",
       expect.stringMatching(/^Adesso sei/u),
-      "Hai vinto una",
+      "Hai vinto un",
     ]);
   });
 

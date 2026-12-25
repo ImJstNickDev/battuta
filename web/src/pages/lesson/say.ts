@@ -34,7 +34,7 @@ export function nameOf(key: string): string {
 
 const fingerName = (finger: Finger) => m.lesson_finger({ finger: String(finger) });
 
-/** `indice sinistro, una fila sopra, un tasto più a destra` */
+/** `indice sinistro, una riga sopra, un tasto più a destra` */
 function wayTo(chord: Chord, shape: Layout["shape"]): string {
   const { finger, across, up, hold, rest } = describe(chord, shape);
   const still = across === 0 && up === 0 && rest !== "Space";
@@ -53,7 +53,7 @@ function wayTo(chord: Chord, shape: Layout["shape"]): string {
   ].join(", ");
 }
 
-/** What to type and how: `f: indice sinistro, dove riposa.` Nothing if this keyboard has no way. */
+/** What to type and how: `f: indice sinistro, riga centrale.` Nothing if this keyboard has no way. */
 export function directions(layout: Layout, key: string): string {
   const [first, second] = chordsFor(layout, key).map((chord) => wayTo(chord, layout.shape));
   if (!first) return "";

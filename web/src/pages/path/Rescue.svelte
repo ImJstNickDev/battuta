@@ -25,8 +25,8 @@
 <main class="battuta pink page">
   <div class="told">
     <h1>{m.path_repair({ days: repair.days })}</h1>
-    <p>{m.path_repair_more({ days: repair.days })}</p>
-    <TextButton label={m.path_repair_drop({ days: repair.days })} onpress={ondrop} />
+    <p>{m.path_repair_more()}</p>
+    <TextButton label={m.path_repair_drop()} onpress={ondrop} />
   </div>
   <div class="view">
     <Stairs count={days + 3} here={days + 1} behindFirst={repair.days > days} need={300}>
@@ -37,7 +37,7 @@
             <p><Upright text={m.path_repair_task()} /></p>
             <span></span>
             {#if hands.typing}
-              <SpaceBar label={m.path_repair_go({ days: repair.days })} onpress={() => go(`/type/repair:${repair.day}`)} />
+              <SpaceBar label={m.path_start()} onpress={() => go(`/type/repair:${repair.day}`)} />
             {:else}<p><Upright text={m.path_touch()} /></p>{/if}
           </div>
         {:else}

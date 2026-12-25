@@ -77,7 +77,8 @@ export interface Section {
 
 /** Where the path goes after its last unit. */
 export interface Branch extends Section {
-  readonly reason: Names;
+  /** Only what its name does not say. */
+  readonly reason?: Names;
   /** Branches that belong together, such as the programming languages. */
   readonly family?: { readonly id: string; readonly names: Names };
   /** It is a whole book, and it has no units: `it/pinocchio`. */

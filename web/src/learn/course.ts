@@ -18,7 +18,7 @@ export interface CourseFile {
 }
 
 export interface BranchFile extends GroupFile {
-  readonly reason: Names;
+  readonly reason?: Names;
   readonly family?: { readonly id: string; readonly names: Names };
   readonly book?: string;
 }
@@ -126,7 +126,14 @@ export function readCourse(file: CourseFile): Course {
   const branches = file.branches.map((branch): Branch => {
     const { id, names, reason, family, book } = branch;
     const units = unitsOf(branch, late);
-    return { id, names, reason, ...(family && { family }), ...(book && { book }), units };
+    return {
+      id,
+      names,
+      ...(reason && { reason }),
+      ...(family && { family }),
+      ...(book && { book }),
+      units,
+    };
   });
   return assemble({
     language: file.language,

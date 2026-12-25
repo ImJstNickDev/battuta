@@ -21,8 +21,8 @@
 
 <main class="battuta scene {ground}">
   <div class="told">
-    <h1 aria-describedby="lead next">{title}</h1>
-    <p id="lead">{lead}</p>
+    <h1 aria-describedby={lead ? "lead next" : "next"}>{title}</h1>
+    {#if lead}<p id="lead">{lead}</p>{/if}
     {#if link}<TextButton href={link.to} label={link.label} />{/if}
   </div>
   <div class="view">

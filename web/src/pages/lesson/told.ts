@@ -59,7 +59,7 @@ export function marksFor(
   const marks = given ?? marksOf(run, usual);
   const [right, typed] = [inFigures(score.right), inFigures(score.typed)];
   return [
-    { name: m.lesson_mark_end(), detail: m.lesson_mark_end_more(), won: marks.end },
+    { name: m.lesson_mark_end(), detail: "", won: marks.end },
     {
       name: m.lesson_mark_precise(),
       detail: marks.precise
@@ -109,7 +109,7 @@ export function leadOf(
   { left, again, needed: now = needed }: Next,
 ): string {
   const accuracy = accuracyOf(run.score);
-  if (first) return m.lesson_lead_first({ count: run.score.typed });
+  if (first) return m.lesson_lead_first();
   if (passed === false) {
     if (!again) return m.lesson_lead_missed_review({ accuracy, needed });
     return now < needed
@@ -128,7 +128,7 @@ export function leadOf(
   // In a game the words come and go by themselves: its numbers say little of the hands.
   if (game === "text" && advice?.kind === "letter")
     return m.lesson_advice_letter({
-      letter: capital(nameOf(advice.letter)),
+      letter: nameOf(advice.letter),
       times: advice.times,
       all: advice.all,
     });
@@ -137,7 +137,3 @@ export function leadOf(
   if (game === "text" && advice?.kind === "pauses") return m.lesson_advice_pauses();
   return left > 0 && unit && stop ? m.lesson_lead_left({ left, name: named(unit.names) }) : "";
 }
-
-/** At the head of a sentence. The letter itself stays small. */
-const capital = (text: string) =>
-  text.length > 1 ? text.replace(/^\p{L}/u, (letter) => letter.toUpperCase()) : text;

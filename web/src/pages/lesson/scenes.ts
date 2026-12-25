@@ -13,7 +13,8 @@ import { named, weekday } from "../path/items";
 export interface Scene {
   readonly ground: Ground;
   readonly title: string;
-  readonly lead: string;
+  /** Only what the title and the steps do not say. */
+  readonly lead?: string;
   /** Steps behind, the white one where the ball lands, and those to come. */
   readonly behind: readonly string[];
   readonly name: string;
@@ -109,7 +110,6 @@ export function scenesOf(
     scenes.push({
       ground: "lilac",
       title: m.lesson_scene_level({ name }),
-      lead: m.lesson_scene_level_more({ level: after.number }),
       behind: NAMES.slice(Math.max(0, at - 2), at).map((one) => levelName(one, form)),
       name,
       detail: m.lesson_scene_level_name({ level: after.number }),
@@ -122,7 +122,6 @@ export function scenesOf(
     scenes.push({
       ground: "sun",
       title: m.lesson_scene_prize({ count: won.length }),
-      lead: m.lesson_scene_prize_more({ count: won.length }),
       behind: others.map(prizeName),
       name: prizeName(prize),
       detail: m.lesson_scene_prize_slot({ slot: slotOf(prize) }),

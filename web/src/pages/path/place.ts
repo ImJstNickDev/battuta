@@ -51,7 +51,7 @@ export const followed = ({ branches }: Course, runs: readonly Run[]): readonly B
 export interface Family {
   readonly id: string;
   readonly names: Names;
-  /** Nothing when it holds several branches: each has its own. */
+  /** Nothing when its name says enough, or when it holds several branches. */
   readonly reason?: Names;
   readonly branches: readonly Branch[];
 }
@@ -62,5 +62,5 @@ export const familiesOf = ({ branches }: Course): readonly Family[] =>
     const [first] = group;
     if (!first) return [];
     const { id, names, reason, family } = first;
-    return [family ? { ...family, branches: group } : { id, names, reason, branches: group }];
+    return [{ ...(family ?? { id, names, ...(reason && { reason }) }), branches: group }];
   });

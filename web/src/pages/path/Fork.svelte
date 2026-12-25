@@ -11,9 +11,6 @@
   import { named, shareOf } from "./items";
   import { familiesOf, followed } from "./place";
 
-  /** What one does in a family. Its branches say the rest. */
-  const ABOUT: Readonly<Record<string, () => string>> = { code: m.path_code, books: m.path_books };
-
   const path = $derived(app.path);
   const mine = $derived(new Set(path && followed(path.course, app.runs)));
 
@@ -43,7 +40,7 @@
     <span class="name"><Upright text={label || (begun ? m.path_branch_on() : m.path_branch_go())} /></span>
     {#if begun}
       {#await placeIn(course, branch) then text}<span class="place"><Upright {text} /></span>{/await}
-    {:else if branch.book}<span class="place"><Upright text={named(branch.reason)} /></span>{/if}
+    {:else if branch.book && branch.reason}<span class="place"><Upright text={named(branch.reason)} /></span>{/if}
   {/snippet}
   {#if open}
     <button type="button" class="block" class:begun class:book={branch.book} onclick={() => choose(course, branch)}>{@render words()}</button>
@@ -57,7 +54,7 @@
       <p>
         {#if !finished}{m.path_locked()}
         {:else if mine.size > 0}{m.path_choose_more()}
-        {:else}{m.path_choose_first({ all: course.units.length })}{/if}
+        {:else}{m.path_choose_first()}{/if}
         <TextButton label={m.path_whole()} href="/path" />
       </p>
     {/snippet}
@@ -66,12 +63,11 @@
         <li>
           <div>
             <h2>{named(names)}</h2>
-            {#if reason}<p>{named(reason)}</p>
-            {:else if ABOUT[id]}<p>{ABOUT[id]()}</p>{/if}
+            {#if reason}<p>{named(reason)}</p>{/if}
           </div>
           <div class="blocks">
             {#each branches as branch (branch.id)}
-              {@render block(course, branch, finished, reason ? "" : named(branch.names))}
+              {@render block(course, branch, finished, branch.family ? named(branch.names) : "")}
             {/each}
           </div>
         </li>

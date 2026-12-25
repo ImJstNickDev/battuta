@@ -408,7 +408,7 @@ describe("places", () => {
     });
     expect(findStop(COURSE, "skip:it.home")?.stop.needed).toBe(90);
     expect(findStop(COURSE, "stop:it.code.rust.dense.challenge")?.unit.names.en).toBe(
-      "Dense snippets",
+      "Complex code",
     );
     expect(findStop(COURSE, "stop:it.fj.99")).toBeUndefined();
   });

@@ -159,7 +159,7 @@
               style:height={step && `${step.height}px`}
             >
               <h2><Upright text={name} /><span class="unseen">{m.lesson_star({ won: won ? "yes" : "no" })}</span></h2>
-              <p><Upright text={detail} /></p>
+              {#if detail}<p><Upright text={detail} /></p>{/if}
             </div>
           </li>
         {/each}

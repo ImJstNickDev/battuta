@@ -18,7 +18,7 @@
 </script>
 
 <p class="days">
-  <span>{streak.days > 0 ? m.path_streak({ days: streak.days }) : m.path_streak_none()}</span>
+  <span>{m.path_streak({ days: streak.days })}</span>
   <!-- The days are steps too. One that was missed is not there. -->
   <span class="week" role="list">
     {#each streak.week as { day, state }, index (day)}

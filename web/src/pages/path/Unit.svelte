@@ -37,7 +37,6 @@
   const at = $derived(among.indexOf(unit));
   const group = $derived(branch ?? path.course.sections.find(({ id }) => id === unit.group));
   const inside = $derived(group?.units.indexOf(unit) ?? -1);
-  const name = $derived(named(unit.names));
 
   const first = $derived(today && app.runs.length === 0 && unit.number === 1);
   const away = $derived.by(() => {
@@ -52,11 +51,9 @@
   });
 
   const reason = $derived.by(() => {
-    if (first) return m.path_first();
     if (away >= AWAY) return m.path_return_more({ days: away });
     if (progress === "done") return path.skipped.has(unit.id) ? m.path_jumped() : m.path_behind();
-    if (unit.reason) return named(unit.reason);
-    return progress === "later" ? m.path_ahead() : "";
+    return unit.reason ? named(unit.reason) : "";
   });
 
   const home = (other: Unit) => (path.stateOf(other) === "now" && !path.finished ? "/" : `/path/${other.id}`);
@@ -115,7 +112,7 @@
 <!-- Also when a stop arrives that was done on another device: the ball jumps on from here. -->
 {#key `${unit.id} ${path.at}`}
   <Scene
-    title={away >= AWAY ? m.path_return({ name }) : name}
+    title={named(unit.names)}
     {told}
     row={rowOf(path, unit, prize)}
     way={branch?.id ?? path.course.language}
