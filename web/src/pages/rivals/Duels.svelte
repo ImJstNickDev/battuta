@@ -1,17 +1,18 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { getDuels } from "../../api/client";
   import type { DuelRow } from "../../api/generated/DuelRow";
   import Page from "../../app/Page.svelte";
   import { go } from "../../app/router.svelte";
+  import { toTitle } from "../../look/focus";
   import Rows from "../../look/Rows.svelte";
   import SpaceBar from "../../look/SpaceBar.svelte";
   import TextButton from "../../look/TextButton.svelte";
-  import { speedOf } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import { seenBy } from "./duels";
   import Gate from "./Gate.svelte";
-  import { dateOf, myself, told } from "./said";
+  import { dateOf, myself, rounded, told } from "./said";
   import Send from "./Send.svelte";
   import Share from "./Share.svelte";
   import Track, { type Lane } from "./Track.svelte";
@@ -34,16 +35,17 @@
 
   const all = $derived((rows ?? []).map((row) => Object.assign(seenBy(row), { row })));
   const waiting = $derived(all.filter(({ state }) => state === "answer"));
-  const open = $derived([...waiting.slice(1), ...all.filter(({ state }) => state === "wait")]);
+  /** Whoever has to answer does it first: a new challenge can wait. */
+  let sending = $state(false);
+  const answering = $derived(waiting.length > 0 && !sending);
+  /** The first one that waits is the button of the page. */
+  const open = $derived([...waiting.slice(answering ? 1 : 0), ...all.filter(({ state }) => state === "wait")]);
   const closed = $derived(all.filter(({ state }) => state !== "answer" && state !== "wait"));
   const known = $derived([...new Set(all.flatMap(({ other }) => (other ? [other.name] : [])))]);
 
   /** The last text that somebody else can type too. */
   const last = $derived(app.runs.findLast(({ place }) => /^(?:test|text|hard):/u.test(place)));
 
-  /** Whoever has to answer does it first: a new challenge can wait. */
-  let sending = $state(false);
-  const answering = $derived(waiting.length > 0 && !sending);
   let to = $state("");
 
   const nobody = { ball: "plain", colours: "plain", title: "", plate: "plain" };
@@ -65,9 +67,14 @@
 
   const title = $derived.by(() => {
     const name = waiting[0]?.other?.name ?? "";
-    if (name) return m.rivals_duels_waiting({ count: waiting.length, name });
-    return m.rivals_duels_empty();
+    return answering && name ? m.rivals_duels_waiting({ count: waiting.length, name }) : m.rivals_duels_new();
   });
+
+  async function send(): Promise<void> {
+    sending = true;
+    await tick();
+    toTitle();
+  }
 
   type One = (typeof all)[number];
   const nameOf = ({ state, other, row }: One) => {
@@ -80,7 +87,7 @@
   const moreOf = ({ state, row, mine, theirs }: One) => {
     const day = dateOf(row.at);
     if (state === "answer" || state === "wait") return day;
-    return m.rivals_row_speeds({ mine: told(mine), theirs: told(theirs), day });
+    return m.rivals_row_speeds({ mine: rounded(mine), theirs: told(theirs), day });
   };
 </script>
 
@@ -93,19 +100,15 @@
       {#if answering}
         <div class="words">
           <SpaceBar alone label={m.rivals_duels_go()} onpress={() => go(`/duel/${waiting[0]?.row.code}`)} />
-          <TextButton label={m.rivals_duels_send()} onpress={() => (sending = true)} />
+          <TextButton label={m.rivals_duels_new()} onpress={send} />
         </div>
+      {:else if last}
+        <Send run={last} {known} bind:name={to} onsent={() => void read()} />
       {:else}
-        <section>
-          <h2>{m.rivals_duels_send()}</h2>
-          {#if last}
-            <p>{m.rivals_duels_which({ speed: told(speedOf(last.score)) })}</p>
-            <div class="send"><Send run={last} {known} main bind:name={to} onsent={() => void read()} /></div>
-          {:else}
-            <p>{m.rivals_duels_no_text()}</p>
-            <TextButton label={m.rivals_duels_to_free()} href="/free" />
-          {/if}
-        </section>
+        <div>
+          <p>{m.rivals_duels_no_text()}</p>
+          <SpaceBar alone label={m.rivals_duels_test()} onpress={() => go("/type/test:25w")} />
+        </div>
       {/if}
       {#if open.length > 0}
         <section>
@@ -133,15 +136,15 @@
 </Gate>
 
 <style>
-  .send {
-    margin-top: 1rem;
-  }
-
   .words {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem 2rem;
     align-items: center;
+  }
+
+  div > p {
+    margin-bottom: 1rem;
   }
 
   .picture {

@@ -12,6 +12,7 @@
     /** The one that the person learns, unless somebody has chosen another. */
     language?: string;
     wait?: number;
+    leaving?: string;
     ghost?: NonNullable<TypingProps["ghost"]>;
     above: Snippet;
     /** The letter to type now. */

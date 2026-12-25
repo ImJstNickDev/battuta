@@ -20,7 +20,7 @@
   import { seenBy } from "./duels";
   import Pauses from "./Pauses.svelte";
   import { room } from "./room.svelte";
-  import { dayName, problem } from "./said";
+  import { dayName, MOST, problem } from "./said";
 
   interface Step {
     readonly id: "week" | "duels" | "race" | "boards";
@@ -31,7 +31,7 @@
     readonly people: readonly Person[];
   }
 
-  const { accuracy: needed, minutes } = params.hard;
+  const { accuracy: needed } = params.hard;
   const me = $derived(app.info?.me);
   const week = $derived(hardOfWeek(app.runs, app.settings.language, app.today));
   const { pauses } = $derived(app.streak);
@@ -64,72 +64,81 @@
 
   const steps = $derived.by((): Step[] => {
     const [first] = waiting;
-    const guest = m.rivals_guest_title();
     const duel: Step = {
       id: "duels",
       href: "/rivals/duels",
       name: m.rivals_duels(),
-      hint: !me ? guest : first ? m.rivals_duels_waiting({ count: waiting.length, name: first.from.name }) : m.rivals_duels_none(),
+      hint: first ? m.rivals_duels_waiting({ count: waiting.length, name: first.from.name }) : m.rivals_duels_none(),
       people: waiting.slice(0, 3).map(({ from }) => from),
     };
-    const race: Step = { id: "race", href: "/rivals/race", name: m.rivals_race(), hint: me ? m.rivals_race_hint() : guest, people: [] };
+    const race: Step = { id: "race", href: "/rivals/race", name: m.rivals_race(), hint: m.rivals_race_people({ most: MOST }), people: [] };
     return [
       { id: "week", href: `/type/${week.place}`, name: m.rivals_week(), hint: m.rivals_week_done(), people: [] },
       // Only what is done stays behind.
       ...(week.won && !first ? [race, duel] : [duel, race]),
       ...(app.info?.boards
-        ? [{ id: "boards", href: "/rivals/boards", name: m.rivals_boards(), hint: me ? place || m.rivals_boards_off() : guest, people: podium } as const]
+        ? [{ id: "boards", href: "/rivals/boards", name: m.rivals_boards(), hint: place || m.rivals_boards_off(), people: podium } as const]
         : []),
     ];
   });
   /** The first thing that is still to do: the week, then whoever waits for you, then a race. */
   const here = $derived(week.won && me ? 1 : 0);
 
-  const title = $derived(
-    week.won ? m.rivals_week_won() : pauses < params.streak.pauses ? m.rivals_week_open() : m.rivals_week_full({ most: pauses }),
-  );
-  const lead = $derived(
-    week.won ? m.rivals_week_won_more({ day: dayName(addDays(week.until, 1)) }) : m.rivals_week_open_more(),
-  );
+  /** A name can go on two lines, and only a very long word makes the letters small. */
+  const lettersOf = (name: string) =>
+    Math.max(14, Math.min(name.length, 18), ...name.split(" ").map((word) => word.length));
+
+  /** There is no room for another pause. */
+  const full = $derived(pauses === params.streak.pauses);
+  const title = $derived.by(() => {
+    if (week.won) return m.rivals_week_won();
+    return full ? m.rivals_week_most({ most: pauses }) : m.rivals_week_open();
+  });
+  const lead = $derived.by(() => {
+    if (week.won) return m.rivals_week_won_more({ day: dayName(addDays(week.until, 1)) });
+    return full ? m.rivals_week_most_more() : m.rivals_week_open_more();
+  });
 </script>
 
 {#snippet told()}
   <p class="lead">{lead}</p>
-  <div class="pauses"><Pauses kept={pauses} prize={week.won ? "won" : "open"} /></div>
+  <Pauses kept={pauses} prize={week.won ? "won" : "open"} />
   {#if !me}
-    <p><TextButton label={m.rivals_guest_login()} href="/login" /></p>
+    <p>{m.rivals_guest()} <TextButton label={m.rivals_guest_login()} href="/login" /></p>
   {:else if room.problem}<p role="alert">{room.problem}</p>{/if}
 {/snippet}
 
 <Page ground="pink" here="rivals" {title} name={m.rivals_name()} {told} over>
-  <div class="view">
-  <nav class="list" aria-label={m.rivals_name()}>
-    {#each steps as { id, href, name, hint }, index (id)}
-      {#if index !== here}<p>{#if me}<a {href}>{name}</a>{:else}<b>{name}</b>{/if} <span>{hint}</span></p>{/if}
-    {/each}
-  </nav>
+  <div class="view" class:listed={me}>
+  {#if me}
+    <nav class="list" aria-label={m.rivals_name()}>
+      {#each steps as { id, href, name }, index (id)}
+        {#if index !== here}<TextButton label={name} {href} />{/if}
+      {/each}
+    </nav>
+  {/if}
   {#key here}
-    <Stairs count={steps.length} {here} tempo={90} behindFirst={false} need={300} tail={200} widest={250}>
+    <Stairs count={steps.length} {here} tempo={90} behindFirst={false} need={330} tail={200} widest={250}>
       {#snippet step(index, state)}
         {@const one = steps[index]}
         {#if one && state === "now"}
           <div class="strike">
             {#if one.id === "week"}
-              <h2 style:--letters={one.name.length}><Upright text={one.name} /></h2>
+              <h2 class="long"><Upright text={one.name} /></h2>
               <p>
-                <Upright text={best > 0 && !week.won ? m.rivals_week_again({ best, needed }) : m.rivals_week_task({ minutes, needed })} />
+                <Upright text={best > 0 && !week.won ? m.rivals_week_again({ best, needed }) : m.rivals_week_task({ needed })} />
               </p>
               {#if hands.typing}<SpaceBar label={m.rivals_begin()} onpress={() => go(one.href)} />
               {:else}<p class="touch"><Upright text={m.rivals_touch()} /></p>{/if}
             {:else if one.id === "duels"}
               {@const name = waiting[0]?.from.name ?? ""}
-              <h2 style:--letters={m.rivals_duel({ name }).length}><Upright text={m.rivals_duel({ name })} /></h2>
-              <p><Upright text={m.rivals_duels_lead()} /></p>
+              <h2 class="long" style:--letters={lettersOf(name)}><Upright text={m.rivals_duel({ name })} /></h2>
+              <p><Upright text={m.rivals_duels_task()} /></p>
               <SpaceBar label={m.rivals_duels_go()} onpress={() => go(`/duel/${waiting[0]?.code}`)} />
             {:else}
               <h2 style:--letters={one.name.length}><Upright text={one.name} /></h2>
-              <p><Upright text={m.rivals_race_task()} /> <a href={one.href}><Upright text={m.rivals_race_code()} /></a></p>
-              <SpaceBar label={m.rivals_race_make()} onpress={room.make} busy={room.busy} />
+              <p><Upright text={m.rivals_race_task()} /> <a href={one.href}><Upright text={m.rivals_race_have()} /></a></p>
+              <SpaceBar label={m.rivals_race_open()} onpress={room.make} busy={room.busy} />
             {/if}
           </div>
         {:else if one}
@@ -155,10 +164,6 @@
     max-width: max(17em, min(24em, 50vw));
   }
 
-  .pauses {
-    margin: calc(14 * var(--d)) 0 calc(8 * var(--d));
-  }
-
   .sign {
     position: absolute;
     inset: 0;
@@ -175,7 +180,8 @@
   }
 
   strong {
-    font-size: max(1.25rem, calc(26 * var(--d)));
+    /* "Challenges" is the longest word, and has to stay on a narrow step. */
+    font-size: max(1rem, min(calc(26 * var(--d)), calc((var(--narrow) - 1rem) / 5.4)));
     font-weight: 800;
     letter-spacing: -0.02em;
     line-height: 1.05;
@@ -192,6 +198,13 @@
     gap: 4px;
     transform: skewX(calc(-1 * var(--lean)));
     transform-origin: 0 100%;
+  }
+
+  /* Two lines: on one it would be smaller than the words below it. */
+  .strike .long {
+    --letters: 14;
+
+    white-space: normal;
   }
 
   .touch {
@@ -219,17 +232,32 @@
 
   @media (max-width: 700px) {
     .view {
-      grid-template-rows: auto minmax(26rem, 1fr);
+      --least: 24rem;
+
+      grid-template-rows: minmax(var(--least), 1fr);
+    }
+
+    .listed {
+      grid-template-rows: auto minmax(var(--least), 1fr);
     }
 
     .list {
-      display: grid;
-      gap: 0.75rem;
-      padding: 1.25rem var(--margin) 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem 1.5rem;
+      padding: 0.75rem var(--margin) 0;
+    }
+  }
+
+  /* The words of the step take more lines, and have to end above its button. */
+  @media (max-width: 370px) {
+    .view {
+      --least: 28rem;
     }
 
-    .list :is(a, b) {
-      font-weight: 800;
+    .strike p {
+      font-size: 1rem;
+      line-height: 1.25;
     }
   }
 </style>

@@ -37,8 +37,13 @@ test("a guest has the challenge of the week, and hears what needs an account", a
   await installation.letGuestsIn();
   await page.goto(`${installation.address}/rivals`);
   await expect(title(page)).toHaveText("Win a pause");
-  await expect(page.getByText("You need an account").last()).toBeVisible();
+  await expect(page.getByText("need an account")).toBeVisible();
   await expect(page.getByRole("link", { name: "Live race" })).toHaveCount(0);
+  // On a phone the steps have the rest of the window, also without the list of links above them.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const step = page.locator(".strike");
+  await expect.poll(async () => (await step.boundingBox())?.height).toBeGreaterThan(200);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.keyboard.press("Space");
   await expect(field(page)).toBeFocused();
   await expect(page).toHaveURL(/\/type\/hard:en\.\d{4}-W\d\d$/u);
@@ -69,6 +74,12 @@ test("a challenge goes to somebody with a text, and comes back with who was fast
   const milo = await enter(browser, installation, "Milo");
   await milo.goto("/rivals/duels");
   await expect(title(milo)).toHaveText("Rosa challenges you");
+  // Whoever would rather send one first does not lose sight of the one that waits.
+  await milo.getByRole("button", { name: "Challenge anybody" }).click();
+  await expect(title(milo)).toHaveText("Challenge anybody");
+  await expect(milo.getByRole("link", { name: "Answer" })).toBeVisible();
+  await milo.reload();
+  await milo.getByRole("button", { name: "Press space to answer" }).waitFor();
   await milo.keyboard.press("Space");
   await milo.getByRole("button", { name: "Press space to start" }).waitFor();
   await milo.keyboard.press("Space");
@@ -88,7 +99,7 @@ test("two people race in a room, also when the network goes away for a moment", 
   for (const name of ["Rosa", "Milo"]) await installation.person(name);
   const rosa = await enter(browser, installation, "Rosa");
   await rosa.goto("/rivals/race");
-  await rosa.getByRole("button", { name: "Press space" }).waitFor();
+  await rosa.getByRole("button", { name: "Press space to open a room" }).waitFor();
   await rosa.keyboard.press("Space");
   await expect(title(rosa)).toHaveText("You are the only one");
   const { pathname } = new URL(rosa.url());
@@ -100,8 +111,10 @@ test("two people race in a room, also when the network goes away for a moment", 
   });
   // The code as somebody reads it aloud.
   await milo.goto("/rivals/race");
-  await milo.getByRole("textbox").fill(pathname.replace("/race/", "").toUpperCase());
-  await milo.keyboard.press("Enter");
+  await milo.getByRole("button", { name: "Press space to open a room" }).waitFor();
+  await milo.keyboard.type(pathname.replace("/race/", "").toUpperCase(), { delay: 20 });
+  await expect(milo.getByRole("button", { name: "Press space to go in" })).toBeVisible();
+  await milo.keyboard.press("Space");
   await expect(title(milo)).toHaveText("There are 2 of you");
   await expect(title(rosa)).toHaveText("There are 2 of you");
   await expect(milo.getByRole("button", { name: "Press space" })).toHaveCount(0);
@@ -125,7 +138,8 @@ test("two people race in a room, also when the network goes away for a moment", 
   ]);
   for (const page of [rosa, milo])
     await expect(title(page)).toHaveText(/^(?:First|Second) place$/u, { timeout: 15_000 });
-  await expect(rosa.getByRole("listitem").filter({ hasText: "100" })).toHaveCount(2);
+  await expect(rosa.getByRole("listitem").filter({ hasText: "words a minute" })).toHaveCount(2);
+  await expect(rosa.getByText("100 letters right out of 100")).toBeVisible();
 
   // For a moment the bar does nothing: somebody may still be typing.
   await rosa.waitForTimeout(1500);
@@ -151,6 +165,37 @@ test("the leaderboards show nobody who has not joined, and let everybody out", a
   await page.keyboard.press("Space");
   await expect(title(page)).toHaveText("You are the only one");
   await expect(page.getByRole("listitem").getByText("Rosa")).toBeVisible();
+  // The button is gone: the keyboard goes on from the title.
+  await expect(title(page)).toBeFocused();
+  // On a phone a name stays in one piece beside a long result.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const person = {
+    name: "Rosa",
+    ball: "plain",
+    colours: "plain",
+    title: "title.head",
+    plate: "plain",
+  };
+  const rows = Array.from({ length: 9 }, (_, index) => ({
+    place: index + 1,
+    person: { ...person, name: index === 0 ? "Rosa" : `Giulietta${index}` },
+    me: index === 0,
+    value: 400,
+    standing: { rank: 5, division: 2 },
+  }));
+  const people = { rank: 9, week: 9, streak: 9 };
+  await page.route(/\/api\/boards/u, async (route) => {
+    await route.fulfill({
+      json: { season: "2026-Q4", people, rank: rows, week: rows, streak: rows },
+    });
+  });
+  await page.reload();
+  await page.getByRole("radio", { name: "Rank" }).check();
+  await page.getByRole("button", { name: "See everybody" }).click();
+  const name = page.getByText("Giulietta1", { exact: true });
+  await expect(name).toBeVisible();
+  expect((await name.boundingBox())?.height).toBeLessThan(30);
+  await page.unroute(/\/api\/boards/u);
   await page.getByRole("button", { name: "Leave the leaderboards" }).click();
   await expect(title(page)).toHaveText("Join the leaderboards?");
   // The server hears it too, and the others see them no more.

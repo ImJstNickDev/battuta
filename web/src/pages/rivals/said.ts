@@ -6,6 +6,9 @@ import { LETTERS_IN_A_WORD } from "../../model";
 import { m } from "../../paraglide/messages";
 import { getLocale } from "../../paraglide/runtime";
 
+/** Lanes of a live race, as the server knows them. */
+export const MOST = 8;
+
 export const inLetters = () => app.settings.unit === "letters";
 
 /** Letters a minute, as the number that this person reads. */
@@ -33,7 +36,8 @@ const short = new Intl.DateTimeFormat(getLocale(), { day: "numeric", month: "lon
 
 /** A day such as `2026-12-28`. */
 export const dayName = (day: string): string => long.format(new Date(day));
-export const dateOf = (at: number): string => short.format(at);
+/** In one piece, at the end of a line. */
+export const dateOf = (at: number): string => short.format(at).replaceAll(" ", "\u00a0");
 
 /** What went wrong with a request, and what to do. */
 export function problem(error: unknown): string {

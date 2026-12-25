@@ -9,6 +9,8 @@ class Room {
   problem = $state("");
 
   make = async (): Promise<void> => {
+    // The bar can be pressed again before the answer.
+    if (this.busy) return;
     this.busy = true;
     this.problem = "";
     try {

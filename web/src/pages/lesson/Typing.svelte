@@ -82,6 +82,8 @@
     veiled?: boolean;
     /** What to say to who listens in place of the next letter. */
     told?: string;
+    /** What leaving in the middle means, said before it happens. */
+    leaving?: string;
     /** Between the header and the text. It must not move the text. */
     above?: Snippet;
   }
@@ -111,6 +113,7 @@
     memory = false,
     veiled = false,
     told,
+    leaving = m.lesson_leaving(),
     above,
   }: Props = $props();
 
@@ -181,7 +184,7 @@
   }
 
   $effect(() => {
-    if (stay.leaving) spoken = m.lesson_leaving();
+    if (stay.leaving) spoken = leaving;
   });
 
   // Settings may change under the hands, from another device: the text does not start again.
@@ -397,7 +400,7 @@
   <div class="notes" aria-hidden="true">
     <p class:off={!noted || stay.leaving} class:strong={urgent}>{note}</p>
     <p class:off={noted || stay.leaving}>{notes?.[row] ?? ""}</p>
-    <p class="strong" class:off={!stay.leaving}>{m.lesson_leaving()}</p>
+    <p class="strong" class:off={!stay.leaving}>{leaving}</p>
   </div>
   <p class="unseen" role="status">{spoken}</p>
   {#if helped}<div class="guide"><Hands {layout} {known} {wanted} {words} /></div>{/if}

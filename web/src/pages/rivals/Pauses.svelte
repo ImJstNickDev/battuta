@@ -5,7 +5,7 @@
   interface Props {
     kept: number;
     /** The one of this week: still to win, or just won. */
-    prize?: "open" | "won" | undefined;
+    prize: "open" | "won";
   }
 
   const { kept, prize }: Props = $props();
@@ -19,15 +19,23 @@
 </script>
 
 <!-- The pauses put aside, and the one to win. -->
-<p class="pauses" role="img" aria-label={m.rivals_pauses({ kept, most })}>
-  {#each { length: most }, index (index)}<i class={stateOf(index)}></i>{/each}
+<p>
+  <span>{m.rivals_pauses({ kept, most })}</span>
+  <span class="blocks">{#each { length: most }, index (index)}<i class={stateOf(index)}></i>{/each}</span>
 </p>
 
 <style>
-  .pauses {
+  p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    align-items: center;
+  }
+
+  .blocks {
     display: flex;
     gap: 6px;
-    padding-left: calc(1.75rem * 5 / 12);
+    padding-left: calc(1.75rem * 5 / 24);
   }
 
   i {

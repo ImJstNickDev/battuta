@@ -13,8 +13,10 @@
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import { hands } from "../path/hands.svelte";
-  import { reachedAt, seenBy } from "./duels";
+  import { reachedAt, type Seen, seenBy } from "./duels";
+  import Flight, { type Climber } from "./Flight.svelte";
   import Gate from "./Gate.svelte";
+  import Out from "./Out.svelte";
   import { recordOf } from "./run";
   import { inLetters, myself, rounded, told } from "./said";
   import Share from "./Share.svelte";
@@ -105,31 +107,42 @@
     if (doing === "typing") return [{ ...other, at: ghost / letters }, { ...me, at: at / letters }];
     if (seen.state === "answer") return [{ ...other, at: 1 }, { ...me, at: 0 }];
     if (seen.state === "wait") return [{ ...me, at: 1 }, { ...other, at: 0 }];
-    // Where each was when the first one came to the end.
-    const most = Math.max(seen.mine, seen.theirs, 1);
-    return [{ ...me, at: seen.mine / most }, { ...other, at: seen.theirs / most }];
+    return [{ ...me, at: 1 }, { ...other, at: 1 }];
+  });
+  /** The one who won, and the other a step below: how far apart they were is in the words. */
+  const podium = $derived.by((): Climber[] | undefined => {
+    if (doing !== "open" || !seen?.other || (seen.state !== "won" && seen.state !== "lost")) return undefined;
+    const won = seen.state === "won";
+    const both = [
+      { person: myself(), me: true, place: won ? 1 : 2, told: told(seen.mine) },
+      { person: seen.other, me: false, place: won ? 2 : 1, told: told(seen.theirs) },
+    ];
+    return won ? both : both.toReversed();
   });
 
   const title = $derived.by(() => {
-    if (doing === "refused" || doing === "again") return m.rivals_duel_refused();
+    if (doing === "refused") return m.rivals_duel_refused();
     if (!row || !seen) return "";
     if (doing === "kept") return m.rivals_duel_typed();
+    if (doing === "again") return m.rivals_duel_again();
     if (seen.state === "answer") return m.rivals_duel({ name });
     if (seen.state === "wait") return row.to ? m.rivals_duel_wait({ name }) : m.rivals_duel_wait_link();
     if (seen.state === "even") return m.rivals_duel_even();
-    const by = Math.abs(rounded(seen.mine) - rounded(seen.theirs));
-    if (seen.state === "won") return inLetters() ? m.rivals_duel_won_letters({ by }) : m.rivals_duel_won({ by });
-    return inLetters() ? m.rivals_duel_lost_letters({ by, name }) : m.rivals_duel_lost({ by, name });
+    return seen.state === "won" ? m.rivals_duel_won() : m.rivals_duel_lost({ name });
   });
+  function apart({ mine: own, theirs }: Seen): string {
+    const by = Math.abs(rounded(own) - rounded(theirs));
+    return inLetters() ? m.rivals_duel_apart_letters({ by }) : m.rivals_duel_apart({ by });
+  }
   const lead = $derived.by(() => {
     if (doing === "refused") return m.rivals_duel_refused_more();
     if (doing === "kept") return m.rivals_duel_kept();
     if (doing === "again") return m.rivals_duel_again_more();
     if (!seen) return "";
     if (seen.state === "answer") return m.rivals_duel_more({ speed: told(pace) });
-    if (seen.state === "wait") return m.rivals_duel_wait_more({ speed: told(pace) });
-    const speeds = m.rivals_duel_speeds({ mine: told(seen.mine), theirs: told(seen.theirs), name });
-    return mine ? `${speeds} ${m.rivals_duel_right({ accuracy: accuracyOf(mine.score) })}` : speeds;
+    if (seen.state === "wait") return m.rivals_duel_yours({ speed: told(pace) });
+    const result = seen.state === "even" ? m.rivals_duel_same({ speed: told(seen.mine) }) : apart(seen);
+    return mine ? `${result} ${m.rivals_duel_right({ accuracy: accuracyOf(mine.score) })}` : result;
   });
 
 </script>
@@ -142,9 +155,11 @@
   <SpaceBar alone deaf={1200} label={m.rivals_back_space()} onpress={() => go("/rivals/duels")} />
 {/snippet}
 
+{#snippet ended()}<div class="ended">{@render home()}</div>{/snippet}
+
 <Gate away={doing === "away"} onretry={read}>
   {#if doing === "gone"}
-    <Page ground="pink" here="rivals" title={m.rivals_duel_gone()} lead={m.rivals_duel_gone_more()}>{@render home()}</Page>
+    <Out title={m.rivals_duel_gone()} lead={m.rivals_duel_gone_more()} name={m.rivals_name()} label={m.app_home()} onpress={() => go("/rivals")} />
   {:else if doing === "typing" && duel}
     <Typist
       name={m.rivals_duel({ name })}
@@ -157,6 +172,10 @@
       {onfinish}
       onleave={() => go("/rivals/duels")}
     />
+  {:else if podium}
+    <Page ground="pink" here="rivals" {title} name={m.rivals_duels()} {lead} told={ended} over>
+      <Flight people={podium} label={m.rivals_duels()} />
+    </Page>
   {:else if row && seen}
     <Page ground="pink" here="rivals" {title} name={m.rivals_duels()} {lead}>
       <Track {lanes} size="large" label={m.rivals_duels()} />
@@ -176,6 +195,10 @@
 <style>
   .wait {
     min-height: var(--height);
+  }
+
+  .ended {
+    margin-top: calc(22 * var(--d));
   }
 
   /* The ball jumps up to here. */

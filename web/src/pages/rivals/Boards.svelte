@@ -1,12 +1,15 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { getBoards } from "../../api/client";
   import type { BoardRow } from "../../api/generated/BoardRow";
   import type { Boards } from "../../api/generated/Boards";
   import { inFigures } from "../../app/numbers";
   import Page from "../../app/Page.svelte";
+  import { go } from "../../app/router.svelte";
   import { seasonOf } from "../../game/calendar";
   import { nameOf } from "../../game/ranks";
   import Choice from "../../look/Choice.svelte";
+  import { toTitle } from "../../look/focus";
   import SpaceBar from "../../look/SpaceBar.svelte";
   import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";
@@ -15,6 +18,7 @@
   import Flight, { type Climber } from "./Flight.svelte";
   import Gate from "./Gate.svelte";
   import Listed from "./Listed.svelte";
+  import Out from "./Out.svelte";
   import { dayName, myself, told } from "./said";
 
   type Board = "week" | "rank" | "streak";
@@ -46,7 +50,30 @@
     if (joined && app.info?.me && app.info.boards) void read();
   });
 
+  // The button that was pressed is often gone with what it has changed. On arrival nothing was pressed.
+  let pressed = false;
+  $effect(() => {
+    void [all, joined, boards];
+    if (pressed) void back();
+  });
+
+  async function back(): Promise<void> {
+    await tick();
+    if (document.activeElement === document.body) toTitle();
+  }
+
+  function show(everybody: boolean): void {
+    pressed = true;
+    all = everybody;
+  }
+
+  function join(): void {
+    pressed = true;
+    app.set("boards", true);
+  }
+
   function leave(): void {
+    pressed = true;
     app.set("boards", false);
     known = false;
     boards = undefined;
@@ -69,14 +96,16 @@
   };
   const options = (["week", "rank", "streak"] as const).map((value) => ({ value, label: NAMES[value]() }));
 
-  const lead = $derived.by(() => {
-    if (board === "week") return m.rivals_board_week_more();
-    if (board === "rank") return m.rivals_board_rank_more({ day: dayName(seasonOf(app.today).to) });
-    return "";
-  });
-
   const rows = $derived(boards?.[board] ?? []);
   const total = $derived(boards?.people[board] ?? 0);
+  const place = $derived(placed(rows, total));
+  /** What the numbers are, or how to have one. */
+  const lead = $derived.by(() => {
+    const day = dayName(seasonOf(app.today).to);
+    if (board === "week") return place ? m.rivals_board_week_more() : m.rivals_absent_week_more();
+    if (board === "rank") return place ? m.rivals_board_rank_more({ day }) : m.rivals_absent_rank_more({ day });
+    return place ? m.rivals_board_streak_more() : m.rivals_absent_streak_more();
+  });
   const people = $derived(
     rows.map((row): Climber => ({ person: row.person, me: row.me, place: row.place, told: resultOf(row) })),
   );
@@ -90,7 +119,7 @@
         place: undefined,
         told: [
           ...(app.rank.standing ? [nameOf(app.rank.standing)] : []),
-          m.rivals_days({ count: app.streak.days }),
+          ...(app.streak.days > 0 ? [m.rivals_days({ count: app.streak.days })] : []),
         ].join(", "),
       },
     ];
@@ -99,11 +128,11 @@
 
 {#snippet choose()}
   <div class="choose">
-    <Choice label={m.rivals_board()} {options} bind:value={board} onchoose={() => (all = false)} />
+    <Choice unseen label={m.rivals_board()} {options} bind:value={board} onchoose={() => (all = false)} />
     <p class="words">
-      {#if all}<TextButton label={m.rivals_steps()} onpress={() => (all = false)} />
+      {#if all}<TextButton label={m.rivals_steps()} onpress={() => show(false)} />
       {:else if total > 5}
-        <TextButton label={m.rivals_everybody({ count: total })} onpress={() => (all = true)} />
+        <TextButton label={m.rivals_everybody()} onpress={() => show(true)} />
       {/if}
       <TextButton label={m.rivals_unjoin()} onpress={leave} />
     </p>
@@ -111,14 +140,12 @@
 {/snippet}
 
 {#snippet join_()}
-  <div class="join"><SpaceBar alone label={m.rivals_join_go()} onpress={() => app.set("boards", true)} /></div>
+  <div class="join"><SpaceBar alone label={m.rivals_join_go()} onpress={join} /></div>
 {/snippet}
 
 <Gate {away} onretry={read}>
   {#if app.info && !app.info.boards}
-    <Page ground="pink" here="rivals" title={m.rivals_boards_none()} lead={m.rivals_boards_none_more()}>
-      <TextButton label={m.rivals_back()} href="/rivals" />
-    </Page>
+    <Out title={m.rivals_boards_none()} lead={m.rivals_boards_none_more()} name={m.rivals_name()} label={m.app_home()} onpress={() => go("/rivals")} />
   {:else if !joined}
     <Page ground="pink" here="rivals" title={m.rivals_join()} name={m.rivals_boards()} lead={m.rivals_join_more()} told={join_} over>
       <Flight people={example} label={m.rivals_boards()} empty={5} />
@@ -127,7 +154,7 @@
     <Page
       ground="pink"
       here="rivals"
-      title={total === 0 ? m.rivals_empty_board() : placed(rows, total) || ABSENT[board]()}
+      title={total === 0 ? m.rivals_empty_board() : place || ABSENT[board]()}
       name={m.rivals_boards()}
       {lead}
       told={choose}
@@ -144,7 +171,8 @@
 
 <style>
   .choose {
-    margin-top: calc(20 * var(--d));
+    /* The ball stands on what is chosen. */
+    margin-top: max(1.25rem, calc(20 * var(--d)));
   }
 
   .words {

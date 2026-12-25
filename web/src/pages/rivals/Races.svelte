@@ -6,34 +6,58 @@
   import { m } from "../../paraglide/messages";
   import Gate from "./Gate.svelte";
   import { room } from "./room.svelte";
-  import { myself } from "./said";
+  import { MOST, myself } from "./said";
   import Track from "./Track.svelte";
 
-  let code = $state("");
+  let written = $state("");
+  const code = $derived(written.replaceAll(/\s/gu, "").toLowerCase());
+  // svelte-ignore non_reactive_update
+  let form: HTMLFormElement;
 
   function onsubmit(event: SubmitEvent): void {
     event.preventDefault();
-    go(`/race/${code.replaceAll(/\s/gu, "").toLowerCase()}`);
+    if (code) go(`/race/${code}`);
+    else void room.make();
+  }
+
+  /** A code has no spaces, so the bar is the button here too. */
+  function onkeydown(event: KeyboardEvent): void {
+    if (event.key !== " " || event.repeat) return;
+    event.preventDefault();
+    form.requestSubmit();
+  }
+
+  /** Whoever has a code types it, wherever the focus is. */
+  function find({ key, ctrlKey, altKey, metaKey, target }: KeyboardEvent): void {
+    if (!/^[a-z]$/iu.test(key) || ctrlKey || altKey || metaKey || target instanceof HTMLInputElement) return;
+    form?.querySelector("input")?.focus();
   }
 </script>
 
+<svelte:window onkeydown={find} />
+
 <Gate>
-  <Page ground="pink" here="rivals" title={m.rivals_race()} lead={m.rivals_race_task()}>
-    <Track lanes={[{ id: 0, person: myself(), me: true, at: 0 }]} room={8} label={m.rivals_race()} />
-    <div>
-      <SpaceBar alone label={m.rivals_race_make()} onpress={room.make} busy={room.busy} />
+  <Page ground="pink" here="rivals" title={m.rivals_race()} lead={m.rivals_race_lead({ most: MOST })}>
+    <form {onsubmit} bind:this={form}>
+      <SpaceBar alone submit label={code ? m.rivals_race_enter() : m.rivals_race_make()} busy={room.busy} />
       {#if room.problem}<p role="alert">{room.problem}</p>{/if}
-    </div>
-    <form {onsubmit}>
       <Field
-        label={m.rivals_race_code()}
-        help={m.rivals_race_code_help()}
-        bind:value={code}
-        required
+        label={m.rivals_race_have()}
+        help={m.rivals_race_have_help()}
+        bind:value={written}
+        {onkeydown}
         autocomplete="off"
         autocapitalize="off"
         spellcheck={false}
       />
     </form>
+    <Track lanes={[{ id: 0, person: myself(), me: true, at: 0 }]} room={MOST} label={m.rivals_race()} />
   </Page>
 </Gate>
+
+<style>
+  form {
+    display: grid;
+    gap: 2rem;
+  }
+</style>

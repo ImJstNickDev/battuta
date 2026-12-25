@@ -10,13 +10,15 @@
   import Upright from "../../look/Upright.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
+  import { hands } from "../path/hands.svelte";
   import Flight, { type Climber } from "./Flight.svelte";
   import Gate from "./Gate.svelte";
   import Listed from "./Listed.svelte";
   import { Live } from "./live.svelte";
+  import Out from "./Out.svelte";
   import { placeNow, ranked, reached } from "./race";
   import { recordOf } from "./run";
-  import { told } from "./said";
+  import { MOST, told } from "./said";
   import Share from "./Share.svelte";
   import Track, { type Lane } from "./Track.svelte";
   import type { Written } from "../lesson/Typing.svelte";
@@ -24,14 +26,13 @@
 
   const { params }: PageProps = $props();
 
-  const MOST = 8;
   const code = $derived(params["code"] ?? "");
 
   const REFUSED = {
     gone: { title: m.rivals_race_gone, more: m.rivals_race_gone_more },
     full: { title: m.rivals_race_full, more: m.rivals_race_full_more },
     elsewhere: { title: m.rivals_race_elsewhere, more: m.rivals_race_elsewhere_more },
-    out: { title: m.rivals_guest_title, more: () => "" },
+    out: { title: m.rivals_guest_title, more: m.rivals_guest_more },
   };
 
   let live = $state.raw<Live>();
@@ -132,18 +133,21 @@
         person: one.person,
         me: one.id === race?.me,
         place: one.place ?? undefined,
-        told: resultOf(one) || m.rivals_race_out(),
+        told: one.speed === null ? m.rivals_race_out() : told(one.speed),
       }),
     ),
   );
   const title = $derived(
-    mine?.place ? placeName(mine.place) : now === "over" ? m.rivals_race_over() : m.rivals_race_unfinished(),
+    mine?.place ? placeName(mine.place) : now === "over" ? m.rivals_race_over() : m.rivals_race_done(),
   );
-  const still = $derived(runners.filter(({ id, place, here }) => id !== race?.me && !place && here).length);
+  /** The others who are not at the end yet. */
+  const behind = $derived(runners.filter(({ id, place }) => id !== race?.me && !place));
+  const still = $derived(behind.filter(({ here }) => here).length);
 
   $effect(() => {
     // The page has changed under whoever is reading it.
     if (now === "nothing" || now === "typing") return;
+    void all;
     quarter = 0;
     void tick().then(toTitle);
   });
@@ -167,7 +171,9 @@
   <div class="again">
     {#if hosting}
       <SpaceBar alone deaf={1200} label={m.rivals_race_again()} onpress={() => live?.start()} />
+      <p>{m.rivals_race_again_more()}</p>
     {:else if host}<p>{m.rivals_race_again_wait({ name: host.person.name })}</p>{/if}
+    {#if all}<TextButton label={m.rivals_steps()} onpress={() => (all = false)} />{/if}
     <TextButton label={m.rivals_back()} href="/rivals" />
   </div>
 {/snippet}
@@ -175,9 +181,7 @@
 <Gate>
   {#if live?.refused}
     {@const why = REFUSED[live.refused]}
-    <Page ground="pink" here="rivals" title={why.title()} name={m.rivals_race()} lead={why.more()}>
-      <SpaceBar alone label={m.rivals_back_space()} onpress={() => go("/rivals/race")} />
-    </Page>
+    <Out title={why.title()} lead={why.more({ most: MOST })} name={m.rivals_name()} label={m.app_home()} onpress={() => go("/rivals")} />
   {:else if now === "waiting" && race}
     <div class="battuta pink room">
       <Header here="rivals" />
@@ -188,6 +192,7 @@
             {#if runners.length === 1}{m.rivals_room_alone_more()}
             {:else}{m.rivals_room_more({ free: MOST - runners.length })}{/if}
           </p>
+          {#if !hands.typing}<p>{m.rivals_touch()}</p>{/if}
         </div>
         {@render track()}
         <div class="door">
@@ -208,6 +213,7 @@
       <Typist
         name={m.rivals_race()}
         intro={m.rivals_race_ready()}
+        leaving={m.rivals_race_leaving()}
         lines={race.lines}
         language={race.language}
         wait={left}
@@ -232,7 +238,8 @@
     >
       {@render track("large")}
       {#if live?.lost && !mine?.place && now === "arrived"}<p role="status">{m.rivals_race_kept()}</p>
-      {:else if still > 0}<p role="status">{m.rivals_race_still({ count: still })}</p>{/if}
+      {:else if still > 0}<p role="status">{m.rivals_race_still({ count: still })}</p>
+      {:else if behind.length > 0}<p role="status">{m.rivals_race_held()}</p>{/if}
     </Page>
   {:else}
     <div class="battuta pink room" aria-busy="true"><Header here="rivals" /></div>
@@ -256,6 +263,7 @@
 
   h1 {
     font-size: max(2.25rem, calc(68 * var(--d)));
+    text-wrap: balance;
   }
 
   .told p {

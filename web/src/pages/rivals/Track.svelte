@@ -36,6 +36,7 @@
 <!-- A lane for each: the start leans as everything does, so all of them are as long. -->
 <ul
   class="track {size}"
+  class:waiting={room > 0}
   style:--count={Math.max(room, lanes.length)}
   style:--letters={letters}
   aria-label={label}
@@ -56,9 +57,11 @@
 <style>
   .track {
     /* As thin as the window asks, and never thinner than a name. */
-    --lane: clamp(1.375rem, calc(34 * var(--d)), 2.75rem);
+    --lane: max(1.375rem, calc(34 * var(--d)));
     --gap: 3px;
-    --type: 1.0625rem;
+    --type: max(1.0625rem, calc(0.46 * var(--lane)));
+    /* How much of the window a long name can take. */
+    --share: 34%;
     --names: calc((0.62 * var(--letters) + 0.75) * var(--type));
     --shift: calc((var(--lane) + var(--gap)) * 5 / 12);
 
@@ -67,7 +70,13 @@
     padding-right: calc(0.7 * var(--lane) + 0.5rem);
   }
 
+  /* Who has come matters more than how long the lanes are. */
+  .waiting {
+    --share: 56%;
+  }
+
   .large {
+    --share: 44%;
     --type: max(1.25rem, calc(26 * var(--d)));
     --lane: max(2.5rem, calc(64 * var(--d)));
     --gap: 4px;
@@ -82,7 +91,7 @@
   li {
     position: relative;
     display: grid;
-    grid-template-columns: min(var(--names), 34%) minmax(0, 1fr);
+    grid-template-columns: min(var(--names), var(--share)) minmax(0, 1fr);
     gap: 1.25rem;
     align-items: center;
     height: var(--lane);

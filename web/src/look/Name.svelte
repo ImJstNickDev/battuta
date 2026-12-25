@@ -91,13 +91,27 @@
   }
 
   @media (max-width: 640px) {
+    /* Beside a long name there is no room: what the row says goes below it. */
     .somebody {
-      gap: 0.5rem;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-content: center;
+      gap: 0 0.5rem;
       padding: 0.5rem 1.375rem 0.625rem 1.75rem;
     }
 
     .ball {
+      grid-row: span 2;
       width: 2.25rem;
+    }
+
+    .name:last-child {
+      grid-row: span 2;
+    }
+
+    .more {
+      margin-left: 0;
+      text-align: left;
     }
 
     b {
