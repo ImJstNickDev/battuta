@@ -18,9 +18,9 @@ const DAY: i64 = 24 * HOUR;
 const PAUSE: f64 = 366.0 * 86_400_000.0;
 /// Longest key log, once unpacked.
 const LOG: usize = 2 << 20;
-const PLACES: [&str; 13] = [
+const PLACES: [&str; 15] = [
     "stop", "review", "skip", "hard", "repair", "book", "exam", "test", "text", "game", "duel",
-    "race", "start",
+    "race", "pairs", "code", "start",
 ];
 
 #[derive(Deserialize)]

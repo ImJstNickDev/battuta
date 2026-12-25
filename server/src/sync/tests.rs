@@ -536,6 +536,34 @@ async fn a_key_log_can_arrive_after_its_run() {
     assert_eq!(keys["keys"], run["keys"]);
 }
 
+/// A new kind of place is easy to forget here, and what people type there would be thrown away.
+#[tokio::test]
+async fn every_place_of_the_document_is_welcome() {
+    let document = include_str!("../../../docs/architecture.md");
+    let table = document
+        .split_once("| Place | Where |\n")
+        .and_then(|(_, rest)| rest.split_once("\n\n"))
+        .expect("the table of places")
+        .0;
+    let (app, _folder) = app();
+    let cookie = person(&app, "Ada", Role::User).await;
+    let mut dice = Dice(1);
+    let runs: Vec<_> = table
+        .split('`')
+        .skip(1)
+        .step_by(2)
+        .map(|place| {
+            let mut run = run_at(&mut dice, now());
+            run["place"] = json!(place.replace(['<', '>'], ""));
+            run
+        })
+        .collect();
+    let sent: Vec<_> = runs.iter().collect();
+    let reply = synced(&app, &cookie, request(&json!(0), &sent, &[], &[])).await;
+    assert_eq!(reply["refused"], json!([]));
+    assert!(runs.len() > 15, "{table}");
+}
+
 #[tokio::test]
 async fn what_is_not_valid_is_refused_alone() {
     let (app, _folder) = app();
