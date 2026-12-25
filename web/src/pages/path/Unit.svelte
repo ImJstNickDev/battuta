@@ -1,0 +1,174 @@
+<script module lang="ts">
+  /** The arrow that was just pressed: on the page of another unit it keeps the focus. */
+  let pressed = "";
+</script>
+
+<script lang="ts">
+  import { go } from "../../app/router.svelte";
+  import { daysBetween } from "../../game/calendar";
+  import type { Branch, PathState, Unit } from "../../learn/types";
+  import SpaceBar from "../../look/SpaceBar.svelte";
+  import { m } from "../../paraglide/messages";
+  import { app } from "../../state/app.svelte";
+  import { hands } from "./hands.svelte";
+  import { named, rowOf, type Prize } from "./items";
+  import Scene from "./Scene.svelte";
+  import ViewWord from "./ViewWord.svelte";
+  import Week from "./Week.svelte";
+  import TextButton from "../../look/TextButton.svelte";
+
+  interface Props {
+    /** Where somebody is on the way that is on the page: the common path, or a branch. */
+    path: PathState;
+    unit: Unit;
+    /** All the units of that way. */
+    among: readonly Unit[];
+    branch?: Branch | undefined;
+  }
+
+  const { path, unit, among, branch }: Props = $props();
+
+  /** Days without typing after which somebody is welcomed back. */
+  const AWAY = 10;
+
+  const progress = $derived(path.stateOf(unit));
+  /** The whole page is about what to do now. */
+  const today = $derived(progress === "now");
+  const at = $derived(among.indexOf(unit));
+  const group = $derived(branch ?? path.course.sections.find(({ id }) => id === unit.group));
+  const inside = $derived(group?.units.indexOf(unit) ?? -1);
+  const name = $derived(named(unit.names));
+
+  const first = $derived(today && app.runs.length === 0 && unit.number === 1);
+  const away = $derived.by(() => {
+    const last = app.runs.at(-1);
+    return today && last ? daysBetween(last.day, app.today) : 0;
+  });
+
+  const prize = $derived.by((): Prize => {
+    const next = among[at + 1];
+    if (next) return { name: named(next.names), hint: m.path_next_unit({ number: next.number }) };
+    return branch ? { name: m.path_branch_end(), hint: "" } : { name: m.path_end(), hint: m.path_end_hint() };
+  });
+
+  const reason = $derived.by(() => {
+    if (first) return m.path_first();
+    if (away >= AWAY) return m.path_return_more({ days: away });
+    if (progress === "done") return path.skipped.has(unit.id) ? m.path_jumped() : m.path_behind();
+    if (unit.reason) return named(unit.reason);
+    return progress === "later" ? m.path_ahead() : "";
+  });
+
+  const home = (other: Unit) => (path.stateOf(other) === "now" && !path.finished ? "/" : `/path/${other.id}`);
+
+  const keep = (side: string) => (link: HTMLElement) => {
+    if (pressed === side) link.focus();
+    pressed = "";
+  };
+
+  let known = $state(false);
+</script>
+
+{#snippet arrow(side: "before" | "after", other: Unit | undefined, drawing: string)}
+  {#if other}
+    {@const label = side === "before" ? m.path_before : m.path_after}
+    <a
+      href={home(other)}
+      aria-label={label({ name: named(other.names) })}
+      onclick={() => (pressed = side)}
+      {@attach keep(side)}><svg viewBox="0 0 12 20" aria-hidden="true"><path d={drawing} /></svg></a
+    >
+  {:else}
+    <span class="none"><svg viewBox="0 0 12 20" aria-hidden="true"><path d={drawing} /></svg></span>
+  {/if}
+{/snippet}
+
+{#snippet told()}
+  {#if reason}<p class="reason">{reason}</p>{/if}
+  <div class="line">
+    <nav aria-label={m.path_units()}>
+      <span>{group && m.path_unit({ section: named(group.names), number: inside + 1, all: group.units.length })}</span>
+      {@render arrow("before", among[at - 1], "M10 2L3 10l7 8")}
+      {@render arrow("after", among[at + 1], "M2 2l7 8-7 8")}
+    </nav>
+    <TextButton label={branch ? m.path_branches() : m.path_whole()} href={branch ? "/branches" : "/path"} />
+    {#if first}<TextButton label={m.path_first_test()} href="/start" />
+    {:else if today && !branch && hands.typing}<TextButton label={m.path_known()} onpress={() => (known = !known)} />{/if}
+    <ViewWord />
+  </div>
+  <!-- Not on the first visit, so what they weigh waits. -->
+  {#if known && group}
+    {#await import("./Known.svelte") then { default: Known }}
+      <Known {unit} section={group} oncancel={() => (known = false)} />
+    {/await}
+  {/if}
+  {#if !today}
+    <div class="back"><SpaceBar alone label={hands.typing ? m.path_back() : m.path_back_touch()} onpress={() => go("/")} /></div>
+  {:else}
+    {#if branch}
+      {#await import("./Followed.svelte") then { default: Followed }}<Followed course={path.course} />{/await}
+    {/if}
+    {#if !first && !known}<Week streak={app.streak} />{/if}
+  {/if}
+{/snippet}
+
+{#key unit}
+  <Scene
+    title={away >= AWAY ? m.path_return({ name }) : name}
+    {told}
+    row={rowOf(path, unit, prize)}
+    way={branch?.id ?? path.course.language}
+    unit={unit.number}
+  />
+{/key}
+
+<style>
+  .reason {
+    max-width: max(46rem, calc(780 * var(--d)));
+    font-size: max(1.125rem, calc(23 * var(--d)));
+    text-wrap: balance;
+  }
+
+  nav {
+    display: flex;
+    align-items: center;
+  }
+
+  nav span:first-child {
+    margin-right: 0.4em;
+  }
+
+  nav :is(a, .none) {
+    display: grid;
+    place-content: center;
+    width: 1.6em;
+    height: 1.4em;
+    color: inherit;
+  }
+
+  nav .none {
+    color: var(--later);
+  }
+
+  nav a:hover {
+    background: var(--later);
+  }
+
+  svg {
+    width: 0.5em;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 3;
+  }
+
+  .back {
+    margin-top: calc(6 * var(--d));
+  }
+
+  .line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.2em;
+    align-items: center;
+  }
+</style>

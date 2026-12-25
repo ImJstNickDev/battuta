@@ -12,6 +12,9 @@ export type Load = () => Promise<{
 
 export const ROUTES: Readonly<Record<string, Load>> = {
   "/": () => import("../pages/path/Path.svelte"),
+  "/path": () => import("../pages/path/Overview.svelte"),
+  "/path/:unit": () => import("../pages/path/Path.svelte"),
+  "/branches": () => import("../pages/path/Fork.svelte"),
   // Anything that is typed: `place` is the one of its run.
   "/type/:place": () => import("../pages/lesson/Lesson.svelte"),
   "/start": () => import("../pages/start/Start.svelte"),

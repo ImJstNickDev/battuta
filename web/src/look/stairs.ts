@@ -24,8 +24,8 @@ export interface Stage {
 
 /** What is written on the wide step of a page needs this height, in design pixels. */
 const NEED = 240;
-/** How much of the last step has to be in the window, in design pixels. */
-const TAIL = 100;
+/** How much of the last step has to be in the window, in design pixels: at its foot, at its top. */
+const [TAIL, HEAD] = [100, 190];
 
 const GAP = 6;
 /** Heights are shares of the stage. */
@@ -33,7 +33,8 @@ const [LOW, HIGH, FALL] = [0.42, 0.857, 0.082];
 
 /**
  * Steps that go up. The ones behind are lower, the last one is always as high and leaves the
- * window. `here` is the wide one, which holds the button, or -1 before the first.
+ * window. `here` is the wide one, which holds the button, or -1 before the first. `aside` is out of
+ * the way, and lower than its place: the ball jumps over it.
  */
 export function stairs(
   count: number,
@@ -41,6 +42,7 @@ export function stairs(
   stage: Stage,
   need = NEED,
   tail = TAIL,
+  aside = -1,
 ): Step[] {
   const { width, margin, d } = stage;
   // A tall window has air above the steps, not steps as tall as a building.
@@ -65,13 +67,13 @@ export function stairs(
   );
   const others = here < 0 ? last : last - 1;
   const room = width - start - (here < 0 ? 0 : wide + GAP) - tail * d;
-  const narrow = Math.min(Math.max(88, room / others - GAP), 150 * d);
+  const narrow = Math.min(Math.max(96, room / others - GAP), 150 * d);
   let x = start;
   return Array.from({ length: count }, (_, index) => {
     const step = {
       x,
       width: index === here ? wide : index === last ? width : narrow,
-      height: heightOf(index),
+      height: heightOf(index) * (index === aside && index !== here ? 0.7 : 1),
     };
     x += step.width + GAP;
     return step;
@@ -91,19 +93,23 @@ export const mix = (from: readonly Step[], to: readonly Step[], share: number): 
     };
   });
 
+/** How far the steps can move to the left: then the words of the last one are in the window. */
+export const endOf = (last: Step, { width, d }: Stage): number =>
+  last.x - LEAN * last.height + HEAD * d - width;
+
 /** How far the steps have to move to the left, in a window too narrow for all of them. */
-export function shiftOf(steps: readonly Step[], here: number, { width, margin, d }: Stage): number {
+export function shiftOf(steps: readonly Step[], here: number, stage: Stage): number {
+  const { width, margin } = stage;
   const last = steps.at(-1);
   const step = steps[here];
   if (!last || !step) return 0;
-  const end = last.x - LEAN * last.height + TAIL * d;
   // A part of the step before stays in sight, if there is room for it.
   const spare = width - 2 * margin - step.width - LEAN * step.height;
   const before = Math.max(0, Math.min(spare, 0.5 * (steps[here - 1]?.width ?? 0)));
   /** The wide step begins at the margin, or ends at the edge of the window. */
   const most = step.x - LEAN * step.height - margin;
   const least = Math.min(most, step.x + step.width - width);
-  return Math.max(0, least, Math.min(most - before, end - width));
+  return Math.max(0, least, Math.min(most - before, endOf(last, stage)));
 }
 
 /** Where the ball touches a step. */

@@ -1,0 +1,100 @@
+<script lang="ts">
+  import type { DayState, Streak } from "../../game/types";
+  import { m } from "../../paraglide/messages";
+  import { weekday } from "./items";
+
+  const { streak }: { streak: Streak } = $props();
+
+  const TOLD: Record<DayState, (day: { day: string }) => string> = {
+    done: m.path_day_done,
+    paused: m.path_day_paused,
+    repaired: m.path_day_repaired,
+    missed: m.path_day_missed,
+    today: () => m.path_day_today(),
+    later: m.path_day_later,
+  };
+
+  const now = $derived(streak.week.findLastIndex(({ state }) => state !== "later"));
+</script>
+
+<p class="days">
+  <span>{streak.days > 0 ? m.path_streak({ days: streak.days }) : m.path_streak_none()}</span>
+  <!-- The days are steps too. One that was missed is not there. -->
+  <span class="week" role="list">
+    {#each streak.week as { day, state }, index (day)}
+      <span class="day {state}" role="listitem">
+        <b aria-hidden="true">{index === now ? m.path_today() : state === "paused" ? m.path_paused() : weekday(day)}</b>
+        <span class="unseen">{TOLD[state]({ day: weekday(day, 0, "long") })}</span>
+      </span>
+    {/each}
+  </span>
+  {#if streak.pauses > 0}<span>{m.path_pauses({ pauses: streak.pauses })}</span>
+  {:else if streak.days === 0 && streak.longest > 1}<span>{m.path_streak_longest({ days: streak.longest })}</span>{/if}
+</p>
+
+<style>
+  .days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem 1em;
+    align-items: center;
+    max-width: max(46rem, calc(780 * var(--d)));
+  }
+
+  .week {
+    display: flex;
+    gap: 4px;
+    /* The corner that leans out. */
+    margin-left: 0.25rem;
+    font-size: max(0.9375rem, calc(18 * var(--d)));
+    line-height: 1;
+  }
+
+  .day {
+    display: grid;
+    place-content: center;
+    width: 3.4em;
+    height: 1.625em;
+    background: var(--done);
+    color: var(--on-done);
+    transform: skewX(var(--lean));
+  }
+
+  b {
+    transform: skewX(calc(-1 * var(--lean)));
+  }
+
+  .later {
+    background: var(--later);
+    color: inherit;
+  }
+
+  .today {
+    background: var(--strike);
+    color: var(--on-strike);
+  }
+
+  .missed {
+    background: none;
+    color: inherit;
+  }
+
+  /* No white there. */
+  @media (forced-colors: active) {
+    .today {
+      outline: 2px solid;
+      outline-offset: -2px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .week {
+      gap: 3px;
+      font-size: 0.875rem;
+    }
+
+    .day {
+      width: calc((100vw - 2 * var(--margin) - 2rem) / 7);
+    }
+  }
+</style>

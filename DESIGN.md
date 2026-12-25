@@ -110,6 +110,7 @@ In `web/src/look/`. Use them before you draw something new, and extend them rath
 | `Page` | in `web/src/app/`: ground, header, title, two sentences, and what the page is about |
 | `Stairs` | the steps, their jumps and the ball |
 | `Ball` | you: it waits, jumps, grows with the points |
+| `Metronome` | you, on the road: the path as keys on a winding road, for whoever prefers it to the steps |
 | `SpaceBar` | the one button of a page, pressed by the space bar too |
 | `Stars` | three stars, won or not |
 | `Upright` | words that stand up in a leaning box |
