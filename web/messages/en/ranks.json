@@ -27,7 +27,7 @@
   "ranks_free": "Press space for a test",
   "ranks_login": "Sign in",
   "ranks_offline": "The server is not answering. Try again soon.",
-  "ranks_path": "Press space for the path",
+  "ranks_path": "Press space to go back to the path",
   "ranks_touch": "The tests need a keyboard. Open Battuta on a computer.",
   "ranks_waiting": "Your last test has not reached the server yet. Battuta keeps trying until {time}.",
   "ranks_failed": "The text has not arrived",

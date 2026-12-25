@@ -45,6 +45,8 @@ const PLAIN: Outcome = {
   usual: 60,
   pause: false,
   won: [],
+  full: false,
+  unrested: 0,
 };
 const titles = (outcome: Partial<Outcome>, from = unit("it.fj")) =>
   scenesOf({ ...PLAIN, ...outcome }, from, course, "neutral").map(({ title }) => title);
@@ -65,6 +67,8 @@ describe("the scenes after a stop", () => {
       pause: true,
       after: level(21, "copyist"),
       won: ["party.fireworks"],
+      full: true,
+      unrested: 60,
     });
     expect(all.map((title) => title.split(" ").slice(0, 3).join(" "))).toEqual([
       "Si apre Riga",
@@ -72,6 +76,8 @@ describe("the scenes after a stop", () => {
       "Hai vinto una",
       expect.stringMatching(/^Adesso sei/u),
       "Hai vinto un",
+      "Un’ora di esercizio",
+      "Riposa le mani",
     ]);
   });
 

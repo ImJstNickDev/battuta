@@ -15,7 +15,7 @@
   "app_wait": "Un attimo",
   "app_lost": "Pagina non trovata",
   "app_lost_more": "L’indirizzo è sbagliato o la pagina non esiste più.",
-  "app_home": "Premi spazio per tornarci",
+  "app_home": "Premi spazio per tornare al percorso",
   "app_failed": "C’è stato un errore",
   "app_failed_more": "Quello che hai scritto è salvato in questo browser.",
   "app_failed_offline": "Questa pagina non è stata scaricata e il server non risponde. Riprova più tardi.",

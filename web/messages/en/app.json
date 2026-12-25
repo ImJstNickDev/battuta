@@ -15,7 +15,7 @@
   "app_wait": "One moment",
   "app_lost": "Page not found",
   "app_lost_more": "The address is wrong or the page is gone.",
-  "app_home": "Press space to go back",
+  "app_home": "Press space to go back to the path",
   "app_failed": "There was an error",
   "app_failed_more": "What you typed is saved in this browser.",
   "app_failed_offline": "This page was not downloaded and the server is not answering. Try again later.",

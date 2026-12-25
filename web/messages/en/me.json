@@ -26,7 +26,7 @@
   "me_train_go": "Press space to start",
   "me_path_title": "Continue the path",
   "me_path_on": "Press space to continue",
-  "me_path_go": "Press space for the path",
+  "me_path_go": "Press space to go back to the path",
   "me_advice_mistakes": "Type more slowly",
   "me_advice_mistakes_more": "You get {amount} letters wrong out of 100, the goal is fewer than 5.",
   "me_advice_eyes": "Look at the screen",

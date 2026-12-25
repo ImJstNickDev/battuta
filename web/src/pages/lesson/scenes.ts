@@ -46,13 +46,15 @@ const prizeName = (id: string) => PRIZES[id]?.() ?? "";
 const slotOf = (id: string) => id.split(".")[0] ?? "";
 
 const NAMES = params.level.names.map(([, name]) => String(name));
+const minutes = (count: number) => m.lesson_scene_minutes({ count });
 
 /**
- * First what the typing has opened, then what the day has given, then what comes with the points.
+ * First what the typing has opened, then what the day has given, then what comes with the points,
+ * and at the end the hands, that may need a rest.
  * Whatever is missing here has not happened.
  */
 export function scenesOf(
-  { before, after, streak, firstToday, opened, pause, won, run }: Outcome,
+  { before, after, streak, firstToday, opened, pause, won, run, full, unrested }: Outcome,
   unit: Unit | undefined,
   course: Course,
   form: Settings["form"],
@@ -127,6 +129,32 @@ export function scenesOf(
       detail: m.lesson_scene_prize_slot({ slot: slotOf(prize) }),
       ahead: ["", "", "", ""],
       link: { label: m.lesson_scene_prize_see(), to: "/shop" },
+    });
+  }
+
+  if (full) {
+    const most = params.points.minutesADay;
+    scenes.push({
+      ground: "lime",
+      title: m.lesson_scene_full(),
+      lead: m.lesson_scene_full_more({ minutes: most }),
+      behind: [minutes(most - 20), minutes(most - 10)],
+      name: minutes(most),
+      detail: m.lesson_today(),
+      ahead: ["", "", ""],
+    });
+  }
+
+  if (unrested > 0) {
+    scenes.push({
+      ground: "sky",
+      title: m.lesson_scene_rest(),
+      lead: m.lesson_scene_rest_more({ minutes: params.rest.lasting }),
+      behind: [minutes(unrested - 20), minutes(unrested - 10)],
+      name: minutes(unrested),
+      detail: m.lesson_scene_rest_name(),
+      ahead: ["", "", ""],
+      link: { label: m.lesson_to_path(), to: "/" },
     });
   }
   return scenes;

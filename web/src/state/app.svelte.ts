@@ -12,8 +12,9 @@ import { clockGrain } from "../engine/clock";
 import { deflated, pack } from "../engine/log";
 import { scoreOf } from "../engine/replay";
 import { dayOf } from "../game/calendar";
-import { earnedOf, levelOf, walletOf } from "../game/points";
+import { earnedOf, isFull, levelOf, walletOf } from "../game/points";
 import { rankOf, ranksOf } from "../game/ranks";
+import { unrested } from "../game/rest";
 import { obstacleTo, winsOf } from "../game/shop";
 import { streakOf } from "../game/streak";
 import type { Item, Level, RankState, Streak, Wallet } from "../game/types";
@@ -96,6 +97,10 @@ export interface Outcome {
   readonly pause: boolean;
   /** Ids of the things that came with this run. */
   readonly won: readonly string[];
+  /** That day has reached the minutes that give points. */
+  readonly full: boolean;
+  /** Minutes without a rest, when another half hour has just gone by, or 0. */
+  readonly unrested: number;
 }
 
 /** Milliseconds that a page waits for the server, when only its answer can say what to show. */
@@ -332,6 +337,8 @@ export class App {
       ...(opened && { opened }),
       pause: after.streak.pauses > before.streak.pauses,
       won: [...after.wallet.owned].filter((id) => !before.wallet.owned.has(id)),
+      full: isFull(this.runs, run.day) && !isFull(runs, run.day),
+      unrested: unrested(runs, whole),
     };
   }
 

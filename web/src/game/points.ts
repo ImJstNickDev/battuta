@@ -26,6 +26,10 @@ export function earnedOf(runs: readonly Run[]): number {
   return earned;
 }
 
+/** Whether a day has all the minutes that can give points. */
+export const isFull = (runs: readonly Run[], day: string): boolean =>
+  runs.reduce((time, run) => (run.day === day ? time + run.score.time : time), 0) >= LIMIT;
+
 function bestOf(scores: Score[]): number {
   let points = 0;
   let left = LIMIT;

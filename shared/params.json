@@ -69,6 +69,10 @@
     "pauses": 3,
     "repairMinutes": 10
   },
+  "rest": {
+    "every": 30,
+    "lasting": 5
+  },
   "speed": {
     "first": 40,
     "window": 10,
