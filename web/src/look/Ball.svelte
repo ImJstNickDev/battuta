@@ -38,6 +38,7 @@
   class:record={look === "ball.record"}
   style:transform="translate({x}px, {y}px)"
   style:--beat="{60 / Math.max(1, tempo)}s"
+  style:--bounces={Math.max(1, Math.min(4, Math.floor(tempo / 14)))}
   aria-hidden="true"
   ><i><Disc {look} /></i>{#if points > 0}<b style:--letters={String(points).length + 1}>+{points}<small>{unit}</small></b>{/if}</span
 >
@@ -124,7 +125,7 @@
   }
 
   .waiting i {
-    animation: bounce var(--beat) 500ms 4;
+    animation: bounce var(--beat) 500ms var(--bounces);
   }
 
   @keyframes bounce {
@@ -151,7 +152,7 @@
   .record.waiting i > :global(svg) {
     --turn: -720deg;
 
-    animation: turn calc(4 * var(--beat)) 500ms ease-out;
+    animation: turn calc(var(--bounces) * var(--beat)) 500ms ease-out;
   }
 
   @keyframes turn {

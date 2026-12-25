@@ -1,6 +1,7 @@
 <script lang="ts">
   import { type Snippet, untrack } from "svelte";
   import Ball from "../../look/Ball.svelte";
+  import { reached } from "../../look/focus";
   import { staged } from "../../look/stage";
   import { endOf, LEAN, play, shiftOf, type Stage } from "../../look/stairs";
   import { flight } from "../../look/trail.svelte";
@@ -125,10 +126,9 @@
     finger = clientX;
   }
 
-  /** A step that the keyboard reaches comes into the window. Under a finger it has to stay where it
-   * is, or the click would land beside it. */
+  /** A step that the keyboard reaches comes into the window. */
   function onfocusin({ target }: FocusEvent): void {
-    if (!(target instanceof Element && target.matches(":focus-visible"))) return;
+    if (!reached(target)) return;
     const index = [...(list?.children ?? [])].findIndex((one) => one.contains(target));
     const held = steps[index];
     if (!held || !stage) return;

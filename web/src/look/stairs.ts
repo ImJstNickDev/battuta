@@ -22,6 +22,8 @@ export interface Stage {
   readonly d: number;
   /** Height of the words that lie over it, from the top: the ball stays below them. */
   readonly told?: number;
+  /** What somebody has put between the letters, in ems: words take more lines. */
+  readonly spaced?: number;
 }
 
 /** What is written on the wide step of a page needs this height, in design pixels. */
@@ -52,13 +54,16 @@ export function stairs(
   aside = -1,
   widest = WIDEST,
 ): Step[] {
-  const { width, margin, d } = stage;
+  const { width, margin, d, spaced = 0 } = stage;
   // A tall window has air above the steps, not steps as tall as a building.
   const height = Math.min(stage.height, Math.max(420, 0.62 * width));
   const last = count - 1;
   // Letters stop shrinking before the drawings do, and on a phone the button takes two lines.
   const lines = width < 480 ? 40 : 0;
-  const least = Math.min(0.75, (need * Math.max(d, 0.72 * d + 0.28) + lines) / height);
+  const least = Math.min(
+    0.75,
+    (need * (1 + 4 * spaced) * Math.max(d, 0.72 * d + 0.28) + lines) / height,
+  );
   const free = (stage.height - (stage.told ?? 0) - BALL * d) / height;
   const rising = Math.min(free, LOW + LOW * Math.max(0, here / last - 1 / 3));
   const low = here < 0 ? 0.24 : Math.max(least, rising);

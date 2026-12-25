@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { afresh } from "../../look/aloud";
   import TextButton from "../../look/TextButton.svelte";
   import type { Layout } from "../../learn/types";
   import { m } from "../../paraglide/messages";
@@ -57,10 +58,11 @@
       if (target instanceof Element && target.closest("button, a")) return;
       event.preventDefault();
       const before = ["L", ...written].at(-1) ?? "";
-      note =
+      const wrong =
         key.length === 1 && key !== " "
           ? m.start_key_wrong({ key: key.toUpperCase(), before })
           : m.start_key_other({ before });
+      note = afresh(wrong, note);
       return;
     }
     event.preventDefault();

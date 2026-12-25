@@ -217,7 +217,7 @@ describe.each(SETS)("%s", (name, css) => {
       check(contrast, "strike", "ground", 1.2);
       check(contrast, "ground", "later", 1.24);
       check(contrast, "later", "done", 1.35);
-      check(contrast, "wrong", "done", 2.9);
+      check(contrast, "wrong", "done", 3);
       // It is underlined too, but its colour alone has to be enough.
       check(apart, "wrong", "on-done", 0.035);
       check((one, other) => apart(one, other, EYES.slice(0, 1)), "wrong", "on-done", 0.11);

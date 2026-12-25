@@ -61,6 +61,7 @@
   import { begin, type Slip } from "../../engine/session";
   import { characters, isBlank } from "../../engine/typing";
   import type { Layout } from "../../learn/types";
+  import { afresh } from "../../look/aloud";
   import Disc from "../../look/Disc.svelte";
   import Hands from "../../look/Hands.svelte";
   import Way from "../../look/Way.svelte";
@@ -73,7 +74,7 @@
   import { prepareSounds, soundKey } from "../../state/sounds";
   import Count from "./Count.svelte";
   import Lost from "./Lost.svelte";
-  import { directions, nameOf, oneByOne, spelled } from "./say";
+  import { directions, lineOf, nameOf, oneByOne, spelled } from "./say";
   import { Stay } from "./stay.svelte";
   import { TextPage } from "./text";
   import You from "./You.svelte";
@@ -172,6 +173,8 @@
 
   /** What was typed so far, up to the last whole word. */
   let written: (() => Written | undefined) | undefined;
+  /** Says how to go on, at the next pause. */
+  let listen: (() => void) | undefined;
 
   // svelte-ignore state_referenced_locally
   let note = $state(intro);
@@ -201,6 +204,11 @@
     if (stay.leaving) spoken = leaving;
   });
 
+  // What is shown a second time is said a second time.
+  $effect(() => {
+    if (told) listen?.();
+  });
+
   // Settings may change under the hands, from another device: the text does not start again.
   $effect(() => untrack(() => ball && stay.field && play(stay.field, ball)));
 
@@ -222,24 +230,32 @@
     let quiet: ReturnType<typeof setTimeout> | undefined;
     let fading: ReturnType<typeof setTimeout> | undefined;
 
-    /** The mistake, the word that begins, and the letter with the way to it. */
+    /** Where each line begins: the spaces before the code are never typed. */
+    const starts = new Map<number, string>();
+    let begins = 0;
+    for (const line of lines) {
+      starts.set(begins + line.search(/\S|$/u), line.trimStart());
+      begins += characters(line + glue).length;
+    }
+
+    /** The mistake, the line or the word that begins, and the letter with the way to it. */
     const speak = () => {
       const end = cells.findIndex((cell, at) => at > position && isBlank(cell));
       const word = cells.slice(position, end < 0 ? cells.length : end).join("");
-      const starts = position === 0 || isBlank(cells[position - 1]);
+      const line = starts.get(position);
+      const begun = position > 0 && !isBlank(cells[position - 1]);
       const next = cells[position];
       const hidden = memory && !slipped;
       const text = [
         stay.caps ? m.lesson_caps() : slipped,
         told ?? "",
-        starts && !hidden && word.length > 1 ? `${spelled(word)}.` : "",
+        begun || hidden ? "" : line ? lineOf(line) : word.length > 1 ? `${spelled(word)}.` : "",
         next === undefined || hidden ? "" : directions(layout, next, onPad),
       ].join(" ");
-      // The same words a second time would not be heard.
-      spoken = text === spoken ? `${text}\u00A0` : text;
+      spoken = afresh(text, spoken);
       slipped = "";
     };
-    const listen = () => {
+    listen = () => {
       clearTimeout(quiet);
       quiet = setTimeout(speak, PAUSE);
     };
@@ -295,7 +311,7 @@
           hush();
         }
         rules?.press?.(did, position);
-        listen();
+        listen?.();
       },
       onslip: slip,
       onrealign(letters) {
@@ -324,6 +340,7 @@
     input.focus({ preventScroll: true });
     listen();
     return () => {
+      listen = undefined;
       clearTimeout(quiet);
       clearTimeout(fading);
       close?.();
@@ -337,6 +354,8 @@
     if (/^Numpad\d$/u.test(event.code) && event.key.length > 1) say((spoken = m.lesson_num_lock()));
   }
 
+  /** Who listens cannot see a number that goes away. */
+  let waited = $state(false);
   const early = (event: Event) => {
     const leaves = event instanceof KeyboardEvent && (event.key === "Escape" || event.key === "Tab");
     if (leaves) return;
@@ -346,6 +365,7 @@
   // The text can be read before the start, not typed: a key pressed too early is not a letter.
   $effect(() => {
     if (wait <= 0) return;
+    waited = true;
     frame.addEventListener("keydown", early, true);
     frame.addEventListener("beforeinput", early, true);
     return () => {
@@ -412,10 +432,10 @@
       <You bind:ball />
       {#if wait > 0}<b class="wait">{wait}</b>{/if}
     </div>
-    {#if told === undefined}<p class="unseen" id="text" lang={language}>{lines.join(glue)}</p>{/if}
+    {#if told === undefined}<p class="unseen" id="text" lang={language}>{#each lines as line, index (index)}{index > 0 ? glue : ""}{line}<br />{/each}</p>{/if}
     <textarea
       aria-label={m.lesson_field()}
-      aria-describedby="intro text"
+      aria-describedby="intro"
       autocapitalize="off"
       autocomplete="off"
       autocorrect="off"
@@ -436,6 +456,7 @@
     <p class="strong" class:off={!stay.caps || stay.leaving}>{m.lesson_caps()}</p>
   </div>
   <p class="unseen" role="status">{spoken}</p>
+  <p class="unseen" aria-live="assertive">{waited && wait <= 0 ? m.lesson_go() : ""}</p>
   {#if helped}
     <!-- Both are always there: a key must not draw a whole keyboard. -->
     <div class="guide">

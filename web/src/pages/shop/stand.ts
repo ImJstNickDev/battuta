@@ -20,12 +20,13 @@ export interface Place extends Step {
  * They are as low as they can be, because the words stand above them.
  */
 export function standOf(count: number, here: number, stage: Stage, slim: number): Place[] {
-  const { width, margin, d } = stage;
-  const height = Math.min(stage.height, Math.max(420, 0.62 * width));
+  const { width, margin, d, spaced = 0 } = stage;
+  const height = Math.min(stage.height, Math.max(460, 0.62 * width));
   const last = count - 1;
   // Letters stop shrinking before the drawings do, and on a phone the
   // sentences and the button take more lines.
-  const need = NEED * (0.72 * d + 0.28) + (width < 375 ? 60 : width < 480 ? 40 : 0);
+  const more = width < 375 ? 60 : width < 480 ? 40 : 0;
+  const need = NEED * (1 + 6 * spaced) * (0.72 * d + 0.28) + more;
   const low = Math.max(
     Math.min(0.75 * height, need),
     height * (LOW + ((LATE - LOW) * here) / Math.max(1, last)),

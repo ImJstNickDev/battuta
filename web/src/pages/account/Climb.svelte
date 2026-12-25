@@ -175,7 +175,7 @@
   .sign {
     padding: calc(14 * var(--d)) 0 0 max(0.5rem, calc(40 * var(--d) - 1.35rem));
     /* The longest word of a name fits, down to what can still be read. */
-    font-size: max(1rem, min(calc(24 * var(--d)), calc((var(--narrow) - 2.75rem) / (0.58 * var(--letters, 1)))));
+    font-size: max(1rem, min(calc(24 * var(--d)), calc((var(--narrow) - 2.75rem) / ((0.58 + var(--spaced)) * var(--letters, 1)))));
     font-weight: 700;
     line-height: 1.15;
     overflow-wrap: anywhere;

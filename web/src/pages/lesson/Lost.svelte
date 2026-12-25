@@ -26,6 +26,11 @@
     visibility: visible;
   }
 
+  /* There the space bar leaves: nothing else may promise what it does. */
+  :global(main:has(button:focus)) p {
+    visibility: hidden;
+  }
+
   b {
     display: grid;
     align-content: center;

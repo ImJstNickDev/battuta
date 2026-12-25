@@ -276,12 +276,10 @@
           />
         {:else if one && slot === "pause"}<div class="sign">{@render words(one)}</div>
         {:else if one}
-          <!-- The arrows go from one to the next: Tab would have to pass through all of them. -->
           <button
             type="button"
             class="sign"
             class:fresh={isNew(one)}
-            tabindex={index === (goods[here + 1] ? here + 1 : here - 1) ? 0 : -1}
             onclick={() => choose(index)}>{@render words(one)}</button
           >
         {/if}
@@ -355,9 +353,9 @@
     transform: skewX(calc(-1 * var(--lean)));
   }
 
-  /* The ball needs the place below the words. */
+  /* The ball needs the place below the words. Spaced letters fill the one beside them. */
   @media (min-width: 1200px) {
-    .me {
+    :global(:root:not([data-spaced])) .me {
       position: absolute;
       top: 4rem;
       left: 52vw;

@@ -30,7 +30,7 @@
     {:else if state === "now"}
       <Strike {item} />
     {:else}
-      <Sign {item} done={state === "done"} entry={here < 0 && index === 0} />
+      <Sign {item} done={state === "done"} />
     {/if}
   {/snippet}
 </Stairs>

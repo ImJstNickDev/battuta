@@ -35,7 +35,7 @@
   <!-- The days are steps too. One that was missed is not there. -->
   <span class="week" role="list">
     {#each week as { day, state }, index (day)}
-      <span class="day {state}" role="listitem">
+      <span class="day {state}" role="listitem" aria-current={index === now ? "date" : undefined}>
         <b aria-hidden="true">{index === now ? m.path_today() : state === "paused" ? m.path_paused() : weekday(day)}</b>
         <span class="unseen">{TOLD[state]({ day: weekday(day, 0, "long") })}</span>
       </span>

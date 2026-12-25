@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from "svelte";
   import { whoIsOnRidges } from "../../learn/layouts";
+  import { afresh } from "../../look/aloud";
   import Fingers from "../../look/Fingers.svelte";
   import Hands from "../../look/Hands.svelte";
   import TextButton from "../../look/TextButton.svelte";
@@ -45,7 +46,7 @@
     if (event.target instanceof Element && event.target.closest("button, a, input") && key === " ") return;
     event.preventDefault();
     if (key.toLowerCase() !== wanted) {
-      note = m.start_ready_wrong({ key: wanted.toUpperCase() });
+      note = afresh(m.start_ready_wrong({ key: wanted.toUpperCase() }), note);
       return;
     }
     struck += 1;

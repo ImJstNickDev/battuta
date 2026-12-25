@@ -33,7 +33,7 @@
   }
 
   .later {
-    color: color-mix(in oklab, var(--ink), var(--ground) 38%);
+    color: color-mix(in oklab, var(--ink), var(--ground) 24%);
   }
 
   .wrong {

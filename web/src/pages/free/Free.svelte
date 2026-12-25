@@ -225,7 +225,7 @@
   .room {
     --pale: light-dark(var(--later), color-mix(in oklab, var(--strike), var(--later) 35%));
     /* What the white step says needs this height. The others go up as far as the title lets them. */
-    --low: max(21.5rem, calc(440 * var(--d)));
+    --low: calc(max(21.5rem, 440 * var(--d)) * (1 + 1.5 * var(--spaced)));
     --rise: clamp(
       0px,
       calc((var(--height) - var(--low) - 4.5rem - 234 * var(--d)) / 3),
@@ -310,7 +310,7 @@
 
   .big {
     font-family: var(--titles);
-    font-size: min(max(2.25rem, calc(72 * var(--d))), calc(max(26rem, 460 * var(--d)) / (0.52 * var(--letters))));
+    font-size: min(max(2.25rem, calc(72 * var(--d))), calc(max(26rem, 460 * var(--d)) / ((0.52 + var(--spaced)) * var(--letters))));
     font-weight: 800;
     letter-spacing: -0.03em;
     line-height: 1.05;
@@ -489,7 +489,7 @@
     }
 
     .big {
-      font-size: min(max(2.25rem, calc(68 * var(--d))), calc((100vw - 6rem) / (0.52 * var(--letters))));
+      font-size: min(max(2.25rem, calc(68 * var(--d))), calc((100vw - 6rem) / ((0.52 + var(--spaced)) * var(--letters))));
     }
 
     .more > p {

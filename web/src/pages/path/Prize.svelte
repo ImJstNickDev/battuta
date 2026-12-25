@@ -21,7 +21,7 @@
 
 <!-- What stands at the end of the row: it is read whole, or it waits until its step is in sight. -->
 <div class:cut={width < 128}>
-  <p class="name" style:font-size="max(1rem, min({size} * var(--d), {name.size}px))">
+  <p class="name" style:font-size="max(1rem, min({size} * var(--d), {name.size}px / (1 + 1.8 * var(--spaced))))">
     {#each name.lines as line, index (index)}{index > 0 ? " " : ""}<span><Upright text={line} /></span>{/each}
   </p>
   <p><Upright text={prize.hint} /></p>

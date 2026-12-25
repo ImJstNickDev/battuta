@@ -14,10 +14,12 @@
 
   // A real metronome goes from 40 to 208.
   const weight = $derived((46 * (tempo - 40)) / 168);
+  // What moves by itself rests within five seconds, also at a slow beat. There and back.
+  const swings = $derived(Math.min(8, 2 * Math.max(1, Math.floor(tempo / 24))));
 </script>
 
 <!-- It stands on the middle of its lower edge, and it is as tall as `--tall`. -->
-<svg viewBox="-42 -108 84 108" style:--beat="{60 / tempo}s" aria-hidden="true">
+<svg viewBox="-42 -108 84 108" style:--beat="{60 / tempo}s" style:--swings={swings} aria-hidden="true">
   {#if look === "plain"}
     <path class="case" d="M-20-88H20L38 0H-38z" />
     <path class="window" d="M-11-76H11L20-26H-20z" />
@@ -66,7 +68,7 @@
   }
 
   .beating {
-    animation: swing var(--beat) ease-in-out 8 alternate;
+    animation: swing var(--beat) ease-in-out var(--swings) alternate;
   }
 
   @keyframes swing {

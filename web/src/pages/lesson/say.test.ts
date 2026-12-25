@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Layout } from "../../learn/types";
 import { overwriteGetLocale } from "../../paraglide/runtime";
-import { directions, nameOf, oneByOne, spelled } from "./say";
+import { directions, lineOf, nameOf, oneByOne, spelled } from "./say";
 
 const layout = (id: string): Layout =>
   JSON.parse(
@@ -75,5 +75,13 @@ describe("what is said of a key", () => {
     expect([spelled("fjf"), spelled("casa"), spelled("è")]).toEqual(["f j f", "casa", "è"]);
     // Vowels that Italian does not have, and an alphabet without consonants of ours.
     expect([spelled("tåg"), spelled("был")]).toEqual(["tåg", "был"]);
+  });
+
+  it("reads a line as it is, and spells its groups", () => {
+    expect(lineOf("fjf jfj ffj")).toBe("f j f, j f j, f f j.");
+    expect(lineOf("È nel 1998, e il gatto dorme.")).toBe("È nel 1998, e il gatto dorme.");
+    // The key that comes after it is another sentence.
+    expect(lineOf('"dal" "mia"')).toBe('"dal" "mia".');
+    expect(lineOf("if (x > 3) {")).toBe("if (x > 3) {");
   });
 });

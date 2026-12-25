@@ -218,4 +218,15 @@
       display: none;
     }
   }
+
+  /* Half a number is worse than none: it stands below too, for the finger that is pressed. */
+  @media (max-width: 360px) {
+    .fingers {
+      --tall: 7rem;
+    }
+
+    .fingers b {
+      display: none;
+    }
+  }
 </style>

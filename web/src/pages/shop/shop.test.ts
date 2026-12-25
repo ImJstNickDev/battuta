@@ -113,11 +113,12 @@ test("the ball stands in the middle of every white step, the last one too", () =
 });
 
 test.each([
-  [1440, 828, 1.11],
-  [390, 420, 0.72],
-  [320, 416, 0.72],
-])("the steps rise and stay in a window of %i by %i", (width, height, d) => {
-  const stage = { width, height, margin: Math.max(20, 0.044 * width), d };
+  [1440, 828, 1.11, 0],
+  [1440, 828, 0.84, 0.12],
+  [390, 420, 0.72, 0],
+  [320, 416, 0.72, 0],
+])("the steps rise and stay in a window of %i by %i", (width, height, d, spaced) => {
+  const stage = { width, height, margin: Math.max(20, 0.044 * width), d, spaced };
   for (const count of [3, 14])
     for (let here = 0; here < count; here++) {
       const steps = standOf(count, here, stage, 114);

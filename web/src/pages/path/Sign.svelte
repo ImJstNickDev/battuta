@@ -9,11 +9,9 @@
     item: Item;
     /** The ball has been here. */
     done: boolean;
-    /** The arrows begin here, when no white step holds the focus. */
-    entry?: boolean;
   }
 
-  const { item, done, entry = false }: Props = $props();
+  const { item, done }: Props = $props();
 </script>
 
 {#snippet words()}
@@ -25,10 +23,9 @@
   {/if}
 {/snippet}
 
-<!-- What is written on a small step, or on a small key. The arrows go from one to the next: Tab
-     would have to pass through all of them. -->
+<!-- What is written on a small step, or on a small key. -->
 {#if item.place}
-  <button type="button" class="sign" tabindex={entry ? 0 : -1} data-stop onclick={() => go(`/type/${item.place}`)}>
+  <button type="button" class="sign" data-stop onclick={() => go(`/type/${item.place}`)}>
     {@render words()}
   </button>
 {:else}
@@ -50,13 +47,13 @@
 
   /* The view says how large, and all the names of a row are as large as the longest one allows. */
   .name {
-    font-size: max(1rem, min(calc(var(--name) * var(--d)), calc(100cqi / (0.62 * var(--letters)))));
+    font-size: max(1rem, min(calc(var(--name) * var(--d)), calc(100cqi / ((0.62 + var(--spaced)) * var(--letters)))));
     font-weight: 700;
     line-height: 1.15;
   }
 
   .hint {
-    font-size: max(1rem, min(calc(0.83 * var(--name) * var(--d)), calc(100cqi / (0.6 * var(--letters)))));
+    font-size: max(1rem, min(calc(0.83 * var(--name) * var(--d)), calc(100cqi / ((0.6 + var(--spaced)) * var(--letters)))));
   }
 
   .name:not(.whole) {

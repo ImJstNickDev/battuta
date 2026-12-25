@@ -12,10 +12,15 @@ export const staged = (tell: (stage: Stage) => void) => (element: HTMLElement) =
       height: element.clientHeight,
       margin: pixels(style, "--margin"),
       d: pixels(style, "--d"),
+      spaced: pixels(style, "--spaced"),
     });
   };
   const resized = new ResizeObserver(measure);
   resized.observe(element);
+  addEventListener("spaced", measure);
   measure();
-  return () => resized.disconnect();
+  return () => {
+    resized.disconnect();
+    removeEventListener("spaced", measure);
+  };
 };

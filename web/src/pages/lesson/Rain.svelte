@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { listen } from "../../engine/input";
+  import { afresh } from "../../look/aloud";
   import Disc from "../../look/Disc.svelte";
   import { calm, LEAN } from "../../look/stairs";
   import Way from "../../look/Way.svelte";
@@ -223,7 +224,7 @@
       const next = drop?.word[typed];
       const word = drop && typed === 0 ? m.lesson_rain_word({ word: spelled(drop.word) }) : "";
       const now = [stay.caps ? m.lesson_caps() : text, word, next ? directions(layout, next) : ""].join(" ").trim();
-      spoken = now === spoken ? `${now}\u00A0` : now;
+      spoken = afresh(now, spoken);
     }, 500);
   }
 

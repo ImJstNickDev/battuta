@@ -99,8 +99,11 @@
   {...!guest && { lead: season }}
 >
   {#snippet told()}
-    {#if tests.waiting}<p role="status">{m.ranks_waiting({ time: hourOf(tests.waiting.until) })}</p>
-    {:else if typeof tests.judged?.judgement === "string"}<p role="status">{m.ranks_lost({ reason: tests.judged.judgement })}</p>{/if}
+    <p class="judged" role="status">{tests.waiting
+        ? m.ranks_waiting({ time: hourOf(tests.waiting.until) })
+        : typeof tests.judged?.judgement === "string"
+          ? m.ranks_lost({ reason: tests.judged.judgement })
+          : ""}</p>
     {#if guest}<p><TextButton label={m.ranks_login()} href="/login" /></p>
     {:else if pair}<p>{pair} <TextButton label={m.ranks_change()} href="/settings" /></p>{/if}
     {#if !guest && app.exams.length === 0 && app.path?.unit.kind === "keys" && !app.path.finished}<p>{m.ranks_alphabet()}</p>{/if}
@@ -135,6 +138,11 @@
     .ranks :global(.told) {
       margin-bottom: 1.5rem;
     }
+  }
+
+  /* It is there before it says something, or nobody would hear it. */
+  .judged:empty {
+    position: absolute;
   }
 
   .past {

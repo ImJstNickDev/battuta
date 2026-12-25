@@ -51,7 +51,7 @@
     told: (innerWidth.current ?? 0) > 640 ? tall : 0,
   });
 
-  /** The arrows go from stop to stop: Tab would have to pass through all of them. */
+  /** The arrows go from stop to stop, as Tab does, from any place on the page. */
   function onkeydown(event: KeyboardEvent): void {
     const side = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
     if (!side || event.ctrlKey || event.altKey || event.metaKey) return;

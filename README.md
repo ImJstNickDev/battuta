@@ -43,7 +43,7 @@ Without Docker you need [pnpm](https://pnpm.io) and [Rust](https://rustup.rs). [
 | `content/` | Words, sentences, books and keyboards, each with its own licence |
 | `shared/` | Numbers and examples on which browser and server have to agree |
 | `tools/` | Build and check scripts |
-| `docs/` | Installation, architecture, roadmap and research |
+| `docs/` | Installation, architecture, roadmap, research, and [what was checked for accessibility](docs/accessibility.md) |
 
 ## Licence
 

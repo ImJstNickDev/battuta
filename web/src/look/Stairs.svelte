@@ -1,6 +1,7 @@
 <script lang="ts">
   import { type Snippet, untrack } from "svelte";
   import Ball from "./Ball.svelte";
+  import { reached } from "./focus";
   import { staged } from "./stage";
   import { endOf, LEAN, mix, shiftOf, type Stage, stairs, topOf, trace } from "./stairs";
   import { flight } from "./trail.svelte";
@@ -111,9 +112,10 @@
     finger = clientX;
   }
 
-  /** A step that has the focus comes into the window. */
+  /** A step that the keyboard reaches comes into the window. */
   function onfocusin({ target }: FocusEvent): void {
-    const index = [...(list?.children ?? [])].findIndex((one) => one.contains(target as Node));
+    if (!reached(target)) return;
+    const index = [...(list?.children ?? [])].findIndex((one) => one.contains(target));
     const held = steps[index];
     if (!held || !stage) return;
     const left = held.x - LEAN * held.height - stage.margin;

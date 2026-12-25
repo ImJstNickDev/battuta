@@ -121,7 +121,7 @@
 <main class="battuta arrival {missed ? task.ground : 'sun'}" class:landed>
   <div class="told">
     <!-- Who listens hears all of it at once, down to what the space bar does. -->
-    <h1 aria-describedby="lead points next">{title}</h1>
+    <h1 aria-describedby="lead points marks next">{title}</h1>
     {#if lead}<p id="lead">{lead}</p>{/if}
     {#if points > 0}<p id="points" class="points" class:unseen={!small}>+{m.lesson_points({ count: points, points: inFigures(points) })}</p>{/if}
     {#if next.place}<TextButton label={isFree(task.place) ? m.lesson_to_free() : m.lesson_to_path()} onpress={onhome} />{/if}
@@ -142,7 +142,7 @@
       {#if Party && layout}
         <Party {x} y={y + 5 * d} {d} begun={landed} {points} unit={m.lesson_points_unit({ count: points })} line={task.lines.at(-1) ?? ""} />
       {/if}
-      <ul>
+      <ul id="marks">
         {#each marks as { name, won, detail }, index (name)}
           {@const step = layout?.steps[index]}
           {@const done = won && reached(index)}

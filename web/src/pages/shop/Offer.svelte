@@ -80,7 +80,7 @@
   .strike h2 {
     font-size: max(
       1.375rem,
-      min(max(2.5rem, calc(82 * var(--d))), calc(100cqi / (0.56 * var(--letters))))
+      min(max(2.5rem, calc(82 * var(--d))), calc(100cqi / ((0.56 + var(--spaced)) * var(--letters))))
     );
     white-space: normal;
   }
@@ -118,6 +118,22 @@
 
   .bar i {
     background: var(--on-strike);
+  }
+
+  /* As narrow as this only with the page enlarged four times: the words have to fit. */
+  @media (max-width: 340px) {
+    .strike {
+      padding-inline: 0.875rem 0.5rem;
+    }
+
+    .strike :global(:is(p, button)) {
+      padding-inline: 0.25rem;
+      font-size: 1rem;
+    }
+
+    .line {
+      font-size: 0.875rem;
+    }
   }
 
   .again {

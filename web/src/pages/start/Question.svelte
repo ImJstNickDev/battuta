@@ -60,7 +60,8 @@
     font-weight: 700;
   }
 
+  /* It is there before it says something, or nobody would hear it. */
   .note:empty {
-    display: none;
+    position: absolute;
   }
 </style>

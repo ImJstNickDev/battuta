@@ -103,6 +103,18 @@ export function directions(layout: Layout, key: string, pad = false): string {
   return m.lesson_next({ letter: kindOf(key) === "letter" ? key : nameOf(key), how });
 }
 
-/** A group of Latin consonants is spelled: only a word with something else in it can be read. */
+/** Only a word with something else than Latin consonants in it can be read. */
+const canBeRead = (word: string) => /(?![b-df-hj-np-tv-xz])\p{L}/iu.test(word);
+
+/** A group of letters that is not a word is spelled. */
 export const spelled = (word: string): string =>
-  /(?![b-df-hj-np-tv-xz])\p{L}/iu.test(word) && word.length > 2 ? word : Array.from(word).join(" ");
+  canBeRead(word) && word.length > 2 ? word : Array.from(word).join(" ");
+
+/** `il gatto dorme.`, and `f j f, j f j.` where nobody could tell the groups apart. */
+export const lineOf = (line: string): string =>
+  line
+    .split(" ")
+    .map((word) => (canBeRead(word) || !/^\p{L}{2,}$/u.test(word) ? word : `${spelled(word)},`))
+    .join(" ")
+    .replace(/,$/u, "")
+    .replace(/[\p{L}\p{N}"]$/u, "$&.");

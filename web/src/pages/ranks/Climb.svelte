@@ -108,7 +108,7 @@
 
   /* On a narrow step there has to be room for "Moderato 3". */
   .name {
-    font-size: min(max(1.0625rem, calc(23 * var(--d))), calc((var(--narrow) - var(--left)) / 5.6));
+    font-size: min(max(1.0625rem, calc(23 * var(--d))), calc((var(--narrow) - var(--left)) / (5.6 + 10 * var(--spaced))));
     font-weight: 700;
   }
 

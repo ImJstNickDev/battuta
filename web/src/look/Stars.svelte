@@ -40,6 +40,13 @@
     );
   }
 
+  /* Pale is not enough there. */
+  @media (forced-colors: active) {
+    i {
+      background: color-mix(in srgb, Canvas, CanvasText 45%);
+    }
+  }
+
   .won {
     background: currentcolor;
   }

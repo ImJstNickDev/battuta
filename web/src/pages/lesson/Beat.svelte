@@ -19,13 +19,14 @@
   let started = false;
   let bouncing: Animation | undefined;
 
-  /** The ball touches the letter on every beat. With less motion it only grows a little. */
+  /** The ball touches the letter on every beat. With less motion it only grows
+   * and shrinks a little: at this pace a colour that comes and goes would flash. */
   const STEPS = [
     { translate: "0 0", scale: "1.1 0.88", easing: "cubic-bezier(0.2, 0.6, 0.4, 1)" },
     { translate: "0 -0.8em", scale: "1", easing: "cubic-bezier(0.6, 0, 0.8, 0.4)", offset: 0.5 },
     { translate: "0 0", scale: "1.1 0.88" },
   ];
-  const STILL = [{ opacity: 1 }, { opacity: 0.45, offset: 0.5 }, { opacity: 1 }];
+  const STILL = [{ scale: "1" }, { scale: "0.86", offset: 0.5 }, { scale: "1" }];
 
   /** Puts the ball where the beat is. */
   function follow(now: number): void {

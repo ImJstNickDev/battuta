@@ -198,7 +198,8 @@
         <div class="door">
           <div class="now">
             <p><Upright text={m.rivals_room()} /></p>
-            <p class="code"><Upright text={code} /></p>
+            <p class="code" aria-hidden="true"><Upright text={code} /></p>
+            <p class="unseen">{Array.from(code).join(" ")}</p>
             {#if !hosting && host}<p><Upright text={m.rivals_room_wait({ name: host.person.name })} /></p>
             {:else if runners.length > 1}<SpaceBar label={m.rivals_room_go()} onpress={() => live?.start()} />
             {:else}<p><Upright text={m.rivals_room_two()} /></p>{/if}
@@ -237,9 +238,11 @@
       lead={now === "watching" ? m.rivals_race_late_more() : mine ? resultOf(mine) : ""}
     >
       {@render track("large")}
-      {#if live?.lost && !mine?.place && now === "arrived"}<p role="status">{m.rivals_race_kept()}</p>
-      {:else if still > 0}<p role="status">{m.rivals_race_still({ count: still })}</p>
-      {:else if behind.length > 0}<p role="status">{m.rivals_race_held()}</p>{/if}
+      <p role="status">
+        {#if live?.lost && !mine?.place && now === "arrived"}{m.rivals_race_kept()}
+        {:else if still > 0}{m.rivals_race_still({ count: still })}
+        {:else if behind.length > 0}{m.rivals_race_held()}{/if}
+      </p>
     </Page>
   {:else}
     <div class="battuta pink room" aria-busy="true"><Header here="rivals" /></div>

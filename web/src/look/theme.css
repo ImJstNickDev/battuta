@@ -10,7 +10,7 @@
   /* White is white in both themes, and petrol on it too. */
   --you-on-strike: #00606b;
   /* A letter taken wrong, on the ink. */
-  --wrong: light-dark(#ff8f80, #ffc0b6);
+  --wrong: light-dark(#ff8f80, #ffc6bd);
   /* And on the white, while the ball waits for the right one. */
   --wrong-on-strike: #9c000a;
   /* atan(5 / 12), the slope of the columns of a keyboard. */
@@ -107,7 +107,10 @@
 .battuta .strike h2 {
   font-family: var(--titles);
   margin-bottom: 0.08em;
-  font-size: min(max(2.5rem, calc(82 * var(--d))), calc(100cqi / (0.56 * var(--letters))));
+  font-size: min(
+    max(2.5rem, calc(82 * var(--d))),
+    calc(100cqi / ((0.56 + var(--spaced)) * var(--letters)))
+  );
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1;

@@ -119,7 +119,7 @@
   {/if}
   {#key here}
     <Stairs count={steps.length} {here} tempo={90} behindFirst={false} need={330} tail={200} widest={250}>
-      {#snippet step(index, state)}
+      {#snippet step(index, state, seen)}
         {@const one = steps[index]}
         {#if one && state === "now"}
           <div class="strike">
@@ -147,7 +147,7 @@
               {#each one.people as person (person.name)}<Disc look={person.ball} size="max(1.75rem, calc(44 * var(--d)))" />{/each}
             </div>
           {/if}
-          <svelte:element this={me ? "a" : "div"} class="sign" href={me ? one.href : undefined}>
+          <svelte:element this={me ? "a" : "div"} class="sign" href={me ? one.href : undefined} style:--seen={index === steps.length - 1 ? `${seen}px` : "100%"}>
             <strong><Upright text={one.name} /></strong>
             <span><Upright text={one.hint} /></span>
           </svelte:element>
@@ -171,6 +171,8 @@
     gap: 0.25rem;
     align-content: start;
     padding: calc(14 * var(--d)) 0.5rem 0 max(0.875rem, calc(20 * var(--d)));
+    /* The last step leaves the window, its words do not: at the end of the row 190 are in sight. */
+    padding-right: max(0.5rem, 100% - max(var(--seen), 190 * var(--d)) + 1.75rem);
     line-height: 1.2;
     text-decoration: none;
   }

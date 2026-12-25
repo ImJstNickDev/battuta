@@ -113,8 +113,9 @@
     gap: 1rem;
   }
 
+  /* It is there before it says something, or nobody would hear it. */
   .make p:empty {
-    display: none;
+    position: absolute;
   }
 
   .name {

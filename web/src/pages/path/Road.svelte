@@ -146,7 +146,7 @@
           {#if !item}
             <PrizeName {prize} {width} {height} size={38} enough={0.115 * width} />
           {:else if state === "now"}<Strike {item} />
-          {:else}<Sign {item} done={state === "done"} entry={here < 0 && index === 0} />{/if}
+          {:else}<Sign {item} done={state === "done"} />{/if}
         </li>
       {/each}
     </ol>

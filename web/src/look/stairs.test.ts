@@ -16,3 +16,10 @@ it("what is written on the step comes before what is written over it", () => {
   const step = stairs(9, 7, { ...STAGE, told: 700 }, 330)[7];
   expect(step?.height).toBeGreaterThanOrEqual(329);
 });
+
+it("letters spaced by the person make the step with the button taller, never above the window", () => {
+  const stage = { ...STAGE, height: 640 };
+  const heightOf = (spaced: number) => stairs(9, 4, { ...stage, spaced })[4]?.height ?? 0;
+  expect(heightOf(0.12)).toBeGreaterThan(heightOf(0));
+  expect(heightOf(0.2)).toBeLessThan(stage.height);
+});

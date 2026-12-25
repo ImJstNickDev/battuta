@@ -189,7 +189,8 @@
     font-weight: 700;
   }
 
+  /* It is there before it says something, or nobody would hear it. */
   .error:empty {
-    display: none;
+    position: absolute;
   }
 </style>

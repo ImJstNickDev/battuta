@@ -167,8 +167,9 @@
     gap: 1.25rem;
   }
 
+  /* It is there before it says something, or nobody would hear it. */
   .told:empty {
-    display: none;
+    position: absolute;
   }
 
   /* The drawing is what is worth looking at. */
@@ -183,7 +184,7 @@
     }
 
     .told:empty {
-      display: block;
+      position: static;
     }
   }
 
