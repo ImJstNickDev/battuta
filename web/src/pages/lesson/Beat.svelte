@@ -4,7 +4,7 @@
   import { calm } from "../../look/stairs";
   import { m } from "../../paraglide/messages";
   import Count from "./Count.svelte";
-  import { Pulse } from "./pulse";
+  import { BOUNCE, Pulse } from "./pulse";
   import Typing, { type Rules, type TypingProps } from "./Typing.svelte";
 
   const { onfinish, usual, lines, ...rest }: TypingProps = $props();
@@ -19,13 +19,8 @@
   let started = false;
   let bouncing: Animation | undefined;
 
-  /** The ball touches the letter on every beat. With less motion it only grows
-   * and shrinks a little: at this pace a colour that comes and goes would flash. */
-  const STEPS = [
-    { translate: "0 0", scale: "1.1 0.88", easing: "cubic-bezier(0.2, 0.6, 0.4, 1)" },
-    { translate: "0 -0.8em", scale: "1", easing: "cubic-bezier(0.6, 0, 0.8, 0.4)", offset: 0.5 },
-    { translate: "0 0", scale: "1.1 0.88" },
-  ];
+  /** With less motion the ball only grows and shrinks a little: at this pace a colour that comes
+   * and goes would flash. */
   const STILL = [{ scale: "1" }, { scale: "0.86", offset: 0.5 }, { scale: "1" }];
 
   /** Puts the ball where the beat is. */
@@ -39,7 +34,7 @@
   const rules: Rules = {
     flat: true,
     open(ball) {
-      bouncing = ball.animate(calm() ? STILL : STEPS, { duration: first, iterations: Infinity });
+      bouncing = ball.animate(calm() ? STILL : BOUNCE, { duration: first, iterations: Infinity });
       pulse.begin(performance.now());
       return () => bouncing?.cancel();
     },

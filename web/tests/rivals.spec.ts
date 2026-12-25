@@ -80,6 +80,18 @@ test("a challenge goes to somebody with a text, and comes back with who was fast
   await expect(rosa.getByRole("heading", { name: "Finished" })).toBeVisible();
 });
 
+/** What the browser of somebody with an account has written down. */
+const written = (page: Page, key: string) =>
+  page.evaluate(async (id) => {
+    const names = (await indexedDB.databases()).map(({ name = "" }) => name);
+    const opening = indexedDB.open(names.find((name) => /^battuta-(?!guest)/u.test(name)) ?? "");
+    await new Promise((resolve) => (opening.onsuccess = resolve));
+    const reading = opening.result.transaction("settings").objectStore("settings").get(id);
+    await new Promise((resolve) => (reading.onsuccess = resolve));
+    opening.result.close();
+    return reading.result?.value;
+  }, key);
+
 test("two people race in a room, also when the network goes away for a moment", async ({
   browser,
   installation,
@@ -88,6 +100,19 @@ test("two people race in a room, also when the network goes away for a moment", 
   await installation.own();
   for (const name of ["Rosa", "Milo"]) await installation.person(name);
   const rosa = await enter(browser, installation, "Rosa");
+  await rosa.goto("/settings/play");
+  const sound = rosa.getByRole("radiogroup", { name: "Sound at the end of a stop" });
+  await sound.getByRole("radio", { name: "Yes" }).check();
+  // Whoever leaves the page at once does not wait for the disk.
+  await expect.poll(() => written(rosa, "sounds")).toMatchObject({ end: true });
+  await rosa.addInitScript(() => {
+    // oxlint-disable-next-line typescript/unbound-method -- called with `this` below
+    const { start } = AudioBufferSourceNode.prototype;
+    AudioBufferSourceNode.prototype.start = function (when) {
+      document.documentElement.dataset["heard"] = "yes";
+      start.call(this, when);
+    };
+  });
   await rosa.goto("/rivals/race");
   await rosa.getByRole("button", { name: "Press space to open a room" }).waitFor();
   await rosa.keyboard.press("Space");
@@ -130,6 +155,8 @@ test("two people race in a room, also when the network goes away for a moment", 
     await expect(title(page)).toHaveText(/^(?:First|Second) place$/u, { timeout: 15_000 });
   await expect(rosa.getByRole("listitem").filter({ hasText: "words a minute" })).toHaveCount(2);
   await expect(rosa.getByText("100 letters right out of 100")).toBeVisible();
+  // Whoever wants the sound of an end has it here too.
+  await expect(rosa.locator("html")).toHaveAttribute("data-heard", "yes");
 
   // For a moment the bar does nothing: somebody may still be typing.
   await rosa.waitForTimeout(1500);

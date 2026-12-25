@@ -141,6 +141,8 @@
 .battuta .bar i {
   display: block;
   height: 100%;
+  /* Safari shows the edge of an empty one. */
+  margin-left: -2px;
   background: var(--done);
 }
 

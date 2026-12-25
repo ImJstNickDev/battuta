@@ -1,7 +1,7 @@
 <script lang="ts" generics="Value extends string | number | boolean">
   import type { Snippet } from "svelte";
   import Disc from "./Disc.svelte";
-  import { calm, during, LEAN, type Point } from "./stairs";
+  import { calm, during, HOP, LEAN, type Point } from "./stairs";
   import Upright from "./Upright.svelte";
 
   interface Props {
@@ -69,7 +69,7 @@
       // Its block leans, and it does not.
       return { transform: `translate(${x - LEAN * y}px, ${y}px) skewX(calc(-1 * var(--lean)))` };
     });
-    ball.animate(frames, 280);
+    ball.animate(frames, HOP);
   }
 </script>
 
@@ -186,6 +186,11 @@
   .off:hover {
     background: none;
     cursor: auto;
+  }
+
+  /* Drawn last while the ball jumps: the browser would blur the words of what is drawn after it. */
+  .block:has(i) {
+    z-index: 1;
   }
 
   .block:has(:focus-visible) {

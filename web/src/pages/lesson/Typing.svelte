@@ -64,6 +64,7 @@
   import { afresh } from "../../look/aloud";
   import Disc from "../../look/Disc.svelte";
   import Hands from "../../look/Hands.svelte";
+  import { calm, pop } from "../../look/stairs";
   import Way from "../../look/Way.svelte";
   import { worn } from "../../look/worn.svelte";
   import { figureOf, type Glue, type Manner } from "../../model";
@@ -74,6 +75,7 @@
   import { prepareSounds, soundKey } from "../../state/sounds";
   import Count from "./Count.svelte";
   import Lost from "./Lost.svelte";
+  import { BOUNCE } from "./pulse";
   import { directions, lineOf, nameOf, oneByOne, spelled } from "./say";
   import { Stay } from "./stay.svelte";
   import { TextPage } from "./text";
@@ -374,6 +376,13 @@
     };
   });
 
+  /** The ball lands on every number, and on the first letter when the race starts. */
+  $effect(() => {
+    if (wait <= 0 || calm()) return;
+    const bouncing = ball?.animate(BOUNCE, { duration: 1000 });
+    return () => bouncing?.cancel();
+  });
+
   $effect(() => {
     if (ghost && other) page?.follow(other, ghost.at);
   });
@@ -430,7 +439,7 @@
       <svg class="jumps" bind:this={jumps}></svg>
       {#if ghost}<i class="ghost" bind:this={other}><Disc look={ghost.look} /></i>{/if}
       <You bind:ball />
-      {#if wait > 0}<b class="wait">{wait}</b>{/if}
+      {#if wait > 0}{#key wait}<b class="wait" {@attach (number) => pop(number, 1)}>{wait}</b>{/key}{/if}
     </div>
     {#if told === undefined}<p class="unseen" id="text" lang={language}>{#each lines as line, index (index)}{index > 0 ? glue : ""}{line}<br />{/each}</p>{/if}
     <textarea

@@ -1,5 +1,5 @@
 import { untrack } from "svelte";
-import { play } from "./stairs";
+import { HOP, JUMP, play, SEEN } from "./stairs";
 
 /**
  * Goes to the step of now: when the page opens, and when a stop typed on another computer arrives
@@ -17,8 +17,8 @@ export class Walk {
   readonly next: number;
   readonly share: number;
 
-  /** `climb` touches every step on the way. `beat` is how long a jump lasts, in milliseconds. */
-  constructor(here: () => number, from: number | undefined, climb = false, beat?: number) {
+  /** `climb` touches every step on the way. */
+  constructor(here: () => number, from: number | undefined, climb = false) {
     this.place = this.start = from ?? untrack(here);
     this.way = $derived.by(() => {
       const [start, all] = [this.start, here() - this.start];
@@ -38,11 +38,11 @@ export class Walk {
       let stop: (() => void) | undefined;
       const waiting = setTimeout(() => {
         // To the end of the trail in any case: on a slow network it comes when the jump has begun.
-        stop = play((beat ?? (jumps > 1 ? 400 : 620)) * (jumps + 1), (done) => {
+        stop = play((jumps > 1 ? HOP : JUMP) * (jumps + 1), (done) => {
           this.clock = done < 1 ? (jumps + 1) * done : 0;
           this.place = way[Math.min(jumps, Math.floor((jumps + 1) * done))] ?? goal;
         });
-      }, 320);
+      }, SEEN);
       return () => {
         clearTimeout(waiting);
         stop?.();

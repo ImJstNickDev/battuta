@@ -1,4 +1,5 @@
 import { type Page, expect, test } from "@playwright/test";
+import type { Settings } from "../src/model.ts";
 import { ItalianKeyboard } from "./italian-keyboard.ts";
 
 // The page of a lesson with a text of ours: only the app during development can show one.
@@ -43,6 +44,16 @@ const behind = (page: Page) =>
       cell.classList.contains("now"),
     ),
   );
+
+/** What somebody has chosen in the settings, or wears from the shop. */
+const choose = (page: Page, wanted: Partial<Settings>) =>
+  page.evaluate(async (asked) => {
+    const path = "/src/state/app.svelte.ts";
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the app of this very page
+    const { app } = (await import(path)) as typeof import("../src/state/app.svelte.ts");
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the keys of what was asked
+    for (const key of Object.keys(asked) as (keyof Settings)[]) app.set(key, asked[key] as never);
+  }, wanted);
 
 /** The letter that waits, and those that went wrong on the way. */
 const waiting = (page: Page) => page.locator(".light .wrong");
@@ -381,6 +392,68 @@ test.describe("from one stop to the next", () => {
     expect(await behind(page)).toBe(0);
     await expect(waiting(page)).toHaveCount(0);
     await page.keyboard.up("x");
+  });
+
+  test("the notes fall with the stars, and what was bought in the shop is there", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const seen = { sound: 0, star: 0, faded: 0 };
+      Object.assign(globalThis, { seen });
+      // oxlint-disable-next-line typescript/unbound-method -- called with `this` below
+      const { start } = AudioBufferSourceNode.prototype;
+      AudioBufferSourceNode.prototype.start = function (when = 0) {
+        seen.sound ||= performance.now() + 1000 * Math.max(0, when - this.context.currentTime);
+        start.call(this, when);
+      };
+      // oxlint-disable-next-line typescript/unbound-method -- called with `this` below
+      const { setTargetAtTime } = AudioParam.prototype;
+      AudioParam.prototype.setTargetAtTime = function (...asked) {
+        seen.faded += 1;
+        return setTargetAtTime.apply(this, asked);
+      };
+      new MutationObserver(() => {
+        if (document.querySelector(".arrival li.done")) seen.star ||= performance.now();
+      }).observe(document, { subtree: true, childList: true, attributes: true });
+    });
+    const seen = () =>
+      page.evaluate(
+        () =>
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- written just above
+          (globalThis as unknown as { seen: { sound: number; star: number; faded: number } }).seen,
+      );
+    await page.goto("/type/stop:en.fj.1?as=nobody");
+    await expect(field(page)).toBeFocused();
+    await choose(page, {
+      party: "party.curtain",
+      sounds: { keys: false, mistake: false, end: true },
+    });
+    // As for whoever opens a lesson with the sounds already on: they are made before the end.
+    await page.evaluate(async () => {
+      const path = "/src/state/sounds.ts";
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the sounds of this very page
+      const { prepareSounds } = (await import(path)) as typeof import("../src/state/sounds.ts");
+      await prepareSounds();
+    });
+    await type(page);
+    await expect(title(page)).toHaveText("First stop!");
+    await expect(page.locator(".party path, .party i").first()).toBeVisible();
+    const { sound, star, faded } = await seen();
+    // Less than one jump, also on a busy computer.
+    expect(Math.abs(sound - star)).toBeLessThan(360);
+    // Whoever goes on leaves the sound there.
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL("/");
+    await expect.poll(async () => (await seen()).faded).toBeGreaterThan(faded);
+  });
+
+  test("the trail that was bought is there after a speed test too", async ({ page }) => {
+    await page.goto("/type/test:25w?as=nobody");
+    await expect(field(page)).toBeFocused();
+    await choose(page, { trail: "trail.ribbon" });
+    await type(page);
+    await expect(title(page)).toHaveText(/words a minute$/);
+    await expect(page.locator(".steps > div")).toBeAttached();
   });
 
   test("Escape goes back to the path from the end", async ({ page }) => {

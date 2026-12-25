@@ -38,9 +38,20 @@ export function soundKey(character: string, wrong = false, ends = false): void {
   else if (sounds.keys) player?.playKey(voice, character, ends);
 }
 
-/** A stop is over, or an official test. */
+let pages = 0;
+
+/** A stop is over, or an official test, or a race. */
 export async function soundEnd(end: End): Promise<void> {
-  if (app.settings.sounds.end) (await load())?.playEnd(end);
+  if (!app.settings.sounds.end) return;
+  const page = pages;
+  const ready = await load();
+  if (page === pages) ready?.playEnd(end);
+}
+
+/** Its page is over: whoever goes on does not take the sound along. */
+export function soundOver(): void {
+  pages += 1;
+  player?.stopEnd();
 }
 
 /** How a voice of the shop sounds, whatever is on: somebody asked. */

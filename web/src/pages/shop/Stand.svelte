@@ -3,7 +3,7 @@
   import Ball from "../../look/Ball.svelte";
   import { reached } from "../../look/focus";
   import { staged } from "../../look/stage";
-  import { endOf, LEAN, play, shiftOf, type Stage } from "../../look/stairs";
+  import { endOf, JUMP, LEAN, play, SEEN, shiftOf, type Stage } from "../../look/stairs";
   import { flight } from "../../look/trail.svelte";
   import { between, standOf, topOf } from "./stand";
 
@@ -76,7 +76,7 @@
     stop();
     start = place;
     // To the end of the trail in any case: on a slow network it comes when the jump has begun.
-    stop = play(1240, (done) => {
+    stop = play(2 * JUMP, (done) => {
       clock = 2 * done;
       if (clock < 1 || landed) return;
       place = here;
@@ -94,8 +94,7 @@
     jump();
   }
 
-  // A page is seen before something moves in it.
-  let wait = 320;
+  let wait = SEEN;
   $effect(() => {
     const to = here;
     if (untrack(() => place) === to) return;
@@ -163,7 +162,7 @@
           <div class="thing" style:transform="translate({left}px, {top}px)">{@render thing(index)}</div>
         {/if}
       {/each}
-      {#if !party || !landed}<Ball {x} {y} tempo={landed ? tempo : 0} />{/if}
+      {#if !party || !landed}<Ball {x} {y} landed={landed && clock > 0} tempo={landed ? tempo : 0} />{/if}
     </div>
   {/if}
 </div>

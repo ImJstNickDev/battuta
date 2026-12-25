@@ -6,6 +6,11 @@ export const LEAN = 5 / 12;
 /** From the left end of the ground line: up is negative. */
 export type Point = readonly [x: number, y: number];
 
+/** Milliseconds that a page stands still before something moves in it: first it is seen. */
+export const SEEN = 160;
+/** Milliseconds of a jump: a long one, and a hop or one of many in a row. */
+export const [JUMP, HOP] = [620, 360];
+
 /** A leaning step. It stands on the ground line, and `x` is its left foot. */
 export interface Step {
   readonly x: number;

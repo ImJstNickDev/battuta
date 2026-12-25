@@ -1,11 +1,14 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import Page from "../../app/Page.svelte";
   import { inFigures } from "../../app/numbers";
   import { toTitle } from "../../look/focus";
+  import { JUMP, SEEN } from "../../look/stairs";
   import SpaceBar from "../../look/SpaceBar.svelte";
   import Upright from "../../look/Upright.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
+  import { soundEnd, soundOver } from "../../state/sounds";
   import Climb from "./Climb.svelte";
   import { endingOf, type Result } from "./ending";
   import Goal from "./Goal.svelte";
@@ -40,6 +43,11 @@
   });
 
   $effect(toTitle);
+  onMount(() => {
+    // A new place sounds when its emblem is built.
+    if (won && !arrived) void soundEnd({ stars: 1, wait: standing ? 0 : SEEN + JUMP });
+    return soundOver;
+  });
 
   function onkeydown(event: KeyboardEvent): void {
     if (event.key.length === 1 && event.key !== " ") last = performance.now();

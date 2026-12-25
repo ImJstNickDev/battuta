@@ -6,7 +6,7 @@
 </script>
 
 <script lang="ts">
-  import { calm, during } from "../look/stairs";
+  import { calm, during, HOP } from "../look/stairs";
 
   interface Props {
     /** What they are parts of, for who listens. */
@@ -34,7 +34,7 @@
         const [x, y] = during(start, [0, 0], 28, index / 16);
         return { transform: `translate(${x}px, ${y}px)` };
       });
-      ball.animate(frames, 420);
+      ball.animate(frames, HOP);
     }
     from = undefined;
   }

@@ -5,13 +5,15 @@
   import { toTitle } from "../../look/focus";
   import SpaceBar from "../../look/SpaceBar.svelte";
   import { staged } from "../../look/stage";
-  import { during, LEAN, play, type Point, type Stage, trace } from "../../look/stairs";
+  import { calm, HOP, LEAN, play, type Point, SEEN, type Stage } from "../../look/stairs";
   import TextButton from "../../look/TextButton.svelte";
+  import { flight } from "../../look/trail.svelte";
   import Upright from "../../look/Upright.svelte";
   import { nameOf } from "./say";
   import { figureOf, speedOf } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app, type Outcome } from "../../state/app.svelte";
+  import { soundEnd, soundOver } from "../../state/sounds";
 
   interface Props {
     outcome: Outcome;
@@ -89,10 +91,11 @@
     return small ? [before, mine] : [before, mine, [goal - LEAN * tall + wide / 2, -tall]];
   });
   const jump = $derived(Math.min(Math.floor(clock), points.length - 2));
-  const [x, y] = $derived.by((): Point => {
-    const [from, to] = [points[jump], points[jump + 1]];
-    return from && to ? during(from, to, rise, Math.min(1, clock - jump)) : [0, 0];
-  });
+  const { during, trace, trail, Show } = $derived(flight());
+  const jumps = $derived(
+    points.slice(1).map((to, index) => (share: number) => during(points[index] ?? to, to, rise, share)),
+  );
+  const [x, y] = $derived(jumps[jump]?.(Math.min(1, clock - jump)) ?? [0, 0]);
   const landed = $derived(clock >= points.length - 1);
 
   onMount(() => {
@@ -100,11 +103,14 @@
     let stop: (() => void) | undefined;
     const waiting = setTimeout(() => {
       const last = points.length - 1;
-      stop = play(480 * last, (share) => (clock = share * last));
-    }, 250);
+      void soundEnd({ stars: 1, wait: calm() ? 0 : HOP });
+      // One more than the last jump: the trail goes away.
+      stop = play(HOP * (last + 1), (share) => (clock = share * (last + 1)));
+    }, SEEN);
     return () => {
       clearTimeout(waiting);
       stop?.();
+      soundOver();
     };
   });
 </script>
@@ -132,6 +138,7 @@
           {#if index <= jump}<path d={trace(points[index] ?? to, to, rise, Math.min(1, clock - index))} />{/if}
         {/each}
       </svg>
+      {#if Show && clock > 0}<Show {trail} {jumps} now={clock} {d} />{/if}
       <ol aria-label={m.free_end_latest()}>
         {#each layout.steps as { x: left, width, height, speed: value }, index (index)}
           {@const mine = index === layout.steps.length - 1}

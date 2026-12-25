@@ -6,7 +6,7 @@
   import type PartyKind from "../../look/Party.svelte";
   import SpaceBar from "../../look/SpaceBar.svelte";
   import { staged } from "../../look/stage";
-  import { LEAN, play, type Point, type Stage } from "../../look/stairs";
+  import { calm, HOP, LEAN, play, type Point, SEEN, type Stage } from "../../look/stairs";
   import TextButton from "../../look/TextButton.svelte";
   import { flight } from "../../look/trail.svelte";
   import Upright from "../../look/Upright.svelte";
@@ -14,6 +14,7 @@
   import { inFigures } from "../../app/numbers";
   import { m } from "../../paraglide/messages";
   import { app, type Outcome } from "../../state/app.svelte";
+  import { soundEnd, soundOver } from "../../state/sounds";
   import { widestOfTwo } from "../path/items";
   import type { Advice } from "./advice";
   import Level from "./Level.svelte";
@@ -95,21 +96,30 @@
   );
   const share = $derived(Math.min(1, clock - jump));
   const [x, y] = $derived(jumps[jump]?.(share) ?? [0, 0]);
-  const landed = $derived(clock >= landings.length - 1);
+  /** One jump for each star, and the one into the hand. A narrow window has the same times. */
+  const last = $derived(marks.filter(({ won }) => won).length + 1);
+  const landed = $derived(clock >= last);
+  /** The points have filled the level, one jump later. */
+  const filled = $derived(clock >= last + 1);
   /** A star is won when the ball touches it. */
   const reached = (index: number) =>
-    small || clock >= marks.slice(0, index + 1).filter(({ won }) => won).length;
+    clock >= marks.slice(0, index + 1).filter(({ won }) => won).length;
 
   onMount(() => {
     let halt: (() => void) | undefined;
+    const stars = last - 1;
+    // Without a star the first jump is the last one, and a new level comes after it.
+    const wait = calm() ? 0 : HOP * (stars > 0 ? 1 : 2);
     const waiting = setTimeout(() => {
-      const last = landings.length - 1;
+      // Together with the ball: a page that opens late must not leave it behind.
+      void soundEnd({ stars, level: after.number > before.number, wait });
       // One more than the last jump: the trail goes away.
-      halt = play(360 * (last + 1), (done) => (clock = done * (last + 1)));
-    }, 200);
+      halt = play(HOP * (last + 1), (done) => (clock = done * (last + 1)));
+    }, SEEN);
     return () => {
       clearTimeout(waiting);
       halt?.();
+      soundOver();
     };
   });
 
@@ -121,7 +131,7 @@
 <main class="battuta arrival {missed ? task.ground : 'sun'}" class:landed>
   <div class="told">
     <!-- Who listens hears all of it at once, down to what the space bar does. -->
-    <h1 aria-describedby="lead points marks next">{title}</h1>
+    <h1 aria-describedby="lead points marks next" style:--letters={title.length}>{title}</h1>
     {#if lead}<p id="lead">{lead}</p>{/if}
     {#if points > 0}<p id="points" class="points" class:unseen={!small}>+{m.lesson_points({ count: points, points: inFigures(points) })}</p>{/if}
     {#if next.place}<TextButton label={isFree(task.place) ? m.lesson_to_free() : m.lesson_to_path()} onpress={onhome} />{/if}
@@ -184,7 +194,7 @@
     {/if}
   </div>
 
-  <Level {before} {after} />
+  <Level {before} {after} {landed} {filled} />
 </main>
 
 <style>
@@ -204,7 +214,8 @@
   }
 
   h1 {
-    font-size: min(max(3.5rem, calc(116 * var(--d))), 7.7vw);
+    /* Half of the window, however long it is: then the hand begins, or the celebration. */
+    font-size: min(max(3.5rem, calc(116 * var(--d))), calc(50vw / ((0.46 + var(--spaced)) * var(--letters))));
     letter-spacing: -0.025em;
     white-space: nowrap;
   }
@@ -295,7 +306,10 @@
     line-height: 1.25;
     transform: skewX(var(--lean));
     transform-origin: 0 100%;
-    transition: background-color 120ms;
+    /* The words change half way, or for a moment they would have the colour of their step. */
+    transition:
+      background-color 120ms,
+      color 0s 40ms;
   }
 
   .done .step {

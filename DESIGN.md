@@ -75,8 +75,10 @@ Atkinson Hyperlegible Next, one file from 300 to 800, and a second one with the 
 
 ## Motion
 
-- The ball jumps in a parabola (620 ms) when something has moved forward, and beats with the tempo of the rank while it waits, four times. It squashes a little when it lands.
-- Things change colour when the ball touches them. A number that grows gives one pop (180 ms).
+- The ball jumps in a parabola (620 ms; 360 for a hop, and for each of many in a row) when something has moved forward, and beats with the tempo of the rank while it waits, four times. It squashes a little when it lands. The page stands still for 160 ms before a jump, no longer: `SEEN`, `JUMP` and `HOP` in `web/src/look/stairs.ts` are the only times to use.
+- Things change colour when the ball touches them, and a bar fills then too. A number that grows gives one pop (180 ms).
+- A step that grows uncovers words that are already as large as they will be: no letter changes size, or line, during a jump.
+- Before a race the ball lands once on each of the three numbers, and the last time on the first letter.
 - Nothing else moves by itself: no fades of whole sections, no parallax, no confetti. While somebody types nothing moves but the ball and the line.
 - With reduced motion everything is already where it has to arrive.
 - A trail and a celebration are bought or won, and are the only exceptions. A trail lasts as long as the jump and goes away; there is none while somebody types. A celebration takes the place of the hand after three stars: at most two seconds, then it stays still, and a key ends it. With reduced motion there is a still picture of each.
@@ -91,7 +93,9 @@ Silence is how the app begins. Whoever wants them switches on, one by one, the s
 - A key is heard as it goes down. Two strikes in a row are never the same.
 - Whatever has notes stays on C, D, E, G and A, so that the end of a stop goes with the keys before it.
 - Whoever switches a sound on, or changes the volume, hears it at once.
-- A mistake is low and short, not a buzzer. The end of a stop has one note for each star, each on a jump of the ball.
+- A mistake is low and short, not a buzzer. The end of a stop has one note for each star, each on a jump of the ball. A new level or a new rank sounds one jump later, with its words or its emblem.
+- A race has one note for whoever arrives, and all three for the first one.
+- Whoever leaves the page of an end leaves its sound there.
 
 ## Words
 

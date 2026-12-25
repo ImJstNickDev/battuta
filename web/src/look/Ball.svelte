@@ -8,6 +8,8 @@
     y: number;
     /** Beats a minute: it bounces four times, then it rests. */
     tempo?: number;
+    /** It has just come down. */
+    landed?: boolean;
     /** What the stop has given: once `grown`, the ball carries it. */
     points?: number;
     grown?: boolean;
@@ -21,6 +23,7 @@
     x,
     y,
     tempo = 0,
+    landed = false,
     points = 0,
     grown = false,
     unit = "",
@@ -31,6 +34,7 @@
 <!-- You: it climbs the stairs, follows the letters, and gives the five. -->
 <span
   class="ball"
+  class:landed
   class:waiting={tempo > 0}
   class:grown
   class:plain={look === "plain"}
@@ -124,20 +128,43 @@
     transition: opacity 120ms 120ms;
   }
 
-  .waiting i {
-    animation: bounce var(--beat) 500ms var(--bounces);
+  .landed i {
+    animation: land 200ms;
   }
 
+  /* It begins with the blow of the landing. */
+  .waiting i {
+    animation: bounce var(--beat) var(--bounces);
+  }
+
+  @keyframes land {
+    40% {
+      transform: scale(1.12, 0.86);
+    }
+  }
+
+  /* In the air for half of the beat, and as quick as what falls: then it has a weight. */
   @keyframes bounce {
-    0%,
-    100% {
-      transform: scale(1.07, 0.92);
-      animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+    8% {
+      transform: scale(1.12, 0.86);
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1);
     }
 
-    50% {
+    34% {
       transform: translateY(-36%);
-      animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+      animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.3);
+    }
+
+    60% {
+      transform: none;
+    }
+
+    67% {
+      transform: scale(1.07, 0.92);
+    }
+
+    80% {
+      transform: none;
     }
   }
 
@@ -162,6 +189,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .landed i,
     .waiting i,
     .ball i > :global(svg) {
       animation: none;

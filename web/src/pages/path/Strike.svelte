@@ -31,7 +31,6 @@
 <style>
   .today {
     grid-template-rows: auto auto minmax(0, 1fr) auto;
-    animation: appear 200ms;
   }
 
   /* The title of a chapter can be a whole sentence. */
@@ -58,17 +57,5 @@
   .today .touch {
     font-size: 1.0625rem;
     line-height: 1.25;
-  }
-
-  @keyframes appear {
-    from {
-      opacity: 0;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .today {
-      animation: none;
-    }
   }
 </style>

@@ -152,16 +152,6 @@
     }
   }
 
-  /* Written as it will be when the ball lands: the step uncovers it while it grows. */
-  .asked:global(.strike) {
-    width: var(--wide);
-    height: var(--tall);
-  }
-
-  :global(.step:not(.now):has(> .asked)) {
-    overflow: clip;
-  }
-
   .asked {
     grid-template-rows: minmax(0, 1fr) auto;
   }

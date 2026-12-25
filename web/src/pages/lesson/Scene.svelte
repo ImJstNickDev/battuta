@@ -28,11 +28,10 @@
   </div>
   <div class="view">
     <Stairs count={steps.length} {here} from={here - 1} need={300}>
-      {#snippet step(index, state)}
+      {#snippet step(index)}
         {@const look = looks?.[index - here]}
         {#if index === here}
-          <!-- White only once the ball has struck it. -->
-          <div id="next" class="strike" class:soon={state !== "now"}>
+          <div id="next" class="strike">
             <h2 style:--letters={Math.max(4, widestOfTwo(name))}><Upright text={name} /></h2>
             <p><Upright text={detail} /></p>
             {#if look}<span class="look"><Disc {look} /></span>{/if}
@@ -91,10 +90,6 @@
   .scene .strike h2 {
     text-wrap: balance;
     white-space: normal;
-  }
-
-  .soon {
-    visibility: hidden;
   }
 
   .look {

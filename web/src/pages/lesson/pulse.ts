@@ -15,6 +15,13 @@ const SLOWER = 1.04;
 
 const between = (value: number) => Math.min(LONGEST, Math.max(SHORTEST, value));
 
+/** One beat of the ball, which touches the letter where the beat falls. */
+export const BOUNCE: Keyframe[] = [
+  { translate: "0 0", scale: "1.1 0.88", easing: "cubic-bezier(0.2, 0.6, 0.4, 1)" },
+  { translate: "0 -0.8em", scale: "1", easing: "cubic-bezier(0.6, 0, 0.8, 0.4)", offset: 0.5 },
+  { translate: "0 0", scale: "1.1 0.88" },
+];
+
 export class Pulse {
   /** Milliseconds from one beat to the next. */
   period: number;

@@ -10,6 +10,7 @@
   import Upright from "../../look/Upright.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
+  import { soundEnd, soundOver } from "../../state/sounds";
   import { hands } from "../path/hands.svelte";
   import Flight, { type Climber } from "./Flight.svelte";
   import Gate from "./Gate.svelte";
@@ -150,6 +151,14 @@
     void all;
     quarter = 0;
     void tick().then(toTitle);
+  });
+
+  // The place is what the title says: the first one hears all the three notes.
+  const place = $derived(mine?.place);
+  $effect(() => {
+    if (!place) return;
+    void soundEnd({ stars: place === 1 ? 3 : 1 });
+    return soundOver;
   });
 
   onDestroy(() => live?.leave());

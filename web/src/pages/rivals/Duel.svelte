@@ -12,6 +12,7 @@
   import { accuracyOf, type Run } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
+  import { soundEnd, soundOver } from "../../state/sounds";
   import { hands } from "../path/hands.svelte";
   import { reachedAt, type Seen, seenBy } from "./duels";
   import Flight, { type Climber } from "./Flight.svelte";
@@ -80,6 +81,7 @@
     clearInterval(running);
     const { run } = await app.finish({ place, language: duel?.row.language ?? app.settings.language, ...written });
     doing = await answer(run);
+    void soundEnd({ stars: doing === "open" && seen?.state === "won" ? 3 : 1 });
     await tick();
     toTitle();
   }
@@ -97,7 +99,10 @@
       if (ghost >= letters) clearInterval(running);
     }, OFTEN);
   }
-  $effect(() => () => clearInterval(running));
+  $effect(() => () => {
+    clearInterval(running);
+    soundOver();
+  });
 
   const lanes = $derived.by((): Lane[] => {
     if (!row || !seen) return [];

@@ -146,7 +146,7 @@ export async function prepare({ keys, mistake: slips, end }: Wanted): Promise<vo
   if (slips) wrong ??= buffer(mistake());
   if (keys) await voiceOf(keys).whole;
   if (!end) return;
-  for (const name of [...STARS, "level"] as const) {
+  for (const name of [...STARS, "level", "rank"] as const) {
     phraseOf(name);
     await breathe();
   }
@@ -187,24 +187,37 @@ export function playMistake(asked = false): void {
 export interface End {
   /** Stars won, from 0 to 3. */
   readonly stars: number;
-  /** A new level, or a new rank, came with it. The rank says both. */
+  /** A new level, or a new rank, came with it, one step after the ball has landed. */
   readonly level?: boolean;
   readonly rank?: boolean;
   /** Milliseconds to the first star. The others follow, 360 ms one from the other. */
   readonly wait?: number;
 }
 
+let ending: GainNode | undefined;
+let ends = 0;
+
+/** The page has changed: what is left of its end is not for the next one. */
+export function stopEnd(): void {
+  ends += 1;
+  fade(ending);
+}
+
 export function playEnd({ stars, level = false, rank = false, wait = 0 }: End): void {
   const won = STARS[stars - 1];
   const more = rank ? "rank" : level ? "level" : undefined;
   const first = performance.now() + wait;
+  stopEnd();
+  const mine = ends;
   play((now) => {
+    if (mine !== ends) return;
+    ending = new GainNode(now.context);
+    ending.connect(now.output);
     // The stars on the screen have not waited for the speakers.
     const after = Math.max(0, first - performance.now()) / 1000;
-    if (won) start(now, now.output, phraseOf(won), { after });
-    // The third star ends with a chord, one step later.
-    const later = won ? STEP * (stars === 3 ? 5 : stars + 1) : 0;
-    if (more) start(now, now.output, phraseOf(more), { after: after + later });
+    if (won) start(now, ending, phraseOf(won), { after });
+    const later = won ? STEP * (stars + 1) : 0;
+    if (more) start(now, ending, phraseOf(more), { after: after + later });
   }, LATE.other);
 }
 
@@ -212,12 +225,16 @@ const SAMPLE = "batti la barra.";
 let trial: GainNode | undefined;
 let trials = 0;
 
+/** A few milliseconds, so that nothing clicks. */
+function fade(knob: GainNode | undefined): void {
+  if (speakers) knob?.gain.setTargetAtTime(0, speakers.context.currentTime, 0.008);
+}
+
 /** How a voice sounds under a quick hand: about two seconds. A new one takes its place. */
 export async function playSample(name: string): Promise<void> {
   const mine = ++trials;
   const voice = voiceOf(name);
-  // A few milliseconds, so that nothing clicks.
-  if (speakers) trial?.gain.setTargetAtTime(0, speakers.context.currentTime, 0.008);
+  fade(trial);
   trial = undefined;
   await voice.whole;
   play((now) => {

@@ -3,7 +3,7 @@
   import { staged } from "./stage";
   import { jumping } from "./scene/jump";
   import Pieces from "./scene/Pieces.svelte";
-  import { LEAN, play, type Point, type Stage } from "./stairs";
+  import { JUMP, LEAN, play, type Point, type Stage } from "./stairs";
   import { trailOf } from "./trails/index";
   import type { Trail } from "./trails/trail";
 
@@ -35,7 +35,7 @@
   });
   $effect(() => {
     if (turn === 0 || !trail) return;
-    return play(1240, (share) => {
+    return play(2 * JUMP, (share) => {
       clock = share < 1 ? 2 * share : undefined;
       if (share === 1) onend?.();
     });

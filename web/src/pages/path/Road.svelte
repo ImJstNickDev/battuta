@@ -19,7 +19,7 @@
 
   let map: HTMLElement;
   let stage = $state.raw<Stage>();
-  const walk = new Walk(() => here, untrack(() => from), false, 800);
+  const walk = new Walk(() => here, untrack(() => from));
   const { place, start, clock, share } = $derived(walk);
   /** How far the road has been moved to the left. */
   let left = $state(0);

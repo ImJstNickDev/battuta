@@ -150,7 +150,7 @@
           >
         {/each}
       </ol>
-      {#if ball}<Ball {x} {y} tempo={share > 0 || place !== here ? 0 : tempo} />{/if}
+      {#if ball}<Ball {x} {y} landed={clock > 0 && place === here} tempo={share > 0 || place !== here ? 0 : tempo} />{/if}
     </div>
   {/if}
 </div>
@@ -193,7 +193,20 @@
     color: var(--ink);
     transform: skewX(var(--lean));
     transform-origin: 0 100%;
-    transition: background-color 160ms;
+    /* The words change half way, or for a moment they would have the colour of their step. */
+    transition:
+      background-color 120ms,
+      color 0s 40ms;
+  }
+
+  /* Written as it will be when the ball lands: the step uncovers it while it grows. */
+  .step > :global(.strike) {
+    width: var(--wide);
+    height: var(--tall);
+  }
+
+  .step:not(.now):has(> :global(.strike)) {
+    overflow: clip;
   }
 
   .step.done {

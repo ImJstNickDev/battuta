@@ -8,6 +8,7 @@ const player = vi.hoisted(() => ({
   playKey: vi.fn(),
   playMistake: vi.fn(),
   playEnd: vi.fn(),
+  stopEnd: vi.fn(),
   playSample: vi.fn(),
 }));
 let broken = false;
@@ -41,6 +42,18 @@ test("silence costs nothing", async () => {
   soundKey("a");
   await soundEnd({ stars: 3 });
   expect(player.loaded).toBe(0);
+});
+
+test("whoever has left the page does not hear its end, even when the sounds come late", async () => {
+  const { soundEnd, soundOver } = await pageWith({ end: true });
+  const late = soundEnd({ stars: 3 });
+  soundOver();
+  await late;
+  expect(player.playEnd).not.toHaveBeenCalled();
+  await soundEnd({ stars: 1 });
+  expect(player.playEnd).toHaveBeenCalledOnce();
+  soundOver();
+  expect(player.stopEnd).toHaveBeenCalledOnce();
 });
 
 test("a mistake sounds like a key when only the keys are on", async () => {

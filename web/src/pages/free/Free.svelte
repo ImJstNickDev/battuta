@@ -17,7 +17,7 @@
   import Ball from "../../look/Ball.svelte";
   import Choice from "../../look/Choice.svelte";
   import SpaceBar from "../../look/SpaceBar.svelte";
-  import { calm, during, type Point } from "../../look/stairs";
+  import { calm, during, HOP, type Point } from "../../look/stairs";
   import TextButton from "../../look/TextButton.svelte";
   import Upright from "../../look/Upright.svelte";
   import { partsOf } from "../../model";
@@ -124,7 +124,7 @@
       const [x, y] = during(away, [0, 0], 70, index / 20);
       return { transform: `translate(${x}px, ${y}px)` };
     });
-    ball.animate(frames, 420);
+    ball.animate(frames, HOP);
   }
 </script>
 

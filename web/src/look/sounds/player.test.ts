@@ -112,6 +112,29 @@ test("the notes stay with the stars when the speakers are late", async () => {
   expect(started).toEqual([0.36]);
 });
 
+test("a new level or a new rank sounds one jump after the last star", async () => {
+  const { playEnd } = await ready();
+  playEnd({ stars: 3, level: true, wait: 360 });
+  expect(started[0]).toBeCloseTo(0.36);
+  expect(started[1]).toBeCloseTo(0.36 + 4 * 0.36);
+  playEnd({ stars: 0, rank: true });
+  expect(started.slice(2)).toEqual([0]);
+});
+
+test("whoever leaves the page takes no sound along, also when the speakers were asleep", async () => {
+  const { playEnd, stopEnd } = await ready();
+  playEnd({ stars: 3, wait: 500 });
+  stopEnd();
+  expect(faded).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(12_000);
+  started = [];
+  slow = 100;
+  playEnd({ stars: 3 });
+  stopEnd();
+  await vi.advanceTimersByTimeAsync(500);
+  expect(started).toEqual([]);
+});
+
 test("of many voices tried in a hurry, only the last one plays", async () => {
   const { playSample } = await ready();
   void playSample("voice.harp");
