@@ -157,8 +157,9 @@ export const handInExam = (id: string, body: RunRecord) =>
   ask<ExamRecord>("POST", `/exams/${at(id)}`, body);
 
 // The others.
-export const getBoards = (language: string) =>
-  ask<Boards>("GET", `/boards?language=${at(language)}`);
+/** The day is the local one: without it, the week and the season are those of Greenwich. */
+export const getBoards = (language: string, day?: string) =>
+  ask<Boards>("GET", `/boards?language=${at(language)}${day ? `&day=${at(day)}` : ""}`);
 export const getDuels = () => ask<DuelRow[]>("GET", "/duels");
 export const makeDuel = (body: DuelRequest) => ask<DuelRow>("POST", "/duels", body);
 export const getDuel = (code: string) => ask<Duel>("GET", `/duels/${at(code)}`);

@@ -69,16 +69,26 @@ pub struct Next {
     pub tries: Vec<bool>,
 }
 
-/// Where the tests of one season lead, as an index of `STANDINGS`, and those that still count.
-fn climb(exams: &[&ExamRecord]) -> Option<(usize, Vec<bool>)> {
+/// Where the tests of one season lead.
+struct Climb {
+    /// An index of `STANDINGS`.
+    at: usize,
+    /// The speed that gave this place: the middle one of the first tests, or the best one of the
+    /// last window.
+    speed: f64,
+    /// The speeds of the tests that still count for the next place.
+    tries: Vec<f64>,
+}
+
+fn climb(exams: &[&ExamRecord]) -> Option<Climb> {
     let rules = &PARAMS.exam;
     let (first, others) = exams.split_at_checked(rules.placement)?;
     let mut speeds: Vec<f64> = first.iter().map(|exam| exam.speed).collect();
     speeds.sort_by(f64::total_cmp);
-    let middle = speeds[speeds.len() / 2];
+    let mut speed = speeds[speeds.len() / 2];
     let mut at = STANDINGS
         .iter()
-        .rposition(|standing| standing.reached_by(middle))?;
+        .rposition(|standing| standing.reached_by(speed))?;
     let mut tries = Vec::new();
     for exam in others {
         let Some(next) = STANDINGS.get(at + 1) else {
@@ -88,17 +98,28 @@ fn climb(exams: &[&ExamRecord]) -> Option<(usize, Vec<bool>)> {
         if opens && !exam.passage {
             continue;
         }
-        tries.push(next.reached_by(exam.speed));
-        let enough = tries.iter().filter(|above| **above).count() >= rules.needed;
+        tries.push(exam.speed);
+        let above = tries.iter().filter(|speed| next.reached_by(**speed));
+        let enough = above.count() >= rules.needed;
         let full = tries.len() == rules.window;
         if if opens { full } else { enough } {
-            at += usize::from(enough);
+            if enough {
+                at += 1;
+                speed = tries.iter().copied().fold(0.0, f64::max);
+            }
             tries.clear();
         } else if full {
             tries.remove(0);
         }
     }
-    Some((at, tries))
+    Some(Climb { at, speed, tries })
+}
+
+/// The place that the tests of one season on one keyboard give, in the order in which they were
+/// done, and the speed that gave it.
+pub fn reached(exams: &[ExamRecord]) -> Option<(Standing, f64)> {
+    let Climb { at, speed, .. } = climb(&exams.iter().collect::<Vec<_>>())?;
+    Some((STANDINGS[at], speed))
 }
 
 /// The rank on one pair of language and keyboard, out of all the official tests of a person.
@@ -117,7 +138,7 @@ pub fn rank(exams: &[ExamRecord], language: &str, layout: &str, today: Day) -> R
             seasons.entry(day.season()).or_default().push(exam);
         }
     }
-    let standing_at = |(at, _): &(usize, Vec<bool>)| STANDINGS[*at];
+    let standing_at = |climb: &Climb| STANDINGS[climb.at];
 
     let season = today.season();
     let tests = seasons.get(&season).map_or(&[][..], Vec::as_slice);
@@ -131,13 +152,16 @@ pub fn rank(exams: &[ExamRecord], language: &str, layout: &str, today: Day) -> R
             .rev()
             .filter_map(|(season, tests)| Some((*season, standing_at(&climb(tests)?))))
             .collect(),
-        next: now.and_then(|(at, tries)| {
+        next: now.and_then(|Climb { at, tries, .. }| {
             let standing = *STANDINGS.get(at + 1)?;
             Some(Next {
                 standing,
                 speed: standing.speed(),
                 passage: standing.opens_a_rank(),
-                tries,
+                tries: tries
+                    .into_iter()
+                    .map(|speed| standing.reached_by(speed))
+                    .collect(),
             })
         }),
     }

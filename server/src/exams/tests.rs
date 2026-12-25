@@ -193,6 +193,27 @@ async fn a_text_is_good_for_one_run() {
 }
 
 #[tokio::test]
+async fn a_run_is_good_for_one_text() {
+    let (app, _folder) = app();
+    let ada = person(&app, "Ada", Role::User).await;
+    let first = paper(&app, &ada).await;
+    let used = run(&first, &typed(&first, 300, 0));
+    assert_eq!(
+        hand_in(&app, &ada, &first, used.clone()).await.0,
+        StatusCode::OK
+    );
+    // With its id, the second run would not be stored.
+    let second = paper(&app, &ada).await;
+    let mut run = run(&second, &typed(&second, 300, 0));
+    let id = std::mem::replace(&mut run["id"], used["id"].clone());
+    let (status, answer) = hand_in(&app, &ada, &second, run.clone()).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{answer}");
+    run["id"] = id;
+    assert_eq!(hand_in(&app, &ada, &second, run).await.0, StatusCode::OK);
+    assert_eq!(number(&app, "SELECT count(*) FROM run").await, 2);
+}
+
+#[tokio::test]
 async fn a_run_can_arrive_with_a_sync_before_its_test() {
     let (app, _folder) = app();
     let ada = person(&app, "Ada", Role::User).await;
@@ -278,14 +299,32 @@ async fn what_was_typed_before_does_not_come_in_a_test() {
     let (known, new) = all.split_at(all.len() - 80);
     let known: Vec<_> = known.iter().map(|one| one.text).collect();
     // Of the last sentence of a run left halfway only the beginning was read.
-    let typed = known.join(" ").chars().count() + 10;
-    let lines = [&*known, &[new[0].text]].concat();
-    let body = json!({"lines": lines, "score": {"typed": typed}}).to_string();
+    let typed = i64::try_from(known.join(" ").chars().count() + 10).expect("a few");
+    let lines = json!([&*known, &[new[0].text]].concat()).to_string();
+    app.db
+        .write(move |change| {
+            change.execute(
+                "INSERT INTO run (user, id, seq, at, day, place, language, layout, body, typed)
+                 VALUES (1, 'a', 1, 1, '2026-12-25', 'exam:a', 'it', 'it-mac', '{}', ?1)",
+                [typed],
+            )?;
+            change.execute(
+                "INSERT INTO exam (id, user, language, layout, passage, lines, given_at,
+                     expires_at, at, run)
+                 VALUES ('a', 1, 'it', 'it-mac', 0, ?1, 1, 1, 1, 'a')",
+                [lines],
+            )
+        })
+        .await
+        .expect("a test");
+    // Whoever says to have typed the rest in a lesson does not choose what is left.
+    let rest: Vec<_> = new[..70].iter().map(|one| one.text).collect();
+    let body = json!({"lines": rest, "score": {"typed": 100_000}}).to_string();
     app.db
         .write(move |change| {
             change.execute(
                 "INSERT INTO run (user, id, seq, at, day, place, language, layout, body)
-                 VALUES (1, 'a', 1, 1, '2026-12-25', 'stop:it.words.3', 'it', 'it-mac', ?1)",
+                 VALUES (1, 'b', 2, 2, '2026-12-25', 'text:a', 'it', 'it-mac', ?1)",
                 [body],
             )
         })
@@ -566,6 +605,32 @@ async fn whoever_has_not_joined_neither_sees_nor_is_seen() {
 }
 
 #[tokio::test]
+async fn somebody_can_leave_while_others_look() {
+    let (app, _folder) = app();
+    let ada = person(&app, "Ada", Role::User).await;
+    join(&app).await;
+    for _ in 0..20 {
+        change(
+            &app,
+            "WITH RECURSIVE number (n) AS (SELECT 2 UNION ALL SELECT n + 1 FROM number LIMIT 60)
+             INSERT INTO user (id, handle, name, folded, role, created_at)
+             SELECT n, randomblob(16), n, n, 'user', 1 FROM number;
+             INSERT INTO setting (user, key, seq, at, value)
+             SELECT id, 'boards', 1, 1, 'true' FROM user WHERE id > 1;
+             INSERT INTO run (user, id, seq, at, day, place, language, layout, body, points, typed,
+                 time)
+             SELECT id, 'a', 2, 1, date('now'), 'test:60s', 'it', 'it', '{}', 9, 9, 9999
+             FROM user WHERE id > 1",
+        )
+        .await;
+        tokio::join!(
+            boards(&app, &ada),
+            change(&app, "DELETE FROM user WHERE id > 1")
+        );
+    }
+}
+
+#[tokio::test]
 async fn a_person_is_a_name_and_what_they_wear() {
     let (app, _folder) = app();
     let ada = person(&app, "Ada", Role::User).await;
@@ -574,12 +639,12 @@ async fn a_person_is_a_name_and_what_they_wear() {
     change(
         &app,
         r#"INSERT INTO setting (user, key, seq, at, value) VALUES
-           (1, 'ball', 1, 1, '"lemon"'), (1, 'colours', 2, 1, '{"a": 1}'),
-           (1, 'title', 3, 1, '"Whoever reads this page has to know how good I am"')"#,
+           (1, 'ball', 1, 1, '"ball.lemon"'), (1, 'colours', 2, 1, '{"a": 1}'),
+           (1, 'title', 3, 1, '"Whoever reads this page has to know how good I am"'),
+           (1, 'plate', 4, 1, '"plate./../../api/export?"')"#,
     )
     .await;
-    let worn =
-        json!({"name": "Ada", "ball": "lemon", "colours": "plain", "title": "", "plate": "plain"});
+    let worn = json!({"name": "Ada", "ball": "ball.lemon", "colours": "plain", "title": "", "plate": "plain"});
     assert_eq!(boards(&app, &ada).await["week"][0]["person"], worn);
 }
 
@@ -604,6 +669,17 @@ async fn a_week_goes_from_monday_to_sunday() {
     assert_eq!(told(&boards["week"]), [("Bob", 6000.0), ("Ada", 110.0)]);
     assert_eq!(boards["people"]["week"], 2);
     assert_eq!(boards["season"], today().season().to_string());
+}
+
+#[tokio::test]
+async fn no_day_has_more_points_than_hands_can_make_in_an_hour() {
+    let (app, _folder) = app();
+    let ada = person(&app, "Ada", Role::User).await;
+    join(&app).await;
+    // Each is a few keys in one moment, which a word slid on a phone can be.
+    practised(&app, vec![(1, today(), 28, 0); 4000]).await;
+    let most = f64::from(60 * 600_000 / crate::engine::check::FASTEST);
+    assert_eq!(told(&boards(&app, &ada).await["week"]), [("Ada", most)]);
 }
 
 #[tokio::test]
@@ -658,7 +734,7 @@ async fn a_streak_is_there_while_it_is_alive() {
 async fn a_rank_has_its_season_and_the_speed_that_gave_it() {
     let (app, _folder) = app();
     let ada = person(&app, "Ada", Role::User).await;
-    for name in ["Bob", "Cleo", "Dan"] {
+    for name in ["Bob", "Cleo", "Dan", "Eve"] {
         person(&app, name, Role::User).await;
     }
     join(&app).await;
@@ -678,6 +754,14 @@ async fn a_rank_has_its_season_and_the_speed_that_gave_it() {
         (2, &first, 30, false),
         (2, &first, 36, false),
         (2, &first, 58, true),
+        // Andante 2 with two fast ones, then Andante 3 with two slower ones.
+        (5, &first, 27, false),
+        (5, &first, 27, false),
+        (5, &first, 27, false),
+        (5, &first, 60, false),
+        (5, &first, 60, false),
+        (5, &first, 36, false),
+        (5, &first, 38, false),
         // Three tests, but one belongs to the season before.
         (3, &before, 90, false),
         (3, &first, 90, false),
@@ -688,11 +772,16 @@ async fn a_rank_has_its_season_and_the_speed_that_gave_it() {
     ];
     judged(&app, &tests).await;
     let boards = boards(&app, &ada).await;
-    let ranked = [("Bob", 220.0), ("Dan", 170.0), ("Ada", 160.0)];
+    let ranked = [
+        ("Bob", 220.0),
+        ("Eve", 190.0),
+        ("Dan", 170.0),
+        ("Ada", 160.0),
+    ];
     assert_eq!(told(&boards["rank"]), ranked);
     let standing = |row: usize| boards["rank"][row]["standing"].clone();
     assert_eq!(standing(0), json!({"rank": 2, "division": 2}));
-    assert_eq!(standing(2), json!({"rank": 2, "division": 1}));
+    assert_eq!(standing(3), json!({"rank": 2, "division": 1}));
 
     let path = "/api/boards?language=en";
     let english = ask(&app, Method::GET, path, &ada, None).await.2;

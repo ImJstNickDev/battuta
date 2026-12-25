@@ -21,7 +21,7 @@ use crate::wire::RunRecord;
 
 /// Tenths of a millisecond that a character takes at 25 a second, which is 300 words a minute. The
 /// records of fifteen seconds are about there, and those of a minute are below.
-const FASTEST: u64 = 400;
+pub const FASTEST: u32 = 400;
 /// Characters that may come faster than that: fingers rolling over a group of keys, or a long word
 /// slid on a phone, whose letters arrive all in the same moment.
 const BLINK: u64 = 30;
@@ -111,11 +111,12 @@ fn named<'a, T: Deserialize<'a>>(text: &'a str) -> Option<T> {
 /// Every character asks for its time, and what is not paid adds up. A pause pays all of it, and
 /// puts nothing aside for later.
 fn too_fast<'a>(typed: impl Iterator<Item = &'a Stroke>) -> bool {
+    let one = u64::from(FASTEST);
     let (mut owed, mut before) = (0_u64, 0);
     for stroke in typed {
-        owed = owed.saturating_sub(stroke.at - before) + FASTEST;
+        owed = owed.saturating_sub(stroke.at - before) + one;
         before = stroke.at;
-        if owed > BLINK * FASTEST {
+        if owed > BLINK * one {
             return true;
         }
     }

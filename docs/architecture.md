@@ -172,14 +172,14 @@ The rank says how fast somebody writes. It comes only from official tests: two m
 
 ### Official tests
 
-1. `POST /exams` gives a text of 3,000 letters, more than anybody types in two minutes: real sentences of the reserve (`exam` in [content](../content/README.md)), which nothing else in the app uses, without the hidden ones and the ones that the keyboard cannot type. First those that the person has never typed, then those typed longest ago. A language that keeps none aside uses all its sentences. A text that was given and never handed in counts as seen.
+1. `POST /exams` gives a text of 3,000 letters, more than anybody types in two minutes: real sentences of the reserve (`exam` in [content](../content/README.md)), which nothing else in the app uses, without the hidden ones and the ones that the keyboard cannot type. First those that the person has never typed, then those typed longest ago. A language that keeps none aside uses all its sentences. A text that was given and never handed in counts as seen. Where there is a reserve, only the tests say what was typed: a browser could say anything about the rest, and choose its own text.
 2. The text is good for ten minutes and for one run. Asking for another one closes it. `passage` in the request changes nothing: the server knows where somebody stands.
 3. The browser types it in `flow`, stops after `seconds` from the first key, and sends the run to `POST /exams/{id}`, with the place `exam:<id>` and its key log. If the answer is lost, the same run gets the same answer again.
 4. The server types the log again. Speed is the letters right in the end over the whole two minutes, so whoever stops early gains nothing, and what comes after the end is left out. The season is the one of the `day` in the run, `at` is the clock of the server.
 
 | Answer | When |
 | --- | --- |
-| `inconsistent` | another text, place, language, keyboard or manner; a score that the key log does not give; a rhythm that no hand has; longer than the time since the text was given; a day that it cannot be anywhere. The text stays open |
+| `inconsistent` | another text, place, language, keyboard or manner; a score that the key log does not give; a rhythm that no hand has; longer than the time since the text was given; a day that it cannot be anywhere; the id of another run. The text stays open |
 | `expired` | after ten minutes, after another text was asked for, or after another run |
 | `not_found` | the text of somebody else, or of nobody |
 
@@ -190,7 +190,7 @@ A test that is too short or not precise enough is not refused: `counts` is false
 Only between the people who have switched on the setting `boards`, are not suspended, and only if the installation wants them. Everybody else gets `forbidden`, and whoever leaves is gone from the next answer on. Each has the first fifty, and whoever is asking with their own place if they come later.
 
 - **Rank**: the highest one of this season, whatever the keyboard. Among people with the same one, the best speed of the tests that gave it.
-- **Week**: points since Monday, by the rules of the day.
+- **Week**: points since Monday, by the rules of the day. No run is counted as shorter than its letters take at 25 a second, or thousands of very short ones would never fill the hour that a day has.
 - **Streak**: the ones still alive.
 
 Points and days count only when the key log was typed again and believed. That happens once, when a run is stored, and `run.points`, `run.typed` and `run.time` keep what came out, also when the person erases the key log. The week and the season are those of `day`, the local day of whoever is asking, or the one in Greenwich if it is missing.

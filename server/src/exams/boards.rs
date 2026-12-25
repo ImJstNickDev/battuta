@@ -17,6 +17,7 @@ use crate::{
     engine::{
         Practice,
         calendar::Day,
+        check::FASTEST,
         params::PARAMS,
         points,
         ranks::{self, RankState},
@@ -34,16 +35,16 @@ use crate::{
 const ROWS: usize = 50;
 
 /// The streaks worked out for the last answer: each needs every day of a person, and few of them
-/// change from one answer to the next.
+/// change from one answer to the next. By day too, because two people who ask in turn may be in
+/// different ones.
 #[derive(Default)]
-pub struct Streaks(Mutex<HashMap<i64, Counted>>);
+pub struct Streaks(Mutex<HashMap<(i64, Day), Counted>>);
 
 #[derive(Clone, Copy)]
 struct Counted {
     /// Every fact of a person moves their clock: while it stands still, so does the streak. Only a
     /// key log that comes after its run does not, and it counts from the next fact or day.
     clock: i64,
-    today: Day,
     days: u32,
 }
 
@@ -65,6 +66,8 @@ pub async fn read(
     let boards = app
         .db
         .read(move |connection| {
+            // One moment for all the answer: somebody may leave in the middle of it.
+            let connection = &*connection.unchecked_transaction()?;
             let joined = joined(connection)?;
             if joined.iter().all(|(user, _)| *user != signed.id) {
                 return Ok(None);
@@ -168,13 +171,13 @@ fn exams(
 ) -> rusqlite::Result<Vec<ExamRecord>> {
     connection
         .prepare_cached(
-            "SELECT layout, at, day, speed, accuracy, passage FROM exam
+            "SELECT layout, at, day, speed, accuracy, passage, id FROM exam
              WHERE season = ?1 AND language = ?2 AND user = ?3 AND seq IS NOT NULL
-             ORDER BY layout, at",
+             ORDER BY layout, at, id",
         )?
         .query_map((season, language, user), |row| {
             Ok(ExamRecord {
-                id: String::new(),
+                id: row.get(6)?,
                 layout: row.get(0)?,
                 at: row.get(1)?,
                 day: row.get(2)?,
@@ -209,47 +212,18 @@ fn ranked(
         // One rank for each keyboard: the highest counts.
         let best = exams
             .chunk_by(|a, b| a.layout == b.layout)
-            .filter_map(|exams| reached(exams, language, today))
+            .filter_map(ranks::reached)
             .max_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
         entries.extend(best.map(|(standing, value)| Entry {
             user,
             value,
-            standing: Some(standing),
+            standing: Some(Standing {
+                rank: count(standing.rank),
+                division: count(standing.division),
+            }),
         }));
     }
     Ok(entries)
-}
-
-/// Where the tests of one keyboard lead, and the best speed among those that led there.
-fn reached(exams: &[ExamRecord], language: &str, today: Day) -> Option<(Standing, f64)> {
-    let rules = &PARAMS.exam;
-    let layout = &exams.first()?.layout;
-    let after = |count: usize| ranks::rank(&exams[..count], language, layout, today).standing;
-    let standing = after(exams.len())?;
-    let mut count = exams.len();
-    while count > rules.placement && after(count - 1) == Some(standing) {
-        count -= 1;
-    }
-    let opened = standing.division == 0;
-    let mut speeds: Vec<f64> = exams[..count]
-        .iter()
-        .filter(|exam| exam.passage || !opened || count == rules.placement)
-        .rev()
-        .take(rules.window)
-        .map(|exam| exam.speed)
-        .collect();
-    speeds.sort_by(f64::total_cmp);
-    // Of the first three, the middle one decides.
-    let decisive = if count == rules.placement {
-        speeds.get(speeds.len() / 2)
-    } else {
-        speeds.last()
-    };
-    let standing = Standing {
-        rank: self::count(standing.rank),
-        division: self::count(standing.division),
-    };
-    Some((standing, *decisive?))
 }
 
 fn week(
@@ -267,13 +241,15 @@ fn week(
     for &(user, _) in joined {
         let practice = runs
             .query_map((user, &from, &to), |row| {
-                let (right, time) = (row.get(1)?, row.get(2)?);
+                let (right, time): (u32, u32) = (row.get(1)?, row.get(2)?);
                 Ok(practice(
                     &row.get::<_, String>(0)?,
                     String::new(),
                     right,
                     right,
-                    time,
+                    // A handful of keys can all come in the same moment. A thousand runs like that
+                    // would never fill the hour that a day has.
+                    time.max(right.saturating_mul(FASTEST)),
                 ))
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
@@ -316,10 +292,11 @@ fn streaks(
     let oldest = today.plus(-1 - pauses);
     let lock = || known.0.lock().unwrap_or_else(PoisonError::into_inner);
     let before = lock().clone();
+    let mut entries = Vec::new();
     let mut counted = HashMap::new();
     for &(user, clock) in joined {
-        let same = |one: &&Counted| one.clock == clock && one.today == today;
-        let days = if let Some(one) = before.get(&user).filter(same) {
+        let same = |one: &&Counted| one.clock == clock;
+        let days = if let Some(one) = before.get(&(user, today)).filter(same) {
             one.days
         } else {
             let last: Option<String> =
@@ -330,16 +307,19 @@ fn streaks(
                 0
             }
         };
-        counted.insert(user, Counted { clock, today, days });
+        counted.insert((user, today), Counted { clock, days });
+        if days > 0 {
+            entries.push(Entry {
+                user,
+                value: f64::from(days),
+                standing: None,
+            });
+        }
     }
-    let entries = counted.iter().filter(|(_, one)| one.days > 0);
-    let entries = entries.map(|(user, one)| Entry {
-        user: *user,
-        value: f64::from(one.days),
-        standing: None,
-    });
-    let entries = entries.collect();
-    *lock() = counted;
+    let mut known = lock();
+    // Nobody can ask for a day further away than this.
+    known.retain(|(_, day), _| day.until(today).abs() <= 2);
+    known.extend(counted);
     Ok(entries)
 }
 

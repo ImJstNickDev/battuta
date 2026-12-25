@@ -20,6 +20,7 @@ pub use boards::Streaks;
 use self::paper::{FASTEST, Shelf};
 use crate::{
     app::{App, Body, now, random},
+    content,
     engine::{
         check::{Checked, check as retype},
         params::PARAMS,
@@ -36,8 +37,10 @@ use crate::{
 const VALID: i64 = 10 * 60 * 1000;
 /// The clocks of two computers do not run at the same speed.
 const DRIFT: i64 = 5000;
-/// Runs in which to look for sentences already typed: about a year of practice.
+/// Texts in which to look for sentences already typed: about a year of practice.
 const MEMORY: u32 = 3000;
+/// How long they can be, all together. A few runs of the longest kind would keep everybody waiting.
+const MEMORY_BYTES: usize = 2 << 20;
 /// Texts never handed in that are remembered, so that nobody finds the same one again.
 const UNUSED: u32 = 20;
 
@@ -125,19 +128,32 @@ fn shelf(
         return Ok(None);
     };
     // Of a text left halfway, only the part that was typed. Of one never handed in nobody knows.
+    // The runs outside the tests have nothing of a reserve: if they were read, whoever says to have
+    // typed all of it but a few sentences would choose their own text.
     let mut seen = connection.prepare(
-        "SELECT lines, typed, at FROM (
-             SELECT body -> 'lines' AS lines, body -> '$.score.typed' AS typed, at
-             FROM run WHERE user = ?1 AND language = ?2 ORDER BY seq DESC LIMIT ?3
+        "SELECT * FROM (
+             SELECT lines, run.typed, coalesce(exam.at, given_at)
+             FROM exam LEFT JOIN run ON run.user = exam.user AND run.id = exam.run
+             WHERE exam.user = ?1 AND exam.language = ?2 ORDER BY given_at DESC LIMIT ?3
          )
          UNION ALL
-         SELECT lines, NULL, given_at FROM exam WHERE user = ?1 AND language = ?2 AND at IS NULL",
+         SELECT * FROM (
+             SELECT body -> 'lines', body ->> '$.score.typed', at
+             FROM run WHERE user = ?1 AND language = ?2 AND ?4 ORDER BY seq DESC LIMIT ?3
+         )",
     )?;
-    let mut rows = seen.query((user, language, MEMORY))?;
+    let everywhere = content::kept(language).is_none();
+    let mut rows = seen.query((user, language, MEMORY, everywhere))?;
+    let mut read = 0;
     while let Some(row) = rows.next()? {
-        let lines = serde_json::from_str::<Vec<String>>(row.get_ref(0)?.as_str()?);
-        let typed: Option<String> = row.get(1)?;
-        let typed = typed.and_then(|typed| typed.parse().ok());
+        let lines = row.get_ref(0)?.as_str()?;
+        read += lines.len();
+        if read > MEMORY_BYTES {
+            break;
+        }
+        let lines = serde_json::from_str::<Vec<String>>(lines);
+        let typed: Option<u32> = row.get(1)?;
+        let typed = typed.and_then(|typed| usize::try_from(typed).ok());
         let text = lines.unwrap_or_default().join(" ");
         let end = text.char_indices().nth(typed.unwrap_or(usize::MAX));
         shelf.see(&text[..end.map_or(text.len(), |(end, _)| end)], row.get(2)?);
@@ -309,6 +325,15 @@ fn file(
         Ok(None) => {}
         Ok(Some(record)) => return Ok(Ok(record)),
         Err(code) => return Ok(Err(code)),
+    }
+    // A run is stored once: with the id of another one, this would not be.
+    let taken = change.query_row(
+        "SELECT EXISTS (SELECT 1 FROM run WHERE user = ?1 AND id = ?2 AND place <> ?3)",
+        (user, &run.id, &run.place),
+        |row| row.get(0),
+    )?;
+    if taken {
+        return Ok(Err(ErrorCode::Inconsistent));
     }
     // Somebody has erased everything with a clock that runs ahead: see `bounds`.
     let (_, nothing) = store::bounds(change, user)?;

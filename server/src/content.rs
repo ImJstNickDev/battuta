@@ -47,11 +47,14 @@ pub fn sentences(language: &str) -> Option<&'static [Sentence]> {
     of(&ALL, language)
 }
 
-/// The sentences that only the official tests use. A language that keeps none aside gives all.
+/// The sentences that only the official tests use, if the language keeps some aside.
+pub fn kept(language: &str) -> Option<&'static [Sentence]> {
+    of(&KEPT, language).filter(|kept| !kept.is_empty())
+}
+
+/// The sentences of the official tests. A language that keeps none aside gives all.
 pub fn reserve(language: &str) -> Option<&'static [Sentence]> {
-    of(&KEPT, language)
-        .filter(|kept| !kept.is_empty())
-        .or_else(|| sentences(language))
+    kept(language).or_else(|| sentences(language))
 }
 
 /// Every character that a keyboard can type, the space too. Nothing if there is none like it.
