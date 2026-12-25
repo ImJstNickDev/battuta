@@ -1,0 +1,39 @@
+import { expect, test } from "vitest";
+import { examOn } from "../../game/fixtures";
+import { rankOf } from "../../game/ranks";
+import type { Exam } from "../../model";
+import { lately, typical, validOf } from "./speeds";
+
+const PAIR = { language: "it", layout: "it" };
+
+function tries(...exams: readonly Exam[]) {
+  const rank = rankOf(exams, "it", "it", "2027-02-01");
+  return lately(validOf(exams, rank, PAIR), rank).map(({ speed }) => speed / 5);
+}
+
+const day = (number: number) => `2027-01-${10 + number}`;
+const placed = [28, 28, 28].map((speed, index) => examOn(day(index), speed));
+
+test("the tests shown are those that the rank still counts", () => {
+  expect(tries(...placed.slice(0, 2))).toEqual([28, 28]);
+  expect(tries(...placed)).toEqual([]);
+  expect(tries(...placed, examOn(day(4), 29), examOn(day(5), 32))).toEqual([29, 32]);
+  // Three that were not enough: only the last two still count.
+  expect(tries(...placed, ...[29, 32, 30].map((speed, i) => examOn(day(4 + i), speed)))).toEqual([
+    32, 30,
+  ]);
+});
+
+test("other keyboards, other seasons and careless tests stay out", () => {
+  const others = [
+    examOn(day(5), 90, { layout: "us" }),
+    examOn(day(6), 90, { accuracy: 91 }),
+    examOn("2026-12-31", 90),
+  ];
+  expect(tries(...others, ...placed.slice(0, 1))).toEqual([28]);
+});
+
+test("one bad test does not change the usual speed", () => {
+  expect(typical([])).toBeUndefined();
+  expect(typical([30, 34, 12].map((speed, index) => examOn(day(index), speed)))).toBe(150);
+});
