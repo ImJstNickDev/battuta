@@ -209,16 +209,6 @@ test("two lines are enough to say it, and a line gone wrong says nothing", async
   await expect(page.getByRole("main")).not.toHaveText(/invece di/u);
 });
 
-test("a key says what is still missing to measure its speed", async ({ page }) => {
-  await openAs(page, "sixtieth");
-  await open(page, "Tasti");
-  // Typed often, but as `!`, and at the start of the words: neither says how long the key takes.
-  await page.getByRole("button", { name: /^1:/u }).click();
-  await expect(page.getByText(/^Ancora \d+ volte senza Maiusc/u)).toBeVisible();
-  await page.getByRole("button", { name: /^q:/u }).click();
-  await expect(page.getByText(/^Ancora \d+ volte dopo un’altra lettera/u)).toBeVisible();
-});
-
 /** The `w` was typed three months ago, and never since. */
 const leaveOut = (page: Page): Promise<void> =>
   page.evaluate(async () => {

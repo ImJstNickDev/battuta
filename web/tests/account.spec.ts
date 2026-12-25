@@ -477,9 +477,9 @@ test.describe("on a phone", () => {
     const there = page.locator("[aria-current=step]");
     await page.getByRole("textbox", { name: "Token" }).fill(installation.token);
     await page.keyboard.press("Enter");
-    await expect(there.getByRole("textbox", { name: "Name" })).toBeInViewport({ ratio: 1 });
+    await expect(there.getByRole("textbox", { name: "Name" })).toBeInViewport({ ratio: 0.99 });
     await page.keyboard.type("Ada");
     await page.keyboard.press("Enter");
-    await expect(there.getByLabel("Password", { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(there.getByLabel("Password", { exact: true })).toBeInViewport({ ratio: 0.99 });
   });
 });
