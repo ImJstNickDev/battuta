@@ -48,7 +48,7 @@ test("before there is a speed, the first exercises are the steps to it", async (
 
 test("a key opens its numbers, and the slow words can be trained at once", async ({ page }) => {
   await page.goto(`${process.env["BATTUTA_LOOK_URL"]}/me/about/keys?as=rich`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Slowest keys: h/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Slowest keys?: h/);
   const chosen = page.locator('button[aria-pressed="true"]');
   await expect(chosen).toHaveText(/^h: \d+ keys a minute/);
   await page.keyboard.press("e");
