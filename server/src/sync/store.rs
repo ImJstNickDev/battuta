@@ -87,6 +87,35 @@ pub fn tick(change: &Transaction<'_>, user: i64) -> rusqlite::Result<i64> {
     )
 }
 
+/// Stores the run of an official test, by the same rules as one that comes with a sync.
+pub fn keep(
+    change: &Transaction<'_>,
+    user: i64,
+    run: RunRecord,
+    mut log: Log,
+) -> rusqlite::Result<()> {
+    let (no_keys, nothing) = bounds(change, user)?;
+    if run.at < nothing {
+        return Ok(());
+    }
+    log.keys = log.keys.filter(|_| run.at >= no_keys);
+    let clock = change.query_row("SELECT clock FROM user WHERE id = ?1", [user], |row| {
+        row.get(0)
+    })?;
+    let mut writer = Writer {
+        change,
+        user,
+        now: now(),
+        clock,
+    };
+    writer.run(run, log)?;
+    change.execute(
+        "UPDATE user SET clock = ?2 WHERE id = ?1",
+        [user, writer.clock],
+    )?;
+    Ok(())
+}
+
 /// Every fact takes a value of the clock of its person, later than the ones before.
 struct Writer<'a> {
     change: &'a Transaction<'a>,

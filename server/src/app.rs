@@ -9,13 +9,17 @@ use axum::extract::{FromRequest, Json, Request, rejection::JsonRejection};
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use sha2::{Digest, Sha256};
 
-use crate::{accounts::Accounts, config::Config, db::Db, error::ApiError};
+use crate::{
+    accounts::Accounts, config::Config, db::Db, error::ApiError, exams::Streaks, races::Races,
+};
 
 #[derive(Clone)]
 pub struct App {
     pub db: Db,
     pub config: Arc<Config>,
     pub accounts: Arc<Accounts>,
+    pub races: Arc<Races>,
+    pub streaks: Arc<Streaks>,
 }
 
 impl App {
@@ -24,6 +28,8 @@ impl App {
             db,
             accounts: Arc::new(Accounts::new(&config)),
             config: Arc::new(config),
+            races: Arc::default(),
+            streaks: Arc::default(),
         }
     }
 }

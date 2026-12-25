@@ -95,6 +95,21 @@ pub async fn signed(app: &App, headers: &HeaderMap) -> Result<Option<Signed>, Ap
     Ok(Some(signed))
 }
 
+/// Whether the session is still open, for whoever stays connected for long.
+pub async fn still_signed(app: &App, signed: &Signed) -> Result<bool, DbError> {
+    let session = signed.session;
+    app.db
+        .read(move |connection| {
+            connection.query_row(
+                "SELECT EXISTS (SELECT 1 FROM session JOIN user ON user.id = session.user
+                 WHERE session.hash = ?1 AND session.expires_at > ?2 AND user.suspended = 0)",
+                (session, now()),
+                |row| row.get(0),
+            )
+        })
+        .await
+}
+
 /// A session lasts while it is used. Written once a day, for the session and for its person: a
 /// request that only reads should not have to wait for the disk.
 async fn seen(app: &App, signed: &Signed, at: i64) -> Result<(), DbError> {

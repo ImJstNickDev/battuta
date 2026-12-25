@@ -149,13 +149,18 @@ wire! {
 
     struct ExamRecord {
         pub id: String,
+        /// When it was handed in, on the clock of the server.
         pub at: i64,
         pub day: String,
         pub language: String,
         pub layout: String,
         pub speed: f64,
         pub accuracy: u32,
+        /// One of the three texts that open the next rank: the server decides.
         pub passage: bool,
+        /// Long and precise enough for the rank. One that is not never comes with a sync.
+        #[serde(default)]
+        pub counts: bool,
     }
 
     struct SyncRequest {
@@ -213,12 +218,31 @@ wire! {
         pub plate: String,
     }
 
-    struct BoardRow { pub person: Person, pub value: f64, pub me: bool }
+    /// See `Standing` in `web/src/game/types.ts`.
+    #[derive(Copy, Eq, PartialOrd, Ord)]
+    struct Standing { pub rank: u32, pub division: u32 }
 
+    struct BoardRow {
+        /// From 1. People with the same result have the same place.
+        pub place: u32,
+        pub person: Person,
+        pub value: f64,
+        /// Only in the ranks: the best speed of somebody may be over what their next place asks for.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        pub standing: Option<Standing>,
+        pub me: bool,
+    }
+
+    /// How many people have a place in each leaderboard, also further down than the rows.
+    struct BoardSizes { pub rank: u32, pub week: u32, pub streak: u32 }
+
+    /// The first fifty of each, then whoever is asking, if they come later.
     struct Boards {
         /// Such as `2027-1`.
         pub season: String,
-        /// Letters a minute of the rank of this season.
+        pub people: BoardSizes,
+        /// The best speed that gave the rank of this season, in letters a minute.
         pub rank: Vec<BoardRow>,
         /// Points since Monday.
         pub week: Vec<BoardRow>,
@@ -227,7 +251,7 @@ wire! {
     }
 
     struct DuelRequest {
-        /// The run to beat: the text and the ghost come from it.
+        /// The run to beat: the text and the ghost come from it. Only prose, 40 letters or more.
         pub run: RunRecord,
         /// Name of the person challenged, or nobody: then whoever has the link.
         pub to: Option<String>,
@@ -246,8 +270,10 @@ wire! {
 
     struct Duel {
         pub row: DuelRow,
+        /// Typed with a space between two of them.
         pub lines: Vec<String>,
-        /// Milliseconds at which the other one reached every letter.
+        /// Milliseconds at which the other one reached every letter. A pause lasts five seconds
+        /// at most, as in the speed.
         pub ghost: Vec<u32>,
     }
 
@@ -261,6 +287,7 @@ wire! {
         Start,
         /// Letters reached so far.
         Move { at: u32 },
+        /// Only the first one counts. Sent again after a lost connection it does no harm.
         Done { run: Box<RunRecord> },
     }
 
@@ -268,7 +295,9 @@ wire! {
         pub id: u32,
         pub person: Person,
         pub at: u32,
+        /// It can still change while others are typing.
         pub place: Option<u32>,
+        /// Letters a minute since the start of the race, on the clock of the server.
         pub speed: Option<f64>,
         pub accuracy: Option<u32>,
         pub here: bool,
@@ -277,11 +306,14 @@ wire! {
     /// From a live race to the browser.
     #[serde(tag = "type", rename_all = "lowercase")]
     enum RaceTell {
-        /// Everything, on arrival and whenever somebody comes or leaves.
+        /// Everything: on arrival, whenever somebody comes or leaves, and when the first letter
+        /// can be typed. The runners are those of the race; whoever came too late for it is not
+        /// among them. There are no lines before the count.
         Room { me: u32, host: u32, state: RaceState, lines: Vec<String>, runners: Vec<Runner> },
         /// The race starts after these milliseconds.
         Count { wait: u32 },
         Move { id: u32, at: u32 },
+        /// Somebody has arrived, or has a new place. No place: the run did not count.
         Done { runner: Runner },
         Over { runners: Vec<Runner> },
     }

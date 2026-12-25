@@ -313,6 +313,7 @@ fn answer(change: &Transaction<'_>, user: i64, batch: Batch) -> rusqlite::Result
                 speed: row.get("speed")?,
                 accuracy: row.get("accuracy")?,
                 passage: row.get("passage")?,
+                counts: true,
             }),
         }
     }

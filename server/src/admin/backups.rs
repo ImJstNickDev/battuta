@@ -18,6 +18,7 @@ use crate::{
     db::{self, Db, DbError},
     error::{Answer, ApiError},
     guard::Admin,
+    races,
     wire::{BackupKind, BackupRow, Backups, ErrorCode, Role},
 };
 
@@ -99,7 +100,8 @@ async fn send(mut file: fs::File, mut to: Sender<Bytes, DbError>) {
     }
 }
 
-/// Makes the backup of every night, or as soon as it can when the server was off.
+/// Makes the backup of every night, or as soon as it can when the server was off. What has grown
+/// too old goes away first.
 pub async fn every_night(db: Db) {
     // Looking every hour rather than sleeping until the time comes: a computer that was asleep, or
     // whose clock has changed, gets its backup too, and a failure is tried again.
@@ -110,6 +112,9 @@ pub async fn every_night(db: Db) {
     );
     loop {
         hours.tick().await;
+        if let Err(error) = races::forget_old(&db).await {
+            tracing::error!(%error, "old challenges could not be erased");
+        }
         // In case the server that erased something stopped before the log was empty.
         if let Err(error) = db.forget_deleted().await {
             tracing::error!(%error, "the log of the database could not be emptied");

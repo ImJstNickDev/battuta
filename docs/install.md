@@ -62,6 +62,7 @@ Add a proxy host with these values:
 
 - Scheme `http`, forward host `battuta`, forward port `8080`.
 - **Cache Assets: off.** It removes the cache headers Battuta sends, and pages load slower.
+- **Websockets Support: on.** Live races need it: without it nobody gets into a room.
 - In the SSL tab: a certificate, Force SSL, HTTP/2 support and HSTS.
 
 Proxy and Battuta must share a Docker network: that is `PROXY_NETWORK`.

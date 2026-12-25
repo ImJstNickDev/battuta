@@ -228,6 +228,7 @@ dependencies = [
  "sha2",
  "tempfile",
  "tokio",
+ "tokio-tungstenite",
  "tower",
  "tracing",
  "tracing-subscriber",
@@ -243,6 +244,7 @@ dependencies = [
 name = "battuta-assets"
 version = "0.1.0"
 dependencies = [
+ "serde_json",
  "sha2",
 ]
 

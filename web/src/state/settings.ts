@@ -51,6 +51,7 @@ const CHECKS: { readonly [Key in keyof Settings]: Check<Settings[Key]> } = {
   title: (value): value is string => value === "" || worn("title")(value),
   plate: worn("plate"),
   boards: isFlag,
+  duels: isFlag,
   branch: (value): value is Settings["branch"] =>
     isRecord(value) && Object.values(value).every(isText),
   code: isText,

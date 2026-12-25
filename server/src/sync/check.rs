@@ -126,10 +126,12 @@ fn moment(id: &str, at: i64, day: &str, now: i64) -> bool {
             && uuid.get_variant() == Variant::RFC4122
             && uuid.hyphenated().to_string() == id
     });
-    // From one end of the world to the other, a day lasts 50 hours.
-    known
-        && (0..=now + DAY).contains(&at)
-        && noon(day).is_some_and(|noon| (at - noon).abs() <= 26 * HOUR)
+    known && (0..=now + DAY).contains(&at) && is_day_of(day, at)
+}
+
+/// Whether it can be that day somewhere: from one end of the world to the other, it lasts 50 hours.
+pub fn is_day_of(day: &str, at: i64) -> bool {
+    noon(day).is_some_and(|noon| (at - noon).abs() <= 26 * HOUR)
 }
 
 /// Noon UTC of a day such as `2026-12-25`.

@@ -212,7 +212,7 @@ export class Server {
     });
     shelf.exams.push({
       place: this.#place(),
-      row: { ...fact, speed: 200, accuracy: 97, passage: false },
+      row: { ...fact, speed: 200, accuracy: 97, passage: false, counts: true },
     });
   }
 }

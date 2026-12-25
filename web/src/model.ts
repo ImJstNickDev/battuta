@@ -126,6 +126,8 @@ export interface Settings {
   plate: string;
   /** Takes part in the leaderboards. */
   boards: boolean;
+  /** Can be challenged by name. */
+  duels: boolean;
   /** The branch open now, by language. */
   branch: Record<string, string>;
   /** The language of code to type. */
@@ -159,6 +161,7 @@ export const DEFAULTS: Settings = {
   title: "",
   plate: "plain",
   boards: false,
+  duels: true,
   branch: {},
   code: "javascript",
   digits: "row",

@@ -1,16 +1,19 @@
-//! Turns the built web app into a sorted table of byte slices.
+//! Turns the built web app into a sorted table of byte slices, and `content/` into the lists that
+//! the server needs to choose a text.
 //!
 //! `pnpm build` leaves a `.br` and a `.gz` copy next to every file worth
 //! compressing. They go into the binary in place of the file, so a request costs
 //! no compression and no disk access, and the image stays small.
 
 use std::{
+    collections::BTreeSet,
     env,
     fmt::Write as _,
     fs,
     path::{Path, PathBuf},
 };
 
+use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 fn main() {
@@ -65,8 +68,88 @@ fn main() {
     )
     .expect("write to a string");
 
+    let content = here.join("../../content");
+    for part in ["languages", "layouts"] {
+        println!("cargo::rerun-if-changed={}", content.join(part).display());
+    }
+    writeln!(
+        table,
+        "pub static SENTENCES: &[(&str, &str)] = &{:?};\n\
+         pub static RESERVE: &[(&str, &str)] = &{:?};\n\
+         pub static KEYBOARDS: &[(&str, &str)] = &{:?};",
+        sentences(&content, |kind| kind != "early" && kind != "exam"),
+        sentences(&content, |kind| kind == "exam"),
+        keyboards(&content),
+    )
+    .expect("write to a string");
+
     let out = PathBuf::from(env::var_os("OUT_DIR").expect("set by cargo"));
     fs::write(out.join("table.rs"), table).expect("writable OUT_DIR");
+}
+
+/// What a folder holds, always in the same order.
+fn listed(folder: &Path) -> Vec<PathBuf> {
+    let mut paths: Vec<_> = fs::read_dir(folder)
+        .expect("readable folder")
+        .map(|entry| entry.expect("readable entry").path())
+        .collect();
+    paths.sort();
+    paths
+}
+
+fn stem(path: &Path) -> String {
+    let name = path.file_stem().and_then(|name| name.to_str());
+    name.expect("content names are UTF-8").to_owned()
+}
+
+/// The sentences of some kinds in each language, one on each line.
+fn sentences(content: &Path, wanted: fn(&str) -> bool) -> Vec<(String, String)> {
+    listed(&content.join("languages"))
+        .iter()
+        .map(|language| {
+            let files = listed(&language.join("sentences"));
+            let all: Vec<_> = files
+                .iter()
+                .filter(|file| {
+                    // "facts-sky" and "facts-body" are both facts.
+                    let name = stem(file);
+                    extension(file) == "tsv" && wanted(name.split('-').next().unwrap_or(&name))
+                })
+                .flat_map(|file| {
+                    let text = fs::read_to_string(file).expect("sentences are UTF-8");
+                    // The second column says where a fact was checked.
+                    let first = |line: &str| line.split('\t').next().unwrap_or(line).to_owned();
+                    text.lines().map(first).collect::<Vec<_>>()
+                })
+                .collect();
+            (stem(language), all.join("\n"))
+        })
+        .collect()
+}
+
+/// The characters that each keyboard can type, like `typable` in `web/src/learn/typable.ts`.
+fn keyboards(content: &Path) -> Vec<(String, String)> {
+    listed(&content.join("layouts"))
+        .iter()
+        .filter(|file| stem(file) != "licence")
+        .map(|file| {
+            let bytes = fs::read(file).expect("readable keyboard");
+            let layout: Value = serde_json::from_slice(&bytes).expect("a keyboard in JSON");
+            let keys = layout["keys"].as_object().expect("keys");
+            let values = || {
+                keys.values()
+                    .flat_map(|key| key.as_array().expect("a list"))
+            };
+            let direct: BTreeSet<&str> = values().filter_map(Value::as_str).chain([" "]).collect();
+            let composed = values()
+                .filter_map(|value| layout["dead"][value["dead"].as_str()?].as_object())
+                .flatten()
+                .filter(|(base, _)| direct.contains(base.as_str()))
+                .filter_map(|(_, result)| result.as_str());
+            let all: BTreeSet<&str> = composed.chain(direct.iter().copied()).collect();
+            (stem(file), all.into_iter().collect())
+        })
+        .collect()
 }
 
 /// Every file to publish. Hidden folders hold build metadata, and compressed

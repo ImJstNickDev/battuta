@@ -3,7 +3,7 @@ import type { RunRecord } from "./RunRecord";
 
 export type DuelRequest = { 
 /**
- * The run to beat: the text and the ghost come from it.
+ * The run to beat: the text and the ghost come from it. Only prose, 40 letters or more.
  */
 run: RunRecord, 
 /**

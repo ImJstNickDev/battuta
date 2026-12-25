@@ -26,6 +26,7 @@ How the parts of Battuta fit together. Read it before you change something that 
 | `web/messages/<locale>/<area>.json` | the words of the interface, keys start with the area: `path_start` | |
 | `server/src/wire.rs` | every JSON shape of the API; `cargo test` writes the TypeScript ones | |
 | `server/src/engine/` | the same typing, replay and rules as in the browser, checked on the same examples | `wire` |
+| `server/src/content.rs` | the sentences and the keyboards of `content/`, built into the server | |
 | `server/src/{accounts,admin,sync,exams,races,push}/` | one folder for each part of the API | `engine`, `wire`, `db` |
 | `shared/` | `params.json`, the thresholds; `vectors/`, examples that both sides must agree on | |
 | `content/` | words, sentences, books, code, keyboards ([rules](../content/README.md)) | |
@@ -169,6 +170,31 @@ One point for every letter right at the first strike, up to sixty minutes of typ
 
 The rank says how fast somebody writes. It comes only from official tests: two minutes on a text that the server chose and that the person has not typed before, at least 200 characters, at least 95 letters right out of 100, on a connection. A season lasts a quarter of the year. In each one, the first three tests decide the rank (the middle one of the three); then two of the last three tests above a threshold give the next division, and three texts in a row, two of them above, open the next rank. A test without enough precision does not count, and every new place starts with no tests behind it. It never goes down inside a season. One rank for each pair of language and keyboard.
 
+### Official tests
+
+1. `POST /exams` gives a text of 3,000 letters, more than anybody types in two minutes: real sentences of the reserve (`exam` in [content](../content/README.md)), which nothing else in the app uses, without the hidden ones and the ones that the keyboard cannot type. First those that the person has never typed, then those typed longest ago. A language that keeps none aside uses all its sentences. A text that was given and never handed in counts as seen.
+2. The text is good for ten minutes and for one run. Asking for another one closes it. `passage` in the request changes nothing: the server knows where somebody stands.
+3. The browser types it in `flow`, stops after `seconds` from the first key, and sends the run to `POST /exams/{id}`, with the place `exam:<id>` and its key log. If the answer is lost, the same run gets the same answer again.
+4. The server types the log again. Speed is the letters right in the end over the whole two minutes, so whoever stops early gains nothing, and what comes after the end is left out. The season is the one of the `day` in the run, `at` is the clock of the server.
+
+| Answer | When |
+| --- | --- |
+| `inconsistent` | another text, place, language, keyboard or manner; a score that the key log does not give; a rhythm that no hand has; longer than the time since the text was given; a day that it cannot be anywhere. The text stays open |
+| `expired` | after ten minutes, after another text was asked for, or after another run |
+| `not_found` | the text of somebody else, or of nobody |
+
+A test that is too short or not precise enough is not refused: `counts` is false. It has no `seq`, so it never comes with a sync, and whoever works out a rank from the exams that they have does not need to know the rule. Its run is practice like any other.
+
+### Leaderboards
+
+Only between the people who have switched on the setting `boards`, are not suspended, and only if the installation wants them. Everybody else gets `forbidden`, and whoever leaves is gone from the next answer on. Each has the first fifty, and whoever is asking with their own place if they come later.
+
+- **Rank**: the highest one of this season, whatever the keyboard. Among people with the same one, the best speed of the tests that gave it.
+- **Week**: points since Monday, by the rules of the day.
+- **Streak**: the ones still alive.
+
+Points and days count only when the key log was typed again and believed. That happens once, when a run is stored, and `run.points`, `run.typed` and `run.time` keep what came out, also when the person erases the key log. The week and the season are those of `day`, the local day of whoever is asking, or the one in Greenwich if it is missing.
+
 ## API
 
 Everything is below `/api`, JSON in and out, never cached. A wrong answer is `{"error": "<code>"}`: the page translates the code. Requests that change something must come from the same origin with `Content-Type: application/json`.
@@ -187,9 +213,9 @@ Everything is below `/api`, JSON in and out, never cached. A wrong answer is `{"
 | `GET /runs/{id}/keys` | the key log of one run |
 | `GET /export` | everything about the person, in one file |
 | `POST /exams`, `POST /exams/{id}` | asks for an official test, hands it in |
-| `GET /boards?language=it` | the three leaderboards, for whoever has joined |
-| `GET /duels`, `POST /duels`, `GET /duels/{code}`, `POST /duels/{code}` | challenges at a distance |
-| `POST /races`, `GET /races/{code}` (WebSocket) | live races |
+| `GET /boards?language=it&day=2026-12-25` | the three leaderboards, for whoever has joined |
+| `GET /duels`, `POST /duels`, `GET /duels/{code}`, `POST /duels/{code}` | challenges at a distance: own list, new one, its text, the answer |
+| `POST /races`, `GET /races/{code}` (WebSocket) | live races: a new room, the way in |
 | `GET /push` | the key to subscribe with, and the hour that the person has chosen |
 | `POST /push`, `DELETE /push` | reminders on this browser; no more of them here, or on all browsers |
 | `GET /admin/users`, `PATCH /admin/users/{id}`, `DELETE /admin/users/{id}`, `POST /admin/users/{id}/reset` | people: role, suspension, the way out, a link for a new password |
@@ -286,6 +312,39 @@ An answer holds at most 500 facts, or about 1 MB. `GET /runs/{id}/keys` gives th
 ```
 
 Settings, events and runs have the shape that they have in a sync. There are two differences in a run: `keys` is the key log itself, `{"k", "t", "h"}`, so that no tool is needed to read it, and `points` is what the server has worked out, or `null`. Exams and duels also have their texts. Secrets are left out: no password, no passkey, no address for reminders.
+
+### Challenges at a distance
+
+A run that somebody has just typed becomes a text for somebody else. The server types it again and keeps the text, the speed, and the *ghost*: when each letter was reached. A text left in the middle ends with its last whole word.
+
+- `to` is a name. One that does not exist, somebody who is suspended, and somebody who has switched off the setting `duels` all give `not_found`. Without a name, the first one who answers through the link is the other.
+- Only the two people of a challenge see it, or anybody signed in while it waits for whoever has the link. For everybody else it is `not_found`.
+- Only prose in a language of `content/`, and the answer is the whole text typed in `flow`: `inconsistent` if it is not.
+- The first answer counts. The same person who sends one again gets the row as it is, so a page can repeat a request that was lost.
+- Somebody can have fifty challenges open, five of them for the same person: then `full`, whether the name exists or not. After 60 days they go away.
+- The runs of one person are typed again one at a time: a second request waits.
+
+### Live races
+
+A room lives in memory only: its code is five letters to say aloud, without vowels and without those that look alike. Everybody hears `room` when they come in, and the others at most ten times a second; whoever made it comes in first and is the host. The host sends `start`, and everybody gets the text with `room` and then `count`. When the count is over, `room` says `running`: from then on positions travel, at most ten times a second. At the end each sends the run.
+
+- **Places come from the server.** It types the run again and measures the time from the start of the race until the run is here, whatever the run says. Who lost the connection in the meantime is believed as far as the times of the log go, or the network would have typed for them. The most letters a minute, right in the end, win: a masher who arrives first has few of them. A run that began before the text was there, that was not typed in `flow`, or that no hand has typed, gets no place.
+- A race is over when everybody has arrived or left, three minutes after the first arrival, or after ten minutes. Then the host can start another, with a text that the room has not seen.
+- Whoever comes during the count takes part. Later they watch, and are in the next race.
+- Whoever loses the connection has 20 seconds to come back, with the same place in the room; in the middle of a race also later. Closing the socket on purpose, without a code or with 1000, leaves at once. When the host leaves, the one who has been here longest is the next.
+- A room with nobody inside goes away after a minute. There are a hundred rooms at most, three for the same person.
+- The server asks for a sign of life every 20 seconds, so proxies do not close a quiet room.
+
+Browsers do not tell a page why a WebSocket was refused, so the server opens it and closes it again with a number:
+
+| Code | Why | What the page does |
+| --- | --- | --- |
+| 4000 | a message that nobody understands | an error of the app |
+| 4001 | signed out, or suspended | asks who is there |
+| 4004 | there is no such room | says so |
+| 4009 | the room is full | says so |
+| 4010 | the same person came in from another window | says so, and does not come back by itself, or the two would push each other out for ever |
+| 4029 | too many messages, or none read for too long | comes back after a moment |
 
 ### Reminders
 

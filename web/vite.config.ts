@@ -28,7 +28,7 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 8420,
     strictPort: true,
-    proxy: { "/api": api },
+    proxy: { "/api": { target: api, ws: true } },
   },
   test: {
     include: ["src/**/*.test.ts"],
