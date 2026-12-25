@@ -56,8 +56,9 @@
   const target = $derived(
     admitted(here().path, app.info, app.whole && isNew(app.runs, app.events), app.gone !== undefined) ?? "",
   );
-  /** Nobody loses what they are typing, whoever signs in or out meanwhile. */
-  const isTyping = () => here().path === last && /^\/(?:type|duel|race)\//u.test(last);
+  /** Nobody loses what they are typing, whoever signs in or out meanwhile, or the stars for it. */
+  const isTyping = () =>
+    here().path === last && (last.startsWith("/type/") || document.querySelector(".lesson") !== null);
 
   /** What is typed there cannot be typed on the glass of a phone. The first key brings the page. */
   const mute = $derived(!keyboard.here && /^\/(?:type\/|ranks\/test$)/u.test(here().path));

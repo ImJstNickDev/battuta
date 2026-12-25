@@ -320,6 +320,29 @@ test("signed in again elsewhere while typing: the text goes on, for its owner on
   await expect(first).toHaveClass(/\bnow\b/u);
 });
 
+test("a challenge opened after the session has ended asks to sign in", async ({
+  page,
+  installation,
+}) => {
+  await installation.own();
+  const { address } = installation;
+  await lookAround(page);
+  await page.goto(`${address}/login`);
+  await signIn(page, "Olga");
+  await signedIn(page, "Olga");
+  await page.context().clearCookies();
+  // The server says who is there when the page is here already, and has been refused.
+  const refused = Promise.withResolvers<void>();
+  await page.route("**/api/info", async (route) => {
+    await refused.promise;
+    await route.continue();
+  });
+  await page.goto(`${address}/duel/bcdfg`);
+  await expect(title(page)).toHaveText("This challenge doesn’t exist");
+  refused.resolve();
+  await expect(title(page)).toHaveText("Sign in again");
+});
+
 test("the first questions are for each person, once", async ({ page, installation }) => {
   await installation.own();
   await installation.letGuestsIn();
