@@ -9,14 +9,12 @@ use rusqlite::{Connection, OptionalExtension as _, Transaction};
 
 use super::{Stop, audit, link, number};
 use crate::{
-    accounts::tokens::{self, Kind, New},
+    accounts::tokens::{self, Kind, RESET_LASTS},
     app::{App, Body, now},
     error::Answer,
     guard::{Admin, Signed},
     wire::{ErrorCode, Link, Role, UserChange, UserRow},
 };
-
-const RESET_LASTS: i64 = 24 * 60 * 60 * 1000;
 
 const ROW: &str = "SELECT id, name, role, suspended, created_at, seen_day FROM user";
 
@@ -82,7 +80,7 @@ pub async fn change(
                 revoke_links_of(change, id)?;
             } else {
                 // Whoever made a link for a user must not enter with it as an administrator.
-                revoke_resets(change, id)?;
+                tokens::revoke_resets(change, id)?;
             }
             audit(change, &actor.name, action, &user.name)?;
             user.role = role;
@@ -147,38 +145,13 @@ pub async fn reset(
     let secret = super::change(&app, admin, move |change, actor| {
         let user = reach(change, actor, id)?;
         audit(change, &actor.name, "reset_link", &user.name)?;
-        Ok(create_reset(change, id, actor.id)?)
+        Ok(tokens::create_reset(change, id, Some(actor.id))?)
     })
     .await?;
     Ok(Json(link(
         &app.config,
-        "reset",
+        Kind::Reset,
         &secret,
         now() + RESET_LASTS,
     )))
-}
-
-fn revoke_resets(change: &Transaction<'_>, user: i64) -> rusqlite::Result<usize> {
-    change.execute(
-        "UPDATE token SET revoked_at = ?2
-         WHERE kind = 'reset' AND user = ?1 AND revoked_at IS NULL",
-        (user, now()),
-    )
-}
-
-/// Only the latest link of a person works.
-fn create_reset(change: &Transaction<'_>, user: i64, by: i64) -> rusqlite::Result<String> {
-    revoke_resets(change, user)?;
-    tokens::create(
-        change,
-        &New {
-            kind: Kind::Reset,
-            role: None,
-            user: Some(user),
-            note: "",
-            uses: 1,
-            by: Some(by),
-            lasts: RESET_LASTS,
-        },
-    )
 }

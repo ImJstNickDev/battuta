@@ -17,6 +17,7 @@ use rusqlite::Connection;
 
 pub use self::backups::every_night;
 use crate::{
+    accounts::tokens::{self, Kind},
     app::{App, now},
     config::Config,
     error::Answer,
@@ -171,13 +172,9 @@ fn number(id: &str) -> Result<i64, ErrorCode> {
     id.parse().map_err(|_| ErrorCode::NotFound)
 }
 
-/// The secret stands after `#`, which browsers never send: no log on the way can keep it.
-fn link(config: &Config, page: &str, secret: &str, expires_at: i64) -> Link {
-    let mut url = config.public_url.clone();
-    url.set_path(page);
-    url.set_fragment(Some(secret));
+fn link(config: &Config, kind: Kind, secret: &str, expires_at: i64) -> Link {
     Link {
-        url: url.into(),
+        url: tokens::address(&config.public_url, kind, secret),
         expires_at,
     }
 }

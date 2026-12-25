@@ -9,7 +9,9 @@ use axum::{
 use rusqlite::{Connection, OptionalExtension as _};
 
 use crate::{
-    app::{App, now, sha256},
+    accounts::sessions,
+    app::{App, DAY_OF, now, sha256},
+    db::DbError,
     error::ApiError,
     wire::{ErrorCode, Role},
 };
@@ -47,33 +49,69 @@ fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
         .find_map(|(key, value)| (key == name).then_some(value))
 }
 
+/// The session that the cookie names, which may be over, or never have been.
+pub fn session(app: &App, headers: &HeaderMap) -> Option<[u8; 32]> {
+    cookie(headers, cookie_name(app)).map(sha256)
+}
+
 /// Who is signed in, or nobody.
 pub async fn signed(app: &App, headers: &HeaderMap) -> Result<Option<Signed>, ApiError> {
-    let Some(secret) = cookie(headers, cookie_name(app)) else {
+    let Some(hash) = session(app, headers) else {
         return Ok(None);
     };
-    let hash = sha256(secret);
-    Ok(app
+    let at = now();
+    let found = app
         .db
         .read(move |connection| {
             connection
                 .query_row(
-                    "SELECT user.id, user.name, user.role FROM session
-                     JOIN user ON user.id = session.user
-                     WHERE session.hash = ?1 AND session.expires_at > ?2 AND user.suspended = 0",
-                    (hash, now()),
+                    &format!(
+                        "SELECT user.id, user.name, user.role,
+                             strftime('%Y-%m-%d', session.seen_at / 1000, 'unixepoch') <> {DAY_OF}
+                         FROM session JOIN user ON user.id = session.user
+                         WHERE session.hash = ?2 AND session.expires_at > ?1 AND user.suspended = 0"
+                    ),
+                    (at, hash),
                     |row| {
-                        Ok(Signed {
+                        let signed = Signed {
                             id: row.get(0)?,
                             name: row.get(1)?,
                             role: row.get(2)?,
                             session: hash,
-                        })
+                        };
+                        Ok((signed, row.get(3)?))
                     },
                 )
                 .optional()
         })
-        .await?)
+        .await?;
+    let Some((signed, first_today)) = found else {
+        return Ok(None);
+    };
+    if first_today && let Err(error) = seen(app, &signed, at).await {
+        // Whoever only reads must not be stopped by a disk that is full.
+        tracing::warn!(%error, "cannot write that a session was used");
+    }
+    Ok(Some(signed))
+}
+
+/// A session lasts while it is used. Written once a day, for the session and for its person: a
+/// request that only reads should not have to wait for the disk.
+async fn seen(app: &App, signed: &Signed, at: i64) -> Result<(), DbError> {
+    let (user, session) = (signed.id, signed.session);
+    app.db
+        .write(move |change| {
+            change.execute(
+                "UPDATE session SET seen_at = ?1, expires_at = ?1 + ?2 WHERE hash = ?3",
+                (at, sessions::LASTS, session),
+            )?;
+            change.execute(
+                &format!("UPDATE user SET seen_day = {DAY_OF} WHERE id = ?2"),
+                (at, user),
+            )?;
+            Ok(())
+        })
+        .await
 }
 
 impl FromRequestParts<App> for Signed {

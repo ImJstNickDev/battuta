@@ -5,7 +5,7 @@
  */
 export type SessionRow = { id: string, 
 /**
- * Such as "Firefox, Linux".
+ * Such as "Firefox, Linux". Empty when the browser did not say.
  */
 device: string, seen_at: number, 
 /**

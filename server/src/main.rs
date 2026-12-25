@@ -28,9 +28,9 @@ use std::{
     fs::File,
     future::Future,
     io::{IsTerminal as _, Read, Write},
+    net::SocketAddr,
     path::Path,
     process::ExitCode,
-    sync::Arc,
     time::Duration,
 };
 
@@ -51,6 +51,10 @@ Usage: battuta [command]
 
   serve     start the server (default)
   health    exit with 0 when a running server answers
+  setup-token
+            print again the token that creates the owner
+  reset-link <name>
+            print a link that gives somebody a new password
   backup [-]
             copy the database to its backup folder, or to the standard output;
             the server can be running
@@ -70,6 +74,11 @@ fn main() -> ExitCode {
     match command.as_deref() {
         None | Some("serve") => serve_command(),
         Some("health") => health_command(),
+        Some("setup-token") => account_command(accounts::setup::command),
+        Some("reset-link") => {
+            let name = std::env::args().skip(2).collect::<Vec<_>>().join(" ");
+            account_command(|config| accounts::reset_link(config, &name))
+        }
         Some("backup") => report(backup_command(std::env::args().nth(2).as_deref())),
         Some("restore") => report(restore_command(std::env::args().nth(2).as_deref())),
         Some("version" | "--version" | "-V") => {
@@ -83,6 +92,23 @@ fn main() -> ExitCode {
         Some(unknown) => {
             eprintln!("battuta: unknown command \"{unknown}\"\n\n{USAGE}");
             ExitCode::from(2)
+        }
+    }
+}
+
+/// These two work while the server runs, and also when it does not.
+fn account_command(command: impl FnOnce(&Config) -> Result<String, String>) -> ExitCode {
+    let done = Config::from_env()
+        .map_err(|error| error.to_string())
+        .and_then(|config| command(&config));
+    match done {
+        Ok(text) => {
+            println!("{text}");
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!("battuta: {error}");
+            ExitCode::FAILURE
         }
     }
 }
@@ -206,17 +232,25 @@ async fn serve(config: Config, db: Db) -> Result<(), Box<dyn Error>> {
             // Small answers leave at once instead of waiting to be grouped.
             let _ = stream.set_nodelay(true);
         });
+    let listen = config.listen;
+    let url = config.public_url.clone();
+    let app = App::new(db.clone(), config);
+    let invitation = accounts::setup::prepare(&app).await?;
     let mut stop = stop_signal()?;
     let mut stopping = stop.clone();
-    tokio::spawn(admin::every_night(db.clone()));
+    tokio::spawn(admin::every_night(db));
     tracing::info!(
         version = env!("CARGO_PKG_VERSION"),
-        listen = %config.listen,
-        url = %config.public_url,
+        %listen,
+        %url,
         "ready"
     );
+    if let Some(invitation) = invitation {
+        tracing::info!("{invitation}");
+    }
+    let service = router(app, site).into_make_service_with_connect_info::<SocketAddr>();
     tokio::select! {
-        result = axum::serve(listener, router(App { db, config: Arc::new(config) }, site))
+        result = axum::serve(listener, service)
             .with_graceful_shutdown(async move { drop(stop.changed().await); }) => result?,
         () = async {
             drop(stopping.changed().await);

@@ -101,7 +101,12 @@ pub async fn make(
         )?)
     })
     .await?;
-    Ok(Json(link(&app.config, "join", &secret, now() + lasts)))
+    Ok(Json(link(
+        &app.config,
+        Kind::Invite,
+        &secret,
+        now() + lasts,
+    )))
 }
 
 pub async fn revoke(

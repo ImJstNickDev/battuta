@@ -29,7 +29,7 @@ Research from December 2026. Status lines say whether an independent review conf
 - HTTPS is required everywhere except on `localhost`. (plain-http-limits, encoding-needs-https)
 - Passwords are hashed with argon2id. The minimum length is 15 characters, the admin can lower it to no less than 8, and common passwords are refused. (argon2, password-length)
 - The first admin is created through a one-time link printed in the container log. (first-admin)
-- There is no e-mail. Only admins create invites and reset links. Invites have a role, an expiry, a number of uses, a note and revocation. Reset links last 24 hours and can also be created with `battuta admin reset-link <user>`. The database stores only a hash, and the code sits after the `#` of the address so that it does not reach the proxy log. (token-table, reset-and-limits)
+- There is no e-mail. Only admins create invites and reset links. Invites have a role, an expiry, a number of uses, a note and revocation. Reset links last 24 hours and can also be created with `battuta reset-link <name>`. The database stores only a hash, and the code sits after the `#` of the address so that it does not reach the proxy log. (token-table, reset-and-limits)
 - The login cookie uses the `__Host-` prefix and cannot be read by scripts. Every write checks the origin and accepts only JSON bodies. The Content Security Policy is restrictive, with hashes for content inlined in the page. Limits apply per IP address, a growing delay applies per account, and admin actions are logged. (csrf, reset-and-limits)
 - The roles are admin and user. The admin panel shows no training data.
 
@@ -563,15 +563,17 @@ Status: Confirmed for the keepalive limit. The review does not mention Backgroun
 | argon2id memory | 19,456 | KiB | argon2 | Provisional until tested on slow hardware |
 | argon2id iterations | 2 | count | argon2 | Provisional, as above |
 | argon2id parallelism | 1 | count | argon2 | Provisional, as above |
-| Parallel password hashes | 2 | count | argon2 | Provisional |
+| Parallel password hashes | 2 | count | argon2 | Decided |
 | Default minimum password length | 15 | characters | password-length | Decided |
 | Lowest minimum an admin can set | 8 | characters | password-length | Decided |
 | Reset link lifetime | 24 | hours | reset-and-limits | Decided |
-| Login token size | 256 | bits | recommendation only | Provisional |
-| Login session, idle limit | 30 | days | recommendation only | Provisional |
-| Login session, absolute limit | 180 | days | recommendation only | Provisional |
+| Login token size | 256 | bits | recommendation only | Decided |
+| Login session, idle limit | 90 | days | recommendation only | Decided. The research suggested 30 |
+| Login session, absolute limit | none; the cookie lasts a year | | recommendation only | Decided. The research suggested 180 days |
+| Failures before a wait, for each name | 5 | count | reset-and-limits | Decided. Then 2 s, doubled at each failure, up to 60 s |
+| Failures before a wait, for each address | 20 | count | reset-and-limits | Decided. Same waits; one failure is forgotten every minute |
 | Token prefix kept for display | 4 | characters | token-table | Provisional |
-| Rate limit grouping for IPv6 | /64 | prefix | reset-and-limits | Provisional |
+| Rate limit grouping for IPv6 | /64 | prefix | reset-and-limits | Decided |
 | Sync batch, runs | 200 | runs | recommendation only | Provisional |
 | Sync batch, size | 1 | MiB | flush | Provisional |
 | Keepalive bodies in flight | 64 | KiB | flush | Fixed by the fetch specification |
@@ -617,7 +619,6 @@ Status: Confirmed for the keepalive limit. The review does not mention Backgroun
 - How deletion of a key log reaches the other devices. The protocol tested covers deleting whole runs, not removing the log and keeping the run.
 - How many backups are kept, and for how long. Backups contain deleted accounts until they are rotated out, and the privacy notice has to state that time.
 - How long the audit log is kept. The research suggested 180 days.
-- The rate limits and the lifetime of login sessions.
 - Whether password users can have a second factor.
 - How service worker updates are handled after an upgrade.
 - Whether the server refuses to start on NFS or SMB, as the research recommends.

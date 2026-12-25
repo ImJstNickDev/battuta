@@ -1,6 +1,7 @@
 //! Secret links: first start, invites, new passwords. The database only knows their hash.
 
 use rusqlite::{Connection, OptionalExtension as _, Transaction};
+use url::Url;
 
 use crate::{
     app::{now, random_text, sha256},
@@ -9,6 +10,8 @@ use crate::{
 
 /// How many times a link without a limit can be used.
 pub const ANY: i64 = i64::MAX;
+
+pub const RESET_LASTS: i64 = 24 * 60 * 60 * 1000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -67,6 +70,46 @@ pub fn create(change: &Transaction<'_>, new: &New<'_>) -> rusqlite::Result<Strin
         ),
     )?;
     Ok(secret)
+}
+
+pub fn revoke_resets(change: &Transaction<'_>, user: i64) -> rusqlite::Result<usize> {
+    change.execute(
+        "UPDATE token SET revoked_at = ?2
+         WHERE kind = 'reset' AND user = ?1 AND revoked_at IS NULL",
+        (user, now()),
+    )
+}
+
+/// A link that gives somebody a new password. It lasts a day, and only the latest one works.
+pub fn create_reset(
+    change: &Transaction<'_>,
+    user: i64,
+    by: Option<i64>,
+) -> rusqlite::Result<String> {
+    revoke_resets(change, user)?;
+    create(
+        change,
+        &New {
+            kind: Kind::Reset,
+            role: None,
+            user: Some(user),
+            note: "",
+            uses: 1,
+            by,
+            lasts: RESET_LASTS,
+        },
+    )
+}
+
+/// The address to give to somebody. The secret stands after `#`, which browsers keep for
+/// themselves: no server and no proxy writes it in its log.
+pub fn address(base: &Url, kind: Kind, secret: &str) -> String {
+    let page = match kind {
+        Kind::Setup => "setup",
+        Kind::Invite => "join",
+        Kind::Reset => "reset",
+    };
+    format!("{base}{page}#{secret}")
 }
 
 const VALID: &str =

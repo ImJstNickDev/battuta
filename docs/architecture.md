@@ -117,12 +117,12 @@ Everything is below `/api`, JSON in and out, never cached. A wrong answer is `{"
 | --- | --- |
 | `GET /info` | version, whether the owner still has to be created, settings of the installation, hidden sentences, who is signed in |
 | `POST /setup` | creates the owner, with the token printed in the log of the container |
-| `POST /login`, `POST /logout` | |
+| `POST /login`, `POST /logout` | signing in, here and with `setup`, `join` and a passkey, sets the cookie and answers with the person |
 | `POST /token` | what an invite or a reset link is for, before it is used |
-| `POST /join`, `POST /reset` | uses an invite, or a reset link |
+| `POST /join`, `POST /reset` | uses an invite, or a reset link. A new password closes every session: sign in afterwards |
 | `POST /password`, `GET /sessions`, `DELETE /sessions/{id}`, `POST /leave` | own account; `leave` erases it |
-| `POST /passkeys/login`, `POST /passkeys/login/{id}` | sign in with a passkey: the question, then the answer |
-| `GET /passkeys`, `POST /passkeys`, `POST /passkeys/{id}`, `DELETE /passkeys/{id}` | own passkeys: list, question, answer, remove |
+| `POST /passkeys/login`, `POST /passkeys/login/{id}` | sign in with a passkey: the question, then the answer, within five minutes. Their bytes travel as Base64 for addresses, and `not_found` means that this address cannot have passkeys |
+| `GET /passkeys`, `POST /passkeys`, `POST /passkeys/{id}`, `DELETE /passkeys/{id}` | own passkeys: list, question, answer, remove. The question asks for the password: a passkey outlives a new one |
 | `POST /sync` | sends new facts and brings the missing ones |
 | `GET /export` | everything about the person, in one file |
 | `POST /exams`, `POST /exams/{id}` | asks for an official test, hands it in |

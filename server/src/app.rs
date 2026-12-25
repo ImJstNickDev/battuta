@@ -9,12 +9,23 @@ use axum::extract::{FromRequest, Json, Request, rejection::JsonRejection};
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use sha2::{Digest, Sha256};
 
-use crate::{config::Config, db::Db, error::ApiError};
+use crate::{accounts::Accounts, config::Config, db::Db, error::ApiError};
 
 #[derive(Clone)]
 pub struct App {
     pub db: Db,
     pub config: Arc<Config>,
+    pub accounts: Arc<Accounts>,
+}
+
+impl App {
+    pub fn new(db: Db, config: Config) -> Self {
+        Self {
+            db,
+            accounts: Arc::new(Accounts::new(&config)),
+            config: Arc::new(config),
+        }
+    }
 }
 
 /// Unix time in milliseconds.

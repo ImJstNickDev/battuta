@@ -10,6 +10,14 @@ HTTPS is not optional: passkeys and secure cookies only work with it. The one ex
 2. Fill in `.env`.
 3. Run `docker compose up -d`.
 
+4. Create the owner, who administers the installation. The log has a line with the address to open and a token to type there: `docker compose logs battuta`. Only whoever can read that log can become the owner.
+
+The token works once, and lasts until it is used. To see it again:
+
+```sh
+docker compose exec battuta /battuta setup-token
+```
+
 | Variable | Meaning |
 | --- | --- |
 | `BATTUTA_VERSION` | Release to run, such as `0.1.0` |
@@ -57,6 +65,18 @@ Add a proxy host with these values:
 - In the SSL tab: a certificate, Force SSL, HTTP/2 support and HSTS.
 
 Proxy and Battuta must share a Docker network: that is `PROXY_NETWORK`.
+
+Battuta slows down whoever guesses passwords from one address. It takes that address from the last entry of `X-Forwarded-For`, and only when the request comes from a private network, as the one of Docker is. If another proxy stands in front of this one, let this one restore the real address, or everybody will share one limit.
+
+## Forgotten passwords
+
+There is no e-mail. An administrator makes a link in the administration pages, or on the server, also while Battuta is running:
+
+```sh
+docker compose exec battuta /battuta reset-link Ada
+```
+
+The link works once, for 24 hours, and closes every session of that person. It also works for the owner.
 
 ## Data
 

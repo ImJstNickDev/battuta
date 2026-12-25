@@ -215,6 +215,8 @@ dependencies = [
  "battuta-assets",
  "getrandom 0.4.4",
  "http-body-util",
+ "icu_normalizer",
+ "icu_properties",
  "miniz_oxide",
  "p256",
  "rusqlite",

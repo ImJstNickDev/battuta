@@ -1,11 +1,528 @@
 //! Accounts: first start, sign in, invites, passwords, passkeys, sessions.
 
+mod limits;
+pub mod names;
+mod passkeys;
+pub mod passwords;
+pub mod sessions;
+pub mod setup;
+#[cfg(test)]
+mod tests;
 pub mod tokens;
 
-use axum::Router;
+use axum::{
+    Json, Router,
+    extract::{DefaultBodyLimit, State},
+    http::StatusCode,
+    response::Response,
+    routing::{delete, get, post},
+};
+use rusqlite::{Connection, OptionalExtension as _, Transaction, TransactionBehavior};
+use webauthn_rs::Webauthn;
 
-use crate::app::App;
+use self::{
+    limits::{Brake, Client},
+    names::Name,
+    passwords::{Check, Hasher},
+    tokens::Kind,
+};
+use crate::{
+    admin::audit,
+    app::{App, Body, now, random},
+    config::Config,
+    db,
+    error::{Answer, ApiError},
+    guard::Signed,
+    wire::{
+        ErrorCode, JoinRequest, LeaveRequest, LoginRequest, Me, PasswordRequest, ResetRequest,
+        Role, SetupRequest, TokenInfo, TokenKind, TokenRequest,
+    },
+};
+
+/// Failures before the first wait. A whole class can share one address.
+const FREE_FOR_NAME: u32 = 5;
+const FREE_FOR_ADDRESS: u32 = 20;
+
+/// Nothing sent here is long, and most of it comes from people who are not signed in.
+const LONGEST_BODY: usize = 64 * 1024;
+
+/// What accounts keep in memory.
+pub struct Accounts {
+    names: Brake,
+    addresses: Brake,
+    hasher: Hasher,
+    questions: passkeys::Questions,
+    webauthn: Option<Webauthn>,
+}
 
 pub fn routes() -> Router<App> {
     Router::new()
+        .route("/setup", post(set_up))
+        .route("/login", post(login))
+        .route("/logout", post(logout))
+        .route("/token", post(token))
+        .route("/join", post(join))
+        .route("/reset", post(reset))
+        .route("/password", post(password))
+        .route("/leave", post(leave))
+        .route("/sessions", get(sessions::list))
+        .route("/sessions/{id}", delete(sessions::close))
+        .route("/passkeys", get(passkeys::list).post(passkeys::ask_new))
+        .route(
+            "/passkeys/{id}",
+            post(passkeys::add).delete(passkeys::remove),
+        )
+        .route("/passkeys/login", post(passkeys::ask_sign_in))
+        .route("/passkeys/login/{id}", post(passkeys::sign_in))
+        .layer(DefaultBodyLimit::max(LONGEST_BODY))
+}
+
+impl Accounts {
+    pub fn new(config: &Config) -> Self {
+        Self {
+            names: Brake::new(FREE_FOR_NAME),
+            addresses: Brake::new(FREE_FOR_ADDRESS),
+            hasher: Hasher::default(),
+            questions: passkeys::Questions::default(),
+            webauthn: passkeys::relying_party(&config.public_url),
+        }
+    }
+
+    /// Counts a try. Whoever turns out to be right takes it back, with `forgive`.
+    fn count_address(&self, client: &Client) -> Answer<()> {
+        self.addresses
+            .count(&client.address, now())
+            .map_err(ApiError::Wait)
+    }
+
+    /// Compares a password with a hash, or with nothing if nobody has that name: the answer takes
+    /// as long. `whose` is what failures are counted for. What comes back is a newer hash, if
+    /// there has to be one.
+    async fn prove(
+        &self,
+        client: &Client,
+        whose: &str,
+        password: &str,
+        stored: Option<String>,
+    ) -> Answer<Option<String>> {
+        self.count_address(client)?;
+        if let Err(wait) = self.names.count(whose, now()) {
+            self.addresses.forgive(&client.address);
+            return Err(ApiError::Wait(wait));
+        }
+        let check = self.hasher.check(password, stored).await;
+        if !matches!(check, Ok(Check::Wrong)) {
+            self.addresses.forgive(&client.address);
+            self.names.forgive(whose);
+        }
+        let renewed = match check? {
+            Check::Wrong => return Err(ErrorCode::WrongCredentials.into()),
+            Check::Right => None,
+            Check::Renewed(hash) => Some(hash),
+        };
+        self.names.clear(whose);
+        Ok(renewed)
+    }
+}
+
+async fn set_up(
+    State(app): State<App>,
+    client: Client,
+    Body(request): Body<SetupRequest>,
+) -> Answer<Response> {
+    if app.db.read(setup::has_owner).await? {
+        return Err(ErrorCode::NotFound.into());
+    }
+    known(&app, &client, &[Kind::Setup], &request.token).await?;
+    if !is_language(&request.language) {
+        return Err(ErrorCode::BadRequest.into());
+    }
+    let (name, hash) = new_account(&app, &request.name, &request.password).await?;
+    let folder = app.config.data.clone();
+    let entered = app
+        .db
+        .write(move |change| {
+            if setup::has_owner(change)? {
+                return Ok(Err(ErrorCode::NotFound));
+            }
+            if tokens::redeem(change, Kind::Setup, &request.token)?.is_none() {
+                return Ok(Err(ErrorCode::BadToken));
+            }
+            change.execute("DELETE FROM token WHERE kind = 'setup'", [])?;
+            change.execute("UPDATE platform SET language = ?1", [&request.language])?;
+            let user = insert(change, &name, Role::Owner, &hash)?;
+            audit(change, &name.shown, "setup", &name.shown)?;
+            let entered = enter(change, user, &client)?;
+            // In here, because whoever asked may be gone before the answer.
+            setup::forget(&folder);
+            Ok(Ok(entered))
+        })
+        .await??;
+    Ok(sessions::welcome(&app, entered))
+}
+
+async fn login(
+    State(app): State<App>,
+    client: Client,
+    Body(request): Body<LoginRequest>,
+) -> Answer<Response> {
+    let folded = names::fold(&request.name);
+    let wanted = folded.clone();
+    let found = app
+        .db
+        .read(move |connection| {
+            connection
+                .query_row(
+                    "SELECT user.id, user.suspended, password.changed_at, password.hash FROM user
+                     JOIN password ON password.user = user.id WHERE user.folded = ?1",
+                    [wanted],
+                    |row| {
+                        let person: (i64, bool, i64) = (row.get(0)?, row.get(1)?, row.get(2)?);
+                        Ok((person, row.get(3)?))
+                    },
+                )
+                .optional()
+        })
+        .await?;
+    let (person, stored): (_, Option<String>) = found.unzip();
+    let renewed = app
+        .accounts
+        .prove(&client, &folded, &request.password, stored)
+        .await?;
+    let (user, suspended, changed_at) = person.ok_or(ErrorCode::WrongCredentials)?;
+    if suspended {
+        return Err(ErrorCode::Suspended.into());
+    }
+    let entered = app
+        .db
+        .write(move |change| {
+            // The password may have changed while this one was compared: then it is too late.
+            let known = change.execute(
+                "UPDATE password SET hash = coalesce(?1, hash) WHERE user = ?2 AND changed_at = ?3",
+                (renewed, user, changed_at),
+            )?;
+            if known == 0 {
+                return Ok(None);
+            }
+            enter(change, user, &client).map(Some)
+        })
+        .await?
+        .ok_or(ErrorCode::WrongCredentials)?;
+    Ok(sessions::welcome(&app, entered))
+}
+
+/// Works for whoever is not signed in too: the cookie goes away in any case.
+async fn logout(State(app): State<App>, client: Client) -> Answer<Response> {
+    if let Some(session) = client.session {
+        app.db
+            .write(move |change| change.execute("DELETE FROM session WHERE hash = ?1", [session]))
+            .await?;
+    }
+    Ok(sessions::goodbye(&app))
+}
+
+async fn token(
+    State(app): State<App>,
+    client: Client,
+    Body(request): Body<TokenRequest>,
+) -> Answer<Json<TokenInfo>> {
+    let (kind, name) = known(&app, &client, &[Kind::Invite, Kind::Reset], &request.token).await?;
+    let kind = match kind {
+        Kind::Reset => TokenKind::Reset,
+        Kind::Invite | Kind::Setup => TokenKind::Invite,
+    };
+    Ok(Json(TokenInfo { kind, name }))
+}
+
+async fn join(
+    State(app): State<App>,
+    client: Client,
+    Body(request): Body<JoinRequest>,
+) -> Answer<Response> {
+    known(&app, &client, &[Kind::Invite], &request.token).await?;
+    let (name, hash) = new_account(&app, &request.name, &request.password).await?;
+    let entered = app
+        .db
+        .write(move |change| {
+            // Again, now that nobody else can write: two people may want the same name.
+            if is_taken(change, &name)? {
+                return Ok(Err(ErrorCode::NameTaken));
+            }
+            let Some(invite) = tokens::redeem(change, Kind::Invite, &request.token)? else {
+                return Ok(Err(ErrorCode::BadToken));
+            };
+            let user = insert(change, &name, invite.role.unwrap_or(Role::User), &hash)?;
+            change.execute(
+                "INSERT INTO joined (user, token) VALUES (?1, ?2)",
+                (user, invite.id),
+            )?;
+            audit(change, &name.shown, "join", &name.shown)?;
+            enter(change, user, &client).map(Ok)
+        })
+        .await??;
+    Ok(sessions::welcome(&app, entered))
+}
+
+async fn reset(
+    State(app): State<App>,
+    client: Client,
+    Body(request): Body<ResetRequest>,
+) -> Answer<StatusCode> {
+    let (_, name) = known(&app, &client, &[Kind::Reset], &request.token).await?;
+    let name = name.ok_or(ErrorCode::BadToken)?;
+    let hash = new_password(&app, &request.password, &name).await?;
+    let folded = app
+        .db
+        .write(move |change| {
+            let link = tokens::redeem(change, Kind::Reset, &request.token)?;
+            let Some(user) = link.and_then(|link| link.user) else {
+                return Ok(Err(ErrorCode::BadToken));
+            };
+            change_password(change, user, &hash, None)?;
+            audit(change, &name, "reset", &name)?;
+            Ok(Ok(names::fold(&name)))
+        })
+        .await??;
+    app.accounts.names.clear(&folded);
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn password(
+    State(app): State<App>,
+    signed: Signed,
+    client: Client,
+    Body(request): Body<PasswordRequest>,
+) -> Answer<StatusCode> {
+    let changed_at = prove_again(&app, &signed, &client, &request.current).await?;
+    let hash = new_password(&app, &request.password, &signed.name).await?;
+    let changed = app
+        .db
+        .write(move |change| {
+            let still = still(change, &signed, changed_at)?;
+            if still {
+                change_password(change, signed.id, &hash, Some(signed.session))?;
+            }
+            Ok(still)
+        })
+        .await?;
+    if !changed {
+        return Err(ErrorCode::WrongCredentials.into());
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn leave(
+    State(app): State<App>,
+    signed: Signed,
+    client: Client,
+    Body(request): Body<LeaveRequest>,
+) -> Answer<Response> {
+    if signed.role == Role::Owner {
+        return Err(ErrorCode::OwnerStays.into());
+    }
+    let changed_at = prove_again(&app, &signed, &client, &request.password).await?;
+    let left = app
+        .db
+        .write(move |change| erase(change, &signed, changed_at))
+        .await?;
+    if !left {
+        return Err(ErrorCode::WrongCredentials.into());
+    }
+    app.db.forget_deleted().await?;
+    Ok(sessions::goodbye(&app))
+}
+
+/// Everything about a person, except the line that says who left.
+fn erase(change: &Transaction<'_>, signed: &Signed, changed_at: i64) -> rusqlite::Result<bool> {
+    if !still(change, signed, changed_at)? {
+        return Ok(false);
+    }
+    // An administrator who has left lets nobody in any more.
+    change.execute(
+        "UPDATE token SET revoked_at = ?2 WHERE created_by = ?1 AND revoked_at IS NULL",
+        (signed.id, now()),
+    )?;
+    // Everything else hangs from this row, and goes with it.
+    change.execute("DELETE FROM user WHERE id = ?1", [signed.id])?;
+    audit(change, &signed.name, "leave", &signed.name)?;
+    Ok(true)
+}
+
+/// `battuta reset-link <name>`
+pub fn reset_link(config: &Config, name: &str) -> Result<String, String> {
+    if name.is_empty() {
+        return Err("say whose password it is: battuta reset-link <name>".into());
+    }
+    let failed = |error: rusqlite::Error| error.to_string();
+    let mut connection = db::beside(&config.data).map_err(|error| error.to_string())?;
+    let change = connection
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(failed)?;
+    let (user, shown) = change
+        .query_row(
+            "SELECT id, name FROM user WHERE folded = ?1",
+            [names::fold(name)],
+            |row| Ok((row.get(0)?, row.get::<_, String>(1)?)),
+        )
+        .optional()
+        .map_err(failed)?
+        .ok_or_else(|| format!("nobody is called \"{name}\" here"))?;
+    let secret = tokens::create_reset(&change, user, None).map_err(failed)?;
+    audit(&change, "battuta reset-link", "reset_link", &shown).map_err(failed)?;
+    change.commit().map_err(failed)?;
+    Ok(tokens::address(&config.public_url, Kind::Reset, &secret))
+}
+
+/// What a link is for, and the name of the person whose password it changes.
+async fn known(
+    app: &App,
+    client: &Client,
+    kinds: &'static [Kind],
+    secret: &str,
+) -> Answer<(Kind, Option<String>)> {
+    app.accounts.count_address(client)?;
+    let secret = secret.to_owned();
+    let found = app
+        .db
+        .read(move |connection| {
+            for kind in kinds {
+                let Some(token) = tokens::find(connection, *kind, &secret)? else {
+                    continue;
+                };
+                let name = connection
+                    .query_row("SELECT name FROM user WHERE id = ?1", [token.user], |row| {
+                        row.get(0)
+                    })
+                    .optional()?;
+                return Ok(Some((*kind, name)));
+            }
+            Ok(None)
+        })
+        .await?
+        .ok_or(ErrorCode::BadToken)?;
+    app.accounts.addresses.forgive(&client.address);
+    Ok(found)
+}
+
+/// Checks a name and a password before anything is written.
+async fn new_account(app: &App, name: &str, password: &str) -> Answer<(Name, String)> {
+    let name = names::read(name).ok_or(ErrorCode::BadName)?;
+    let wanted = name.clone();
+    if app
+        .db
+        .read(move |connection| is_taken(connection, &wanted))
+        .await?
+    {
+        return Err(ErrorCode::NameTaken.into());
+    }
+    let hash = new_password(app, password, &name.shown).await?;
+    Ok((name, hash))
+}
+
+async fn new_password(app: &App, password: &str, name: &str) -> Answer<String> {
+    let shortest = app
+        .db
+        .read(|connection| {
+            connection.query_row("SELECT password FROM platform", [], |row| row.get(0))
+        })
+        .await?;
+    passwords::allowed(password, name, shortest)?;
+    app.accounts.hasher.hash(password).await
+}
+
+/// Whoever finds a browser left open must not be able to take the account. What comes back is for
+/// `still`.
+async fn prove_again(app: &App, signed: &Signed, client: &Client, password: &str) -> Answer<i64> {
+    let user = signed.id;
+    let stored = app
+        .db
+        .read(move |connection| {
+            connection
+                .query_row(
+                    "SELECT hash, changed_at FROM password WHERE user = ?1",
+                    [user],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )
+                .optional()
+        })
+        .await?;
+    let (stored, changed_at) = stored.ok_or(ErrorCode::Unauthorized)?;
+    // Apart from the failures of whoever signs in: a stranger who guesses must not keep this
+    // person from changing the password. No name has a line feed.
+    let whose = format!("\n{user}");
+    app.accounts
+        .prove(client, &whose, password, Some(stored))
+        .await?;
+    Ok(changed_at)
+}
+
+/// Comparing takes a while: a reset link, or another browser, may have shut this one out since.
+fn still(change: &Transaction<'_>, signed: &Signed, changed_at: i64) -> rusqlite::Result<bool> {
+    change.query_row(
+        "SELECT EXISTS (SELECT 1 FROM session JOIN password ON password.user = session.user
+         WHERE session.hash = ?1 AND password.changed_at = ?2)",
+        (signed.session, changed_at),
+        |row| row.get(0),
+    )
+}
+
+fn is_taken(connection: &Connection, name: &Name) -> rusqlite::Result<bool> {
+    connection.query_row(
+        "SELECT EXISTS (SELECT 1 FROM user WHERE folded = ?1)",
+        [&name.folded],
+        |row| row.get(0),
+    )
+}
+
+fn insert(change: &Transaction<'_>, name: &Name, role: Role, hash: &str) -> rusqlite::Result<i64> {
+    let at = now();
+    change.execute(
+        "INSERT INTO user (handle, name, folded, role, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
+        (random::<16>(), &name.shown, &name.folded, role, at),
+    )?;
+    let user = change.last_insert_rowid();
+    change.execute(
+        "INSERT INTO password (user, hash, changed_at) VALUES (?1, ?2, ?3)",
+        (user, hash, at),
+    )?;
+    Ok(user)
+}
+
+/// Closes every session but one, and makes the reset links of the person useless.
+fn change_password(
+    change: &Transaction<'_>,
+    user: i64,
+    hash: &str,
+    except: Option<[u8; 32]>,
+) -> rusqlite::Result<()> {
+    change.execute(
+        "UPDATE password SET hash = ?1, changed_at = ?2 WHERE user = ?3",
+        (hash, now(), user),
+    )?;
+    change.execute(
+        "DELETE FROM session WHERE user = ?1 AND hash IS NOT ?2",
+        (user, except),
+    )?;
+    change.execute(
+        "DELETE FROM token WHERE kind = 'reset' AND user = ?1",
+        [user],
+    )?;
+    Ok(())
+}
+
+fn enter(change: &Transaction<'_>, user: i64, client: &Client) -> rusqlite::Result<(String, Me)> {
+    let secret = sessions::open(change, user, client)?;
+    Ok((secret, sessions::me(change, user)?))
+}
+
+/// The code of a language, such as `it` or `pt-BR`. The page knows which ones it has.
+fn is_language(code: &str) -> bool {
+    let mut parts = code.split('-');
+    let first = parts.next().unwrap_or_default();
+    code.len() <= 16
+        && matches!(first.len(), 2..=3)
+        && first.bytes().all(|byte| byte.is_ascii_lowercase())
+        && parts.all(|part| {
+            matches!(part.len(), 2..=8) && part.bytes().all(|byte| byte.is_ascii_alphanumeric())
+        })
 }

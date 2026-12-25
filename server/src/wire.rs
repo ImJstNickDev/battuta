@@ -76,7 +76,7 @@ wire! {
     /// A browser that is signed in.
     struct SessionRow {
         pub id: String,
-        /// Such as "Firefox, Linux".
+        /// Such as "Firefox, Linux". Empty when the browser did not say.
         pub device: String,
         pub seen_at: i64,
         /// The one that is asking.
@@ -90,11 +90,17 @@ wire! {
         pub used_at: Option<i64>,
     }
 
-    /// The question of a passkey, to give to `navigator.credentials` as it is.
+    /// The question of a passkey: `{"publicKey": ...}` as `navigator.credentials` wants it, except
+    /// that bytes are text, in the Base64 for addresses.
     struct PasskeyQuestion {
         pub id: String,
         #[cfg_attr(test, ts(type = "unknown"))]
         pub options: Value,
+    }
+
+    /// Asks for a new passkey. A browser left open must not be enough to add one.
+    struct PasskeyRequest {
+        pub password: String,
     }
 
     struct PasskeyAnswer {
@@ -371,6 +377,8 @@ wire! {
         Forbidden,
         WrongCredentials,
         Suspended,
+        /// The owner cannot leave: somebody has to answer for the installation.
+        OwnerStays,
         NameTaken,
         BadName,
         WeakPassword,

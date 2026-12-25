@@ -1,5 +1,7 @@
 //! What a request gets when it cannot have what it asked for.
 
+use std::fmt;
+
 use axum::{
     Json,
     extract::rejection::JsonRejection,
@@ -35,7 +37,7 @@ impl ErrorCode {
             | Self::BadToken
             | Self::Inconsistent => StatusCode::BAD_REQUEST,
             Self::Unauthorized | Self::WrongCredentials => StatusCode::UNAUTHORIZED,
-            Self::Forbidden | Self::Suspended => StatusCode::FORBIDDEN,
+            Self::Forbidden | Self::Suspended | Self::OwnerStays => StatusCode::FORBIDDEN,
             Self::NameTaken | Self::Full => StatusCode::CONFLICT,
             Self::Expired => StatusCode::GONE,
             Self::TooLarge => StatusCode::PAYLOAD_TOO_LARGE,
@@ -43,6 +45,18 @@ impl ErrorCode {
         }
     }
 }
+
+/// For whoever starts the server: nobody else sees it in this form.
+impl fmt::Display for ApiError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Internal(error) => formatter.write_str(error),
+            other => write!(formatter, "{other:?}"),
+        }
+    }
+}
+
+impl std::error::Error for ApiError {}
 
 impl From<ErrorCode> for ApiError {
     fn from(code: ErrorCode) -> Self {

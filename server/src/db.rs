@@ -60,6 +60,7 @@ pub enum OpenError {
     NetworkDrive(PathBuf),
     InUse(PathBuf),
     NotOurs(PathBuf),
+    NotReady(PathBuf),
     /// With what `SQLite` found.
     Damaged(String),
     Newer {
@@ -96,6 +97,11 @@ impl fmt::Display for OpenError {
                 "the database is at version {found} but this release only knows {known}. \
                  Install the newer release again, or restore the copy made before the upgrade: \
                  docs/install.md says how"
+            ),
+            Self::NotReady(path) => write!(
+                formatter,
+                "{} belongs to another release: start the server of this one first",
+                path.display()
             ),
             Self::Sqlite(error) => write!(formatter, "SQLite: {error}"),
         }
@@ -283,6 +289,17 @@ impl Db {
         let inner = Arc::clone(&self.inner);
         blocking(move || Ok(backup::find(&inner.folder, &name)?)).await
     }
+}
+
+/// For a command that runs while the server does: it takes no lock and upgrades nothing.
+pub fn beside(folder: &Path) -> Result<Connection, OpenError> {
+    let path = folder.join(FILE);
+    let connection = connect(&path, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+    let found: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    if usize::try_from(found) != Ok(MIGRATIONS.len()) {
+        return Err(OpenError::NotReady(path));
+    }
+    Ok(connection)
 }
 
 async fn permit(from: &Arc<Semaphore>) -> Result<OwnedSemaphorePermit, DbError> {

@@ -1,0 +1,1132 @@
+//! Every promise of the accounts, asked through the whole server.
+
+use std::{net::SocketAddr, os::unix::fs::PermissionsExt as _, time::Duration};
+
+use axum::{
+    body::Body,
+    extract::ConnectInfo,
+    http::{HeaderMap, Method, Request, StatusCode, header},
+};
+use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+use p256::ecdsa::{Signature, SigningKey, signature::Signer as _};
+use serde_json::{Value, json};
+use sha2::{Digest as _, Sha256};
+
+use super::{
+    Kind, erase, reset_link, sessions, setup,
+    tokens::{self, New},
+};
+use crate::{
+    app::{App, now, sha256},
+    guard,
+    testing::{app, ask, send},
+    wire::Role,
+};
+
+const PASSWORD: &str = "four slow green snails";
+const OTHER: &str = "five quick blue snails";
+const FIREFOX: &str = "Mozilla/5.0 (X11; Linux x86_64; rv:145.0) Gecko/20100101 Firefox/145.0";
+
+type Reply = (StatusCode, HeaderMap, Value);
+
+async fn post(app: &App, path: &str, cookie: &str, body: Value) -> Reply {
+    ask(
+        app,
+        Method::POST,
+        &format!("/api{path}"),
+        cookie,
+        Some(body),
+    )
+    .await
+}
+
+async fn get(app: &App, path: &str, cookie: &str) -> Reply {
+    ask(app, Method::GET, &format!("/api{path}"), cookie, None).await
+}
+
+/// From a browser and an address of our choice, through a proxy or not.
+async fn post_from(app: &App, peer: &str, forwarded: &str, path: &str, body: Value) -> Reply {
+    let peer: SocketAddr = peer.parse().expect("an address");
+    let request = Request::post(format!("/api{path}"))
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::USER_AGENT, FIREFOX)
+        .header("x-forwarded-for", forwarded)
+        .extension(ConnectInfo(peer))
+        .body(Body::from(body.to_string()))
+        .expect("valid request");
+    send(app, request).await
+}
+
+#[track_caller]
+fn refused(reply: &Reply, status: u16, code: &str) {
+    assert_eq!(
+        (reply.0.as_u16(), &reply.2["error"]),
+        (status, &json!(code))
+    );
+    assert!(!reply.1.contains_key(header::SET_COOKIE));
+}
+
+/// The cookie that an answer sets, as a browser sends it back.
+#[track_caller]
+fn cookie(reply: &Reply) -> String {
+    assert_eq!(reply.0, StatusCode::OK, "{}", reply.2);
+    let cookie = reply.1[header::SET_COOKIE].to_str().expect("text");
+    cookie.split(';').next().expect("a cookie").to_owned()
+}
+
+async fn owner(app: &App) -> String {
+    let secret = setup_token(app).await;
+    let body = json!({ "token": secret, "name": "Olga", "password": PASSWORD, "language": "it" });
+    cookie(&post(app, "/setup", "", body).await)
+}
+
+async fn setup_token(app: &App) -> String {
+    let line = setup::prepare(app).await.expect("a start").expect("a line");
+    line.rsplit(' ').next().expect("a token").to_owned()
+}
+
+async fn invite(app: &App, uses: i64, lasts: i64) -> String {
+    let new = move |change: &rusqlite::Transaction<'_>| {
+        tokens::create(
+            change,
+            &New {
+                kind: Kind::Invite,
+                role: Some(Role::User),
+                user: None,
+                note: "class",
+                uses,
+                by: None,
+                lasts,
+            },
+        )
+    };
+    app.db.write(new).await.expect("an invite")
+}
+
+async fn join(app: &App, name: &str) -> String {
+    let token = invite(app, 1, 60_000).await;
+    let body = json!({ "token": token, "name": name, "password": PASSWORD });
+    cookie(&post(app, "/join", "", body).await)
+}
+
+async fn login(app: &App, name: &str, password: &str) -> Reply {
+    post(
+        app,
+        "/login",
+        "",
+        json!({ "name": name, "password": password }),
+    )
+    .await
+}
+
+async fn count(app: &App, query: &'static str) -> i64 {
+    app.db
+        .read(move |connection| connection.query_row(query, [], |row| row.get(0)))
+        .await
+        .expect("a number")
+}
+
+async fn change(app: &App, statement: &'static str) {
+    app.db
+        .write(move |change| change.execute_batch(statement))
+        .await
+        .expect("a change");
+}
+
+async fn audit(app: &App) -> Vec<String> {
+    app.db
+        .read(|connection| {
+            connection
+                .prepare("SELECT actor || '|' || action || '|' || subject FROM audit ORDER BY id")?
+                .query_map([], |row| row.get(0))?
+                .collect()
+        })
+        .await
+        .expect("the audit")
+}
+
+#[tokio::test]
+async fn the_first_start_creates_the_owner_once() {
+    let (app, folder) = app();
+    let file = folder.path().join("setup-token");
+    let line = setup::prepare(&app)
+        .await
+        .expect("a start")
+        .expect("a line");
+    assert!(
+        line.starts_with("open http://localhost:8420/setup "),
+        "{line}"
+    );
+    let secret = line.rsplit(' ').next().expect("a token").to_owned();
+    let mode = file.metadata().expect("a file").permissions().mode();
+    assert_eq!(mode & 0o777, 0o600);
+    assert_eq!(setup::command(&app.config), Ok(line.clone()));
+    // The same after a restart, another one if somebody deleted the file.
+    assert_eq!(setup::prepare(&app).await.expect("a start"), Some(line));
+    std::fs::remove_file(&file).expect("a file");
+    let again = setup_token(&app).await;
+    assert_ne!(again, secret);
+
+    let body = |token: &str, name: &str, password: &str, language: &str| json!({ "token": token, "name": name, "password": password, "language": language });
+    for (body, code) in [
+        (body(&secret, "Olga", PASSWORD, "it"), "bad_token"),
+        (body(&again, "O", PASSWORD, "it"), "bad_name"),
+        (body(&again, "Olga", "too short", "it"), "weak_password"),
+        (body(&again, "Olga", PASSWORD, "it'"), "bad_request"),
+    ] {
+        refused(&post(&app, "/setup", "", body).await, 400, code);
+    }
+    let reply = post(&app, "/setup", "", body(&again, "Olga", PASSWORD, "it")).await;
+    let owner = cookie(&reply);
+    assert_eq!(
+        (&reply.2["name"], &reply.2["role"]),
+        (&json!("Olga"), &json!("owner"))
+    );
+
+    assert!(!file.exists());
+    assert!(setup::command(&app.config).is_err());
+    assert_eq!(setup::prepare(&app).await.expect("a start"), None);
+    refused(
+        &post(&app, "/setup", "", body(&again, "Ugo", PASSWORD, "it")).await,
+        404,
+        "not_found",
+    );
+    let (_, _, info) = get(&app, "/info", &owner).await;
+    assert_eq!(
+        (&info["setup"], &info["language"]),
+        (&json!(false), &json!("it"))
+    );
+    assert_eq!(info["me"]["name"], "Olga");
+    assert_eq!(audit(&app).await, ["Olga|setup|Olga"]);
+}
+
+#[tokio::test]
+async fn the_cookie_is_out_of_reach() {
+    let (mut app, _folder) = app();
+    owner(&app).await;
+    let secret = |reply: &Reply| {
+        reply.1[header::SET_COOKIE]
+            .to_str()
+            .expect("text")
+            .to_owned()
+    };
+    let plain = secret(&login(&app, "Olga", PASSWORD).await);
+    assert!(plain.starts_with("battuta="), "{plain}");
+    assert!(plain.ends_with("; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax"));
+
+    std::sync::Arc::get_mut(&mut app.config)
+        .expect("nobody else")
+        .public_url = "https://battuta.example.com".parse().expect("an address");
+    let body = json!({ "name": "Olga", "password": PASSWORD });
+    let reply = post_from(&app, "172.18.0.2:9", "203.0.113.9", "/login", body).await;
+    let safe = secret(&reply);
+    assert!(safe.starts_with("__Host-battuta="), "{safe}");
+    assert!(safe.ends_with("; SameSite=Lax; Secure"), "{safe}");
+    // Only the hash is kept.
+    let value = safe.split(['=', ';']).nth(1).expect("a value").to_owned();
+    let hash = sha256(&value);
+    let kept = app
+        .db
+        .read(move |connection| {
+            connection.query_row(
+                "SELECT count(*) FROM session WHERE hash = ?1",
+                [hash],
+                |row| row.get::<_, i64>(0),
+            )
+        })
+        .await;
+    assert_eq!(kept.expect("a number"), 1);
+}
+
+#[tokio::test]
+async fn names_are_compared_as_people_see_them() {
+    let (app, _folder) = app();
+    owner(&app).await;
+    for name in ["olga", "OLGA", " Olga ", "Ｏlga"] {
+        assert_eq!(
+            login(&app, name, PASSWORD).await.0,
+            StatusCode::OK,
+            "{name}"
+        );
+    }
+    let token = invite(&app, 1, 60_000).await;
+    for name in ["olga", "Оlga"] {
+        let body = json!({ "token": token, "name": name, "password": PASSWORD });
+        refused(&post(&app, "/join", "", body).await, 409, "name_taken");
+    }
+}
+
+#[tokio::test]
+async fn a_wrong_name_and_a_wrong_password_look_the_same() {
+    let (app, _folder) = app();
+    owner(&app).await;
+    for (name, password) in [("Olga", OTHER), ("Nobody", PASSWORD), ("", "")] {
+        let reply = login(&app, name, password).await;
+        refused(&reply, 401, "wrong_credentials");
+        assert_eq!(reply.2, json!({ "error": "wrong_credentials" }));
+    }
+    // Both wait for a place to compute a hash, and neither gets one while others hold them.
+    let permits = app.accounts.hasher.hold().await;
+    for name in ["Olga", "Nobody"] {
+        let reply = login(&app, name, OTHER).await;
+        refused(&reply, 429, "too_many_requests");
+        assert_eq!(reply.2["wait"], 2);
+    }
+    drop(permits);
+    assert_eq!(login(&app, "Olga", PASSWORD).await.0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn guessing_gets_slower_for_a_name() {
+    let (app, _folder) = app();
+    owner(&app).await;
+    let guess = async |name: &str, from: &str| {
+        let body = json!({ "name": name, "password": OTHER });
+        post_from(&app, "172.18.0.2:9", from, "/login", body).await
+    };
+    // From another address each time, and with the name written in other ways.
+    for (number, name) in ["Olga", "olga", "OLGA", "Ｏlga", "Оlga"].iter().enumerate() {
+        let from = format!("203.0.113.{number}");
+        refused(&guess(name, &from).await, 401, "wrong_credentials");
+    }
+    let reply = guess("Olga", "203.0.113.200").await;
+    refused(&reply, 429, "too_many_requests");
+    assert_eq!(reply.2["wait"], 2);
+    // Not even the right one passes, or the answer would say which one it is.
+    refused(
+        &login(&app, "Olga", PASSWORD).await,
+        429,
+        "too_many_requests",
+    );
+    refused(
+        &guess("Ugo", "203.0.113.200").await,
+        401,
+        "wrong_credentials",
+    );
+}
+
+#[tokio::test]
+async fn guessing_gets_slower_for_an_address() {
+    let (app, _folder) = app();
+    owner(&app).await;
+    let guess = async |peer: &str, forwarded: &str| {
+        let body = json!({ "token": "not a token" });
+        post_from(&app, peer, forwarded, "/token", body).await
+    };
+    // What the browser claims about itself comes before what the proxy has seen.
+    for number in 0..20 {
+        let reply = guess("172.18.0.2:9", &format!("198.51.100.{number}, 203.0.113.9")).await;
+        refused(&reply, 400, "bad_token");
+    }
+    let reply = guess("172.18.0.2:9", "198.51.100.99, 203.0.113.9").await;
+    refused(&reply, 429, "too_many_requests");
+    // Without a proxy the header is only a claim.
+    refused(
+        &guess("198.51.100.7:9", "203.0.113.9").await,
+        400,
+        "bad_token",
+    );
+    refused(
+        &guess("172.18.0.2:9", "203.0.113.10").await,
+        400,
+        "bad_token",
+    );
+}
+
+#[tokio::test]
+async fn a_whole_class_signs_in_from_one_address() {
+    let (app, _folder) = app();
+    owner(&app).await;
+    let token = invite(&app, tokens::ANY, 60_000).await;
+    for _ in 0..30 {
+        let reply = post(&app, "/token", "", json!({ "token": token })).await;
+        assert_eq!(reply.2, json!({ "kind": "invite", "name": null }));
+    }
+    for _ in 0..8 {
+        assert_eq!(login(&app, "Olga", PASSWORD).await.0, StatusCode::OK);
+    }
+}
+
+#[tokio::test]
+async fn an_invite_lets_in_as_many_as_it_says() {
+    let (app, _folder) = app();
+    owner(&app).await;
+    let token = invite(&app, 2, 60_000).await;
+    let body =
+        |token: &str, name: &str| json!({ "token": token, "name": name, "password": PASSWORD });
+    // What goes wrong does not use it.
+    refused(
+        &post(&app, "/join", "", body(&token, "a/b")).await,
+        400,
+        "bad_name",
+    );
+    refused(
+        &post(&app, "/join", "", body(&token, "Olga")).await,
+        409,
+        "name_taken",
+    );
+    let (ada, ugo, eva) = tokio::join!(
+        post(&app, "/join", "", body(&token, "Ada")),
+        post(&app, "/join", "", body(&token, "Ugo")),
+        post(&app, "/join", "", body(&token, "Eva")),
+    );
+    let entered = [&ada, &ugo, &eva].map(|reply| reply.0 == StatusCode::OK);
+    assert_eq!(entered.iter().filter(|entered| **entered).count(), 2);
+    refused(
+        &post(&app, "/token", "", json!({ "token": token })).await,
+        400,
+        "bad_token",
+    );
+    assert_eq!(count(&app, "SELECT count(*) FROM joined").await, 2);
+    assert_eq!(
+        count(&app, "SELECT count(*) FROM user WHERE role = 'user'").await,
+        2
+    );
+
+    let expired = invite(&app, 1, -1).await;
+    refused(
+        &post(&app, "/join", "", body(&expired, "Leo")).await,
+        400,
+        "bad_token",
+    );
+    let revoked = invite(&app, 1, 60_000).await;
+    change(&app, "UPDATE token SET revoked_at = 1").await;
+    refused(
+        &post(&app, "/join", "", body(&revoked, "Leo")).await,
+        400,
+        "bad_token",
+    );
+}
+
+#[tokio::test]
+async fn two_people_cannot_take_the_same_name_at_once() {
+    let (app, _folder) = app();
+    owner(&app).await;
+    let token = invite(&app, tokens::ANY, 60_000).await;
+    let body = |name: &str| json!({ "token": token, "name": name, "password": PASSWORD });
+    let (one, other) = tokio::join!(
+        post(&app, "/join", "", body("Ada")),
+        post(&app, "/join", "", body("ada")),
+    );
+    let (first, second) = if one.0 == StatusCode::OK {
+        (one, other)
+    } else {
+        (other, one)
+    };
+    cookie(&first);
+    refused(&second, 409, "name_taken");
+    assert_eq!(
+        count(&app, "SELECT uses FROM token WHERE kind = 'invite'").await,
+        1
+    );
+}
+
+#[tokio::test]
+async fn a_reset_link_changes_one_password() {
+    let (app, _folder) = app();
+    let olga = owner(&app).await;
+    let ada = join(&app, "Ada").await;
+    // While the server runs, as an administrator does from the terminal.
+    assert!(reset_link(&app.config, "Nobody").is_err());
+    let unused = reset_link(&app.config, "ada").expect("a link");
+    let link = reset_link(&app.config, "ada").expect("a link");
+    let secret = link
+        .strip_prefix("http://localhost:8420/reset#")
+        .expect("a secret after the hash");
+    let reply = post(&app, "/token", "", json!({ "token": secret })).await;
+    assert_eq!(reply.2, json!({ "kind": "reset", "name": "Ada" }));
+    let body = |password: &str| json!({ "token": secret, "password": password });
+    refused(
+        &post(&app, "/reset", "", body("short")).await,
+        400,
+        "weak_password",
+    );
+    assert_eq!(
+        post(&app, "/reset", "", body(OTHER)).await.0,
+        StatusCode::NO_CONTENT
+    );
+
+    assert_eq!(
+        get(&app, "/sessions", &ada).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(get(&app, "/sessions", &olga).await.0, StatusCode::OK);
+    refused(
+        &login(&app, "Ada", PASSWORD).await,
+        401,
+        "wrong_credentials",
+    );
+    assert_eq!(login(&app, "Ada", OTHER).await.0, StatusCode::OK);
+    // Neither the same link again, nor another one made before.
+    let unused = unused.rsplit('#').next().expect("a secret");
+    for token in [secret, unused] {
+        let body = json!({ "token": token, "password": PASSWORD });
+        refused(&post(&app, "/reset", "", body).await, 400, "bad_token");
+    }
+    // An invite does not open the door of the resets, nor the other way round.
+    let invite = invite(&app, 1, 60_000).await;
+    let body = json!({ "token": invite, "password": OTHER });
+    refused(&post(&app, "/reset", "", body).await, 400, "bad_token");
+    assert_eq!(
+        audit(&app).await,
+        [
+            "Olga|setup|Olga",
+            "Ada|join|Ada",
+            "battuta reset-link|reset_link|Ada",
+            "battuta reset-link|reset_link|Ada",
+            "Ada|reset|Ada",
+        ]
+    );
+}
+
+#[tokio::test]
+async fn a_new_password_closes_the_other_sessions() {
+    let (app, _folder) = app();
+    let here = owner(&app).await;
+    let there = cookie(&login(&app, "Olga", PASSWORD).await);
+    let body = |current: &str, password: &str| json!({ "current": current, "password": password });
+    let wrong = post(&app, "/password", &here, body(OTHER, OTHER)).await;
+    refused(&wrong, 401, "wrong_credentials");
+    let weak = post(&app, "/password", &here, body(PASSWORD, "passwordpassword")).await;
+    refused(&weak, 400, "weak_password");
+    let done = post(&app, "/password", &here, body(PASSWORD, OTHER)).await;
+    assert_eq!(done.0, StatusCode::NO_CONTENT);
+    assert_eq!(get(&app, "/sessions", &here).await.0, StatusCode::OK);
+    assert_eq!(
+        get(&app, "/sessions", &there).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    refused(
+        &login(&app, "Olga", PASSWORD).await,
+        401,
+        "wrong_credentials",
+    );
+    assert_eq!(login(&app, "Olga", OTHER).await.0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn a_thief_does_not_win_against_a_reset_link() {
+    let (app, _folder) = app();
+    owner(&app).await;
+    let ada = join(&app, "Ada").await;
+    let link = reset_link(&app.config, "Ada").expect("a link");
+    let secret = link.rsplit('#').next().expect("a secret");
+    // Both know the old password. The thief starts first, and has two hashes to wait for.
+    let theirs = json!({ "current": PASSWORD, "password": OTHER });
+    let hers = json!({ "token": secret, "password": "six old yellow snails" });
+    let (_, reset) = tokio::join!(
+        post(&app, "/password", &ada, theirs),
+        post(&app, "/reset", "", hers),
+    );
+    assert_eq!(reset.0, StatusCode::NO_CONTENT);
+    refused(&login(&app, "Ada", OTHER).await, 401, "wrong_credentials");
+    let hers = login(&app, "Ada", "six old yellow snails").await;
+    assert_eq!(hers.0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn what_was_proved_before_a_reset_does_not_count_after() {
+    let (app, _folder) = app();
+    owner(&app).await;
+    join(&app, "Ada").await;
+    let link = reset_link(&app.config, "Ada").expect("a link");
+    let signed = |session| guard::Signed {
+        id: 2,
+        name: "Ada".into(),
+        role: Role::User,
+        session,
+    };
+    let secret = cookie(&login(&app, "Ada", PASSWORD).await);
+    let session = sha256(secret.split('=').nth(1).expect("a secret"));
+    let proved = count(&app, "SELECT changed_at FROM password WHERE user = 2").await;
+    let body = json!({ "token": link.rsplit('#').next(), "password": OTHER });
+    post(&app, "/reset", "", body).await;
+    let left = app
+        .db
+        .write(move |change| erase(change, &signed(session), proved))
+        .await
+        .expect("an answer");
+    assert!(!left);
+    assert_eq!(login(&app, "Ada", OTHER).await.0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn a_stranger_who_guesses_does_not_stop_whoever_is_inside() {
+    let (app, _folder) = app();
+    let olga = owner(&app).await;
+    for _ in 0..6 {
+        login(&app, "Olga", OTHER).await;
+    }
+    refused(
+        &login(&app, "Olga", PASSWORD).await,
+        429,
+        "too_many_requests",
+    );
+    let body = json!({ "current": PASSWORD, "password": OTHER });
+    let changed = post(&app, "/password", &olga, body).await;
+    assert_eq!(changed.0, StatusCode::NO_CONTENT);
+    // Whoever is inside and guesses waits as well.
+    let wrong = json!({ "current": PASSWORD, "password": OTHER });
+    for _ in 0..5 {
+        let reply = post(&app, "/password", &olga, wrong.clone()).await;
+        refused(&reply, 401, "wrong_credentials");
+    }
+    let reply = post(&app, "/password", &olga, wrong).await;
+    refused(&reply, 429, "too_many_requests");
+}
+
+#[tokio::test]
+async fn the_administrator_decides_how_short_a_password_can_be() {
+    let (app, _folder) = app();
+    let olga = owner(&app).await;
+    change(&app, "UPDATE platform SET password = 8").await;
+    let body = |password: &str| json!({ "current": PASSWORD, "password": password });
+    for weak in ["7 chars", "password1"] {
+        refused(
+            &post(&app, "/password", &olga, body(weak)).await,
+            400,
+            "weak_password",
+        );
+    }
+    assert_eq!(
+        post(&app, "/password", &olga, body("8 snails")).await.0,
+        StatusCode::NO_CONTENT
+    );
+}
+
+#[tokio::test]
+async fn old_hashes_are_renewed_at_sign_in() {
+    let (app, _folder) = app();
+    owner(&app).await;
+    let weak = super::passwords::weaker_hash(PASSWORD);
+    app.db
+        .write(move |change| change.execute("UPDATE password SET hash = ?1", [weak]))
+        .await
+        .expect("a change");
+    // Two browsers at once: the second finds a hash that is not the one it compared.
+    let (one, other) = tokio::join!(login(&app, "Olga", PASSWORD), login(&app, "Olga", PASSWORD));
+    assert_eq!((one.0, other.0), (StatusCode::OK, StatusCode::OK));
+    let current = "SELECT hash LIKE '$argon2id$v=19$m=19456,t=2,p=1$%' FROM password";
+    assert_eq!(count(&app, current).await, 1);
+    assert_eq!(login(&app, "Olga", PASSWORD).await.0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn sessions_are_listed_and_closed() {
+    let (app, _folder) = app();
+    let olga = owner(&app).await;
+    let ada = join(&app, "Ada").await;
+    let body = json!({ "name": "Olga", "password": PASSWORD });
+    let phone = cookie(&post_from(&app, "172.18.0.2:9", "203.0.113.9", "/login", body).await);
+    let (_, _, rows) = get(&app, "/sessions", &olga).await;
+    let rows = rows.as_array().expect("a list").clone();
+    assert_eq!(rows.len(), 2);
+    let find = |current: bool| {
+        let row = rows.iter().find(|row| row["current"] == current);
+        row.expect("a session").clone()
+    };
+    assert_eq!(find(false)["device"], "Firefox, Linux");
+    // The name of a session gives nothing away.
+    let id = find(false)["id"].as_str().expect("text").to_owned();
+    let hash = sha256(phone.split('=').nth(1).expect("a secret"));
+    assert!(!URL_SAFE_NO_PAD.encode(hash).contains(&id));
+
+    let close = async |cookie: &str, id: &str| {
+        ask(
+            &app,
+            Method::DELETE,
+            &format!("/api/sessions/{id}"),
+            cookie,
+            None,
+        )
+        .await
+    };
+    refused(&close(&ada, &id).await, 404, "not_found");
+    assert_eq!(close(&olga, &id).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(
+        get(&app, "/sessions", &phone).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    // Closing the one in use is signing out.
+    let own = close(&olga, find(true)["id"].as_str().expect("text")).await;
+    let gone = own.1[header::SET_COOKIE].to_str().expect("text");
+    assert!(
+        gone.starts_with("battuta=; ") && gone.contains("Max-Age=0"),
+        "{gone}"
+    );
+    assert_eq!(
+        get(&app, "/sessions", &olga).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+}
+
+#[tokio::test]
+async fn signing_out_and_in_again_leaves_one_session() {
+    let (app, _folder) = app();
+    let olga = owner(&app).await;
+    let body = json!({ "name": "Olga", "password": PASSWORD });
+    let again = cookie(&post(&app, "/login", &olga, body).await);
+    assert_eq!(count(&app, "SELECT count(*) FROM session").await, 1);
+    for cookie in [again.as_str(), again.as_str(), ""] {
+        let reply = post(&app, "/logout", cookie, json!({})).await;
+        assert_eq!(reply.0, StatusCode::NO_CONTENT);
+        assert!(reply.1.contains_key(header::SET_COOKIE));
+    }
+    assert_eq!(count(&app, "SELECT count(*) FROM session").await, 0);
+}
+
+#[tokio::test]
+async fn sessions_last_while_they_are_used() {
+    let (app, _folder) = app();
+    let olga = owner(&app).await;
+    let seen = "SELECT seen_at FROM session";
+    change(
+        &app,
+        "UPDATE session SET seen_at = seen_at - 1; UPDATE user SET seen_day = 'x'",
+    )
+    .await;
+    let first = count(&app, seen).await;
+    get(&app, "/sessions", &olga).await;
+    assert_eq!(count(&app, seen).await, first, "once a day is enough");
+
+    // Yesterday, with one hour left.
+    change(
+        &app,
+        "UPDATE session SET seen_at = seen_at - 86400000,
+             expires_at = CAST(unixepoch('subsec') * 1000 AS INTEGER) + 3600000",
+    )
+    .await;
+    assert_eq!(get(&app, "/sessions", &olga).await.0, StatusCode::OK);
+    assert!(count(&app, seen).await > first);
+    assert!(count(&app, "SELECT expires_at FROM session").await > now() + sessions::LASTS - 60_000);
+    let today = "SELECT seen_day = strftime('%Y-%m-%d', 'now') FROM user";
+    assert_eq!(count(&app, today).await, 1);
+
+    change(&app, "UPDATE session SET expires_at = 1").await;
+    refused(&get(&app, "/sessions", &olga).await, 401, "unauthorized");
+    // The next one that signs in sweeps it away.
+    login(&app, "Olga", PASSWORD).await;
+    assert_eq!(count(&app, "SELECT count(*) FROM session").await, 1);
+}
+
+#[tokio::test]
+async fn whoever_leaves_leaves_nothing() {
+    let (app, folder) = app();
+    let olga = owner(&app).await;
+    let ada = join(&app, "Ada").await;
+    let mut key = Authenticator::new();
+    add_passkey(&app, &ada, &mut key).await;
+    change(
+        &app,
+        "INSERT INTO setting (user, key, seq, at, value)
+         SELECT id, 'words', 1, 1, '\"a secret of hers\"' FROM user WHERE name = 'Ada'",
+    )
+    .await;
+    let made = invite(&app, tokens::ANY, 60_000).await;
+    change(
+        &app,
+        "UPDATE token SET created_by = (SELECT id FROM user WHERE name = 'Ada')",
+    )
+    .await;
+    let body = |password: &str| json!({ "password": password });
+    refused(
+        &post(&app, "/leave", &olga, body(PASSWORD)).await,
+        403,
+        "owner_stays",
+    );
+    refused(
+        &post(&app, "/leave", &ada, body(OTHER)).await,
+        401,
+        "wrong_credentials",
+    );
+    let gone = post(&app, "/leave", &ada, body(PASSWORD)).await;
+    assert_eq!(gone.0, StatusCode::NO_CONTENT);
+    assert!(gone.1.contains_key(header::SET_COOKIE));
+
+    assert_eq!(
+        get(&app, "/sessions", &ada).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    refused(
+        &login(&app, "Ada", PASSWORD).await,
+        401,
+        "wrong_credentials",
+    );
+    refused(
+        &post(&app, "/token", "", json!({ "token": made })).await,
+        400,
+        "bad_token",
+    );
+    for table in [
+        "SELECT count(*) FROM user WHERE name = 'Ada'",
+        "SELECT count(*) FROM setting",
+        "SELECT count(*) FROM passkey",
+        "SELECT count(*) FROM joined",
+        "SELECT count(*) - 1 FROM password",
+        "SELECT count(*) - 1 FROM session",
+    ] {
+        assert_eq!(count(&app, table).await, 0, "{table}");
+    }
+    for file in ["battuta.db", "battuta.db-wal"] {
+        let bytes = std::fs::read(folder.path().join(file)).expect("a file");
+        let kept = bytes.windows(16).any(|part| part == b"a secret of hers");
+        assert!(!kept, "still in {file}");
+    }
+    assert_eq!(audit(&app).await.last().expect("a line"), "Ada|leave|Ada");
+}
+
+#[tokio::test]
+async fn suspended_people_stay_out() {
+    let (app, _folder) = app();
+    owner(&app).await;
+    let ada = join(&app, "Ada").await;
+    let mut key = Authenticator::new();
+    add_passkey(&app, &ada, &mut key).await;
+    change(&app, "UPDATE user SET suspended = 1 WHERE name = 'Ada'").await;
+    assert_eq!(
+        get(&app, "/sessions", &ada).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    refused(&login(&app, "Ada", PASSWORD).await, 403, "suspended");
+    // Whoever does not know the password does not learn it.
+    refused(&login(&app, "Ada", OTHER).await, 401, "wrong_credentials");
+    refused(&use_passkey(&app, &mut key).await, 403, "suspended");
+}
+
+#[tokio::test]
+async fn everything_about_a_person_asks_for_a_session() {
+    let (app, _folder) = app();
+    for (method, path) in [
+        (Method::GET, "/api/sessions"),
+        (Method::DELETE, "/api/sessions/x"),
+        (Method::POST, "/api/password"),
+        (Method::POST, "/api/leave"),
+        (Method::GET, "/api/passkeys"),
+        (Method::POST, "/api/passkeys"),
+        (Method::POST, "/api/passkeys/x"),
+        (Method::DELETE, "/api/passkeys/x"),
+    ] {
+        for cookie in ["", "battuta=guess"] {
+            let reply = ask(&app, method.clone(), path, cookie, Some(json!({}))).await;
+            refused(&reply, 401, "unauthorized");
+        }
+    }
+}
+
+#[tokio::test]
+async fn addresses_that_are_not_text_get_a_code() {
+    let (app, _folder) = app();
+    let olga = owner(&app).await;
+    let reply = ask(&app, Method::DELETE, "/api/sessions/%ff", &olga, None).await;
+    refused(&reply, 400, "bad_request");
+}
+
+#[tokio::test]
+async fn long_bodies_are_not_read() {
+    let (app, _folder) = app();
+    let reply = login(&app, "Olga", &"a".repeat(super::LONGEST_BODY)).await;
+    refused(&reply, 413, "too_large");
+}
+
+/// Keeps what would have been written on the standard output.
+#[derive(Clone, Default)]
+struct Log(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl std::io::Write for Log {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().expect("a log").extend(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn the_log_knows_nobody() {
+    let log = Log::default();
+    let writer = log.clone();
+    let subscriber = tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::INFO)
+        .with_writer(move || writer.clone())
+        .finish();
+    let _guard = tracing::subscriber::set_default(subscriber);
+    tracing::info!("the log works");
+
+    let (app, _folder) = app();
+    owner(&app).await;
+    let ada = join(&app, "Ada").await;
+    let mut key = Authenticator::new();
+    add_passkey(&app, &ada, &mut key).await;
+    use_passkey(&app, &mut key).await;
+    key.uses = 0;
+    refused(&use_passkey(&app, &mut key).await, 401, "wrong_credentials");
+    for _ in 0..7 {
+        login(&app, "Ada", OTHER).await;
+    }
+    post(&app, "/setup", "", json!({ "token": "x", "name": "Ada" })).await;
+    let link = reset_link(&app.config, "Ada").expect("a link");
+    let secret = link.rsplit('#').next().expect("a secret");
+    let body = json!({ "token": secret, "password": OTHER });
+    post(&app, "/reset", "", body).await;
+    let again = cookie(&login(&app, "Ada", OTHER).await);
+    post(&app, "/leave", &again, json!({ "password": OTHER })).await;
+
+    let bytes = log.0.lock().expect("a log").clone();
+    let text = String::from_utf8(bytes).expect("text");
+    assert!(text.contains("the log works"));
+    let ours = [&ada, &again].map(|cookie| cookie.split('=').nth(1).expect("a secret"));
+    for word in ["Ada", "Olga", PASSWORD, OTHER, secret, ours[0], ours[1]] {
+        assert!(!text.contains(word), "{word} is in the log:\n{text}");
+    }
+}
+
+/// A passkey of the kind that phones and password managers have: it knows whose it is.
+struct Authenticator {
+    key: SigningKey,
+    id: [u8; 32],
+    person: Vec<u8>,
+    uses: u32,
+}
+
+impl Authenticator {
+    fn new() -> Self {
+        Self {
+            key: SigningKey::from_slice(&crate::app::random::<32>()).expect("a key"),
+            id: crate::app::random(),
+            person: Vec::new(),
+            uses: 0,
+        }
+    }
+
+    /// Whom it talks to, that a person was there and proved it, and how many times it was used.
+    fn data(&mut self, site: &str, flags: u8) -> Vec<u8> {
+        self.uses += 1;
+        let mut data = Sha256::digest(site).to_vec();
+        data.push(flags);
+        data.extend(self.uses.to_be_bytes());
+        data
+    }
+
+    fn client(kind: &str, question: &Value, origin: &str) -> Vec<u8> {
+        let challenge = &question["challenge"];
+        json!({ "type": kind, "challenge": challenge, "origin": origin })
+            .to_string()
+            .into_bytes()
+    }
+
+    fn create(&mut self, question: &Value) -> Value {
+        self.person = URL_SAFE_NO_PAD
+            .decode(question["user"]["id"].as_str().expect("text"))
+            .expect("Base64");
+        let mut data = self.data(question["rp"]["id"].as_str().expect("text"), 0b0100_0101);
+        data.extend([0; 16]);
+        data.extend([0, 32]);
+        data.extend(self.id);
+        // The public key in CBOR: {1: 2, 3: -7, -1: 1, -2: x, -3: y}.
+        let point = self.key.verifying_key().to_sec1_point(false);
+        data.extend([0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20]);
+        data.extend(point.x().expect("a point"));
+        data.extend([0x22, 0x58, 0x20]);
+        data.extend(point.y().expect("a point"));
+        // {"fmt": "none", "attStmt": {}, "authData": data}
+        let mut object = b"\xa3\x63fmt\x64none\x67attStmt\xa0\x68authData\x58".to_vec();
+        object.push(u8::try_from(data.len()).expect("a short text"));
+        object.extend(data);
+        let client = Self::client("webauthn.create", question, "http://localhost:8420");
+        json!({
+            "id": URL_SAFE_NO_PAD.encode(self.id),
+            "rawId": URL_SAFE_NO_PAD.encode(self.id),
+            "type": "public-key",
+            "response": {
+                "attestationObject": URL_SAFE_NO_PAD.encode(object),
+                "clientDataJSON": URL_SAFE_NO_PAD.encode(client),
+            },
+        })
+    }
+
+    fn get(&mut self, question: &Value, origin: &str) -> Value {
+        let data = self.data(question["rpId"].as_str().expect("text"), 0b0000_0101);
+        let client = Self::client("webauthn.get", question, origin);
+        let signed = [data.as_slice(), &Sha256::digest(&client)].concat();
+        let signature: Signature = self.key.sign(&signed);
+        json!({
+            "id": URL_SAFE_NO_PAD.encode(self.id),
+            "rawId": URL_SAFE_NO_PAD.encode(self.id),
+            "type": "public-key",
+            "response": {
+                "authenticatorData": URL_SAFE_NO_PAD.encode(data),
+                "clientDataJSON": URL_SAFE_NO_PAD.encode(client),
+                "signature": URL_SAFE_NO_PAD.encode(signature.to_der()),
+                "userHandle": URL_SAFE_NO_PAD.encode(&self.person),
+            },
+        })
+    }
+}
+
+async fn question(app: &App, path: &str, cookie: &str) -> (String, Value) {
+    let body = json!({ "password": PASSWORD });
+    let (status, _, reply) = post(app, path, cookie, body).await;
+    assert_eq!(status, StatusCode::OK, "{reply}");
+    let id = reply["id"].as_str().expect("text").to_owned();
+    (id, reply["options"]["publicKey"].clone())
+}
+
+async fn add_passkey(app: &App, cookie: &str, key: &mut Authenticator) -> Value {
+    let (id, question) = question(app, "/passkeys", cookie).await;
+    let body = json!({ "name": "Blue key", "credential": key.create(&question) });
+    let (status, _, row) = post(app, &format!("/passkeys/{id}"), cookie, body).await;
+    assert_eq!(status, StatusCode::OK, "{row}");
+    row
+}
+
+async fn use_passkey(app: &App, key: &mut Authenticator) -> Reply {
+    let (id, question) = question(app, "/passkeys/login", "").await;
+    let body = json!({ "name": null, "credential": key.get(&question, "http://localhost:8420") });
+    post(app, &format!("/passkeys/login/{id}"), "", body).await
+}
+
+#[tokio::test]
+async fn a_passkey_signs_in_without_a_name() {
+    let (app, _folder) = app();
+    owner(&app).await;
+    let ada = join(&app, "Ada").await;
+    let mut key = Authenticator::new();
+    let row = add_passkey(&app, &ada, &mut key).await;
+    assert_eq!(
+        (&row["name"], &row["used_at"]),
+        (&json!("Blue key"), &Value::Null)
+    );
+
+    let reply = use_passkey(&app, &mut key).await;
+    let cookie = cookie(&reply);
+    assert_eq!(
+        (&reply.2["name"], &reply.2["passkeys"]),
+        (&json!("Ada"), &json!(1))
+    );
+    let (_, _, rows) = get(&app, "/passkeys", &cookie).await;
+    assert_eq!(rows[0]["id"], row["id"]);
+    assert!(rows[0]["used_at"].is_number());
+
+    let path = format!("/api/passkeys/{}", row["id"].as_str().expect("text"));
+    let olga = login(&app, "Olga", PASSWORD).await;
+    let olga = self::cookie(&olga);
+    refused(
+        &ask(&app, Method::DELETE, &path, &olga, None).await,
+        404,
+        "not_found",
+    );
+    let removed = ask(&app, Method::DELETE, &path, &cookie, None).await;
+    assert_eq!(removed.0, StatusCode::NO_CONTENT);
+    refused(&use_passkey(&app, &mut key).await, 401, "wrong_credentials");
+    // The password still works.
+    assert_eq!(login(&app, "Ada", PASSWORD).await.0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn a_browser_left_open_is_not_enough_for_a_passkey() {
+    let (app, _folder) = app();
+    let olga = owner(&app).await;
+    let guess = json!({ "password": OTHER });
+    let reply = post(&app, "/passkeys", &olga, guess).await;
+    refused(&reply, 401, "wrong_credentials");
+    // A session closed in the meantime adds nothing.
+    let (id, asked) = question(&app, "/passkeys", &olga).await;
+    change(&app, "DELETE FROM session").await;
+    let body = json!({ "name": null, "credential": Authenticator::new().create(&asked) });
+    let reply = post(&app, &format!("/passkeys/{id}"), &olga, body).await;
+    refused(&reply, 401, "unauthorized");
+}
+
+#[tokio::test]
+async fn a_passkey_must_keep_the_person_with_it() {
+    let (app, _folder) = app();
+    let olga = owner(&app).await;
+    let mut key = Authenticator::new();
+    add_passkey(&app, &olga, &mut key).await;
+    let (_, question) = question(&app, "/passkeys", &olga).await;
+    let wanted = &question["authenticatorSelection"];
+    assert_eq!(wanted["residentKey"], "required");
+    assert_eq!(wanted["requireResidentKey"], true);
+    assert_eq!(wanted["userVerification"], "required");
+    // The browser says so itself when this device is known already.
+    let known = &question["excludeCredentials"][0]["id"];
+    assert_eq!(known, &json!(URL_SAFE_NO_PAD.encode(key.id)));
+}
+
+#[tokio::test]
+async fn wrong_passkeys_are_refused() {
+    let (app, _folder) = app();
+    let olga = owner(&app).await;
+    let ada = join(&app, "Ada").await;
+    let mut key = Authenticator::new();
+    add_passkey(&app, &ada, &mut key).await;
+    let here = "http://localhost:8420";
+    let answer = async |id: &str, credential: Value| {
+        let body = json!({ "name": null, "credential": credential });
+        post(&app, &format!("/passkeys/login/{id}"), "", body).await
+    };
+
+    // An answer that was heard on the way does not work again.
+    let (id, asked) = question(&app, "/passkeys/login", "").await;
+    let good = key.get(&asked, here);
+    assert_eq!(answer(&id, good.clone()).await.0, StatusCode::OK);
+    refused(&answer(&id, good.clone()).await, 410, "expired");
+    let (id, _) = question(&app, "/passkeys/login", "").await;
+    refused(&answer(&id, good).await, 401, "wrong_credentials");
+
+    // Another site, another person, another key.
+    let (id, asked) = question(&app, "/passkeys/login", "").await;
+    let elsewhere = key.get(&asked, "https://battuta.example.org");
+    refused(&answer(&id, elsewhere).await, 401, "wrong_credentials");
+    let (id, asked) = question(&app, "/passkeys/login", "").await;
+    let mut swapped = key.get(&asked, here);
+    swapped["response"]["userHandle"] = json!(URL_SAFE_NO_PAD.encode([7; 16]));
+    refused(&answer(&id, swapped).await, 401, "wrong_credentials");
+    let (id, asked) = question(&app, "/passkeys/login", "").await;
+    let mut forged = Authenticator {
+        id: key.id,
+        person: key.person.clone(),
+        ..Authenticator::new()
+    };
+    forged.uses = 100;
+    refused(
+        &answer(&id, forged.get(&asked, here)).await,
+        401,
+        "wrong_credentials",
+    );
+    // A copy of the key, which has been used less than the one we know.
+    let (id, asked) = question(&app, "/passkeys/login", "").await;
+    key.uses = 0;
+    refused(
+        &answer(&id, key.get(&asked, here)).await,
+        401,
+        "wrong_credentials",
+    );
+    let (id, _) = question(&app, "/passkeys/login", "").await;
+    refused(&answer(&id, json!("nonsense")).await, 400, "bad_request");
+
+    // The question that somebody else asked, and a passkey that somebody else has.
+    let (id, asked) = question(&app, "/passkeys", &ada).await;
+    let body = json!({ "name": "Mine", "credential": Authenticator::new().create(&asked) });
+    let path = format!("/passkeys/{id}");
+    refused(&post(&app, &path, &olga, body).await, 410, "expired");
+    let (id, asked) = question(&app, "/passkeys", &olga).await;
+    let body = json!({ "name": "Mine", "credential": key.create(&asked) });
+    let path = format!("/passkeys/{id}");
+    refused(&post(&app, &path, &olga, body).await, 400, "bad_request");
+    assert_eq!(count(&app, "SELECT count(*) FROM passkey").await, 1);
+}
+
+#[tokio::test]
+async fn hashes_wait_in_line() {
+    let (app, _folder) = app();
+    owner(&app).await;
+    let permits = app.accounts.hasher.hold().await;
+    let (reply, ()) = tokio::join!(login(&app, "Olga", PASSWORD), async {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        drop(permits);
+    });
+    assert_eq!(reply.0, StatusCode::OK);
+}

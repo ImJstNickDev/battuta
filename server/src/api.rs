@@ -7,7 +7,7 @@ use axum::{
     extract::State,
     http::{HeaderMap, HeaderValue, StatusCode, header},
     middleware::{from_fn_with_state, map_response},
-    response::Response,
+    response::{IntoResponse as _, Response},
     routing::get,
 };
 
@@ -32,8 +32,20 @@ pub fn router(app: App) -> Router {
         .fallback(async || ApiError::from(ErrorCode::NotFound))
         .method_not_allowed_fallback(async || ApiError::from(ErrorCode::MethodNotAllowed))
         .layer(from_fn_with_state(app.clone(), guard::same_origin))
+        .layer(map_response(in_our_shape))
         .layer(map_response(never_store))
         .with_state(app)
+}
+
+/// What axum cannot read in an address, it answers in plain text: the page wants a code.
+async fn in_our_shape(response: Response) -> Response {
+    let json = response.headers().get(header::CONTENT_TYPE);
+    if response.status() == StatusCode::BAD_REQUEST
+        && json.is_none_or(|kind| kind != "application/json")
+    {
+        return ApiError::from(ErrorCode::BadRequest).into_response();
+    }
+    response
 }
 
 /// Answers are personal or change at any time: no cache may keep them.

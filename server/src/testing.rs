@@ -1,7 +1,5 @@
 //! Helpers for the tests of every part of the API.
 
-use std::sync::Arc;
-
 use axum::{
     body::Body,
     http::{HeaderMap, Method, Request, StatusCode, header},
@@ -22,14 +20,14 @@ use crate::{
 /// A new installation in a folder that disappears with the second value.
 pub fn app() -> (App, tempfile::TempDir) {
     let folder = tempfile::tempdir().expect("temporary folder");
-    let app = App {
-        db: Db::open(folder.path()).expect("new database"),
-        config: Arc::new(Config {
+    let app = App::new(
+        Db::open(folder.path()).expect("new database"),
+        Config {
             public_url: "http://localhost:8420".parse().expect("an address"),
             listen: "127.0.0.1:0".parse().expect("an address"),
             data: folder.path().to_owned(),
-        }),
-    };
+        },
+    );
     (app, folder)
 }
 
@@ -72,8 +70,13 @@ pub async fn ask(
         request = request.header(header::COOKIE, cookie);
     }
     let body = body.map_or_else(Body::empty, |body| Body::from(body.to_string()));
+    send(app, request.body(body).expect("valid request")).await
+}
+
+/// Asks the whole server anything.
+pub async fn send(app: &App, request: Request<Body>) -> (StatusCode, HeaderMap, Value) {
     let response = crate::router(app.clone(), Site::embedded())
-        .oneshot(request.body(body).expect("valid request"))
+        .oneshot(request)
         .await
         .expect("infallible service");
     let (parts, body) = response.into_parts();
