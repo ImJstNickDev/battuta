@@ -1,6 +1,6 @@
 {
   "app_sections": "Sezioni",
-  "app_level": "{name} di livello {level}",
+  "app_level": "{name}, livello {level}",
   "app_points": "{count, plural, one {{points} punto} other {{points} punti}}",
   "app_streak": "{count, plural, one {{days} giorno di fila} other {{days} giorni di fila}}",
   "app_yes": "Sì",

@@ -196,7 +196,7 @@
           },
           "reason": {
             "en": "F and J have a small bump.",
-            "it": "F e J hanno un segno in rilievo."
+            "it": "F e J hanno una lineetta in rilievo."
           },
           "keys": ["f", "j"],
           "stops": [
@@ -845,7 +845,7 @@
           "kind": "sentences",
           "names": {
             "en": "Capitals everywhere",
-            "it": "Maiuscole dappertutto"
+            "it": "Tante maiuscole"
           },
           "source": "words:names",
           "recipe": "sentences"
@@ -1059,7 +1059,7 @@
           "kind": "words",
           "names": {
             "en": "The pairs that slow you down",
-            "it": "Le coppie che ti rallentano"
+            "it": "Le tue coppie lente"
           },
           "source": "own",
           "recipe": "words-rain"
@@ -1069,7 +1069,7 @@
           "kind": "words",
           "names": {
             "en": "Keeping time",
-            "it": "A ritmo"
+            "it": "A tempo"
           },
           "reason": {
             "en": "Press the keys at equal intervals.",
@@ -2933,7 +2933,7 @@
           "kind": "texts",
           "names": {
             "en": "To begin with",
-            "it": "Per cominciare"
+            "it": "Facili"
           },
           "source": "file:languages/en/branches/tongue.txt#1-20"
         },

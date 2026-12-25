@@ -133,6 +133,12 @@ People read them in the middle of a game. Few and plain, like the signs in a rai
 | pallina | ball | the person, in the game |
 | lettere giuste su 100 | letters right out of 100 | never a percentage, never `precisione al primo colpo` |
 | titolare, admin | owner, admin | who installed it, and who helps |
+| i tuoi testi | your texts | what somebody has added in `Libero` |
+| riga centrale, lineetta in rilievo | home row, small bump | on the keyboard |
+| cancella, annulla | delete or remove, cancel | in Italian never `togli`, `rimuovi`, `elimina` |
+| attiva, disattiva | switch on, switch off | a setting |
+| entra, esci, scollega | sign in, sign out | an account; `entra` and `esci` for the leaderboards too |
+| offline | offline | never `senza rete` |
 
 ## Parts
 

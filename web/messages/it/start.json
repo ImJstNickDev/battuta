@@ -25,7 +25,7 @@
   "start_other_answer": "Riprova",
   "start_other_retry": "Premi spazio per riprovare",
   "start_other_keep": "Tieni questa tastiera",
-  "start_list": "Qual è la tua tastiera?",
+  "start_list": "Che tastiera hai?",
   "start_list_more": "Guarda i tre tasti a destra della L.",
   "start_list_unknown": "Non abbiamo la tua tastiera",
   "start_list_unknown_more": "I tuoi tasti scrivono {keys}. Scegli la tastiera più simile.",
