@@ -488,7 +488,8 @@ fn insert(change: &Transaction<'_>, name: &Name, role: Role, hash: &str) -> rusq
     Ok(user)
 }
 
-/// Closes every session but one, and makes the reset links of the person useless.
+/// Closes every session but one. A reset link still works afterwards: it is the way back for
+/// somebody whose password was stolen, and the thief can change that password too.
 fn change_password(
     change: &Transaction<'_>,
     user: i64,
@@ -502,10 +503,6 @@ fn change_password(
     change.execute(
         "DELETE FROM session WHERE user = ?1 AND hash IS NOT ?2",
         (user, except),
-    )?;
-    change.execute(
-        "DELETE FROM token WHERE kind = 'reset' AND user = ?1",
-        [user],
     )?;
     Ok(())
 }

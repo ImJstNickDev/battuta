@@ -525,6 +525,21 @@ async fn a_thief_does_not_win_against_a_reset_link() {
 }
 
 #[tokio::test]
+async fn a_new_password_does_not_close_the_way_back() {
+    let (app, _folder) = app();
+    owner(&app).await;
+    let ada = join(&app, "Ada").await;
+    let link = reset_link(&app.config, "Ada").expect("a link");
+    let theirs = json!({ "current": PASSWORD, "password": OTHER });
+    let stolen = post(&app, "/password", &ada, theirs).await;
+    assert_eq!(stolen.0, StatusCode::NO_CONTENT);
+    let hers = json!({ "token": link.rsplit('#').next(), "password": "six old yellow snails" });
+    let reset = post(&app, "/reset", "", hers).await;
+    assert_eq!(reset.0, StatusCode::NO_CONTENT);
+    refused(&login(&app, "Ada", OTHER).await, 401, "wrong_credentials");
+}
+
+#[tokio::test]
 async fn what_was_proved_before_a_reset_does_not_count_after() {
     let (app, _folder) = app();
     owner(&app).await;
