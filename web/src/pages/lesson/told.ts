@@ -51,8 +51,7 @@ function fastOf(score: Score, usual: number, unit: Settings["unit"], game: Game,
 
 export function marksFor(
   { game }: Pick<Task, "game">,
-  { run, usual, marks: given }: Outcome,
-  first: boolean,
+  { run, usual, measured, marks: given }: Outcome,
   unit: Settings["unit"],
 ): readonly Mark[] {
   const { score } = run;
@@ -71,7 +70,7 @@ export function marksFor(
           }),
       won: marks.precise,
     },
-    { ...fastOf(score, usual, unit, game, first), won: marks.fast },
+    { ...fastOf(score, usual, unit, game, !measured), won: marks.fast },
   ];
 }
 
@@ -104,7 +103,7 @@ const LEVELS = { rain: m.free_level_rain, echo: m.free_level_echo, beat: m.free_
 /** One sentence: the one that matters most. */
 export function leadOf(
   { first, place, needed = 0, unit, stop, game }: Task,
-  { run, passed, opened, streak }: Outcome,
+  { run, passed, opened, over, streak }: Outcome,
   advice: Advice | undefined,
   { left, again, needed: now = needed }: Next,
 ): string {
@@ -116,6 +115,7 @@ export function leadOf(
       ? m.lesson_lead_missed_easier({ accuracy, needed, now })
       : m.lesson_lead_missed({ accuracy, needed });
   }
+  if (over) return m.lesson_lead_over();
   if (opened) return m.lesson_lead_opened({ name: named(opened.names) });
   if (place.startsWith("repair:")) return m.lesson_lead_repair({ days: streak.days });
   if (place.startsWith("stop:") && !needed && left > 0 && accuracy < params.review.under)

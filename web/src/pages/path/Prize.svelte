@@ -19,8 +19,8 @@
   const name = $derived(fitted(prize.name, width - Math.max(28, 0.17 * width), 0.7 * height, enough));
 </script>
 
-<!-- What stands at the end of the row: it has to be read whole. -->
-<div>
+<!-- What stands at the end of the row: it is read whole, or it waits until its step is in sight. -->
+<div class:cut={width < 128}>
   <p class="name" style:font-size="max(1rem, min({size} * var(--d), {name.size}px))">
     {#each name.lines as line, index (index)}{index > 0 ? " " : ""}<span><Upright text={line} /></span>{/each}
   </p>
@@ -38,6 +38,10 @@
     padding: calc(14 * var(--d)) 0 0 max(1rem, calc(24 * var(--d)));
     font-size: max(1rem, calc(19 * var(--d)));
     line-height: 1.25;
+  }
+
+  .cut {
+    opacity: 0;
   }
 
   .name {

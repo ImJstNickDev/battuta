@@ -10,6 +10,8 @@ export interface Handlers {
   eraseWord(at: number, press: number): void;
   /** The key of a press is up, after `hold` milliseconds. Others may have gone down meanwhile. */
   release?(press: number, hold: number): void;
+  /** Whether Tab would indent a line here, and must not take the focus away. */
+  indents?(): boolean;
 }
 
 /** A key that is down, or that has just been. */
@@ -110,6 +112,7 @@ export function listen(field: HTMLTextAreaElement, handlers: Handlers): () => vo
         handlers.erase(at, struck(repeated ? undefined : { code, at }));
         return;
       }
+      if (event.key === "Tab" && !event.shiftKey && handlers.indents?.()) event.preventDefault();
       const character = event.key === "Enter" ? "\n" : event.key;
       // Named keys ("Dead", "Shift", "Process") are longer than one character.
       if (character.length !== 1) return;

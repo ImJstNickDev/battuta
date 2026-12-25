@@ -8,7 +8,8 @@ import type { Settings } from "../../model";
 import { m } from "../../paraglide/messages";
 import type { Outcome } from "../../state/app.svelte";
 import type { Course, Unit } from "../../learn/types";
-import { named, weekday } from "../path/items";
+import { named, weekday, widest } from "../path/items";
+import { familiesOf } from "../path/place";
 
 export interface Scene {
   readonly ground: Ground;
@@ -54,7 +55,7 @@ const minutes = (count: number) => m.lesson_scene_minutes({ count });
  * Whatever is missing here has not happened.
  */
 export function scenesOf(
-  { before, after, streak, firstToday, opened, pause, won, run, full, unrested }: Outcome,
+  { before, after, streak, firstToday, opened, over, pause, won, run, full, unrested }: Outcome,
   unit: Unit | undefined,
   course: Course,
   form: Settings["form"],
@@ -76,6 +77,24 @@ export function scenesOf(
       name: named(opened.names),
       detail: m.path_next_unit({ number: opened.number }),
       ahead: units.slice(1, 5).map(({ names }) => named(names)),
+    });
+  }
+
+  if (over && unit) {
+    const branch = course.branches.find(({ id }) => id === unit.group);
+    const { sections, branches } = course;
+    const others = familiesOf({ ...course, branches: branches.filter((one) => one !== branch) })
+      .map(({ names }) => named(names))
+      .toSorted((a, b) => widest(a) - widest(b));
+    scenes.push({
+      ground: "mint",
+      title: branch ? m.lesson_scene_branch({ name: named(branch.names) }) : m.lesson_scene_path(),
+      lead: m.lesson_scene_over_more(),
+      behind: branch ? [] : sections.slice(-2).map(({ names }) => named(names)),
+      name: m.path_choose(),
+      detail: "",
+      // The last step is the widest one.
+      ahead: [...others.slice(0, 4), ...others.slice(4).slice(-1)],
     });
   }
 

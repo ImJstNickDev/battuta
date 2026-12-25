@@ -203,6 +203,10 @@ function dressed(word: string, key: string, other: string, language: string): st
 /** Words with the keys that the unit teaches, and the others. */
 export async function newWords(reader: Reader, dice: Dice): Promise<Pool> {
   const { unit, allowed } = reader;
+  if (isCode(unit)) {
+    const { main } = await wordPool(reader, dice);
+    return split(main, (piece) => hasAny(piece, unit.keys));
+  }
   const ofFile = unit.source?.startsWith("file:") ?? false;
   const words = ofFile ? (await wordPool(reader, dice)).main : await vocabulary(reader, unit.keys);
   const letters = unit.keys.filter(isLetter);
@@ -262,12 +266,23 @@ export async function wordPool(reader: Reader, dice: Dice): Promise<Pool> {
   if (kind === "file") {
     const { records } = await recordsAt(detail);
     const text = records.flatMap(({ lines }) => lines).join(" ");
+    // Nobody who came for code wants the words of the dictionary.
+    if (isCode(unit))
+      return { main: piecesOf(text).filter((one) => madeOf(one, allowed)), rest: [] };
     const words = Array.from(text.matchAll(/\p{L}[\p{L}\p{N}_]+(?:'\p{L}+)?/gu), ([word]) => word);
     const main = [...new Set(words)].filter((word) => word.length < 13 && madeOf(word, allowed));
     return { main, rest: (await vocabulary(reader)).slice(0, MANY) };
   }
   return newWords(reader, dice);
 }
+
+export const isCode = ({ source }: Unit): boolean => source?.startsWith("file:code/") ?? false;
+
+/** Code as it is read: `(draft)`, `===`, `[row`, and the names inside what is longer. */
+const piecesOf = (code: string): string[] =>
+  [...new Set([...code.split(/\s+/u), ...(code.match(/\p{L}[\p{L}\p{N}_]+/gu) ?? [])])].filter(
+    ({ length }) => length > 1 && length < 13,
+  );
 
 const trimmed = (word: string) => word.replace(/[,;:.]$/u, "");
 const slowIn = (slow: readonly string[]) => (text: string) =>

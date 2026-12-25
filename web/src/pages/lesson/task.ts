@@ -11,6 +11,7 @@ import { m } from "../../paraglide/messages";
 import { getLocale } from "../../paraglide/runtime";
 import { app } from "../../state/app.svelte";
 import { type Exercise, exerciseAt } from "../../state/exercise";
+import { codeName } from "../free/code";
 import { named } from "../path/items";
 import type { TypingProps } from "./Typing.svelte";
 import { wayOf } from "./way";
@@ -90,7 +91,7 @@ export async function taskAt(asked: string): Promise<Task | undefined> {
     fresh: [...fresh].join(""),
     // The hands show all the keys of somebody, and not only those of a text.
     known: new Set([...((unit ?? app.path?.unit)?.known ?? []), ...characters(lines.join(glue))]),
-    usual: way?.usual ?? usualOf(app.runs, language),
+    usual: way?.usual ?? usualOf(app.runs, language, place),
     notes: notes.map((note: Names) => (Object.keys(note).length > 0 ? named(note) : "")),
     ground: kindAt(place) ? "mint" : groundOf(((unit ?? app.path?.unit)?.number ?? 1) - 1),
     ...(seconds !== undefined && { seconds }),
@@ -131,7 +132,7 @@ async function wordsOf(
   if (first) return { name: name(), intro: m.lesson_first() };
   if (text.glue === "\n")
     return {
-      name: kind === "code" ? m.lesson_name_code() : name(),
+      name: kind === "code" ? codeName(folder) : name(),
       intro: stop?.needed
         ? m.lesson_intro_challenge({ needed: stop.needed })
         : m.lesson_intro_code(),

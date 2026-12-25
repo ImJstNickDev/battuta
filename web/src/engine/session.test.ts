@@ -383,6 +383,23 @@ describe("begin", () => {
     expect(typed?.strokes.map(({ key }) => key).join("")).toBe("\nax\nb");
   });
 
+  it("takes no notice of whoever types the indentation of code", () => {
+    start({ lines: ["  a b", "  c"], glue: "\n" });
+    press("  a  b\n  c");
+    expect(slips.map(({ typed: key }) => key)).toEqual([" "]);
+    expect(typed?.strokes.map(({ key }) => key).join("")).toBe("a  b\nc");
+  });
+
+  it("leaves Tab to the browser, unless a line is indented there", () => {
+    start({ lines: ["a", "  b"], glue: "\n" });
+    expect(down("Tab", "Tab", 0)).toBe(true);
+    press("a\n");
+    expect(down("Tab", "Tab", 0)).toBe(false);
+    press("b");
+    expect(slips).toEqual([]);
+    expect(typed?.strokes.map(({ key }) => key).join("")).toBe("a\nb");
+  });
+
   it("counts the words in a row without a mistake, each of them once", () => {
     start({ manner: "flow" });
     press("il gattx dorme");

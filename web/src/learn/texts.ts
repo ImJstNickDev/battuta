@@ -17,6 +17,7 @@ import {
   capital,
   densityOf,
   hasAny,
+  isCode,
   isLetter,
   newWords,
   type Pool,
@@ -196,10 +197,38 @@ function recipeFor(kitchen: Kitchen): Promise<Recipe> {
   }
 }
 
-function keysOnly(kitchen: Kitchen): Promise<Recipe> {
+async function keysOnly(kitchen: Kitchen): Promise<Recipe> {
   const { unit, handOf } = kitchen;
   if (unit.keys.length === 0) return combos(kitchen);
-  return Promise.resolve((dice) => rhythm(dice, unit.keys, handOf));
+  if (!isCode(unit)) return (dice) => rhythm(dice, unit.keys, handOf);
+  const groups = await signs(kitchen);
+  return function* (dice) {
+    for (const group of forever(dice, groups)) yield* group;
+  };
+}
+
+/**
+ * Signs as somebody meets them: `{} {}{} {}`, `===`, and those of no group in the shortest pieces
+ * that have them, `body:`.
+ */
+async function signs(kitchen: Kitchen): Promise<Item[][]> {
+  const { unit, allowed } = kitchen;
+  const drill = (unit.drill ?? []).filter((group) => group.length > 1 && madeOf(group, allowed));
+  const { main } = await wordPool(kitchen, diceOf(unit.id));
+  const pieces = main.filter((piece) => !/\d/u.test(piece)).toSorted((a, b) => a.length - b.length);
+  const others = unit.keys
+    .filter((key) => !drill.join("").includes(key))
+    .flatMap((key) => {
+      const real = pieces.filter((piece) => piece.includes(key)).slice(0, 2);
+      // Two single quotes look like a double one.
+      return real.length > 0 ? real : [/['"`]/u.test(key) ? `${key}a${key}` : key.repeat(2)];
+    });
+  return [
+    ...drill.map((group) =>
+      /^(.)(?!\1).$/u.test(group) ? [group, group + group, group] : [group],
+    ),
+    ...[...new Set(others)].map((piece) => [piece]),
+  ];
 }
 
 /** The keys known before the ones of the unit, as letters. */
@@ -255,7 +284,8 @@ function* steady(
 
 async function combos(kitchen: Kitchen): Promise<Recipe> {
   const { language, unit, alphabet, allowed, handOf, fingerOn } = kitchen;
-  const all = await vocabulary(kitchen, unit.keys);
+  const code = isCode(unit);
+  const all = code ? [] : await vocabulary(kitchen, unit.keys);
   if (unit.drill && unit.drill.length > 0) {
     const drill = unit.drill.filter((group) => madeOf(group, allowed));
     // Two groups alone would make the same line again and again.
@@ -269,10 +299,10 @@ async function combos(kitchen: Kitchen): Promise<Recipe> {
       40,
     );
     const inHand = () => all.filter((word) => word.length > 2 && oneHanded(word, handOf));
-    // Signs of a programming language stand among its words.
-    const others = drill.some((group) => hasAny(group, alphabet))
-      ? inHand
-      : async () => (await wordPool(kitchen, diceOf(unit.id))).main;
+    const others =
+      !code && drill.some((group) => hasAny(group, alphabet))
+        ? inHand
+        : async () => (await wordPool(kitchen, diceOf(unit.id))).main;
     const some = real.length >= 3 ? real : await others();
     return (dice) =>
       braid(dice, [0.45, forever(dice, [...new Set(groups)])], [0.55, forever(dice, some)]);
@@ -311,7 +341,10 @@ async function beat(kitchen: Kitchen): Promise<Recipe> {
 
 /** Short words that everybody has typed a hundred times. */
 async function sprint(kitchen: Kitchen): Promise<Recipe> {
-  const easy = (await vocabulary(kitchen)).filter((word) => word.length < 7).slice(0, 200);
+  const known = isCode(kitchen.unit)
+    ? (await wordPool(kitchen, diceOf(kitchen.unit.id))).main
+    : await vocabulary(kitchen);
+  const easy = known.filter((word) => word.length < 7).slice(0, 200);
   if (easy.length < 6) return groupsOf(kitchen);
   return (dice) => wordsOutOf(dice, slowFirst(kitchen, easy));
 }
@@ -325,6 +358,8 @@ function beforeThis(kitchen: Kitchen): Kitchen | undefined {
   if (!unit.stops.some(({ id }) => id === stop.id)) return isFile(unit) ? kitchen : undefined;
   const branch = course.branches.find(({ id }) => id === unit.group)?.units ?? [];
   const at = branch.findIndex(({ id }) => id === unit.id);
+  // The sentences of the path are no review of code.
+  if (at === 0 && isCode(unit)) return kitchen;
   const list = at > 0 ? branch.slice(0, at) : course.units;
   const last = at < 0 ? list.findIndex(({ id }) => id === unit.id) : list.length;
   const before = list.slice(Math.max(0, last - 4), last);
@@ -630,7 +665,10 @@ async function fromFile(
   return lines.length > 1 ? { lines, glue: " " } : undefined;
 }
 
-/** Whole records, from the one that this seed starts with, as many as there is time for. */
+/**
+ * Whole records, from the one that this seed starts with, as many as there is time for. An empty
+ * line stands between two pieces of a program, as in any file, and none between two commands.
+ */
 function codeFrom(
   records: readonly TextRecord[],
   kitchen: Kitchen,
@@ -649,6 +687,7 @@ function codeFrom(
     if (lines.length > 1 && now >= Math.max(letters * 0.9, FEWEST)) break;
     // One more record only if it brings the text nearer to its length.
     if (lines.length > 1 && now >= FEWEST && now + lettersOf(next) > letters * 1.25) continue;
+    if (lines.length > 0 && notes.size === 0) lines.push("");
     lines.push(...next);
   }
   // A record too long for the time is typed up to a line, never less than two.
@@ -656,6 +695,7 @@ function codeFrom(
   const upTo = (end: number) => lettersOf(lines.slice(0, end)) - 1;
   let end = lines.length;
   while (end > 2 && upTo(end) > most && upTo(end - 1) >= FEWEST) end--;
+  if (!lines[end - 1]) end--;
   const typed = lines.slice(0, end);
   return {
     lines: typed,

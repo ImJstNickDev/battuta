@@ -34,7 +34,7 @@
   const { before, after, points } = $derived(outcome);
   const missed = $derived(outcome.passed === false);
   const next = $derived(nextOf(task, outcome));
-  const marks = $derived(marksFor(task, outcome, task.first, app.settings.unit));
+  const marks = $derived(marksFor(task, outcome, app.settings.unit));
 
   /** Letters stop shrinking before the drawings do, and the white step has to hold its button. */
   const [WIDE, WIDEST] = [370, 470];

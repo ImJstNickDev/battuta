@@ -43,6 +43,8 @@ const PLAIN: Outcome = {
   streak: { days: 5, longest: 9, today: true, pauses: 2, week: [] },
   firstToday: false,
   usual: 60,
+  measured: true,
+  over: false,
   pause: false,
   won: [],
   full: false,
@@ -79,6 +81,13 @@ describe("the scenes after a stop", () => {
       "Un’ora di esercizio",
       "Riposa le mani",
     ]);
+  });
+
+  it("tell the end of the path, and which branches begin there", () => {
+    const [scene] = scenesOf({ ...PLAIN, over: true }, unit("it.page"), course, "neutral");
+    expect(scene?.title).toBe("Hai finito il percorso!");
+    expect(scene?.name).toBe("Scegli un ramo");
+    expect(scene?.ahead).toContain("Codice");
   });
 
   it("leave the next unit of the same section to the step where the ball lands", () => {

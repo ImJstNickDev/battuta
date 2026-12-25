@@ -62,8 +62,11 @@ export function begin(
   const { cells } = typing;
   /** Where the ball is when a line is over. Empty ones do not count, nor the single words of the rain. */
   const lineEnds = new Set<number>();
+  /** The first letters of the lines of code that are indented. */
+  const indented = new Set<number>();
   let length = 0;
   for (const line of glue ? lines : []) {
+    if (glue === "\n" && /^\s/u.test(line)) indented.add(length + line.search(/\S|$/u));
     length += characters(line).length;
     if (line.trim()) lineEnds.add(length);
     length += glue.length;
@@ -130,6 +133,8 @@ export function begin(
 
   const pressed = (key: string, time: number, press: number, act: () => readonly number[]) => {
     if (over) return;
+    // Whoever is used to writing the indentation goes on doing it, and it is no mistake.
+    if (key === " " && indented.has(typing.position)) return;
     if (strokes.length === 0) {
       // The bar that opened the page, pressed twice, is not the first letter. Code may begin
       // with an empty line.
@@ -188,6 +193,7 @@ export function begin(
       if (stroke) stroke.hold = Math.round(hold);
       down.delete(press);
     },
+    indents: () => !over && indented.has(typing.position),
   });
   moved();
 

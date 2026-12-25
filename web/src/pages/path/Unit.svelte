@@ -90,13 +90,13 @@
     </nav>
     <TextButton label={branch ? m.path_branches() : m.path_whole()} href={branch ? "/branches" : "/path"} />
     {#if first}<TextButton label={m.path_first_test()} href="/start" />
-    {:else if today && !branch && hands.typing}<TextButton label={m.path_known()} onpress={() => (known = !known)} />{/if}
+    {:else if today && hands.typing}<TextButton label={m.path_known()} onpress={() => (known = !known)} />{/if}
     <ViewWord />
   </div>
   <!-- Not on the first visit, so what they weigh waits. -->
   {#if known && group}
     {#await import("./Known.svelte") then { default: Known }}
-      <Known {unit} section={group} oncancel={() => (known = false)} />
+      <Known {unit} section={branch ? undefined : group} oncancel={() => (known = false)} />
     {/await}
   {/if}
   {#if !today}

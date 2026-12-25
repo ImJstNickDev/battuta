@@ -30,7 +30,7 @@ import {
   TextError,
   textsIn,
 } from "../learn/own";
-import { branchPathOf, findStop, type Marks, marksOf, pathOf, usualOf } from "../learn/path";
+import { branchPathOf, findStop, type Marks, marksOf, pacesOf, pathOf } from "../learn/path";
 import type { Course, Layout, PathState, Unit } from "../learn/types";
 import {
   accuracyOf,
@@ -86,13 +86,16 @@ export interface Outcome {
   readonly firstToday: boolean;
   /** Only for the stops of a path, their reviews and their challenges. */
   readonly marks?: Marks;
-  /** Letters a minute, as a rule, before this run. */
+  /** Letters a minute, as a rule, before this run: a guess, if it is the first of its sort. */
   readonly usual: number;
+  readonly measured: boolean;
   /** Only for what can be missed: a challenge, a hard one, an official test that the server still
    * has to confirm. */
   readonly passed?: boolean;
   /** The unit that a won challenge has opened. */
   readonly opened?: Unit;
+  /** The challenge was the last one, of the path or of a branch. */
+  readonly over: boolean;
   /** A pause for the streak was won. */
   readonly pause: boolean;
   /** Ids of the things that came with this run. */
@@ -319,11 +322,14 @@ export class App {
     const whole = { ...run, keys };
     await this.#kept.addRun(whole);
 
-    const usual = before.path?.usual ?? usualOf(runs, run.language);
+    const paces = pacesOf(runs, run.language);
+    const usual = paces.at(place);
     const asked =
       stop && before.path?.stopsOf(stop.unit).find((one) => one.place === place)?.stop.needed;
     const passed = passedBy(run, asked ?? stop?.stop.needed);
-    const opened = passed && after.path?.unit !== before.path?.unit ? after.path?.unit : undefined;
+    const over = !before.path?.finished && after.path?.finished === true;
+    const ahead = passed && !over && after.path?.unit !== before.path?.unit;
+    const opened = ahead ? after.path?.unit : undefined;
     return {
       run: whole,
       points: after.wallet.earned - before.wallet.earned,
@@ -333,6 +339,8 @@ export class App {
       firstToday: !before.streak.today,
       ...(stop && { marks: marksOf(run, usual) }),
       usual,
+      measured: paces.knows(place),
+      over,
       ...(passed !== undefined && { passed }),
       ...(opened && { opened }),
       pause: after.streak.pauses > before.streak.pauses,

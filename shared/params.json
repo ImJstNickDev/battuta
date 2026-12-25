@@ -75,6 +75,7 @@
   },
   "speed": {
     "first": 40,
+    "signs": 0.5,
     "window": 10,
     "shortest": 40
   },

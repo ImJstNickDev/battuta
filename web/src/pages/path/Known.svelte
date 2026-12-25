@@ -6,7 +6,8 @@
 
   interface Props {
     unit?: Unit;
-    section: Section;
+    /** A branch is chosen for what is in it: nobody jumps over all of it. */
+    section: Section | undefined;
     oncancel: () => void;
   }
 
@@ -26,7 +27,7 @@
   <p>{m.path_known_more()}</p>
   <p class="ways">
     {#if unit}<TextButton label={m.path_skip_unit()} onpress={() => go(`/type/skip:${unit.id}`)} />{/if}
-    <TextButton label={m.path_skip_section()} onpress={() => go(`/type/skip:${section.id}`)} />
+    {#if section}<TextButton label={m.path_skip_section()} onpress={() => go(`/type/skip:${section.id}`)} />{/if}
     <TextButton label={m.path_cancel()} onpress={cancel} />
   </p>
 </div>

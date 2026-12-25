@@ -377,6 +377,19 @@ describe("stars and speed", () => {
     const before = run("start:it", { speed: 900 });
     expect(usualOf([...ten, rain, few, english, before], "it")).toBeCloseTo(55);
   });
+
+  it("keeps the speed of code apart from the one of words", () => {
+    const words = run("test:60s", { speed: 200 });
+    const first = usualOf([words], "it", "stop:it.code.rust.symbols.1");
+    expect(first).toBeLessThan(200);
+    const code = run("stop:it.code.rust.symbols.1", { speed: 90 });
+    expect(usualOf([words, code], "it", "code:python")).toBe(90);
+    expect(usualOf([words, code], "it", "stop:it.terminal.files.1")).toBe(first);
+    expect(usualOf([words, code], "it", "stop:it.typing.thousand.1")).toBe(200);
+    const path = branchPathOf(COURSE, branch("it.code.rust"), [words, code], []);
+    expect(path?.usual).toBe(90);
+    expect(path?.stopsOf(path.unit)[0]?.stars).toBe(2);
+  });
 });
 
 describe("branches", () => {

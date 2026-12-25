@@ -77,7 +77,7 @@ What somebody typed in one go. `web/src/model.ts` has the exact type.
 
 `{"k": ["i", "l", "\b", …], "t": [0, 182, …], "h": [96, 0, …]}`: what each press typed, the milliseconds since the press before, how long the key stayed down (0 when unknown). `\b` is Backspace, `\u007f` erases a word. Packed: this JSON, compressed with raw deflate; in Base64 when it travels.
 
-Times are exact to a tenth of a millisecond, and the browser writes whole milliseconds: no keyboard tells more, and the rest would be noise. Presses that did nothing are in the log too, except the spaces and the Backspaces before the first letter.
+Times are exact to a tenth of a millisecond, and the browser writes whole milliseconds: no keyboard tells more, and the rest would be noise. Presses that did nothing are in the log too, except the spaces and the Backspaces before the first letter, and the spaces and the Tab that somebody presses where a line of code is indented by itself.
 
 `replay(text, manner, strokes, glue)` types the log again on an empty text and says what every press did, where `text` is the lines joined by `glue`. Every number comes from there, in the browser and on the server, so a better formula also improves the past. `shared/vectors/typing.json` holds the examples that both have to agree on. After a change in either engine, `pnpm compare` makes twenty thousand more by chance and checks them.
 
@@ -162,7 +162,7 @@ A text comes out of `textFor` with the same words every time that course, stop, 
 - Whoever already knows a unit, or a section, can take its challenge at once and jump over it.
 - A stop whose first try is under 85 out of 100 gives one star, and adds a review two stops later, always before the challenge. It keeps to the new keys of that unit and to the pairs that went wrong. If that place is already behind, because the bad run came late from another device, there is no review.
 - The path never moves back: nothing before the last challenge passed is asked for again, not even a unit that a later version of the course has put there. Only a new `start` event moves its beginning.
-- Stars: one for the end, one for precision (95), one for speed (as fast as usual).
+- Stars: one for the end, one for precision (95), one for speed (as fast as usual). Code, commands and numbers each have a usual speed of their own, because signs take longer than words.
 - `courseFor` gives the path on the keyboard in use: the first rows teach the keys where the fingers go, and units about characters that the keyboard does not have are left out. A `start` event that names one of those begins from the unit after it.
 - Every typing language has its own path, from the first keys. Points, streak and shop belong to the person.
 - After the last unit the path forks into branches. Each remembers its place.

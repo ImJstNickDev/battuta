@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import codes from "../../../shared/vectors/codes.json";
 import { loadCommon, loadCourse, loadEarly, loadLayout, loadRare, loadSentences } from "./content";
 import { courseFor } from "./keyboard";
-import { bareNumbers, phrases, sentencesFor, vocabulary } from "./pools";
+import { bareNumbers, phrases, recordsAt, sentencesFor, vocabulary } from "./pools";
 import { diceOf } from "./random";
 import { Seen } from "./seen";
 import { sentencesIn } from "./sentences";
@@ -230,6 +230,62 @@ describe("textFor", () => {
     for (const keys of ["dk", "ei", "vm", "àèéìòù"]) {
       const text = joined(await make(teaches(keys), "review", { seed: 3 }));
       expect(Array.from(text).filter((letter) => keys.includes(letter))).toEqual([]);
+    }
+  });
+
+  it("gives whoever types code nothing but code", async () => {
+    const real = await loadCourse("it");
+    const usual = 100;
+    const code = new Set(["file:code/javascript.txt#1-15", "file:code/terminal.tsv#1-39"]);
+    for (const unit of real.branches.flatMap(({ units }) => units)) {
+      if (!code.has(unit.source ?? "")) continue;
+      const { records } = await recordsAt(unit.source?.slice(5) ?? "");
+      const source = records.flatMap(({ lines }) => lines).join("\n");
+      for (const stop of unit.stops) {
+        const text = await textFor(ask(unit, stop, { course: real, usual }));
+        const strange = text.lines
+          .join(" ")
+          .split(/\s+/u)
+          .filter((piece) => /\p{L}/u.test(piece) && !source.includes(piece));
+        if (!["keys", "text", "challenge", "review"].includes(stop.kind))
+          expect(`${stop.id}: ${strange.join()}`).toBe(`${stop.id}: `);
+      }
+      const review = unit.stops.find(({ kind }) => kind === "review");
+      if (review) expect((await textFor(ask(unit, review, { course: real }))).glue).toBe("\n");
+    }
+  });
+
+  it("shows new signs in the groups where they are met", async () => {
+    const real = await loadCourse("it");
+    const units = real.branches.flatMap((branch) => branch.units);
+    for (const unit of units.filter(
+      ({ id }) => id.startsWith("it.code.") && id.endsWith(".symbols"),
+    )) {
+      const text = joined(await make(unit, "keys", { usual: 200 }));
+      for (const sign of unit.keys) expect(text, unit.id).toContain(sign);
+      // Nobody writes these, in any language.
+      expect(` ${text} `, unit.id).not.toMatch(/ (?:,+|\.\.|;+|''|:{3,}) /u);
+      // The digits are the farthest keys, and they are not what this unit teaches.
+      expect(text, unit.id).not.toMatch(/\d/u);
+    }
+    const text = joined(
+      await make(unitIn({ ...real, units }, "it.code.javascript.symbols"), "keys"),
+    );
+    expect(text).toMatch(/ \{\} \{\}\{\} \{\} /u);
+    expect(text).toContain(" body: ");
+  });
+
+  it("leaves an empty line between two pieces of a program, and none between two commands", async () => {
+    const real = await loadCourse("it");
+    const units = real.branches.flatMap((branch) => branch.units);
+    const linesFor = async (id: string, usual: number) =>
+      (await make(unitIn({ ...real, units }, id), "text", { usual })).lines;
+    for (const usual of [20, 60, 100, 200, 300]) {
+      const lines = await linesFor("it.code.python.simple", usual);
+      expect(lines.join("\n")).not.toMatch(/^\n|\n\n\n|\n$/u);
+      // Two pieces begin at the margin: without an empty line they would look like one.
+      if (usual > 100) expect(lines).toContain("");
+      expect(await linesFor("it.terminal.files", usual)).not.toContain("");
     }
   });
 

@@ -41,6 +41,10 @@ describe("what is said of a key", () => {
     );
   });
 
+  it("calls the key of the third character as that keyboard does", () => {
+    expect(directions(layout("it-mac"), "[")).toMatch(/^il segno \[: tieni premuto Opzione con/u);
+  });
+
   it("says both presses of a dead key", () => {
     expect(directions(layout("us-intl-windows"), "ò")).toMatch(/, poi .*anulare destro/u);
     expect(directions(italian, "字")).toBe("");

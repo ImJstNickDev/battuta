@@ -51,7 +51,7 @@ function follow(
 ): PathState {
   const indexes = new Map(units.map(({ id }, index) => [id, index]));
   const [begin, since] = beginningOf(course, indexes, events);
-  const { tries, usual } = read(course.language, runs, since);
+  const { tries, paces } = read(course.language, runs, since);
   const at = (place: string) => tries.get(place) ?? NOBODY;
 
   // The first unit whose challenge is still to pass. Nothing before the furthest one passed can
@@ -126,7 +126,7 @@ function follow(
     unit,
     at: open < 0 ? stops.length - 1 : open,
     finished,
-    usual,
+    usual: paces.at(`stop:${units[0]?.id ?? ""}`),
     skipped: new Set(
       units
         .filter(
@@ -161,25 +161,25 @@ function read(
   language: string,
   runs: readonly Run[],
   since: number,
-): { readonly tries: ReadonlyMap<string, Tries>; readonly usual: number } {
+): { readonly tries: ReadonlyMap<string, Tries>; readonly paces: Paces } {
   const tries = new Map<string, Tries>();
-  const pace = new Pace();
+  const paces = new Paces();
   for (const run of inOrder(runs)) {
     if (/^(?:stop|review|skip|hard):/u.test(run.place)) {
       const accuracy = accuracyOf(run.score);
       let known = tries.get(run.place);
       if (!known) tries.set(run.place, (known = { first: run, ...NOBODY }));
       if (known.stars < 3) {
-        const { end, precise, fast } = marksOf(run, pace.middle);
+        const { end, precise, fast } = marksOf(run, paces.at(run.place));
         known.stars = Math.max(known.stars, Number(end) + Number(precise) + Number(fast));
       }
       const worth = accuracy + easier(run.place, known.count++);
       known.best = Math.max(known.best, worth);
       if (run.at >= since) known.recent = Math.max(known.recent, worth);
     }
-    if (saysSpeed(run, language)) pace.add(speedOf(run.score));
+    if (saysSpeed(run, language)) paces.add(run);
   }
-  return { tries, usual: pace.middle };
+  return { tries, paces };
 }
 
 /** Runs come from several devices, so the order of the list says nothing. */
@@ -188,12 +188,16 @@ function inOrder(runs: readonly Run[]): readonly Run[] {
   return sorted ? runs : runs.toSorted((a, b) => a.at - b.at);
 }
 
-/** The speed that somebody has as a rule: letters a minute, the middle one of the latest runs. */
-export function usualOf(runs: readonly Run[], language: string): number {
-  const pace = new Pace();
-  for (const run of inOrder(runs)) if (saysSpeed(run, language)) pace.add(speedOf(run.score));
-  return pace.middle;
+/** The speeds that somebody has as a rule, from all the runs in a language. */
+export function pacesOf(runs: readonly Run[], language: string): Paces {
+  const paces = new Paces();
+  for (const run of inOrder(runs)) if (saysSpeed(run, language)) paces.add(run);
+  return paces;
 }
+
+/** Letters a minute, as a rule, in texts like the one of a place. Words, if it is not said. */
+export const usualOf = (runs: readonly Run[], language: string, place = ""): number =>
+  pacesOf(runs, language).at(place);
 
 /**
  * In the rain it is the words that set the pace, and a few letters say little. The very first line
@@ -204,6 +208,36 @@ const saysSpeed = ({ language, place, score }: Run, wanted: string): boolean =>
   place !== `start:${language}` &&
   !score.words &&
   score.typed >= params.speed.shortest;
+
+/**
+ * Signs and digits take longer than words, for everybody: code, commands and numbers have a speed
+ * of their own. Of a place it is what `code` is in `stop:it.code.rust.simple.2`, or `code:python`.
+ */
+const sortOf = (place: string): string =>
+  /^(?:[a-z]+:[\w-]+\.)?(code|terminal|numbers)\b/u.exec(place)?.[1] ?? "";
+
+class Paces {
+  readonly #paces = new Map<string, Pace>();
+
+  add({ place, score }: Run): void {
+    const sort = sortOf(place);
+    let pace = this.#paces.get(sort);
+    if (!pace) this.#paces.set(sort, (pace = new Pace()));
+    pace.add(speedOf(score));
+  }
+
+  /** Whether something like it has been typed already. */
+  knows(place: string): boolean {
+    return this.#paces.has(sortOf(place));
+  }
+
+  /** Letters a minute. Before the first text with many signs it is a guess, from the words. */
+  at(place: string): number {
+    const sort = sortOf(place);
+    const words = this.#paces.get("")?.middle ?? params.speed.first;
+    return this.#paces.get(sort)?.middle ?? (sort ? params.speed.signs * words : words);
+  }
+}
 
 /** The middle one of the latest speeds. Every run asks for it, and there can be thousands. */
 class Pace {
@@ -220,8 +254,8 @@ class Pace {
 
   get middle(): number {
     const half = this.#sorted.length / 2;
-    const [low, high] = [this.#sorted[Math.ceil(half) - 1], this.#sorted[Math.floor(half)]];
-    return low === undefined || high === undefined ? params.speed.first : (low + high) / 2;
+    const [low = 0, high = 0] = [this.#sorted[Math.ceil(half) - 1], this.#sorted[Math.floor(half)]];
+    return (low + high) / 2;
   }
 }
 

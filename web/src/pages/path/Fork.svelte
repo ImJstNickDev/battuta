@@ -32,18 +32,31 @@
     if (!own || own.finished) return m.path_branch_done();
     return m.path_branch_at({ number: own.unit.number, all: branch.units.length });
   }
+
+  /** Nobody goes on with what is over. */
+  const overIn = (course: Course, branch: Branch): boolean =>
+    branchPathOf(course, branch, app.runs, app.events)?.finished ?? false;
 </script>
 
-{#snippet block(course: Course, branch: Branch, open: boolean, label: string)}
+{#snippet block(course: Course, branch: Branch, open: boolean, label: string, family: string)}
   {@const begun = mine.has(branch)}
   {#snippet words()}
-    <span class="name"><Upright text={label || (begun ? m.path_branch_on() : m.path_branch_go())} /></span>
+    <span class="name"
+      ><Upright text={label || (!begun ? m.path_branch_go() : overIn(course, branch) ? m.path_branch_open() : m.path_branch_on())} /></span
+    >
     {#if begun}
       {#await placeIn(course, branch) then text}<span class="place"><Upright {text} /></span>{/await}
     {:else if branch.book && branch.reason}<span class="place"><Upright text={named(branch.reason)} /></span>{/if}
   {/snippet}
   {#if open}
-    <button type="button" class="block" class:begun class:book={branch.book} onclick={() => choose(course, branch)}>{@render words()}</button>
+    <button
+      type="button"
+      class="block"
+      class:begun
+      class:book={branch.book}
+      aria-describedby={label ? undefined : family}
+      onclick={() => choose(course, branch)}>{@render words()}</button
+    >
   {:else}<div class="block" class:book={branch.book}>{@render words()}</div>{/if}
 {/snippet}
 
@@ -62,12 +75,12 @@
       {#each familiesOf(course) as { id, names, reason, branches } (id)}
         <li>
           <div>
-            <h2>{named(names)}</h2>
+            <h2 {id}>{named(names)}</h2>
             {#if reason}<p>{named(reason)}</p>{/if}
           </div>
           <div class="blocks">
             {#each branches as branch (branch.id)}
-              {@render block(course, branch, finished, branch.family ? named(branch.names) : "")}
+              {@render block(course, branch, finished, branch.family ? named(branch.names) : "", id)}
             {/each}
           </div>
         </li>

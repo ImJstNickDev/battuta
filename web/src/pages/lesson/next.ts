@@ -13,6 +13,8 @@ export interface Next {
   readonly detail: string;
   /** Where it is typed. Nothing for the path. */
   readonly place?: string;
+  /** Another page than the path. */
+  readonly to?: string;
   /** Stops still to do in the unit, its challenge too. */
   readonly left: number;
   /** It is the same text, to be tried again. */
@@ -26,7 +28,7 @@ export const isFree = (place: string): boolean => /^(?:test|game|code|pairs|text
 
 const HOME: Pick<Next, "detail" | "left"> = { detail: "", left: 0 };
 
-export function nextOf(task: Task, { passed, opened }: Outcome): Next {
+export function nextOf(task: Task, { passed, opened, over }: Outcome): Next {
   const { place, unit, stop, name, needed } = task;
   const [kind = "", folder = "", title = ""] = partsOf(place);
   // The page after this one, unless the book is over.
@@ -59,6 +61,7 @@ export function nextOf(task: Task, { passed, opened }: Outcome): Next {
       name: named(opened.names),
       detail: m.path_next_unit({ number: opened.number }),
     };
+  if (over) return { ...HOME, name: m.path_choose(), to: "/branches" };
   if (!way || way.finished) return { ...HOME, name: m.path_name() };
   const { items } = rowOf(way, way.unit, { name: "", hint: "" });
   const now = items.find((item) => item.state === "now");

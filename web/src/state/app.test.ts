@@ -321,6 +321,13 @@ describe("the end of a text", () => {
     expect(again.opened).toBeUndefined();
   });
 
+  it("opens no unit when the path is over, not even for who jumps to its end", async () => {
+    const app = await open();
+    const outcome = await app.finish(typed("skip:it.page", TEXT));
+    expect(outcome).toMatchObject({ passed: true, over: true });
+    expect(outcome.opened).toBeUndefined();
+  });
+
   it("asks less of a challenge at every try, as the path says", async () => {
     const app = await open();
     const passed: (boolean | undefined)[] = [];

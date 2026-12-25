@@ -158,7 +158,7 @@ async function requestFor(place: string, language: string): Promise<Omit<TextReq
     course,
     layout,
     unit: path.unit,
-    usual: path.usual,
+    usual: usualOf(app.runs, language, place),
     seed: timesAt(place),
     hidden: hiddenIn(language),
     slow,

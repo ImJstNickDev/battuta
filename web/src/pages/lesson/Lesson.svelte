@@ -89,11 +89,12 @@
       seen += 1;
       return;
     }
-    const next = chosen ?? parts.nextOf(task, outcome).place;
+    const after = parts.nextOf(task, outcome);
+    const next = chosen ?? after.place;
     chosen = undefined;
     // The place of a book is the same for every page, and so is that of a free text.
     if (next !== place) {
-      go(next ? `/type/${next}` : home, true);
+      go(next ? `/type/${next}` : (after.to ?? home), true);
       return;
     }
     [end, seen] = [undefined, 0];

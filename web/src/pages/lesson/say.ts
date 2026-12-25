@@ -35,14 +35,14 @@ export function nameOf(key: string): string {
 const fingerName = (finger: Finger) => m.lesson_finger({ finger: String(finger) });
 
 /** `indice sinistro, una riga sopra, un tasto più a destra` */
-function wayTo(chord: Chord, shape: Layout["shape"]): string {
+function wayTo(chord: Chord, { shape, system }: Layout): string {
   const { finger, across, up, hold, rest } = describe(chord, shape);
   const still = across === 0 && up === 0 && rest !== "Space";
   const way = still ? "rest" : up > 0 ? `up${up}` : up < 0 ? `down${-up}` : "";
   return [
     ...hold.map(({ key, finger: other }) =>
       m.lesson_hold({
-        key: key === "shift" ? m.hands_shift() : m.hands_alt_gr({ system: "any" }),
+        key: key === "shift" ? m.hands_shift() : m.hands_alt_gr({ system }),
         finger: other === 5 ? m.lesson_thumb_right() : fingerName(other),
       }),
     ),
@@ -55,7 +55,7 @@ function wayTo(chord: Chord, shape: Layout["shape"]): string {
 
 /** What to type and how: `f: indice sinistro, riga centrale.` Nothing if this keyboard has no way. */
 export function directions(layout: Layout, key: string): string {
-  const [first, second] = chordsFor(layout, key).map((chord) => wayTo(chord, layout.shape));
+  const [first, second] = chordsFor(layout, key).map((chord) => wayTo(chord, layout));
   if (!first) return "";
   const how = second ? m.lesson_then({ first, second }) : first;
   return m.lesson_next({ letter: kindOf(key) === "letter" ? key : nameOf(key), how });
