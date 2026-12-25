@@ -30,4 +30,6 @@ export const ROUTES: Readonly<Record<string, Load>> = {
   "/reset": () => import("../pages/account/Reset.svelte"),
   "/admin": () => import("../pages/admin/Admin.svelte"),
   "/admin/:part": () => import("../pages/admin/Admin.svelte"),
+  // To look at the parts of `look/` by themselves. A build knows nothing of them.
+  ...(import.meta.env.DEV && { "/look/hands": () => import("../pages/look/LookAtHands.svelte") }),
 };

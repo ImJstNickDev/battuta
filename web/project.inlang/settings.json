@@ -11,6 +11,7 @@
       "./messages/{locale}/app.json",
       "./messages/{locale}/path.json",
       "./messages/{locale}/lesson.json",
+      "./messages/{locale}/hands.json",
       "./messages/{locale}/start.json",
       "./messages/{locale}/ranks.json",
       "./messages/{locale}/rivals.json",

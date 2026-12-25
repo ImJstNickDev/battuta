@@ -1,0 +1,8 @@
+{
+  "hands_space": "space",
+  "hands_shift": "Shift",
+  "hands_alt_gr": "{system, select, mac {Option} other {AltGr}}",
+  "hands_enter": "Enter",
+  "hands_backspace": "Backspace",
+  "hands_tab": "Tab"
+}

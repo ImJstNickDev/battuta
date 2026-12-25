@@ -20,7 +20,7 @@ How the parts of Battuta fit together. Read it before you change something that 
 | `web/src/store/` | IndexedDB, outbox, sync | `model`, `api` |
 | `web/src/api/` | requests, and the types that Rust writes | nothing |
 | `web/src/state/` | the only bridge between the pure parts and Svelte | all of the above |
-| `web/src/look/` | the look: theme, ball, steps, space bar, stars | nothing of the app |
+| `web/src/look/` | the look: theme, ball, steps, space bar, stars, hands | nothing of the app; the hands read `learn/layouts` |
 | `web/src/pages/<area>/` | pages, one folder for each area, loaded when they are opened | all of the above |
 | `web/messages/<locale>/<area>.json` | the words of the interface, keys start with the area: `path_start` | |
 | `server/src/wire.rs` | every JSON shape of the API; `cargo test` writes the TypeScript ones | |

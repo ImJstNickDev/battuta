@@ -80,6 +80,7 @@ In `web/src/look/`. Use them before you draw something new, and extend them rath
 | `Upright` | words that stand up in a leaning box |
 | `HighFive` | the hand at the end of a perfect stop |
 | `Way` | how far the text, or the time, has gone |
+| `Hands` | two hands on the keyboard of the person, with the keys met so far. `/look/hands` shows every keyboard, while developing |
 | `Field` | a white band to write in, with its label above and its error below |
 | `Choice` | a few leaning blocks, one of them ink: the choice that is on |
 | `Toggle` | yes or no, as two blocks |

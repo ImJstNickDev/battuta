@@ -1,0 +1,8 @@
+{
+  "hands_space": "spazio",
+  "hands_shift": "Maiusc",
+  "hands_alt_gr": "{system, select, mac {Opzione} other {AltGr}}",
+  "hands_enter": "Invio",
+  "hands_backspace": "Backspace",
+  "hands_tab": "Tab"
+}
