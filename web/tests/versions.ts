@@ -19,7 +19,7 @@ const names = readdirSync(DIST, { recursive: true, encoding: "utf8" }).filter(
 );
 const hashes = names.flatMap((name) => HASHED.exec(name)?.[1] ?? []);
 /** Texts that the version before does not have: there they are called in another way. */
-const ADDED = /\b(?:alone|everyday-names)(?=-[\w-]{8}\.js\b)/gu;
+const ADDED = /\b(?:alone|(?:everyday-)?names)(?=-[\w-]{8}\.js\b)/gu;
 
 /** The same app, as if every file had changed. The name of its cache changes too. */
 function next(text: string): string {

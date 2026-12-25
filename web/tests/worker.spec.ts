@@ -195,17 +195,34 @@ test("a new version waits for the end of the stop", async ({ page, versions }) =
 });
 
 test("a new version opens without a network, with the texts that only it has", async ({
+  context,
   page,
   versions,
 }) => {
+  // Somebody who begins far ahead: the units before are open.
+  const info = await context.request.get(`${versions.address}/api/info`);
+  const { me }: { me: { id: number } } = await info.json();
+  const at = Date.now();
+  const event = {
+    id: "0196a9d0-0000-7000-8000-000000000001",
+    at,
+    day: new Date(at).toISOString().slice(0, 10),
+    kind: "start",
+    data: { language: "en", unit: "en.silent" },
+  };
+  await context.request.post(`${versions.address}/api/sync`, {
+    data: { user: me.id, cursor: 0, count: 0, digest: 0, runs: [], events: [event], settings: [] },
+  });
   await page.goto(versions.address);
   await served(page);
   const old = await script(page);
   await update(page, versions);
   versions.down = true;
-  // Its sentences are in one file more.
-  await page.goto(`${versions.address}/type/test:60s.sentences`);
-  await expect(field(page)).toBeFocused();
+  // Its sentences are in one file more, and a unit of the path reads one of the branches.
+  for (const place of ["test:60s.sentences", "stop:en.apostrophe.4"]) {
+    await page.goto(`${versions.address}/type/${place}`);
+    await expect(field(page)).toBeFocused();
+  }
   expect(await script(page)).not.toBe(old);
 });
 

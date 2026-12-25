@@ -22,7 +22,7 @@ const named = namedBy(html).filter((file) => file.startsWith("assets/"));
 const EVERYBODY =
   /^(src\/(?!pages\/admin)|virtual:content\/(layouts\/|languages\/[^/]+\/(course|early)$))/u;
 // The stops ask for these, and a version can have some that the one before did not have.
-const TEXTS = /^virtual:content\/languages\/[^/]+\/(?!branches|sources|sentences\/exam)/u;
+const TEXTS = /^virtual:content\/languages\/[^/]+\/(?!sources|sentences\/exam)/u;
 const filesOf = (sources: RegExp) =>
   filesFor(
     DIST,
