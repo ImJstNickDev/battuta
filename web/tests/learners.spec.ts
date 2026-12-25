@@ -17,10 +17,19 @@ async function goOn(page: Page, most = 99): Promise<string> {
     for (let done = 0; ; done++) {
       const { place, stop } = app.path.stopsOf(app.path.unit)[app.path.at];
       if (stop.kind === "challenge" || done === left) return place;
-      const { text } = await exerciseAt(place);
+      const { text, language } = await exerciseAt(place);
+      const { layout } = app.settings;
       const letters: string[] = Array.from(text.lines.join(text.glue));
       const strokes = letters.map((key, index) => ({ key, at: index * 200, hold: 80 }));
-      await app.finish({ place, ...text, manner: "stop", strokes, at: Date.now() });
+      await app.finish({
+        place,
+        language,
+        layout,
+        ...text,
+        manner: "stop",
+        strokes,
+        at: Date.now(),
+      });
     }
   }, most);
 }

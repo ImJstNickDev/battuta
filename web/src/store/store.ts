@@ -10,6 +10,8 @@ import { GUEST, Ledger, handOver } from "./ledger";
 export { rememberedInfo } from "../api/client";
 
 export interface Facts {
+  /** False on a new device, until all that the server has is here too. */
+  readonly whole: boolean;
   /** In the order of their time, without their key logs. */
   readonly runs: readonly Run[];
   readonly events: readonly Event[];
@@ -20,12 +22,14 @@ export interface Facts {
 
 /** How things are between this browser, its disk and the server. */
 export interface Status {
-  /** The server answered the last time that it was asked. */
-  readonly online: boolean;
+  /** The server answered the last time that it was asked. Nobody knows before the first time. */
+  readonly online: boolean | undefined;
   /** Nobody is signed in any more, or somebody else is: nothing can be sent. */
   readonly signedOut: boolean;
   /** Facts still to be sent. Nothing waits when nobody is signed in. */
   readonly waiting: number;
+  /** Runs that the server and this browser both have. It grows with every answer. */
+  readonly confirmed: number;
   /** False when the browser refuses to keep anything: the facts go away with the page. */
   readonly lasting: boolean;
 }
@@ -100,7 +104,7 @@ class Keeper implements Store {
   /** Added by this page and not confirmed yet: a page that goes away has no time to read. */
   readonly #fresh = new Map<string, Partial<Fresh>>();
 
-  #online = true;
+  #online: boolean | undefined;
   #signedOut = false;
   #failures = 0;
   #timer: ReturnType<typeof setTimeout> | undefined;
@@ -233,7 +237,11 @@ class Keeper implements Store {
   async #turn(): Promise<boolean> {
     clearTimeout(this.#timer);
     if (this.#open.signal.aborted) return false;
-    const talk = () => this.#ledger.sync((request) => sync(request));
+    const talk = () =>
+      this.#ledger.sync((request) => {
+        void this.#report(false);
+        return sync(request);
+      });
     let news = false;
     let wait: number | undefined;
     let failed = false;
@@ -275,6 +283,7 @@ class Keeper implements Store {
         online: this.#online,
         signedOut: this.#signedOut,
         waiting,
+        confirmed: this.#ledger.belief.count,
         lasting: this.#disk.lasting,
       },
       news,

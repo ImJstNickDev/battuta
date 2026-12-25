@@ -3,9 +3,8 @@
 </script>
 
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import { onMount, type Snippet } from "svelte";
   import Way from "../look/Way.svelte";
-  import { onMount } from "svelte";
   import { m } from "../paraglide/messages";
   import { app } from "../state/app.svelte";
   import { levelName } from "./levels";
@@ -31,7 +30,8 @@
     { id: "shop", href: "/shop", name: m.shop_name },
   ] as const;
 
-  onMount(show);
+  // Nobody has read anything on a page that is still on its way.
+  onMount(() => (waiting ? undefined : show()));
 
   const me = $derived(app.info?.me);
   /** Before signing in there is nowhere to go. */

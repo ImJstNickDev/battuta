@@ -1,5 +1,5 @@
 /** A server of one's own, with nobody in it yet: what these tests do can be done only once. */
-import { spawn } from "node:child_process";
+import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -22,11 +22,48 @@ const freePort = (): Promise<number> =>
 export class Installation {
   readonly address: string;
   readonly #folder: string;
+  readonly #env: Record<string, string>;
+  #server: ChildProcess | undefined;
   #owner = "";
 
-  constructor(address: string, folder: string) {
-    this.address = address;
+  constructor(port: number, folder: string) {
+    this.address = `http://localhost:${port}`;
     this.#folder = folder;
+    this.#env = {
+      BATTUTA_URL: this.address,
+      BATTUTA_LISTEN: `127.0.0.1:${port}`,
+      BATTUTA_DATA: folder,
+    };
+  }
+
+  async start(): Promise<void> {
+    this.#server = spawn(SERVER, { env: this.#env, stdio: "ignore" });
+    await expect
+      .poll(() =>
+        fetch(`${this.address}/api/health`).then(
+          ({ ok }) => ok,
+          () => false,
+        ),
+      )
+      .toBe(true);
+  }
+
+  async stop(): Promise<void> {
+    const server = this.#server;
+    const gone = new Promise((resolve) => server?.once("exit", resolve));
+    server?.kill();
+    await gone;
+  }
+
+  backup(): Buffer {
+    return execFileSync(SERVER, ["backup", "-"], { env: this.#env, stdio: "pipe" });
+  }
+
+  /** As the guide says: the server is stopped, and then it starts again. */
+  async restore(copy: Buffer): Promise<void> {
+    await this.stop();
+    execFileSync(SERVER, ["restore", "-"], { env: this.#env, input: copy, stdio: "pipe" });
+    await this.start();
   }
 
   get token(): string {
@@ -96,23 +133,10 @@ export const test = base.extend<{ installation: Installation }>({
   installation: async ({}, use, info) => {
     info.skip(!existsSync(SERVER), "there is no server to start");
     const [port, folder] = [await freePort(), mkdtempSync(join(tmpdir(), "battuta-"))];
-    const address = `http://localhost:${port}`;
-    const server = spawn(SERVER, {
-      env: { BATTUTA_URL: address, BATTUTA_LISTEN: `127.0.0.1:${port}`, BATTUTA_DATA: folder },
-      stdio: "ignore",
-    });
-    const gone = new Promise((resolve) => server.once("exit", resolve));
-    await expect
-      .poll(() =>
-        fetch(`${address}/api/health`).then(
-          ({ ok }) => ok,
-          () => false,
-        ),
-      )
-      .toBe(true);
-    await use(new Installation(address, folder));
-    server.kill();
-    await gone;
+    const installation = new Installation(port, folder);
+    await installation.start();
+    await use(installation);
+    await installation.stop();
     rmSync(folder, { recursive: true });
   },
 });

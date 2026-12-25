@@ -73,6 +73,9 @@ describe("Ledger", () => {
 
   it("keeps a setting that changes while an answer is on its way", async () => {
     const { ledger, post, server } = setUp();
+    expect((await ledger.read()).whole).toBe(false);
+    expect(await ledger.sync(post)).toBe(true);
+    expect((await ledger.read()).whole).toBe(true);
     await ledger.set("theme", "dark");
     const news = await ledger.sync(async (request) => {
       const reply = await post(request);

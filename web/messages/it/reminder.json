@@ -9,7 +9,7 @@
   "reminder_home": "Su iPhone e iPad premi Condividi, poi “Aggiungi alla schermata Home”. Apri Battuta da lì.",
   "reminder_none": "Questo browser non ha le notifiche.",
   "reminder_refused": "Il browser blocca le notifiche di Battuta. Permettile dall’icona accanto all’indirizzo.",
-  "reminder_offline": "Il server non risponde e l’ora non è cambiata. Riprova più tardi.",
+  "reminder_offline": "Il server non risponde. Scegli l’ora più tardi.",
   "reminder_failed": "Il browser non riceve notifiche. Cerca “messaggi push” nelle sue impostazioni.",
   "reminder_name": "Un promemoria al giorno",
   "reminder_today": "Il prossimo: oggi alle {hour}.",

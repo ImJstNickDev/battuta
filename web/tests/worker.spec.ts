@@ -16,8 +16,8 @@ const test = base.extend<{ versions: Versions }>({
     versions.close();
   },
 });
-test.use({ serviceWorkers: "allow" });
-test.skip(({ browserName }) => browserName === "webkit", "only looked at in the other two so far");
+// Wide enough for every page of the header.
+test.use({ serviceWorkers: "allow", viewport: { width: 1600, height: 900 } });
 
 /** The worker has taken over, and the coming stops are here. */
 const served = (page: Page) =>
@@ -29,7 +29,7 @@ const served = (page: Page) =>
             (await caches.keys()).map(async (name) => (await caches.open(name)).keys()),
           );
           const { controller } = navigator.serviceWorker;
-          return Boolean(controller) && kept.flat().some(({ url }) => url.includes("/early-"));
+          return Boolean(controller) && kept.flat().some(({ url }) => url.includes("/words-rare-"));
         }),
       { timeout: 15_000 },
     )
@@ -108,11 +108,28 @@ test("a book that somebody has begun is here to the last chapter", async ({ page
   await expect(field(page)).toBeFocused();
 });
 
-test("a page that was never opened says why it is not here", async ({ page, versions }) => {
+test("pages that were never opened are here, or say why they are not", async ({
+  page,
+  versions,
+}) => {
   await page.goto(versions.address);
   await served(page);
   versions.down = true;
-  await page.getByRole("link", { name: "Speed" }).click();
+  await page.getByRole("link", { name: "Shop" }).click();
+  await expect(title(page)).toHaveText("You have 0 points");
+  await page.getByRole("button", { name: "Colours" }).click();
+  const ground = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  const plain = await ground();
+  await page.getByRole("button", { name: /^Chalk/u }).click();
+  await expect.poll(ground).not.toBe(plain);
+  // What can be bought is a file without a hash, that nobody has seen yet.
+  expect(await page.evaluate(async () => (await fetch("/looks/ball.lemon.svg")).ok)).toBe(true);
+  await page.getByRole("link", { name: "Practice", exact: true }).click();
+  await goOn(page, /type\/test/u);
+  await expect(field(page)).toBeFocused();
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Admin" }).click();
   await expect(title(page)).toHaveText("There was an error");
 });
 
@@ -155,9 +172,8 @@ test("a page left open finds the parts of the new version", async ({ page, versi
   await served(page);
   versions.updated = true;
   // It was never opened, and by now the server has it under another name.
-  await page.getByRole("link", { name: "Shop" }).click();
-  await expect(title(page)).toHaveText("You have 0 points");
-  await expect(page).toHaveURL(/\/shop$/u);
+  await page.getByRole("link", { name: "Admin" }).click();
+  await expect(title(page)).toHaveText("Invite somebody");
 });
 
 test("a reminder arrives with the words of the page", async ({
@@ -264,7 +280,7 @@ test("every part of the app can be kept at once", async ({ page, versions }) => 
   await page.goto(`${versions.address}/settings/data`);
   await page.getByRole("button", { name: "Download the rest" }).click({ timeout: 15_000 });
   await expect(page.getByText("Everything is downloaded")).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole("button", { name: "Keep only the path" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Keep only what is needed" })).toBeFocused();
   versions.down = true;
   await page.getByRole("link", { name: "Speed" }).click();
   await expect(title(page)).not.toHaveText("There was an error");

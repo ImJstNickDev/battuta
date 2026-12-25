@@ -22,7 +22,7 @@ const nothing = { cursor: 0, runs: [], events: [], settings: [], exams: [] };
  * judges what comes back unless it is `away`. Gives back what was handed in.
  */
 async function serve(page: Page, network = { away: false }) {
-  const handed: { place: string; lines: string[]; keys: string }[] = [];
+  const handed: { place: string; language: string; lines: string[]; keys: string }[] = [];
   const reply = (path: string, answer: (route: Route) => object) =>
     page.route(path, (route) =>
       network.away ? route.abort() : route.fulfill({ json: answer(route) }),
@@ -54,14 +54,19 @@ async function take(page: Page): Promise<void> {
   await page.keyboard.type(LINES.slice(0, 7).join(" "));
 }
 
-test("a test is typed, handed in once and judged", async ({ page }) => {
+test("a test is typed, handed in once and judged", async ({ page, context }) => {
   test.slow();
   const handed = await serve(page);
+  const other = await context.newPage();
+  await serve(other);
+  await other.goto("/settings");
   await take(page);
+  // The text is still in the language that it was asked in.
+  await other.getByRole("radio", { name: "Italiano" }).check();
   // It ends with its time, and not before.
   await expect(title(page)).toHaveText("40 words a minute", { timeout: 10_000 });
   expect(handed).toHaveLength(1);
-  expect(handed[0]).toMatchObject({ place: "exam:0192-a", lines: LINES });
+  expect(handed[0]).toMatchObject({ place: "exam:0192-a", language: "en", lines: LINES });
   expect(handed[0]!.keys).not.toBe("");
   // The hands go on for a moment after the end: what they type is not an answer.
   await page.waitForTimeout(1000);
@@ -85,7 +90,7 @@ test("without a network a test waits, and goes when the page is opened again", a
   network.away = false;
   await page.reload();
   await expect.poll(() => handed.length).toBe(1);
-  expect(handed[0]).toMatchObject({ place: "exam:0192-a", lines: LINES });
+  expect(handed[0]).toMatchObject({ place: "exam:0192-a", language: "en", lines: LINES });
   await expect(page.getByText("Your last test hasn’t reached the server yet.")).toBeHidden();
 });
 

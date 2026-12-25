@@ -142,6 +142,7 @@
   const code = $derived(glue === "\n");
   /** Read once: chosen on another device, a typeface must not change a text under the fingers. */
   const face = worn.typeface;
+  const chosen = untrack(() => ({ language, layout: layout.id }));
   const helped = $derived(app.settings.hands !== "never");
   const words = $derived({
     space: m.hands_space(),
@@ -336,14 +337,14 @@
       onfinish({ strokes, at }) {
         stay.over = true;
         clearTimeout(quiet);
-        onfinish({ lines, glue, manner, strokes, at });
+        onfinish({ ...chosen, lines, glue, manner, strokes, at });
       },
     });
     ending = () => session.finish();
     written = () => {
       const { strokes, at } = session.typed();
       const whole = cutShort(lines, manner, strokes);
-      return whole && { ...whole, glue, manner, at };
+      return whole && { ...chosen, ...whole, glue, manner, at };
     };
     const close = rules?.open?.(you);
     input.focus({ preventScroll: true });

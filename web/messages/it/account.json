@@ -60,6 +60,8 @@
   "account_reset": "{name}, scegli una nuova password",
   "account_reset_more": "Gli altri browser vengono scollegati e le tue passkey cancellate.",
   "account_login": "Entra in Battuta",
+  "account_again": "Entra di nuovo",
+  "account_again_more": "La tua sessione è chiusa.",
   "account_login_more": "Non hai un account? Chiedi un invito a chi gestisce il server.",
   "account_login_ask": "Non hai un account? Chiedi un invito a {contact}.",
   "account_login_what": "Qui impari a scrivere senza guardare i tasti.",

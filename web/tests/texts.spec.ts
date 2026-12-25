@@ -25,10 +25,20 @@ const goPast = (page: Page, stops: { start?: string; done: string; next: string 
     const { app } = await import(state);
     const { exerciseAt } = await import(exercise);
     if (start) await app.startAt(start);
-    const { text } = await exerciseAt(done);
+    const { text, language } = await exerciseAt(done);
+    const { layout } = app.settings;
     const letters: string[] = Array.from(text.lines.join(text.glue));
     const strokes = letters.map((key, index) => ({ key, at: index * 650, hold: 80 }));
-    await app.finish({ place: done, ...text, manner: "stop", strokes, at: Date.now() });
+    const typed = {
+      place: done,
+      language,
+      layout,
+      ...text,
+      manner: "stop",
+      strokes,
+      at: Date.now(),
+    };
+    await app.finish(typed);
     history.pushState(null, "", `/type/${next}`);
     dispatchEvent(new PopStateEvent("popstate"));
   }, stops);

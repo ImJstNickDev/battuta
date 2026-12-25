@@ -157,6 +157,8 @@
   "rivals_race_full_more": "{most} people at most. Open another room.",
   "rivals_race_elsewhere": "The race is open elsewhere",
   "rivals_race_elsewhere_more": "Continue in the other window.",
+  "rivals_race_closed": "The room has closed",
+  "rivals_race_closed_more": "The race has no result. Your exercise is saved.",
   "rivals_race_gone": "This room doesn’t exist",
   "rivals_race_gone_more": "The code is wrong or everybody has left.",
   "rivals_race_old": "Reload the page",

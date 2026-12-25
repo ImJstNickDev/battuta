@@ -1,14 +1,14 @@
 {
   "offline_title": "Battuta offline",
-  "offline_help": "Il percorso funziona già offline. Scarica il resto per i libri e le altre pagine.",
+  "offline_help": "Battuta funziona già offline. Scarica il resto per i libri e gli altri testi.",
   "offline_share": "{held} MB su {size}",
   "offline_all": "Hai scaricato tutto: {size} MB.",
   "offline_take": "Scarica il resto",
   "offline_taking": "Download in corso",
-  "offline_less": "Tieni solo il percorso",
+  "offline_less": "Tieni solo il necessario",
   "offline_failed": "Download interrotto. Riprova più tardi.",
   "offline_none": "In questo browser Battuta funziona solo online.",
-  "offline_arriving": "Download in corso. Poi il percorso funzionerà anche offline.",
+  "offline_arriving": "Download in corso. Poi Battuta funzionerà anche offline.",
   "offline_insecure": "Battuta funziona offline solo con un indirizzo https. Chiedi a chi gestisce il server.",
   "offline_arrived": "Download finito."
 }

@@ -326,7 +326,7 @@ Key logs that a backup lost come back only from the browser that has them, if it
 - the facts of the person take more than 500 MB already, about twelve years at an hour a day: then only `erase`, `reset` and `drop` are stored, up to 50 MB more. The database counts the bytes itself (`user.bytes`);
 - the title or the author of a text is longer than 480 bytes; its body is longer than 2 MB packed or 16 MB unpacked, or is not UTF-8; or the person has 20 texts already, or the request brings more than that.
 
-An answer holds at most 500 facts, or about 1 MB. `GET /runs/{id}/keys` gives the key log of one run: `{"keys": "<Base64>"}`, or `{}` if there is none.
+An answer holds at most 2000 facts, or about 1 MB, and travels with `Content-Encoding: deflate` to whoever accepts it. `GET /runs/{id}/keys` gives the key log of one run: `{"keys": "<Base64>"}`, or `{}` if there is none.
 
 ### Export
 
@@ -387,9 +387,9 @@ The server knows no time zones: the browser works out the moments of the next 30
 
 ## Offline
 
-`web/worker/` is the service worker. The page starts it three seconds after it has loaded, so that the first visit does not pay for it.
+`web/worker/` is the service worker. The page starts it three seconds after it is ready, so that the first visit does not pay for it.
 
-- `worker/build.ts` writes `sw.js` after the build, with the list of all files and their sizes. The files that the first pages need, from [the budgets](../tools/budgets.json), are kept at once. The others are kept when they are used, or all together if the person asks for it. A page of a book brings the whole book.
+- `worker/build.ts` writes `sw.js` after the build, with the list of all files and their sizes. All the pages and all the looks are kept at once, but not the administration, and with them the keyboards and what the first units of every language need. The page asks for what the next five units, the speed tests, the challenge of the week and the save of a day are made of (`app/quiet.ts`), again whenever the person, the unit or the keyboard changes. The other texts are kept when they are used, or all together if the person asks for it. A page of a book brings the whole book.
 - Every file below `/assets/` has its hash in its name, so the page decides the version: parts of two versions never meet. The page is kept only together with all the files it needs.
 - The files of `looks/` keep their names, so the version of the worker is worked out from what they hold too, and a new one asks for them again.
 - A new worker takes over at once, but the page that is open stays as it is, with its own files. It takes the new version when it goes to another page (`renew` in `app/router.svelte.ts`), never in the middle of a stop. Files of the version before go when no other page is open.
@@ -404,7 +404,7 @@ The icons come from `node tools/icons.ts`.
 
 `web/src/state/app.svelte.ts` holds the facts in the memory of the page, and pages read everything from there. What follows from the facts is worked out when somebody reads it, and again only after one of its inputs has changed.
 
-- **At the start** the last answer of the server says who is here, their facts are read from the disk, and the page is shown. Then the server is asked. Only a browser that has never had an answer waits for it, four seconds at most, because it decides which page comes first. `change` remembers the new answer at once: after signing out, a start without a network must not show the pages of whoever has gone away.
+- **At the start** the last answer of the server says who is here, their facts are read from the disk, and the page is shown. Then the server is asked. Only a browser that has never had an answer waits for it, four seconds at most, because it decides which page comes first. A new device also waits for the past of its person: four seconds for the first answer, then as long as there is more, and the page counts the runs that arrive (`arriving`). When the network goes away before the end, `whole` stays false and the header says that something is missing. `change` remembers the new answer at once: after signing out, a start without a network must not show the pages of whoever has gone away.
 - **A clock that is wrong** gives wrong days. Every answer of `GET /info` has the time of the server: when the two are half a day or more apart, the header says so, and until then nothing there or on the path speaks of days in a row. They are right again once the clock is.
 - **A session that ends elsewhere**, because it is old or somebody has closed it, takes nobody by surprise: the person stays in the memory of the page until they sign in again or choose to play as a guest. What they are typing is kept for them, and every other page is the question to sign in (`app.gone`). If they sign in from another tab, this one goes on.
 - **After a run** `finish` gives back what it has changed. Its day is the one of its first press: whoever began before midnight has saved that day. The runs in memory have no key logs; `strokes` and `withKeys` fetch them.

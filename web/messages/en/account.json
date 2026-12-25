@@ -60,6 +60,8 @@
   "account_reset": "{name}, choose a new password",
   "account_reset_more": "This signs out your other browsers and deletes your passkeys.",
   "account_login": "Sign in to Battuta",
+  "account_again": "Sign in again",
+  "account_again_more": "Your session has closed.",
   "account_login_more": "No account? Ask whoever runs the server for an invite.",
   "account_login_ask": "No account? Ask {contact} for an invite.",
   "account_login_what": "Learn to type without looking at the keys.",

@@ -192,13 +192,15 @@ export class Ledger {
 
   read(): Promise<Facts> {
     return this.#disk.look(async (page) => {
-      const [runs, events, exams, settings] = await Promise.all([
+      const [runs, events, exams, settings, whole] = await Promise.all([
         allRuns(page),
         page.all("events"),
         page.all("exams"),
         page.all("settings"),
+        page.get("meta", "whole"),
       ]);
       return {
+        whole: this.#user === GUEST || whole === 1,
         runs: runs.toSorted(inTime),
         events: events.toSorted(inTime),
         exams: exams.toSorted(inTime),
@@ -420,8 +422,9 @@ export class Ledger {
     sent: Sent,
   ): Promise<{ news: boolean; again: boolean } | undefined> {
     return this.#disk.change(async (page) => {
-      const [cursor = 0, outbox, known, settings] = await Promise.all([
+      const [cursor = 0, whole, outbox, known, settings] = await Promise.all([
         page.get("meta", "cursor"),
+        page.get("meta", "whole"),
         page.ids("outbox"),
         page.all("events"),
         page.all("settings"),
@@ -505,6 +508,10 @@ export class Ledger {
       const again = reply.again || undone.length > 0;
       if (again) await restart(page);
       page.put("meta", "cursor", again ? 0 : reply.cursor);
+      if (!again && !reply.more && !whole) {
+        page.put("meta", "whole", 1);
+        news = true;
+      }
       return { news, again };
     });
   }

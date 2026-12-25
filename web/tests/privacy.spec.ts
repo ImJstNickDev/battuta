@@ -101,6 +101,6 @@ test("nobody reads what somebody has typed, and what they erase is gone", async 
   await press(page, "Sign out");
   await expect(title(page)).toHaveText("Sign in to Battuta");
   await expect.poll(() => kept(page)).toBe("");
-  await expect(title(other)).toHaveText("Sign in to Battuta");
+  await expect(title(other)).toHaveText("Sign in again");
   expect(outside).toEqual([]);
 });

@@ -6,7 +6,6 @@ interface Chunk {
   readonly file: string;
   readonly isEntry?: boolean;
   readonly imports?: readonly string[];
-  readonly dynamicImports?: readonly string[];
   readonly css?: readonly string[];
   readonly assets?: readonly string[];
 }
@@ -20,11 +19,8 @@ export function namedBy(html: string): string[] {
   return Array.from(html.matchAll(/(?:src|href)="\/([^"]+)"/g), ([, file]) => file ?? "");
 }
 
-/**
- * The files that some sources need, and the ones that the page starts with. The parts of `src/`
- * that they load with `import()` come only if `later` asks for them.
- */
-export function filesFor(dist: string, sources: readonly string[], later = false): Set<string> {
+/** The files that some sources need, and the ones that the page starts with. */
+export function filesFor(dist: string, sources: readonly string[]): Set<string> {
   const chunks = chunksOf(dist);
   const files = new Set<string>();
   const seen = new Set<string>();
@@ -35,9 +31,6 @@ export function filesFor(dist: string, sources: readonly string[], later = false
     if (!chunk) throw new Error(`${name} is not in the built app: correct tools/budgets.json`);
     for (const file of [chunk.file, ...(chunk.css ?? []), ...(chunk.assets ?? [])]) files.add(file);
     chunk.imports?.forEach(visit);
-    // The entry can load every page.
-    if (!later || chunk.isEntry) return;
-    chunk.dynamicImports?.filter((other) => other.startsWith("src/")).forEach(visit);
   };
   for (const [name, { isEntry }] of Object.entries(chunks)) if (isEntry) visit(name);
   sources.forEach(visit);

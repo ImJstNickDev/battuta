@@ -233,6 +233,8 @@
     stay.over = true;
     const { strokes, lines: pieces, at } = rain;
     onfinish({
+      language,
+      layout: layout.id,
       lines: pieces,
       glue: "",
       manner: "stop",

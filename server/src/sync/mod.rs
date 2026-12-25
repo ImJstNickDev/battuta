@@ -18,11 +18,12 @@ use axum::{
     Json, Router,
     body::Bytes,
     extract::{DefaultBodyLimit, FromRequest as _, Path, Request, State},
-    http::{StatusCode, header},
+    http::{HeaderValue, StatusCode, header},
+    response::{IntoResponse as _, Response},
     routing::{get, post},
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use miniz_oxide::inflate::decompress_to_vec_zlib_with_limit;
+use miniz_oxide::{deflate::compress_to_vec_zlib, inflate::decompress_to_vec_zlib_with_limit};
 use rusqlite::{OptionalExtension as _, Row, Transaction};
 use serde::{
     Deserialize, Deserializer, Serialize,
@@ -70,8 +71,10 @@ const LONGEST_EVENT: usize = 32 << 10;
 const LONGEST_BODY: usize = 3 << 20;
 const LONGEST_SETTING: usize = 512 << 10;
 /// Facts in one answer, and about how many bytes. The tests have to turn pages too.
-const PAGE: u32 = if cfg!(test) { 7 } else { 500 };
+const PAGE: u32 = if cfg!(test) { 7 } else { 2000 };
 const PAGE_BYTES: usize = 1 << 20;
+/// Bytes of an answer that are worth compressing.
+const LONG: usize = 1 << 10;
 
 pub fn routes() -> Router<App> {
     Router::new()
@@ -80,7 +83,10 @@ pub fn routes() -> Router<App> {
         .route("/export", get(export::export))
 }
 
-async fn sync(State(app): State<App>, signed: Signed, request: Request) -> Answer<Json<SyncReply>> {
+async fn sync(State(app): State<App>, signed: Signed, request: Request) -> Answer<Response> {
+    let squeeze = (request.headers().get(header::ACCEPT_ENCODING))
+        .and_then(|kinds| kinds.to_str().ok())
+        .is_some_and(|kinds| kinds.contains("deflate"));
     to_the_end(async move {
         let late = |_| ApiError::Wait(2);
         let encoding = request.headers().get(header::CONTENT_ENCODING).cloned();
@@ -123,9 +129,28 @@ async fn sync(State(app): State<App>, signed: Signed, request: Request) -> Answe
         if erased {
             app.db.forget_deleted().await?;
         }
-        Ok(Json(reply))
+        written(&reply, squeeze)
     })
     .await
+}
+
+/// Years of runs reach a new computer in one go, and their texts are a tenth when compressed.
+fn written(reply: &SyncReply, squeeze: bool) -> Answer<Response> {
+    let json = serde_json::to_vec(reply).map_err(|error| ApiError::Internal(error.to_string()))?;
+    let squeeze = squeeze && json.len() > LONG;
+    let body = if squeeze {
+        compress_to_vec_zlib(&json, 1)
+    } else {
+        json
+    };
+    let mut response = ([(header::CONTENT_TYPE, "application/json")], body).into_response();
+    if squeeze {
+        let deflate = HeaderValue::from_static("deflate");
+        response
+            .headers_mut()
+            .insert(header::CONTENT_ENCODING, deflate);
+    }
+    Ok(response)
 }
 
 /// `SyncRequest` with its facts still closed, so that a broken one does not spoil the others.

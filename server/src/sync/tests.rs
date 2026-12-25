@@ -12,8 +12,9 @@ use axum::{
     http::{HeaderMap, Method, Request, StatusCode, header},
 };
 use http_body_util::{BodyExt as _, Full};
-use miniz_oxide::deflate::{compress_to_vec, compress_to_vec_zlib};
+use miniz_oxide::deflate::compress_to_vec;
 use serde_json::{Value, json};
+use tower::ServiceExt as _;
 use uuid::Builder;
 
 use super::{
@@ -22,6 +23,7 @@ use super::{
 };
 use crate::{
     engine::calendar::{DAY, Day},
+    static_files::Site,
     testing::{app, app_in, ask, count, person, send},
     wire::Role,
 };
@@ -1032,6 +1034,28 @@ async fn a_session_closed_meanwhile_stores_and_reads_nothing() {
         ));
         assert_eq!(count(&app, "SELECT count(*) FROM run").await, 0, "{close}");
     }
+}
+
+#[tokio::test]
+async fn a_long_answer_is_compressed_for_whoever_can_read_it() {
+    let (app, _folder) = app();
+    let cookie = person(&app, "Ada", Role::User).await;
+    let mut dice = Dice(1);
+    let runs: Vec<_> = (0..5).map(|_| run_at(&mut dice, now())).collect();
+    let runs: Vec<_> = runs.iter().collect();
+    let plain = synced(&app, &cookie, request(&json!(0), &runs, &[], &[])).await;
+    let asked = Request::post("/api/sync")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::ACCEPT_ENCODING, "gzip, deflate, br, zstd")
+        .header(header::COOKIE, &cookie)
+        .body(Body::from(request(&json!(0), &[], &[], &[]).to_string()))
+        .expect("valid request");
+    let answer = crate::router(app, Site::embedded()).oneshot(asked).await;
+    let answer = answer.expect("infallible service");
+    assert_eq!(answer.headers()[header::CONTENT_ENCODING], "deflate");
+    let packed = answer.into_body().collect().await.expect("whole body");
+    let json = decompress_to_vec_zlib_with_limit(&packed.to_bytes(), BODY).expect("zlib");
+    assert_eq!(serde_json::from_slice::<Value>(&json).ok(), Some(plain));
 }
 
 #[tokio::test]

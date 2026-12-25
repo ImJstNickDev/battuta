@@ -78,9 +78,11 @@ it("sends a run by itself, and tells the other tabs", async () => {
 
 it("keeps what it cannot send, and sends it when the network is back", async () => {
   network = false;
-  const { store, last } = await open();
+  const { store, told, last } = await open();
   await store.addRun(run("two"));
   expect(await store.sync()).toBe(false);
+  // It never says that the server answers before it has asked.
+  expect(told.filter(({ status }) => status.online)).toEqual([]);
   expect(last()).toMatchObject({ online: false, waiting: 1, lasting: true });
   network = true;
   page.dispatchEvent(new Event("online"));

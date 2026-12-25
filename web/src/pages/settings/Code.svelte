@@ -14,7 +14,7 @@
     void Promise.all([loadText(`code/${language}`), bring("typeface.code")]).then(([text]) => {
       if (!left) sample = text.split("\n").filter((line) => line && !NOTE.test(line)).slice(0, LINES).join("\n");
       return undefined;
-    });
+    }).catch(() => {});
     return () => (left = true);
   });
 </script>

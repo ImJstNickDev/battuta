@@ -109,6 +109,10 @@ test("says it when a part of the page cannot be loaded", async ({ page }) => {
   await page.keyboard.press("Space");
   await expect(title(page)).toHaveText("How do you type now?");
   await page.route(/Show/u, (route) => route.abort());
+  const again = page.waitForEvent("load");
+  await page.getByRole("button", { name: "No, I can already type" }).click();
+  // After an update the parts have other names: the page is read once more by itself.
+  await again;
   await page.getByRole("button", { name: "No, I can already type" }).click();
   await expect(title(page)).toHaveText("There was an error");
 });

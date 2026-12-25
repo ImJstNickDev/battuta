@@ -50,6 +50,15 @@ export function renew(): void {
   stale = true;
 }
 
+/** The address, read again from the server: after an update the parts of the old app are gone, and it
+ * brings the new ones. Once: the history remembers that it has been tried. */
+export function readAgain(): boolean {
+  if (history.state?.again) return false;
+  history.replaceState({ ...history.state, again: true }, "");
+  location.reload();
+  return true;
+}
+
 /** To another page. `instead` takes the place of this one: going back does not meet it again. */
 export function go(to: string, instead = false): void {
   if (to === location.pathname) return;

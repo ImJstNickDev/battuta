@@ -1,4 +1,5 @@
 /** What can wait until nobody is waiting: the first page is there, and works. */
+import { loadCommon, loadRare, loadSentences } from "../learn/content";
 import { branchPathOf } from "../learn/path";
 import { textFor } from "../learn/texts";
 import type { Course, Unit } from "../learn/types";
@@ -9,10 +10,16 @@ import { canServe, serve, settle } from "./worker";
 /** Units ahead whose texts are kept: about a week of practice. */
 const AHEAD = 5;
 
+let served: Promise<void> | undefined;
+
+/** Units whose texts are here, each with its keyboard. */
+const loaded = new Set<string>();
+
+/** Again whenever the person, the unit or the keyboard is another one, or the network is back. */
 export async function settleDown(): Promise<void> {
   if (canServe) {
     // A browser can refuse it, with the rest of the storage.
-    await serve().then(loadAhead).then(settle).catch(console.error);
+    await (served ??= serve()).then(loadAhead).then(settle).catch(console.error);
   }
   const me = app.info?.me;
   if (me && app.online) await renewReminder(me.id);
@@ -34,6 +41,8 @@ async function loadAhead(): Promise<void> {
   if (!path || !layout) return;
   const { course } = path;
   for (const unit of await unitsAhead(course)) {
+    const name = `${unit.id} ${layout.id}`;
+    if (loaded.has(name)) continue;
     // Two stops of the same kind are made of the same parts.
     const kinds = new Map(unit.stops.map((stop) => [stop.kind, stop]));
     for (const stop of kinds.values()) {
@@ -41,7 +50,11 @@ async function loadAhead(): Promise<void> {
       const request = { course, unit, stop, layout, usual: 1, seed: 0, slow: [] };
       await textFor({ ...request, hidden: new Set() });
     }
+    loaded.add(name);
   }
+  // The tests, the challenge of the week and what saves a day take from the whole language.
+  const { language } = course;
+  await Promise.all([loadCommon(language), loadRare(language), loadSentences(language)]);
 }
 
 /** The units to come: of the path, or of the branch that is open after it. */

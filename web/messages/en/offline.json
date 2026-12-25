@@ -1,14 +1,14 @@
 {
   "offline_title": "Battuta offline",
-  "offline_help": "The path works offline. Download the rest to get the books and other pages too.",
+  "offline_help": "Battuta works offline. Download the rest to get the books and the other texts too.",
   "offline_share": "{held} of {size} MB",
   "offline_all": "Everything is downloaded: {size} MB.",
   "offline_take": "Download the rest",
   "offline_taking": "Downloading",
-  "offline_less": "Keep only the path",
+  "offline_less": "Keep only what is needed",
   "offline_failed": "Download interrupted. Try again later.",
   "offline_none": "Battuta only works online in this browser.",
-  "offline_arriving": "Downloading. When it’s done, the path works offline too.",
+  "offline_arriving": "Downloading. When it’s done, Battuta works offline too.",
   "offline_insecure": "Battuta only works offline from an https address. Ask whoever runs the server.",
   "offline_arrived": "Download finished."
 }

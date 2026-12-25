@@ -284,7 +284,8 @@ test("signed out from elsewhere while typing: the exercise stays with its owner"
   await playWhile(page, address, () => page.context().clearCookies());
   await page.getByRole("button", { name: "Press space" }).press("Space");
   await page.getByRole("button", { name: "Press space" }).press("Space");
-  await expect(title(page)).toHaveText("Sign in to Battuta");
+  await expect(title(page)).toHaveText("Sign in again");
+  await expect(page.getByText("What you typed is saved in this browser.")).toBeVisible();
   await signIn(page, "Ada");
   // Nobody asks whose it is, and the next stop is there.
   await expect(page).toHaveURL(/\/type\/stop:en\.fj\.2$/u);

@@ -39,7 +39,6 @@ import {
   type Exam,
   type Glue,
   type Manner,
-  partsOf,
   type Run,
   type Settings,
   type Stroke,
@@ -60,14 +59,15 @@ import { settingsIn } from "./settings";
 /** What a page knows about a text that has just been typed. */
 export interface Typed {
   readonly place: string;
+  /** Both as they were at the beginning of the text: another tab can choose others meanwhile. */
+  readonly language: string;
+  readonly layout: string;
   readonly lines: readonly string[];
   readonly glue: Glue;
   readonly manner: Manner;
   readonly strokes: readonly Stroke[];
   /** Unix time of the first press. */
   readonly at: number;
-  /** Only when its place does not say it: a challenge from somebody who types another language. */
-  readonly language?: string;
   /** Only in the games. */
   readonly words?: { readonly taken: number; readonly all: number };
 }
@@ -109,13 +109,12 @@ export interface Outcome {
 /** Milliseconds that a page waits for the server, when only its answer can say what to show. */
 const PATIENCE = 4000;
 
-const soon = (work: Promise<unknown>): Promise<unknown> =>
-  Promise.race([
-    work,
-    new Promise((resolve) => {
-      setTimeout(resolve, PATIENCE);
-    }),
-  ]);
+/** `work` gets a function to call when the server has answered: then it is worth waiting on. */
+const soon = (work: (answered: () => void) => Promise<unknown>): Promise<unknown> =>
+  new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, PATIENCE);
+    work(() => clearTimeout(timer)).then(resolve, reject);
+  });
 
 /** On the keyboards used so far. The same course each time: its word lists are kept with it. */
 const courses = new Map<string, Promise<Course>>();
@@ -176,6 +175,12 @@ export class App {
   ready = $state(false);
   /** Facts still to be sent. */
   waiting = $state(0);
+  /** False when the browser keeps nothing: what is typed goes away with the page. */
+  lasting = $state(true);
+  /** False on a new device, until everything from the others is here. */
+  whole = $state(true);
+  /** Runs that have come so far, while the first answers bring a long past to a new device. */
+  arriving = $state<number>();
 
   settings = $state.raw<Readonly<Settings>>(DEFAULTS);
   /** In the order of their time, without their key logs: `withKeys` has them. */
@@ -245,16 +250,21 @@ export class App {
     });
     const last = rememberedInfo();
     if (last) {
-      await this.#next(() => this.#enter(last, false));
+      await this.#next(() => this.#enter(last));
       void this.#ask();
     } else {
       // The answer decides which page comes first.
-      await soon(this.#ask());
-      if (!this.#store) await this.#next(() => this.#enter(this.info, false));
+      await soon(() => this.#ask());
+      if (!this.#store) await this.#next(() => this.#enter(this.info));
       if (!this.settings.locale && !extractLocaleFromNavigator())
         await speak(this.info?.language ?? "");
     }
     this.ready = true;
+  }
+
+  /** Only this page has some of what was typed: closed, it takes that away. */
+  get loose(): boolean {
+    return !this.lasting && !this.online && this.waiting > 0;
   }
 
   get path(): PathState | undefined {
@@ -299,21 +309,18 @@ export class App {
 
   /** Keeps a run, sends it, and says what it has changed. */
   async finish(typed: Typed): Promise<Outcome> {
-    const { place, lines, glue, manner, strokes, at, words } = typed;
-    const named = partsOf(place)[1];
-    const language = typed.language ?? (isLanguage(named) ? named : undefined);
-    const { language: chosen, layout } = this.settings;
+    const { place, language, layout, lines, glue, manner, strokes, at, words } = typed;
     const [keys, course] = await Promise.all([
       pack(strokes),
       // Without its course the run counts all the same: only the path has nothing to say about it.
-      this.courseIn(language ?? chosen).catch(() => undefined),
+      this.courseIn(language).catch(() => undefined),
     ]);
     const run: Omit<Run, "keys"> = {
       id: newId(),
       at,
       day: dayOf(at),
       place,
-      language: language ?? chosen,
+      language,
       layout,
       lines: [...lines],
       glue,
@@ -476,7 +483,7 @@ export class App {
     return this.#next(async () => {
       // Before anybody else comes in: what a guest leaves goes to them.
       if (erased && (info.me?.id ?? "guest") !== this.#user) await forget(this.#user);
-      await this.#enter(info, true);
+      await this.#enter(info);
     });
   }
 
@@ -490,8 +497,7 @@ export class App {
     return this.#coming;
   }
 
-  /** `asked`: the server has just said who this is, so it is worth waiting for what it has. */
-  async #enter(info: Info | undefined, asked: boolean): Promise<void> {
+  async #enter(info: Info | undefined): Promise<void> {
     const user = info?.me?.id ?? "guest";
     if (this.#store && user === this.#user) {
       this.info = info;
@@ -500,22 +506,32 @@ export class App {
     let store: Store | undefined;
     let told: Status | undefined;
     let missed = false;
+    let answered: (() => void) | undefined;
     const listen: Listener = (status, news) => {
       told = status;
-      if (store && store === this.#store) this.#hear(status, news);
-      else missed ||= news;
+      if (store && store === this.#store) return this.#hear(status, news);
+      missed ||= news;
+      if (!answered || status.confirmed === 0) return;
+      answered();
+      this.arriving = status.confirmed;
     };
-    store = await openStore(user, listen);
-    let facts = await store.read();
-    if (asked && user !== "guest" && facts.runs.length === 0 && facts.settings.size === 0) {
-      // A new browser: without this, whoever has come far would see the first step.
-      await soon(store.sync());
-      facts = await store.read();
+    const opened = await openStore(user, listen);
+    store = opened;
+    let facts = await opened.read();
+    if (!facts.whole) {
+      // A new device: without this, whoever has come far would see the first step.
+      await soon((heard) => {
+        answered = heard;
+        return opened.sync();
+      });
+      answered = undefined;
       missed = false;
+      facts = await opened.read();
     }
     const before = this.#store;
     this.#user = user;
-    this.#take(store, info, facts);
+    this.#take(opened, info, facts);
+    this.arriving = undefined;
     before?.close();
     if (told) this.#hear(told, missed);
     await speak(this.settings.locale);
@@ -528,7 +544,8 @@ export class App {
     this.#fill(facts);
   }
 
-  #fill({ runs, events, exams, settings }: Facts): void {
+  #fill({ runs, events, exams, settings, whole }: Facts): void {
+    this.whole = whole;
     this.runs = runs;
     this.events = events;
     this.exams = exams;
@@ -536,10 +553,10 @@ export class App {
     void this.#prepare();
   }
 
-  #hear({ online, signedOut, waiting }: Status, news: boolean): void {
-    // The store of a guest never asks the server.
-    if (this.#user !== "guest") this.online = online;
+  #hear({ online, signedOut, waiting, lasting }: Status, news: boolean): void {
+    if (online !== undefined) this.online = online;
     this.waiting = waiting;
+    this.lasting = lasting;
     // `gone`: they may have signed in again in another tab.
     if (signedOut || this.gone) void this.#ask();
     if (news) this.#reading = this.#read();

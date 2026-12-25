@@ -3,8 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, globSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { build } from "vite";
-import budgets from "../../tools/budgets.json" with { type: "json" };
-import { filesFor, namedBy } from "../../tools/manifest.ts";
+import { chunksOf, filesFor, namedBy } from "../../tools/manifest.ts";
 import { compress } from "../../tools/precompress.ts";
 
 const DIST = join(import.meta.dirname, "../dist");
@@ -18,11 +17,16 @@ function sizeOf(file: string): number {
 const ICON = "favicon.svg";
 const html = readFileSync(join(DIST, "index.html"), "utf8");
 const named = namedBy(html).filter((file) => file.startsWith("assets/"));
-const needed = new Set([ICON, ...named, ...filesFor(DIST, budgets.firstPages, true)]);
+// Without a network all of the app works, but the pages of the administrators: they need the server.
+// Every language begins, on every keyboard.
+const EVERYBODY =
+  /^(src\/(?!pages\/admin)|virtual:content\/(layouts\/|languages\/[^/]+\/(course|early)$))/u;
+const parts = Object.keys(chunksOf(DIST)).filter((name) => EVERYBODY.test(name));
 const found = (pattern: string) =>
   globSync(pattern, { cwd: DIST, exclude: ["**/*.{br,gz}"] }).toSorted();
 /** The names of these stay the same when they change. */
 const plain = [ICON, ...found("looks/*")];
+const needed = new Set([...plain, ...named, ...filesFor(DIST, parts)]);
 const files = [...plain, ...found("assets/*")];
 const list = Object.fromEntries(
   files.map((file) => [`/${file}`, [sizeOf(file), needed.has(file) ? 1 : 0]]),

@@ -59,7 +59,7 @@ export class Versions {
         return;
       }
       this.asked.push(path);
-      const file = /^\/(assets\/|[^/]*\.)/u.test(path) ? path.slice(1) : "index.html";
+      const file = /^\/((assets|looks)\/|[^/]*\.)/u.test(path) ? path.slice(1) : "index.html";
       const name = this.updated
         ? names.find((one) => one.replace(HASHED, (_all, hash) => `-${nextHash(hash)}`) === file)
         : names.find((one) => one === file);

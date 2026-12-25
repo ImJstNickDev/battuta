@@ -9,7 +9,7 @@
   "reminder_home": "On iPhone and iPad press Share, then “Add to Home Screen”. Open Battuta from there.",
   "reminder_none": "This browser doesn’t support notifications.",
   "reminder_refused": "The browser blocks notifications from Battuta. Allow them from the icon next to the address.",
-  "reminder_offline": "The server isn’t answering, so the time hasn’t changed. Try again later.",
+  "reminder_offline": "The server isn’t answering. Choose the time later.",
   "reminder_failed": "The browser isn’t receiving notifications. Look for “push messaging” in its settings.",
   "reminder_name": "One reminder a day",
   "reminder_today": "Next one: today at {hour}.",

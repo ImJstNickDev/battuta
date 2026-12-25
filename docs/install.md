@@ -170,6 +170,7 @@ docker compose run --rm -T battuta restore - < battuta.db
 - The database that was there before goes into `backup`, with a name that ends in `-restore.db`. If it was too damaged for a normal backup, it goes there as it is, and its name ends in `-damaged.db`.
 - If the power goes in the middle, the next start finds either the old database or the new one, whole.
 - What people typed after the backup comes back from their browsers, when they next open Battuta.
+- Official tests taken after the backup do not come back, because only the server can judge them: a rank won with them has to be won again.
 - What people erased after the backup is there again. A browser in which they are still signed in erases it once more, when they next open Battuta. The others have to erase it again.
 - Whoever joined after the backup is not in it: they need a new invite, and what they typed does not come back.
 - Links for a new password that were still open stop working: make new ones.

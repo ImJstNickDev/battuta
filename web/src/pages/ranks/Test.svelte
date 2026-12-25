@@ -81,8 +81,8 @@
   });
 
   async function finish(paper: Paper, written: Written): Promise<void> {
-    const { settings, exams: earlier } = app;
-    const outcome = await app.finish({ place: `exam:${paper.id}`, language: settings.language, ...written });
+    const { exams: earlier } = app;
+    const outcome = await app.finish({ place: `exam:${paper.id}`, ...written });
     tests.keep(paper);
     // A server that takes its time does not keep the hands on a page that is over.
     await Promise.race([tests.handIn(outcome.run), new Promise((resolve) => setTimeout(resolve, 1500))]);
@@ -93,16 +93,16 @@
   const result = $derived.by((): Result | undefined => {
     if (!over) return undefined;
     const { paper, outcome, earlier } = over;
-    const { settings } = app;
+    const { run } = outcome;
     const judgement = told ?? (tests.judged?.id === paper.id ? tests.judged.judgement : "away");
     const unread =
       typeof judgement !== "string" && judgement.counts && !app.exams.some(({ id }) => id === paper.id);
     const exams = unread ? [...app.exams, judgement] : app.exams;
     // Its season is the one of the day in which it began: midnight may have come since.
-    const rank = (known: typeof exams) => rankOf(known, settings.language, settings.layout, outcome.run.day);
+    const rank = (known: typeof exams) => rankOf(known, run.language, run.layout, run.day);
     const [before, after] = [rank(earlier), rank(exams)];
-    const valid = validOf(exams, after, settings);
-    return { before, after, valid, score: outcome.run.score, judgement, until: paper.until };
+    const valid = validOf(exams, after, run);
+    return { before, after, valid, score: run.score, judgement, until: paper.until };
   });
 
   function again(): void {

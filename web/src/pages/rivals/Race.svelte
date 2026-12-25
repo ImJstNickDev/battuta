@@ -77,6 +77,9 @@
     return typed || mine.place ? "arrived" : "typing";
   });
 
+  /** Why there is no way back into the room. Nobody loses the text under their hands for it, or a result. */
+  const refused = $derived(now === "typing" || now === "over" ? undefined : live?.refused);
+
   const lanes = $derived(
     runners.map(
       ({ id, person, at: letter, place, here }): Lane => ({
@@ -128,7 +131,7 @@
 
   async function onfinish(written: Written): Promise<void> {
     typed = true;
-    const record = await recordOf((await app.finish({ place: `race:${code}`, language: race?.language ?? app.settings.language, ...written })).run);
+    const record = await recordOf((await app.finish({ place: `race:${code}`, ...written })).run);
     if (record) live?.done(record);
   }
 
@@ -186,14 +189,15 @@
 {#snippet lanesAbove()}
   <div class="above">
     {@render track()}
-    <p role="status">{live?.lost ? m.rivals_race_lost() : ""}</p>
+    <p role="status">{live?.refused === "gone" ? m.rivals_race_closed() : live?.lost ? m.rivals_race_lost() : ""}</p>
     <p class="unseen" aria-live="polite">{spoken}</p>
   </div>
 {/snippet}
 
 {#snippet again()}
   <div class="again">
-    {#if hosting}
+    {#if live?.refused}<p>{m.rivals_race_closed()}</p>
+    {:else if hosting}
       <SpaceBar alone deaf={1200} label={m.rivals_race_again()} onpress={() => live?.start()} />
       <p>{m.rivals_race_again_more()}</p>
     {:else if host}<p>{m.rivals_race_again_wait({ name: host.person.name })}</p>{/if}
@@ -203,9 +207,11 @@
 {/snippet}
 
 <Gate>
-  {#if live?.refused}
-    {@const why = REFUSED[live.refused]}
-    {#if live.refused === "old" || live.refused === "slow"}
+  {#if refused === "gone" && typed}
+    <Out title={m.rivals_race_closed()} lead={m.rivals_race_closed_more()} name={m.rivals_name()} label={m.rivals_back_space()} onpress={() => go("/rivals")} />
+  {:else if refused}
+    {@const why = REFUSED[refused]}
+    {#if refused === "old" || refused === "slow"}
       <Out title={why.title()} lead={why.more({ most: MOST })} name={m.rivals_race()} label={m.rivals_race_return()} onpress={() => location.reload()} />
     {:else}
       <Out title={why.title()} lead={why.more({ most: MOST })} name={m.rivals_name()} label={m.rivals_back_space()} onpress={() => go("/rivals")} />

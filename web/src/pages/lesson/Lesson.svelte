@@ -1,7 +1,7 @@
 <script lang="ts">
   import { isWeekly } from "../../game/hard";
   import { untrack } from "svelte";
-  import { go } from "../../app/router.svelte";
+  import { go, renew } from "../../app/router.svelte";
   import type { PageProps } from "../../app/routes";
   import { AGAIN } from "../../learn/free";
   import { m } from "../../paraglide/messages";
@@ -69,12 +69,18 @@
   async function finish(task: Task, written: Written): Promise<void> {
     if (task.seconds && leftAlone(written.strokes, task.seconds)) return leave();
     try {
-      const outcome = await app.finish({ place: task.place, language: task.language, ...written });
+      const outcome = await app.finish({ place: task.place, ...written });
       if (rival !== null) {
         leave();
         return;
       }
-      const parts = await theEnd();
+      const parts = await theEnd().catch(() => undefined);
+      if (!parts) {
+        // An update has taken it away. The run is kept, and the path shows its stars.
+        if (app.online) renew();
+        leave();
+        return;
+      }
       end = {
         task,
         outcome,
@@ -104,7 +110,7 @@
     if (left) return;
     left = true;
     try {
-      if (written) await app.finish({ place: task.place, language: task.language, ...written });
+      if (written) await app.finish({ place: task.place, ...written });
       leave();
     } catch (error) {
       failed = error;

@@ -97,7 +97,16 @@ function typed(place: string, text: string, slips = 0, at = Date.now()): Typed {
     if (index < slips) strokes.push({ key: "#", at: strokes.length * 200, hold: 80 });
     strokes.push({ key, at: strokes.length * 200, hold: 80 });
   }
-  return { place, lines: [text], glue: " ", manner: "stop", strokes, at };
+  return {
+    place,
+    language: "it",
+    layout: "it-linux",
+    lines: [text],
+    glue: " ",
+    manner: "stop",
+    strokes,
+    at,
+  };
 }
 
 const TEXT = "fj fj jf jf ff jj fj fj jf jf ff jj fj fj jf jf fj j";
@@ -317,6 +326,46 @@ describe("people", () => {
     expect(app.settings.theme).toBe("dark");
   });
 
+  it("counts a long past while it arrives, and shows nothing of it before the end", async () => {
+    me = PERSON;
+    await keep(USER, old("a", 2), old("b", 1), old("c", 0));
+    await forget(USER);
+    server.page = 1;
+    const app = new App();
+    const seen: (number | undefined)[] = [];
+    const answer = server.answer.bind(server);
+    vi.spyOn(server, "answer").mockImplementation((request) => {
+      seen.push(app.arriving);
+      expect(app.runs).toEqual([]);
+      return answer(request);
+    });
+    await app.open();
+    expect(seen[0]).toBeUndefined();
+    expect(seen).toEqual(expect.arrayContaining([1, 2]));
+    expect(app).toMatchObject({ arriving: undefined, whole: true });
+    expect(app.runs).toHaveLength(3);
+  });
+
+  it("says that a part is missing, when the network goes away halfway", async () => {
+    me = PERSON;
+    await keep(USER, old("a", 1), old("b", 0));
+    await forget(USER);
+    server.page = 1;
+    const answer = server.answer.bind(server);
+    const once = vi.spyOn(server, "answer").mockImplementation((request) => {
+      network = false;
+      return answer(request);
+    });
+    const app = await open();
+    expect(app).toMatchObject({ arriving: undefined, whole: false, online: false });
+    expect(app.runs).toHaveLength(1);
+    once.mockRestore();
+    network = true;
+    await app.sync();
+    await vi.waitFor(() => expect(app.whole).toBe(true));
+    expect(app.runs).toHaveLength(2);
+  });
+
   it("shows what another tab has added, and never loses what is being typed here", async () => {
     const [one, other] = [await open(), await open()];
     await Promise.all([
@@ -393,8 +442,8 @@ describe("the end of a text", () => {
     const app = await open();
     const { branches } = await loadCourse("en");
     const [first, second] = branches.find(({ units }) => units.length > 1)?.units ?? [];
-    const { opened, run } = await app.finish(typed(`stop:${first?.id}.challenge`, TEXT));
-    expect(run.language).toBe("en");
+    const challenge = typed(`stop:${first?.id}.challenge`, TEXT);
+    const { opened } = await app.finish({ ...challenge, language: "en" });
     expect(opened?.id).toBe(second?.id);
   });
 
@@ -425,6 +474,13 @@ describe("the end of a text", () => {
     expect(hard).toMatchObject({ passed: true, pause: true, streak: { pauses: 1 } });
     const again = await app.finish(typed("hard:it.2026-W52", TEXT));
     expect(again).toMatchObject({ passed: true, pause: false });
+  });
+
+  it("keeps the keyboard that was typed on, when another tab has chosen a new one", async () => {
+    const app = await open();
+    app.set("layout", "us");
+    const { run } = await app.finish(typed("stop:it.fj.1", TEXT));
+    expect(run.layout).toBe("it-linux");
   });
 
   it("names what was won with it, once", async () => {

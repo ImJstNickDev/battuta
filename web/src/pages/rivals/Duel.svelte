@@ -87,7 +87,7 @@
 
   async function onfinish(written: Written): Promise<void> {
     clearInterval(running);
-    const { run } = await app.finish({ place, language: duel?.row.language ?? app.settings.language, ...written });
+    const { run } = await app.finish({ place, ...written });
     doing = await answer(run);
     void soundEnd({ stars: doing === "open" && seen?.state === "won" ? 3 : 1 });
     await tick();

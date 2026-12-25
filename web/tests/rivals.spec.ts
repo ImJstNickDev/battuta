@@ -191,7 +191,19 @@ test("two people race in a room, also when the network goes away for a moment", 
   await rosa.keyboard.press("Space");
   await expect(field(milo)).toBeFocused();
   await expect(milo.locator(".wait")).toHaveCount(0);
-  expect(await textOf(milo)).not.toBe(text);
+  const other = await textOf(milo);
+  expect(other).not.toBe(text);
+
+  // The server is started again, and its rooms are gone: the hands go on, and so does the run.
+  await byHand(milo, other.slice(0, 20));
+  await installation.stop();
+  await installation.start();
+  await byHand(milo, other.slice(20));
+  await expect(title(milo)).toHaveText("The room has closed");
+  await milo.goto("/");
+  await expect(milo.locator("header .person")).toContainText("points");
+  const { runs } = await (await milo.request.get(`${installation.address}/api/export`)).json();
+  expect(runs).toHaveLength(2);
 });
 
 test("the leaderboards show nobody who has not joined, and let everybody out", async ({

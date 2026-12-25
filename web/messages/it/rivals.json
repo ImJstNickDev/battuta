@@ -157,6 +157,8 @@
   "rivals_race_full_more": "Al massimo entrano {most} persone. Apri un’altra stanza.",
   "rivals_race_elsewhere": "Hai già aperto la gara",
   "rivals_race_elsewhere_more": "Continua nell’altra finestra.",
+  "rivals_race_closed": "La stanza si è chiusa",
+  "rivals_race_closed_more": "La gara non ha un risultato. Il tuo esercizio è salvato.",
   "rivals_race_gone": "Questa stanza non c’è",
   "rivals_race_gone_more": "Il codice è sbagliato o sono usciti tutti.",
   "rivals_race_old": "Ricarica la pagina",

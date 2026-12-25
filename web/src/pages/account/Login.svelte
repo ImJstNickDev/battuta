@@ -107,14 +107,19 @@
   /** Exercises of somebody who could play here without an account, until today. */
   const count = $derived(app.info?.guests === false && !app.info.me ? app.runs.length : 0);
   const lead = $derived(
-    [
-      count > 0 && m.account_closed_more({ count, runs: inFigures(count) }),
-      count === 0 && app.info?.guests === false && m.account_login_what(),
-      contact ? m.account_login_ask({ contact }) : m.account_login_more(),
-    ]
+    (app.gone
+      ? [m.account_again_more(), app.waiting > 0 && m.app_failed_more()]
+      : [
+          count > 0 && m.account_closed_more({ count, runs: inFigures(count) }),
+          count === 0 && app.info?.guests === false && m.account_login_what(),
+          contact ? m.account_login_ask({ contact }) : m.account_login_more(),
+        ]
+    )
       .filter(Boolean)
       .join(" "),
   );
+  /** Whoever was signed out from elsewhere has not asked for this page. */
+  const title = $derived(app.gone ? m.account_again() : count > 0 ? m.account_closed() : m.account_login());
   const whom = $derived(contact ? m.account_lost_contact({ contact }) : m.account_lost_more());
   const inName = $derived(missing === "name" ? m.account_login_name_missing() : "");
   const inPassword = $derived(missing === "password" ? m.account_login_password_missing() : "");
@@ -140,7 +145,7 @@
   <Guest />
 {:else}
   <Climb
-    title={lost ? m.account_lost() : count > 0 ? m.account_closed() : m.account_login()}
+    title={lost ? m.account_lost() : title}
     name={m.account_in()}
     lead={lost ? whom : door.left > 0 ? m.account_out_left({ count: door.left }) : lead}
     {told}
