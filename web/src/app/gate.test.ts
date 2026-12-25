@@ -1,0 +1,38 @@
+import { expect, test } from "vitest";
+import type { Role } from "../api/generated/Role";
+import { admitted } from "./gate";
+
+const signed = (role: Role) => ({
+  setup: false,
+  guests: false,
+  me: { id: 1, name: "Ada", role, passkeys: 0 },
+});
+const nobody = { setup: false, guests: false, me: null };
+
+test("before the owner exists there is only the first page", () => {
+  for (const path of ["/", "/login", "/privacy", "/setup"])
+    expect(admitted(path, { ...nobody, setup: true })).toBe("/setup");
+});
+
+test("whoever has not signed in is asked to, and then gets the page they wanted", () => {
+  for (const path of ["/", "/duel/abc", "/admin/users"]) {
+    expect(admitted(path, nobody)).toBe("/login");
+    expect(admitted(path, signed("owner"))).toBe(path);
+  }
+  for (const path of ["/join", "/reset", "/sources", "/privacy"])
+    expect(admitted(path, nobody)).toBe(path);
+  expect(admitted("/login", signed("user"))).toBe("/");
+});
+
+test("guests go everywhere but to the administration", () => {
+  const guest = { ...nobody, guests: true };
+  expect(admitted("/shop", guest)).toBe("/shop");
+  expect(admitted("/login", guest)).toBe("/login");
+  expect(admitted("/admin", guest)).toBeUndefined();
+  expect(admitted("/admin/users", signed("user"))).toBeUndefined();
+  expect(admitted("/admin/users", signed("admin"))).toBe("/admin/users");
+});
+
+test("without an answer of the server nothing is locked", () => {
+  expect(admitted("/me", undefined)).toBe("/me");
+});

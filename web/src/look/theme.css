@@ -98,8 +98,52 @@
   text-wrap: pretty;
 }
 
+/* It has the focus when its page opens, but there is nothing to press. */
+.battuta h1:focus-visible {
+  outline: none;
+}
+
+/* Links, and the buttons that look like them. Without weight: a page can draw its own. */
+:where(.battuta a, .battuta .link) {
+  color: inherit;
+  text-decoration: underline 2px;
+  text-underline-offset: 0.2em;
+}
+
+:where(.battuta a, .battuta .link:enabled):hover {
+  text-decoration-thickness: 4px;
+}
+
+/* What the browser draws by itself stays its own, in our colours. */
+.battuta {
+  accent-color: var(--you);
+}
+
+.battuta [type="file"] {
+  max-width: 100%;
+  font: inherit;
+}
+
+.battuta ::file-selector-button {
+  min-height: 3rem;
+  margin-right: 0.75rem;
+  padding: 0 2rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--done);
+  color: var(--on-done);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  /* It leans like the others, but its words cannot be stood up again. */
+  clip-path: polygon(0 0, calc(100% - 1.25rem) 0, 100% 100%, 1.25rem 100%);
+}
+
 /* What the white step says: a name as big as its step allows, a few words, the space bar. */
 .battuta .strike {
+  /* What is drawn on white is dark in both themes, the focus too. */
+  --ink: var(--on-strike);
+
   position: absolute;
   inset: 0 auto 0 0;
   display: grid;
@@ -139,6 +183,12 @@
   display: block;
   height: 100%;
   background: var(--done);
+}
+
+/* Less motion, asked here and not to the system. The bar that follows a clock is not motion. */
+:root[data-motion="less"] :not(.clock > i) {
+  animation: none !important;
+  transition: none !important;
 }
 
 @media (forced-colors: active) {

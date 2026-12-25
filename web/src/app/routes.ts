@@ -5,7 +5,10 @@ export interface PageProps {
   readonly params: Readonly<Record<string, string>>;
 }
 
-export type Load = () => Promise<{ default: Component<PageProps> }>;
+/** Most of the pages have nothing to read in their address. */
+export type Load = () => Promise<{
+  default: Component<PageProps> | Component<Record<string, never>>;
+}>;
 
 export const ROUTES: Readonly<Record<string, Load>> = {
   "/": () => import("../pages/path/Path.svelte"),
@@ -31,5 +34,8 @@ export const ROUTES: Readonly<Record<string, Load>> = {
   "/admin": () => import("../pages/admin/Admin.svelte"),
   "/admin/:part": () => import("../pages/admin/Admin.svelte"),
   // To look at the parts of `look/` by themselves. A build knows nothing of them.
-  ...(import.meta.env.DEV && { "/look/hands": () => import("../pages/look/LookAtHands.svelte") }),
+  ...(import.meta.env.DEV && {
+    "/look": () => import("../pages/look/Look.svelte"),
+    "/look/hands": () => import("../pages/look/LookAtHands.svelte"),
+  }),
 };

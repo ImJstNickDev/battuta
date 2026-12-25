@@ -1,54 +1,140 @@
 <script lang="ts">
   import "../look/base.css";
   import "../look/theme.css";
+  import { type Component, tick, untrack } from "svelte";
+  import { toTitle } from "../look/focus";
+  import SpaceBar from "../look/SpaceBar.svelte";
+  import Stairs from "../look/Stairs.svelte";
+  import Upright from "../look/Upright.svelte";
+  import { looksOf, worn } from "../look/worn.svelte";
   import { m } from "../paraglide/messages";
   import { app } from "../state/app.svelte";
-  import { follow, here } from "./router.svelte";
+  import { admitted } from "./gate";
+  import Header from "./Header.svelte";
+  import Page from "./Page.svelte";
+  import { follow, go, here, placeOf, renew, startAt } from "./router.svelte";
+  import type { PageProps } from "./routes";
+  import { paint } from "./theme";
 
-  const place = $derived(here());
+  type Shown = ({ Page: Component<PageProps> } & PageProps) | { wrong: "lost" | "failed" };
+
+  /** The page on the screen: it stays until the next one is here. */
+  let shown = $state.raw<Shown>();
+  const target = $derived(admitted(here().path, app.info));
 
   $effect(follow);
-  $effect(() => void app.open());
+  $effect(() => paint(app.settings));
+  $effect(() => void Object.assign(worn, looksOf(app.settings)));
   $effect(() => {
-    const { theme } = app.settings;
-    document.documentElement.style.colorScheme = theme === "auto" ? "" : theme;
+    app.open().catch((error: unknown) => {
+      console.error(error);
+      shown = { wrong: "failed" };
+    });
   });
+
+  let version: string | undefined;
+  $effect(() => {
+    const now = app.info?.version;
+    if (version && now !== version) renew();
+    version ??= now;
+  });
+
+  $effect(() => {
+    if (!app.ready) return;
+    const { path } = here();
+    // The question to sign in takes the place of the page, and leaves the address alone.
+    if (target && target !== path && target !== "/login") {
+      go(target, true);
+      return;
+    }
+    let left = false;
+    untrack(() => void open(target ?? "", () => left));
+    return () => (left = true);
+  });
+
+  async function open(path: string, left: () => boolean): Promise<void> {
+    const { load, params } = placeOf(path);
+    let next: Shown = { wrong: "lost" };
+    try {
+      if (load) next = { Page: (await load()).default as Component<PageProps>, params };
+    } catch (error) {
+      console.error(error);
+      next = { wrong: "failed" };
+    }
+    if (left()) return;
+    // After an update the parts of the old app are gone: the address, read again, brings the new
+    // ones. Once: the history remembers that it has been tried.
+    if ("wrong" in next && next.wrong === "failed" && app.online && !history.state?.again) {
+      history.replaceState({ ...history.state, again: true }, "");
+      location.reload();
+      return;
+    }
+    const first = !shown;
+    // Every page has its own, and nobody should read the one of the page before.
+    document.title = "Battuta";
+    shown = next;
+    await tick();
+    if (first) return;
+    scrollTo(0, startAt());
+    // The link that was pressed is gone, unless the new page has already chosen where to begin.
+    if (document.activeElement === document.body) toTitle();
+  }
 </script>
 
-{#snippet wrong(title: string, more: string)}
-  <main class="battuta sky wrong">
-    <h1>{title}</h1>
-    <p>{more}</p>
-    <p><a href="/">{m.app_home()}</a></p>
-  </main>
+<!-- One step, and the ball waits on it: the way out of here. -->
+{#snippet out(title: string, lead: string, name: string, label: string, onpress: () => void)}
+  <Page over ground="sky" {title} {lead}>
+    <Stairs count={6} here={0} tempo={60}>
+      {#snippet step(index)}
+        {#if index === 0}
+          <div class="strike">
+            <h2 style:--letters={name.length}><Upright text={name} /></h2>
+            <p></p>
+            <SpaceBar {label} {onpress} />
+          </div>
+        {/if}
+      {/snippet}
+    </Stairs>
+  </Page>
 {/snippet}
 
-{#if app.ready}
-  {#if place.load}
-    {#await place.load() then { default: Page }}
-      {#key place.path}<Page params={place.params} />{/key}
-    {:catch}
-      {@render wrong(m.app_failed(), m.app_failed_more())}
-    {/await}
-  {:else}
-    {@render wrong(m.app_lost(), m.app_lost_more())}
-  {/if}
+{#snippet failed()}
+  {@render out(
+    m.app_failed(),
+    app.online ? m.app_failed_more() : m.app_failed_offline(),
+    m.app_retry(),
+    m.app_reload(),
+    () => location.reload(),
+  )}
+{/snippet}
+
+{#if !shown}
+  <!-- Most of the times nobody sees it: it waits for a fifth of a second. -->
+  <div class="battuta sky wait" aria-busy="true">
+    <Header waiting />
+    <p class="unseen">{m.app_wait()}</p>
+  </div>
+{:else if !("wrong" in shown)}
+  {#key shown}
+    <svelte:boundary onerror={(error) => console.error(error)} {failed}>
+      <shown.Page params={shown.params} />
+    </svelte:boundary>
+  {/key}
+{:else if shown.wrong === "failed"}
+  {@render failed()}
+{:else}
+  {@render out(m.app_lost(), m.app_lost_more(), m.path_name(), m.app_home(), () => go("/"))}
 {/if}
 
 <style>
-  .wrong {
-    display: grid;
-    gap: 1.25rem;
-    align-content: center;
+  .wait {
     min-height: var(--height);
-    padding: 0 var(--margin);
+    animation: appear 1ms 200ms both;
   }
 
-  .wrong h1 {
-    font-size: max(2.25rem, calc(68 * var(--d)));
-  }
-
-  .wrong a {
-    color: inherit;
+  @keyframes appear {
+    from {
+      visibility: hidden;
+    }
   }
 </style>

@@ -1,5 +1,6 @@
 <script lang="ts">
   interface Props {
+    /** Outside a leaning box, give `--lean: 0deg` to what is around them. */
     won: number;
     all?: number;
     /** What it says to who listens, such as "2 stars out of 3". */

@@ -20,7 +20,8 @@ How the parts of Battuta fit together. Read it before you change something that 
 | `web/src/store/` | IndexedDB, outbox, sync | `model`, `api` |
 | `web/src/api/` | requests, and the types that Rust writes | nothing |
 | `web/src/state/` | the only bridge between the pure parts and Svelte | all of the above |
-| `web/src/look/` | the look: theme, ball, steps, space bar, stars, hands | nothing of the app; the hands read `learn/layouts` |
+| `web/src/look/` | the look: theme, ball, steps, space bar, stars, fields, hands | nothing of the app but its words; the hands read `learn/layouts` |
+| `web/src/app/` | the frame: addresses, header, page, who may open what | all of the above |
 | `web/src/pages/<area>/` | pages, one folder for each area, loaded when they are opened | all of the above |
 | `web/messages/<locale>/<area>.json` | the words of the interface, keys start with the area: `path_start` | |
 | `server/src/wire.rs` | every JSON shape of the API; `cargo test` writes the TypeScript ones | |
@@ -158,6 +159,10 @@ The digest is the sum, modulo 2³², of one 32-bit number for each run id: FNV-1
 ## Screens
 
 The address says what is on the screen, without any language in it. `web/src/app/routes.ts` lists all of them; every page is a part of its own, loaded when needed. The first visit to the path has to stay within [the budgets](../tools/budgets.json).
+
+- **Who may open what** is decided in one place, `web/src/app/gate.ts`. Whoever has to sign in finds the question at the address they wanted: once `app.change` knows who they are, the page is there. The page itself does not change the address.
+- **A page stays until the next one is here.** Then its title takes the focus, unless the new page has already put it somewhere.
+- **A new version** is taken at the next change of page, never in the middle of one: when `info.version` changes, `go` reads the address again instead of changing it. A part of the app that is gone after an update does the same, once.
 
 ## Work in groups
 

@@ -3,20 +3,36 @@
 
   interface Props {
     label: string;
-    onpress: () => void;
+    /** Not needed with `submit`: the form hears it. */
+    onpress?: () => void;
     /** Milliseconds without listening: one more space may be the habit after the last word. */
     deaf?: number;
+    /** Sends the form around it, also when Enter is pressed in a field. */
+    submit?: boolean;
+    /** Not in a leaning box: it leans by itself, and is as wide as its words. */
+    alone?: boolean;
+    /** The answer is on its way: pressing again does nothing. */
+    busy?: boolean;
   }
 
-  const { label, onpress, deaf = 0 }: Props = $props();
+  const {
+    label,
+    onpress = () => {},
+    deaf = 0,
+    submit = false,
+    alone = false,
+    busy = false,
+  }: Props = $props();
 
+  const BUSY = "button, input, textarea, select, summary";
   const born = performance.now();
+  let button: HTMLButtonElement;
   let down = $state(false);
 
   function onkeydown(event: KeyboardEvent): void {
     if (event.key !== " " || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
-    // There the space bar already presses what has the focus.
-    if (event.target instanceof Element && event.target.closest("form, button")) return;
+    // There the space bar already writes, or presses what has the focus.
+    if (event.target instanceof Element && event.target.closest(BUSY)) return;
     event.preventDefault();
     if (event.timeStamp - born > deaf) down = true;
   }
@@ -24,14 +40,27 @@
   function onkeyup(event: KeyboardEvent): void {
     if (event.key !== " " || !down) return;
     down = false;
-    onpress();
+    button.click();
+  }
+
+  function onclick(event: MouseEvent): void {
+    // A disabled button would lose the focus.
+    if (busy) event.preventDefault();
+    else onpress();
   }
 </script>
 
 <svelte:window {onkeydown} {onkeyup} />
 
 <!-- The one thing to press on a page: it is the space bar. It stands in a box that leans. -->
-<button type="button" class:down onclick={onpress}><span><Upright text={label} /></span></button>
+<button
+  bind:this={button}
+  type={submit ? "submit" : "button"}
+  class:down
+  class:alone
+  aria-disabled={busy || undefined}
+  {onclick}
+><span><Upright text={label} /></span></button>
 
 <style>
   button {
@@ -49,14 +78,42 @@
     transition: scale 90ms;
   }
 
+  .alone {
+    --tall: max(3rem, calc(66 * var(--d)));
+
+    width: fit-content;
+    max-width: calc(100% - var(--tall) * 5 / 12);
+    /* Its first corner stands at the margin. */
+    margin-left: calc(var(--tall) * 5 / 12);
+    padding-inline: calc(36 * var(--d));
+    /* It lies on the ground, where petrol is another one in the dark. */
+    background: var(--you);
+    color: var(--on-you);
+    transform: skewX(var(--lean));
+    transform-origin: 0 100%;
+  }
+
   button:hover {
     background: #004b54;
+  }
+
+  .alone:hover {
+    background: color-mix(in oklab, var(--you), var(--ink) 25%);
+  }
+
+  button[aria-disabled] {
+    background: #003a42;
+    cursor: progress;
   }
 
   button:active,
   .down {
     background: #003a42;
     scale: 0.97;
+  }
+
+  .alone:is(.down, :active, [aria-disabled]) {
+    background: color-mix(in oklab, var(--you), var(--ink) 40%);
   }
 
   @media (forced-colors: active) {

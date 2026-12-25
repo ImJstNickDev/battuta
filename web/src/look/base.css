@@ -31,6 +31,8 @@
   --d: clamp(0.72px, min(calc(var(--height) / 810), calc(100vw / 1180)), 1.6px);
   --margin: max(1.25rem, 4.4vw);
 
+  /* The first ground of the path, so that nothing flashes white before a page is here. */
+  background: light-dark(#a9d0e8, #12293a);
   color-scheme: light dark;
   -webkit-text-size-adjust: none;
   text-size-adjust: none;

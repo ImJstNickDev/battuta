@@ -18,29 +18,66 @@ export function placeOf(path: string): Place {
   for (const { load, shape } of PATTERNS) {
     const found = shape.exec(path);
     if (!found) continue;
-    const params = Object.fromEntries(
-      Object.entries(found.groups ?? {}).map(([name, value]) => [name, decodeURIComponent(value)]),
-    );
-    return { load, params, path };
+    try {
+      const params = Object.fromEntries(
+        Object.entries(found.groups ?? {}).map(([name, value]) => [
+          name,
+          decodeURIComponent(value),
+        ]),
+      );
+      return { load, params, path };
+    } catch {
+      // A stray `%`: nobody has written this address on purpose.
+      break;
+    }
   }
   return { load: undefined, params: {}, path };
 }
 
-let place = $state.raw(placeOf(location.pathname));
+let path = $state(location.pathname);
+let down = 0;
+let stale = false;
+
+const place = $derived(placeOf(path));
 
 export const here = (): Place => place;
 
+/** Where a page begins: at its top, or where it was left when somebody comes back to it. */
+export const startAt = (): number => down;
+
+/** There is a newer app: the next change of page takes it. Nobody loses what they are doing. */
+export function renew(): void {
+  stale = true;
+}
+
 /** To another page. `instead` takes the place of this one: going back does not meet it again. */
-export function go(path: string, instead = false): void {
-  if (path === location.pathname) return;
-  if (instead) history.replaceState(null, "", path);
-  else history.pushState(null, "", path);
+export function go(to: string, instead = false): void {
+  if (to === location.pathname) return;
+  if (stale) {
+    if (instead) location.replace(to);
+    else location.assign(to);
+    return;
+  }
+  if (instead) history.replaceState(null, "", to);
+  else {
+    history.replaceState({ ...history.state, down: scrollY }, "");
+    history.pushState(null, "", to);
+  }
   arrive();
-  scrollTo(0, 0);
 }
 
 function arrive(): void {
-  place = placeOf(location.pathname);
+  down = history.state?.down ?? 0;
+  path = location.pathname;
+}
+
+/** A link to one of our pages, without the ones that the browser opens in its own way. */
+function linkOf(event: Event): HTMLAnchorElement | undefined {
+  const link = event.target instanceof Element ? event.target.closest("a") : null;
+  if (!link || link.target || link.download || link.origin !== location.origin) return undefined;
+  // To a part of the same page.
+  if (link.hash && link.pathname === location.pathname) return undefined;
+  return link;
 }
 
 /** Starts to follow links and the buttons of the browser. */
@@ -54,11 +91,22 @@ export function follow(): () => void {
       // With these keys, links open elsewhere.
       if (event.defaultPrevented || event.button !== 0) return;
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      const link = event.target instanceof Element ? event.target.closest("a") : null;
-      if (!link || link.target || link.download || link.origin !== location.origin) return;
-      if (!placeOf(link.pathname).load) return;
+      const link = linkOf(event);
+      if (!link || !placeOf(link.pathname).load) return;
       event.preventDefault();
-      go(link.pathname);
+      go(link.pathname + link.search + link.hash);
+    },
+    { signal },
+  );
+  // The hand takes a tenth of a second to press: the page is on its way before.
+  document.addEventListener(
+    "pointerover",
+    (event) => {
+      const link = linkOf(event);
+      if (link)
+        placeOf(link.pathname)
+          .load?.()
+          .catch(() => {});
     },
     { signal },
   );

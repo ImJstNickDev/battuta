@@ -73,6 +73,7 @@ In `web/src/look/`. Use them before you draw something new, and extend them rath
 
 | Part | What it is |
 | --- | --- |
+| `Page` | in `web/src/app/`: ground, header, title, two sentences, and what the page is about |
 | `Stairs` | the steps, their jumps and the ball |
 | `Ball` | you: it waits, jumps, grows with the points |
 | `SpaceBar` | the one button of a page, pressed by the space bar too |
@@ -82,11 +83,15 @@ In `web/src/look/`. Use them before you draw something new, and extend them rath
 | `Way` | how far the text, or the time, has gone |
 | `Hands` | two hands on the keyboard of the person, with the keys met so far. `/look/hands` shows every keyboard, while developing |
 | `Field` | a white band to write in, with its label above and its error below |
-| `Choice` | a few leaning blocks, one of them ink: the choice that is on |
-| `Toggle` | yes or no, as two blocks |
-| `Rows` | a list, with one large thing for each row |
+| `Choice` | a few leaning blocks: the one that is on is ink and stands taller, and the ball hops there while somebody chooses |
+| `Toggle` | yes or no, as two blocks before their words |
+| `Rows` | a list, with one large thing for each row, and yours in petrol |
 | `TextButton` | an underlined word, for everything that is not the main thing to do |
-| `Ask` | a question before something that cannot be undone, in the page, not in a window over it |
+| `Ask` | that word, and then a question in its place, before something that cannot be undone |
+
+`pnpm dev` shows all of them, in every state, at `/look`.
+
+A field that is wrong gets a thick edge of ink and a sentence, never red. The first wrong one takes the focus.
 
 ## What we never do
 

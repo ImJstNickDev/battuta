@@ -1,13 +1,22 @@
+<script lang="ts" module>
+  export type Section = "path" | "ranks" | "rivals" | "free" | "shop" | "me" | "settings" | "admin";
+</script>
+
 <script lang="ts">
+  import Way from "../look/Way.svelte";
   import { m } from "../paraglide/messages";
   import { app } from "../state/app.svelte";
+  import { levelName } from "./levels";
+  import { inFigures } from "./numbers";
 
   interface Props {
     /** The section that is open. */
-    here?: string;
+    here?: Section | undefined;
+    /** The page is on its way. */
+    waiting?: boolean;
   }
 
-  const { here = "" }: Props = $props();
+  const { here, waiting = false }: Props = $props();
 
   const SECTIONS = [
     { id: "path", href: "/", name: m.path_name },
@@ -16,16 +25,49 @@
     { id: "free", href: "/free", name: m.free_name },
     { id: "shop", href: "/shop", name: m.shop_name },
   ] as const;
+
+  const me = $derived(app.info?.me);
+  /** Before signing in there is nowhere to go. */
+  const open = $derived(app.ready && (!app.info || (!app.info.setup && (app.info.guests || me))));
+
+  const name = $derived.by(() => {
+    const letters = [...(me?.name ?? m.me_name())];
+    return letters.length > 18 ? `${letters.slice(0, 17).join("").trimEnd()}…` : letters.join("");
+  });
+
+  /** On the first day there is nothing to count. */
+  const facts = $derived.by(() => {
+    if (!open || app.runs.length === 0) return undefined;
+    const { level, wallet, streak, settings } = app;
+    const title = levelName(level.name, settings.form);
+    const points = m.app_points({ count: wallet.balance, points: inFigures(wallet.balance) });
+    const days = m.app_streak({ count: streak.days, days: inFigures(streak.days) });
+    return {
+      level: level.number > 0 ? m.app_level({ name: title, level: level.number }) : title,
+      share: level.share,
+      more: streak.days > 0 ? `${points}, ${days}` : points,
+    };
+  });
 </script>
 
+{#snippet link(id: Section, href: string, name: string, room = "")}
+  <a class={room} {href} aria-current={here === id ? "page" : undefined}>{name}</a>
+{/snippet}
+
 <header>
-  <p class="name">batt<span>u</span>ta</p>
-  <nav aria-label={m.app_sections()}>
-    {#each SECTIONS as { id, href, name } (id)}
-      <a {href} aria-current={here === id ? "page" : undefined}>{name()}</a>
-    {/each}
-  </nav>
-  <a class="person" href="/me">{app.info?.me?.name ?? m.me_name()}</a>
+  <div class="name" class:waiting role="img" aria-label="Battuta">batt<span>u</span>ta</div>
+  {#if open}
+    <nav aria-label={m.app_sections()}>
+      {#each SECTIONS as { id, href, name } (id)}{@render link(id, href, name())}{/each}
+      {@render link("settings", "/settings", m.settings_name(), "wide")}
+      {#if me && me.role !== "user"}{@render link("admin", "/admin", m.admin_name(), "wider")}{/if}
+    </nav>
+    <a class="person" class:full={facts} href="/me" aria-current={here === "me" ? "page" : undefined}>
+      <span><b>{name}</b>{#if facts}, {facts.level}{/if}</span>
+      {#if facts}<Way share={facts.share} /><span>{facts.more}</span>{/if}
+    </a>
+  {/if}
+  <p class="offline" role="status">{app.online ? "" : m.app_offline()}</p>
 </header>
 
 <style>
@@ -33,6 +75,7 @@
     position: relative;
     z-index: 3;
     display: flex;
+    flex-wrap: wrap;
     gap: 0 3rem;
     align-items: center;
     min-height: 4.5rem;
@@ -62,14 +105,36 @@
     content: "";
   }
 
+  /* While somebody waits it beats as it does on a step. */
+  .waiting span::before {
+    animation: beat 1s 400ms 4;
+  }
+
+  @keyframes beat {
+    50% {
+      transform: translateY(-60%);
+      animation-timing-function: ease-in;
+    }
+
+    from {
+      animation-timing-function: ease-out;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .waiting span::before {
+      animation: none;
+    }
+  }
+
   nav {
     display: flex;
-    gap: 2rem;
+    flex: 1;
+    gap: 0 2rem;
   }
 
   a {
     padding: 0.375rem 0;
-    color: inherit;
     text-decoration: none;
   }
 
@@ -82,8 +147,100 @@
     font-weight: 800;
   }
 
-  .person {
+  /* These two are also one step away, from the page of the person. */
+  .wide {
     margin-left: auto;
+  }
+
+  @media (max-width: 1359px) {
+    .wide {
+      display: none;
+    }
+  }
+
+  @media (max-width: 1559px) {
+    .wider {
+      display: none;
+    }
+  }
+
+  .person {
+    display: grid;
+    margin-left: auto;
+    line-height: 1.2;
+  }
+
+  .person b {
     font-weight: 700;
+  }
+
+  /* How far the next level is. */
+  .person :global(.bar) {
+    --thick: 0.5rem;
+
+    margin: 0.125rem 0;
+  }
+
+  /* It is always there: who listens hears only what changes in a place that they know. */
+  .offline {
+    width: 100%;
+    font-size: 1.0625rem;
+  }
+
+  .offline:not(:empty) {
+    padding-bottom: 0.5rem;
+  }
+
+  @media (max-width: 1179px) {
+    header {
+      gap: 0 1.25rem;
+      padding-block: 0.875rem 0.5rem;
+    }
+
+    .name {
+      font-size: 1.5rem;
+    }
+
+    .person {
+      font-size: 1.0625rem;
+    }
+
+    nav {
+      flex: none;
+      flex-wrap: wrap;
+      order: 1;
+      gap: 0 1.25rem;
+      width: 100%;
+    }
+
+    .offline {
+      order: 2;
+    }
+  }
+
+  /* All five on one line of a phone. */
+  @media (max-width: 480px) {
+    nav {
+      gap: 0 0.625rem;
+      justify-content: space-between;
+      font-size: 1.0625rem;
+    }
+
+    nav a {
+      padding: 0.25rem 0;
+    }
+
+    .full {
+      order: 2;
+      width: 100%;
+      text-wrap: balance;
+    }
+  }
+
+  /* Here they need two lines: the second one would be the odd one out. */
+  @media (max-width: 349px) {
+    nav {
+      justify-content: start;
+    }
   }
 </style>
