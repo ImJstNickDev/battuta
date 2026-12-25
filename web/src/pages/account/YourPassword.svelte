@@ -7,6 +7,7 @@
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import { Attempt } from "./attempt.svelte";
+  import { daysAgo } from "./days";
   import Part from "./Part.svelte";
   import { isLong, lengthOf } from "./rules";
 
@@ -19,6 +20,15 @@
   const { name, onchanged }: Props = $props();
 
   const shortest = $derived(app.info?.password ?? 15);
+  /** Somebody else may have used the link first: the server says so for a month. */
+  const link = $derived.by(() => {
+    const reset = app.info?.me?.reset;
+    if (!reset) return "";
+    const day = daysAgo(reset.at, Date.now());
+    return reset.by === null
+      ? m.account_yours_link_server({ day })
+      : m.account_yours_link({ day, by: reset.by });
+  });
   let open = $state(false);
   let done = $state(false);
   let current = $state("");
@@ -67,7 +77,7 @@
 </script>
 
 <div bind:this={place}>
-  <Part title={m.account_yours()}>
+  <Part title={m.account_yours()} help={link}>
     {#if open}
       <form bind:this={form} {onsubmit}>
         <input class="unseen" name="username" autocomplete="username" value={name} readonly tabindex="-1" aria-hidden="true" />

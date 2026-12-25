@@ -1,16 +1,25 @@
 //! What every part of the API shares.
 
 use std::{
-    sync::Arc,
+    collections::HashMap,
+    future::Future,
+    sync::{Arc, Mutex, PoisonError},
     time::{SystemTime, UNIX_EPOCH},
 };
 
 use axum::extract::{FromRequest, Json, Request, rejection::JsonRejection};
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use sha2::{Digest, Sha256};
+use tokio::sync::Semaphore;
 
 use crate::{
-    accounts::Accounts, config::Config, db::Db, error::ApiError, exams::Streaks, races::Races,
+    accounts::Accounts,
+    config::Config,
+    db::Db,
+    error::{Answer, ApiError},
+    exams::Streaks,
+    races::Races,
+    sync,
 };
 
 #[derive(Clone)]
@@ -20,6 +29,9 @@ pub struct App {
     pub accounts: Arc<Accounts>,
     pub races: Arc<Races>,
     pub streaks: Arc<Streaks>,
+    pub turns: Arc<Turns>,
+    /// Requests to `/sync` that are open at the same time.
+    pub opening: Arc<Semaphore>,
 }
 
 impl App {
@@ -30,8 +42,32 @@ impl App {
             config: Arc::new(config),
             races: Arc::default(),
             streaks: Arc::default(),
+            turns: Arc::default(),
+            opening: Arc::new(Semaphore::new(sync::AT_ONCE)),
         }
     }
+}
+
+/// Heavy work, one at a time for each person: a run made to be slow keeps a processor and tens of
+/// megabytes busy, and nothing stops somebody from sending hundreds together.
+#[derive(Default)]
+pub struct Turns(Mutex<HashMap<i64, Arc<Semaphore>>>);
+
+impl Turns {
+    pub fn of(&self, user: i64) -> Arc<Semaphore> {
+        let mut people = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let turn = || Arc::new(Semaphore::new(1));
+        Arc::clone(people.entry(user).or_insert_with(turn))
+    }
+}
+
+/// Does all of `work`, also when the browser that asked for it leaves in the middle.
+pub async fn to_the_end<T: Send + 'static>(
+    work: impl Future<Output = Answer<T>> + Send + 'static,
+) -> Answer<T> {
+    tokio::spawn(work)
+        .await
+        .map_err(|error| ApiError::Internal(error.to_string()))?
 }
 
 /// Unix time in milliseconds.

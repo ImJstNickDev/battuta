@@ -43,6 +43,10 @@ use axum::{
     response::Response,
     serve::ListenerExt,
 };
+use rustix::{
+    fs::Mode,
+    process::{Resource, getrlimit, setrlimit},
+};
 use tokio::{net::TcpListener, runtime, signal::unix, sync::watch, time};
 use tracing::level_filters::LevelFilter;
 
@@ -72,6 +76,8 @@ BATTUTA_DATA, BATTUTA_LOG. See docs/install.md.";
 const SHUTDOWN_LIMIT: Duration = Duration::from_secs(8);
 
 fn main() -> ExitCode {
+    // What people type is nobody else's business, not even on the same computer.
+    rustix::process::umask(Mode::RWXG | Mode::RWXO);
     let command = std::env::args().nth(1);
     match command.as_deref() {
         None | Some("serve") => serve_command(),
@@ -209,6 +215,12 @@ fn serve_command() -> ExitCode {
 
 fn start() -> Result<(), Box<dyn Error>> {
     let config = Config::from_env()?;
+    // Every connection takes a file, and many systems start with room for about a thousand.
+    let mut files = getrlimit(Resource::Nofile);
+    files.current = files.maximum;
+    if let Err(error) = setrlimit(Resource::Nofile, files) {
+        tracing::warn!(%error, "cannot raise the number of open files");
+    }
     let db = Db::open(&config.data)?;
     // Requests are short and the database has its own threads: more workers
     // would only cost memory.

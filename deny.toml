@@ -4,6 +4,8 @@ targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl"]
 
 [advisories]
 yanked = "deny"
+# Also in what our dependencies depend on.
+unsound = "all"
 
 [licenses]
 # All compatible with distributing Battuta under the AGPL-3.0.

@@ -16,7 +16,7 @@ People who want to type without looking at the keyboard, at any starting level:
 
 They practise at a computer with a physical keyboard, a few minutes a day. On a phone they only read their progress and change settings.
 
-A second person matters: the administrator who installs Battuta on their own server for family, friends, a class or a small group. They invite people and never see how anyone performs.
+A second person matters: the administrator who installs Battuta on their own server for family, friends, a class or a small group. They invite people, and the administration never shows them how anyone performs. Whoever holds the server has its files, and an administrator who gives out a new password could use it first: that person is told.
 
 ## Product Purpose
 
@@ -51,7 +51,7 @@ A long path in the classic order, from F and J to whole pages, cut into stops of
 - Streak: days in a row, and one stop is enough for a day. Pauses save a missed day; they are won with hard challenges, or bought. Without pauses, a long exercise the day after saves it: the effort counts, not the result. No lives, no guilt.
 - Reminders only for whoever switches them on, at the hour they choose. Sounds are off until somebody wants them.
 - Leaderboards only for people who join them. Guests only if the administrator allows them.
-- Key timings are kept until the person deletes them, and are never shown to administrators.
+- Key timings are kept until the person deletes them, and are never shown in the administration.
 - Light, without counting bytes: no heavy libraries, less than 180 KB for a first visit. No layout per key press: that one is measured at every change.
 - Oldest browsers: Chrome 123, Firefox 128, Safari 18.
 

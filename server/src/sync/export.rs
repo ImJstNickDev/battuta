@@ -36,7 +36,8 @@ const LISTS: [(&str, &str); 7] = [
     ),
     (
         "reminders",
-        "SELECT json_object('time', time, 'next', json(next)) FROM reminder WHERE user = ?1",
+        "SELECT json_object('time', time, 'next', json(next)) FROM reminder
+         WHERE user = ?1 AND next <> '[]'",
     ),
     (
         "settings",

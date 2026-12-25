@@ -21,7 +21,8 @@ const WEEKS: usize = 4;
 /// Copies that no night has made: this many of each kind, for at most four weeks. Nothing about a
 /// person who left stays here for longer than that.
 const OTHERS: usize = 4;
-const LONGEST: i64 = 28 * 24 * 60 * 60 * 1000;
+const LONGEST: i64 = 28 * DAY;
+const DAY: i64 = 24 * 60 * 60 * 1000;
 /// A copy that is not finished yet. SQLite can leave a journal next to it.
 const PARTIAL: &str = "battuta.db.partial";
 /// Stands between the time and the end of the name of a database that could not be copied.
@@ -195,12 +196,19 @@ impl Shelf {
 /// Which copies have to go, and none of the newest: from the nights, one for each of the last days
 /// and one for each of the last weeks. Days without a copy do not count, so a server that was off
 /// for a month still has its backups.
+///
+/// The clock can be wrong, now or on the day of a copy. One from the future takes the place of no
+/// other, and goes when there is a whole week of nights without it.
 fn outdated(held: &[Held], now: i64) -> Vec<&str> {
-    let mut held: Vec<_> = held.iter().collect();
+    let (ahead, mut held): (Vec<_>, Vec<_>) = held.iter().partition(|copy| copy.at > now + DAY);
     held.sort_by(|one, other| other.name.cmp(&one.name));
+    // Without any other of these weeks, it may be the clock that says they are old.
+    let is_recent = |copy: &&Held| copy.at < now && copy.at >= now - LONGEST;
+    let some_recent = held.iter().any(is_recent);
     let (mut days, mut weeks) = (BTreeSet::new(), BTreeSet::new());
     let mut others = Vec::new();
-    held.into_iter()
+    let mut old: Vec<_> = held
+        .into_iter()
         .filter(|copy| {
             if copy.kind == Some(BackupKind::Night) {
                 let of_day = days.len() < DAYS && days.insert(&copy.day);
@@ -211,10 +219,13 @@ fn outdated(held: &[Held], now: i64) -> Vec<&str> {
             let same = others.iter().filter(|kind| **kind == copy.kind).count();
             // The log of a damaged database is a file more.
             let most = if copy.kind.is_none() { 2 } else { 1 } * OTHERS;
-            same > most || copy.at < now - LONGEST
+            same > most || some_recent && copy.at < now - LONGEST
         })
-        .map(|copy| copy.name.as_str())
-        .collect()
+        .collect();
+    if days.len() == DAYS {
+        old.extend(ahead);
+    }
+    old.into_iter().map(|copy| copy.name.as_str()).collect()
 }
 
 /// Everything in the folder that has one of our names.
@@ -323,11 +334,11 @@ pub fn command(data: &Path, out: Option<&mut dyn Write>) -> Result<Option<String
     let connection = db::connect(&data.join(db::FILE), OpenFlags::SQLITE_OPEN_READ_WRITE)?;
     let Some(out) = out else {
         let name = shelf.make(&connection, BackupKind::Hand, now())?.name;
-        note(&connection, "battuta backup", "backup_made", &name)?;
+        note(&connection, "$ battuta backup", "backup_made", &name)?;
         return Ok(Some(name));
     };
     let mut copy = shelf.passing(&connection)?;
-    note(&connection, "battuta backup", "backup_downloaded", "")?;
+    note(&connection, "$ battuta backup", "backup_downloaded", "")?;
     // Whoever reads may be slow: the server can use the folder meanwhile.
     drop(connection);
     drop(shelf);
@@ -370,7 +381,7 @@ fn bring(data: &Path, from: &mut dyn Read, name: &str) -> Result<(), OpenError> 
     let connection = db::connect(&path, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
     // A copy of a file that was in use would look for a log of its own next to it.
     connection.pragma_update(None, "journal_mode", "delete")?;
-    note(&connection, "battuta restore", "backup_restored", name)?;
+    note(&connection, "$ battuta restore", "backup_restored", name)?;
     if connection.table_exists(None, "token")? {
         // One that was used after the copy was made would work a second time.
         connection.execute(
@@ -527,6 +538,36 @@ mod tests {
                 "battuta-2026-11-26-060000-upgrade.db",
             ]
         );
+    }
+
+    #[test]
+    fn a_wrong_clock_costs_no_copies() {
+        let calendar = Connection::open_in_memory().expect("a calendar");
+        let named = |name: &str| {
+            let held = read_name(&calendar, name).expect("a working calendar");
+            held.expect("one of our names")
+        };
+        // The clock was in 2031 for eight nights: they do not push out the true ones.
+        let future = (10..18).map(|day| named(&format!("battuta-2031-05-{day}-030000-night.db")));
+        let future: Vec<_> = future.collect();
+        let mut held = future.clone();
+        held.extend((1..4).map(night));
+        assert_eq!(outdated(&held, NOW), Vec::<&str>::new());
+        // They go after a week that is whole again.
+        held.extend((4..8).map(night));
+        let all: Vec<_> = future.iter().map(|copy| copy.name.as_str()).collect();
+        assert_eq!(outdated(&held, NOW), all);
+
+        // It is in 2020, or in 2031, on the day of one copy.
+        let held = [
+            night(0),
+            night(1),
+            named("battuta-2026-12-24-060000-hand.db"),
+            named("battuta-2026-12-24-070000-damaged.db"),
+        ];
+        for wrong in [1_577_836_800_000, 1_936_000_000_000] {
+            assert_eq!(outdated(&held, wrong), Vec::<&str>::new());
+        }
     }
 
     #[test]

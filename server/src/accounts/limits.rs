@@ -13,6 +13,7 @@ use axum::{
     http::{HeaderMap, header, request::Parts},
 };
 
+use super::browsers::Mark;
 use crate::{app::App, guard};
 
 /// Milliseconds after which one failure is forgotten.
@@ -28,10 +29,18 @@ pub struct Brake {
     tries: Mutex<HashMap<String, Tries>>,
 }
 
+#[derive(Clone, Copy, PartialEq)]
 struct Tries {
     /// Failures not forgotten yet, at the time of the last one.
     level: f64,
     at: i64,
+}
+
+/// A try that was counted, for whoever has to take it back.
+pub struct Try {
+    key: String,
+    before: Tries,
+    after: Tries,
 }
 
 impl Tries {
@@ -63,7 +72,7 @@ impl Brake {
 
     /// Counts a try before it is made: a hundred at once must not all find the way free.
     /// The error is how many seconds to wait.
-    pub fn count(&self, key: &str, now: i64) -> Result<(), u32> {
+    pub fn count(&self, key: &str, now: i64) -> Result<Try, u32> {
         let mut tries = self.lock();
         let key = cut(key);
         if tries.len() >= ROOM && !tries.contains_key(key) {
@@ -79,26 +88,34 @@ impl Brake {
             level: 0.0,
             at: now,
         });
+        // The clock was ahead, and somebody has put it right.
+        known.at = known.at.min(now);
         let left = known.at + i64::from(known.wait(self.free)) * 1000 - now;
         if left > 0 {
             return Err(u32::try_from((left + 999) / 1000).unwrap_or(LONGEST_WAIT));
         }
+        let before = *known;
         *known = Tries {
             level: known.level(now) + 1.0,
             at: now,
         };
-        Ok(())
+        Ok(Try {
+            key: key.to_owned(),
+            before,
+            after: *known,
+        })
     }
 
-    /// Takes a try back, because it was not a failure.
-    pub fn forgive(&self, key: &str) {
-        if let Some(known) = self.lock().get_mut(cut(key)) {
-            known.level = (known.level - 1.0).max(0.0);
+    /// Takes a try back, because it was not a failure: whoever comes next finds what this one had
+    /// found. The failures of the others stay, or their waits would say who signs in, and when.
+    pub fn forgive(&self, made: &Try) {
+        if let Some(known) = self.lock().get_mut(&made.key) {
+            if *known == made.after {
+                *known = made.before;
+            } else {
+                known.level = (known.level - 1.0).max(0.0);
+            }
         }
-    }
-
-    pub fn clear(&self, key: &str) {
-        self.lock().remove(cut(key));
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, Tries>> {
@@ -117,10 +134,17 @@ fn cut(key: &str) -> &str {
 pub struct Client {
     /// Who the limits count: an address, or the network of one for IP version 6.
     pub address: String,
+    /// The same, but for version 6 it is all that one customer can have: to count what costs, and
+    /// not who guesses.
+    pub network: String,
+    /// The address came from a proxy, and is not one of the internet.
+    pub hidden: bool,
     /// `User-Agent`, as it came.
     pub agent: String,
     /// The session of its cookie, valid or not.
     pub session: Option<[u8; 32]>,
+    /// Says who has signed in here before.
+    pub mark: Option<Mark>,
 }
 
 impl FromRequestParts<App> for Client {
@@ -135,13 +159,17 @@ impl FromRequestParts<App> for Client {
             .get::<ConnectInfo<SocketAddr>>()
             .map_or(Ipv4Addr::LOCALHOST.into(), |info| info.0.ip());
         let agent = parts.headers.get(header::USER_AGENT);
+        let address = address(peer, &parts.headers);
         ready(Ok(Self {
-            address: counted(address(peer, &parts.headers)),
+            address: counted(address, 4),
+            network: counted(address, 3),
+            hidden: address != peer.to_canonical() && is_private(address),
             agent: agent
                 .and_then(|agent| agent.to_str().ok())
                 .unwrap_or_default()
                 .to_owned(),
             session: guard::session(app, &parts.headers),
+            mark: guard::mark(app, &parts.headers),
         }))
     }
 }
@@ -176,13 +204,15 @@ fn is_private(address: IpAddr) -> bool {
     }
 }
 
-/// Whoever has one address of version 6 usually has the whole network around it.
-fn counted(address: IpAddr) -> String {
+/// Whoever has one address of version 6 usually has the whole network around it: `groups` says how
+/// large it is.
+fn counted(address: IpAddr, groups: usize) -> String {
     match address {
         IpAddr::V4(address) => address.to_string(),
         IpAddr::V6(address) => {
-            let [a, b, c, d, ..] = address.segments();
-            format!("{a:x}:{b:x}:{c:x}:{d:x}")
+            let network = &address.segments()[..groups];
+            let network: Vec<_> = network.iter().map(|group| format!("{group:x}")).collect();
+            network.join(":")
         }
     }
 }
@@ -194,41 +224,63 @@ mod tests {
     #[test]
     fn waits_grow_and_pass() {
         let brake = Brake::new(3);
+        let count = |key, now| brake.count(key, now).map(drop);
         for _ in 0..3 {
-            assert_eq!(brake.count("a", 0), Ok(()));
+            assert_eq!(count("a", 0), Ok(()));
         }
-        assert_eq!(brake.count("a", 0), Err(2));
-        assert_eq!(brake.count("a", 1_001), Err(1));
-        assert_eq!(brake.count("b", 0), Ok(()), "somebody else");
-        assert_eq!(brake.count("a", 2_000), Ok(()));
-        assert_eq!(brake.count("a", 2_000), Err(4));
+        assert_eq!(count("a", 0), Err(2));
+        assert_eq!(count("a", 1_001), Err(1));
+        assert_eq!(count("b", 0), Ok(()), "somebody else");
+        assert_eq!(count("a", 2_000), Ok(()));
+        assert_eq!(count("a", 2_000), Err(4));
         let mut now = 2_000;
         for _ in 0..20 {
             now += 60_000;
-            assert_eq!(brake.count("a", now), Ok(()), "never more than a minute");
+            assert_eq!(count("a", now), Ok(()), "never more than a minute");
         }
         let later = now + 10 * EASE;
         for _ in 0..3 {
-            assert_eq!(brake.count("a", later), Ok(()), "forgotten");
+            assert_eq!(count("a", later), Ok(()), "forgotten");
         }
     }
 
     #[test]
     fn a_wait_does_not_grow_while_somebody_insists() {
         let brake = Brake::new(1);
-        assert_eq!(brake.count("a", 0), Ok(()));
+        assert!(brake.count("a", 0).is_ok());
         for _ in 0..50 {
-            assert_eq!(brake.count("a", 0), Err(2));
+            assert_eq!(brake.count("a", 0).map(drop), Err(2));
         }
     }
 
     #[test]
     fn what_was_not_a_failure_does_not_count() {
         let brake = Brake::new(1);
+        let try_at = |key, now| brake.count(key, now).expect("a free try");
         for _ in 0..50 {
-            assert_eq!(brake.count("a", 0), Ok(()));
-            brake.forgive("a");
+            brake.forgive(&try_at("a", 0));
         }
+        // Nor does it make anybody wait again once there have been failures.
+        try_at("b", 0);
+        try_at("b", 2_000);
+        for _ in 0..50 {
+            brake.forgive(&try_at("b", 6_000));
+        }
+        // Two at once: the failure of the other one stays.
+        let brake = Brake::new(2);
+        let right = brake.count("c", 0).expect("a free try");
+        assert!(brake.count("c", 0).is_ok());
+        brake.forgive(&right);
+        assert!(brake.count("c", 0).is_ok());
+        assert_eq!(brake.count("c", 0).map(drop), Err(2));
+    }
+
+    #[test]
+    fn a_clock_put_right_keeps_nobody_out() {
+        let brake = Brake::new(1);
+        assert!(brake.count("a", 3_600_000).is_ok());
+        assert_eq!(brake.count("a", 0).map(drop), Err(2));
+        assert!(brake.count("a", 2_000).is_ok());
     }
 
     #[test]
@@ -248,7 +300,7 @@ mod tests {
         let seen = |peer: &str, forwarded: &'static str| {
             let mut headers = HeaderMap::new();
             headers.insert("x-forwarded-for", forwarded.parse().expect("a header"));
-            counted(address(peer.parse().expect("an address"), &headers))
+            counted(address(peer.parse().expect("an address"), &headers), 4)
         };
         assert_eq!(seen("172.18.0.2", "203.0.113.9"), "203.0.113.9");
         assert_eq!(seen("172.18.0.2", "1.1.1.1, 203.0.113.9"), "203.0.113.9");
@@ -256,5 +308,7 @@ mod tests {
         assert_eq!(seen("198.51.100.7", "203.0.113.9"), "198.51.100.7");
         assert_eq!(seen("172.18.0.2", "nonsense"), "172.18.0.2");
         assert_eq!(seen("fd00::2", "2001:db8:1:2:3:4:5:6"), "2001:db8:1:2");
+        let home = "2001:db8:1:2:3:4:5:6".parse().expect("an address");
+        assert_eq!(counted(home, 3), "2001:db8:1");
     }
 }

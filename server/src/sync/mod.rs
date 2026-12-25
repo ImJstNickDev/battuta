@@ -8,23 +8,30 @@ pub mod store;
 #[cfg(test)]
 mod tests;
 
-use std::time::{Duration, Instant};
+use std::{
+    fmt,
+    time::{Duration, Instant},
+};
 
 use axum::{
     Json, Router,
     body::Bytes,
-    extract::{DefaultBodyLimit, Path, State, rejection::BytesRejection},
-    http::{HeaderMap, StatusCode, header},
+    extract::{DefaultBodyLimit, FromRequest as _, Path, Request, State},
+    http::{StatusCode, header},
     routing::{get, post},
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use miniz_oxide::inflate::decompress_to_vec_zlib_with_limit;
 use rusqlite::{OptionalExtension as _, Row, Transaction, types::Type};
-use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use serde::{
+    Deserialize, Deserializer, Serialize,
+    de::{DeserializeOwned, SeqAccess, Visitor},
+};
 use serde_json::value::RawValue;
+use tokio::time::timeout;
 
 use crate::{
-    app::{App, now},
+    app::{App, now, to_the_end},
     engine::{
         check::{check as retype, judge},
         replay::Score,
@@ -37,6 +44,7 @@ use crate::{
     },
 };
 
+pub use check::is_day_of;
 pub use mark::mark;
 
 const BODY: usize = 8 << 20;
@@ -46,6 +54,18 @@ const FACTS: usize = 1000;
 /// a second. With logs made to be slow, a request could keep a processor busy for minutes: what
 /// comes after this time is worth nothing.
 const PATIENCE: Duration = Duration::from_secs(5);
+/// How long a request waits for the ones before it.
+const LINE: Duration = Duration::from_millis(if cfg!(test) { 300 } else { 3_000 });
+/// How long its body can take. A connection can also be gone without a word, and the next request
+/// of the same person waits for it.
+const ARRIVAL: Duration = Duration::from_secs(60);
+/// Requests open at the same time, from everybody: each can take fifty megabytes for a moment.
+pub const AT_ONCE: usize = 8;
+/// Bytes of one fact before it is opened, with room for a text written as `\u00e8`. Opened, a list
+/// of nothing takes twenty times its text.
+const LONGEST_RUN: usize = 3 << 20;
+const LONGEST_EVENT: usize = 32 << 10;
+const LONGEST_SETTING: usize = 512 << 10;
 /// Facts in one answer, and about how many bytes. The tests have to turn pages too.
 const PAGE: u32 = if cfg!(test) { 7 } else { 500 };
 const PAGE_BYTES: usize = 1 << 20;
@@ -57,48 +77,54 @@ pub fn routes() -> Router<App> {
         .route("/export", get(export::export))
 }
 
-async fn sync(
-    State(app): State<App>,
-    signed: Signed,
-    headers: HeaderMap,
-    body: Result<Bytes, BytesRejection>,
-) -> Answer<Json<SyncReply>> {
-    let body = body.map_err(|rejection| match rejection.status() {
-        StatusCode::PAYLOAD_TOO_LARGE => ErrorCode::TooLarge,
-        _ => ErrorCode::BadRequest,
-    })?;
-    // A task of its own: when the browser leaves, what it erased has to go all the same.
-    tokio::spawn(async move {
-        let at = now();
-        let mut batch =
-            tokio::task::spawn_blocking(move || match headers.get(header::CONTENT_ENCODING) {
-                None => Batch::read(&body, at),
-                Some(kind) if kind == "deflate" => {
-                    let body = decompress_to_vec_zlib_with_limit(&body, BODY)
-                        .map_err(|_| ErrorCode::BadRequest)?;
-                    Batch::read(&body, at)
-                }
-                Some(_) => Err(ErrorCode::BadRequest),
-            })
+async fn sync(State(app): State<App>, signed: Signed, request: Request) -> Answer<Json<SyncReply>> {
+    to_the_end(async move {
+        let late = |_| ApiError::Wait(2);
+        let encoding = request.headers().get(header::CONTENT_ENCODING).cloned();
+        // The body is read when its turn comes: until then it takes no room here.
+        let turn = app.turns.of(signed.id).acquire_owned();
+        let turn = timeout(LINE, turn).await.map_err(late)?;
+        let body = timeout(ARRIVAL, Bytes::from_request(request, &app))
             .await
-            .map_err(|error| ApiError::Internal(error.to_string()))??;
+            .map_err(late)?
+            .map_err(|rejection| match rejection.status() {
+                StatusCode::PAYLOAD_TOO_LARGE => ErrorCode::TooLarge,
+                _ => ErrorCode::BadRequest,
+            })?;
+        let open = timeout(LINE, app.opening.acquire()).await.map_err(late)?;
+        let at = now();
+        let mut batch = tokio::task::spawn_blocking(move || match encoding {
+            None => Batch::read(&body, at),
+            Some(kind) if kind == "deflate" => {
+                let body = decompress_to_vec_zlib_with_limit(&body, BODY)
+                    .map_err(|_| ErrorCode::BadRequest)?;
+                Batch::read(&body, at)
+            }
+            Some(_) => Err(ErrorCode::BadRequest),
+        })
+        .await
+        .map_err(|error| ApiError::Internal(error.to_string()))??;
         if batch.request.user != signed.id {
             return Err(ErrorCode::Unauthorized.into());
         }
         let (reply, erased) = app
             .db
             .write(move |change| {
+                if signed.still(change)?.is_none() {
+                    return Ok(None);
+                }
                 let erased = store::store(change, signed.id, &mut batch, at)?;
-                Ok((answer(change, signed.id, batch)?, erased))
+                Ok(Some((answer(change, signed.id, batch)?, erased)))
             })
-            .await?;
+            .await?
+            .ok_or(ErrorCode::Unauthorized)?;
+        drop((open, turn));
         if erased {
             app.db.forget_deleted().await?;
         }
         Ok(Json(reply))
     })
     .await
-    .map_err(|error| ApiError::Internal(error.to_string()))?
 }
 
 /// `SyncRequest` with its facts still closed, so that a broken one does not spoil the others.
@@ -108,12 +134,36 @@ struct Closed<'a> {
     cursor: i64,
     count: u32,
     digest: u32,
-    #[serde(borrow)]
+    #[serde(borrow, deserialize_with = "few")]
     runs: Vec<&'a RawValue>,
-    #[serde(borrow)]
+    #[serde(borrow, deserialize_with = "few")]
     events: Vec<&'a RawValue>,
-    #[serde(borrow)]
+    #[serde(borrow, deserialize_with = "few")]
     settings: Vec<&'a RawValue>,
+}
+
+/// A list of facts, or the beginning of one that is too long: a body of 8 MB can name millions.
+fn few<'de, D: Deserializer<'de>>(list: D) -> Result<Vec<&'de RawValue>, D::Error> {
+    struct Few;
+    impl<'de> Visitor<'de> for Few {
+        type Value = Vec<&'de RawValue>;
+
+        fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+            formatter.write_str("a list of facts")
+        }
+
+        fn visit_seq<A: SeqAccess<'de>>(self, mut list: A) -> Result<Self::Value, A::Error> {
+            let mut facts = Vec::new();
+            while let Some(fact) = list.next_element()? {
+                // One too many is enough to refuse them all.
+                if facts.len() <= FACTS {
+                    facts.push(fact);
+                }
+            }
+            Ok(facts)
+        }
+    }
+    list.deserialize_seq(Few)
 }
 
 /// The key log of a run, and what it is worth once it is typed again: nothing if no hand could
@@ -140,21 +190,26 @@ impl Batch {
         }
         let mut refused = Vec::new();
         let start = Instant::now();
-        let (runs, logs) = sift(&closed.runs, &mut refused, |mut run: RunRecord| {
-            let keys = check::run(&run, now)?;
-            let worth = (start.elapsed() < PATIENCE)
-                .then(|| retype(&run, &run.lines).ok())
-                .flatten()
-                .map(|checked| checked.replay.score);
-            run.keys = None;
-            Some((run, Log { keys, worth }))
-        })
+        let (runs, logs) = sift(
+            &closed.runs,
+            LONGEST_RUN,
+            &mut refused,
+            |mut run: RunRecord| {
+                let keys = check::run(&run, now)?;
+                let worth = (start.elapsed() < PATIENCE)
+                    .then(|| retype(&run, &run.lines).ok())
+                    .flatten()
+                    .map(|checked| checked.replay.score);
+                run.keys = None;
+                Some((run, Log { keys, worth }))
+            },
+        )
         .into_iter()
         .unzip();
-        let events = sift(&closed.events, &mut refused, |event| {
+        let events = sift(&closed.events, LONGEST_EVENT, &mut refused, |event| {
             check::event(&event, now).then_some(event)
         });
-        let settings = sift(&closed.settings, &mut refused, |setting| {
+        let settings = sift(&closed.settings, LONGEST_SETTING, &mut refused, |setting| {
             check::setting(&setting).then_some(setting)
         });
         Ok(Self {
@@ -173,9 +228,11 @@ impl Batch {
     }
 }
 
-/// Opens facts and keeps the ones that are `fit`. Of the others it notes the name.
+/// Opens facts and keeps the ones that are `fit`, and not longer than `longest`. Of the others it
+/// notes the name.
 fn sift<T: DeserializeOwned, U>(
     closed: &[&RawValue],
+    longest: usize,
     refused: &mut Vec<String>,
     fit: impl Fn(T) -> Option<U>,
 ) -> Vec<U> {
@@ -190,7 +247,8 @@ fn sift<T: DeserializeOwned, U>(
     };
     let mut kept = Vec::with_capacity(closed.len());
     for fact in closed {
-        match serde_json::from_str(fact.get()).ok().and_then(&fit) {
+        let open = || serde_json::from_str(fact.get()).ok().and_then(&fit);
+        match (fact.get().len() <= longest).then(open).flatten() {
             Some(fact) => kept.push(fact),
             None => refused.extend(name(fact)),
         }

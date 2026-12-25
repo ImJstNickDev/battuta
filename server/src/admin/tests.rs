@@ -1,5 +1,7 @@
 //! Who may do what, through the whole server.
 
+use std::time::Duration;
+
 use axum::http::{Method, StatusCode, header};
 use serde_json::{Value, json};
 
@@ -8,8 +10,8 @@ use crate::{
     app::App,
     error::ApiError,
     guard::{self, Admin},
-    testing::{app, ask, person},
-    wire::{ErrorCode, Role},
+    testing::{app, ask, erased_after_leaving, person},
+    wire::{BackupKind, ErrorCode, Role},
 };
 
 struct World {
@@ -311,6 +313,26 @@ async fn erasing_takes_everything_away() {
 }
 
 #[tokio::test]
+async fn erasing_goes_on_when_the_page_is_closed() {
+    let world = World::new().await;
+    let id = world.id("guest").await;
+    let secret = "INSERT INTO setting (user, key, seq, at, value) VALUES (?1, 'k', 1, 1, 'secret keystrokes')";
+    let written = world
+        .app
+        .db
+        .write(move |change| change.execute(secret, [id]));
+    written.await.expect("a setting");
+    let path = format!("/users/{id}");
+    let erased = erased_after_leaving(
+        &world.app,
+        world.ask("admin", "DELETE", &path, None),
+        "SELECT NOT EXISTS (SELECT 1 FROM setting)",
+        b"secret keystrokes",
+    );
+    assert!(erased.await);
+}
+
+#[tokio::test]
 async fn only_the_latest_reset_link_works_and_for_a_day() {
     let world = World::new().await;
     let id = world.id("guest").await;
@@ -444,6 +466,67 @@ async fn settings_and_hidden_sentences_reach_everybody() {
         world.audit().await,
         expected.map(|(action, subject)| (action.to_owned(), subject.to_owned()))
     );
+}
+
+#[tokio::test]
+async fn there_is_room_for_so_many_hidden_sentences() {
+    let world = World::new().await;
+    world
+        .app
+        .db
+        .write(|change| {
+            change.execute(
+                "WITH RECURSIVE number (n) AS
+                     (SELECT 1 UNION ALL SELECT n + 1 FROM number WHERE n < 2000)
+                 INSERT INTO hidden (language, code) SELECT 'it', n FROM number",
+                [],
+            )
+        })
+        .await
+        .expect("a change");
+    let hide = async |language: &str, hidden: bool| {
+        let body = json!({"language": language, "code": "new", "hidden": hidden});
+        world.ask("admin", "POST", "/hidden", Some(body)).await.0
+    };
+    assert_eq!(hide("it", true).await, StatusCode::CONFLICT);
+    assert_eq!(hide("it", false).await, StatusCode::NO_CONTENT);
+    assert_eq!(hide("pt-BR", true).await, StatusCode::NO_CONTENT);
+}
+
+/// The folder is taken, so that this holds however fast the disk is.
+#[tokio::test]
+async fn one_backup_at_a_time() {
+    let world = World::new().await;
+    let backup = world.app.config.data.join("backup");
+    std::fs::create_dir(&backup).expect("a writable folder");
+    let lock = std::fs::File::open(&backup).expect("a folder");
+    lock.lock().expect("a lock");
+    let db = world.app.db.clone();
+    let first = tokio::spawn(async move { db.backup(BackupKind::Night).await });
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    let second = world.ask("admin", "POST", "/backups", None);
+    let second = tokio::time::timeout(Duration::from_secs(5), second).await;
+    let (status, reply) = second.expect("an answer at once");
+    assert_eq!(
+        (status, &reply["error"]),
+        (StatusCode::TOO_MANY_REQUESTS, &json!("too_many_requests"))
+    );
+    lock.unlock().expect("a lock");
+    first.await.expect("a task").expect("a backup");
+    let (status, _) = world.ask("admin", "POST", "/backups", None).await;
+    assert_eq!(status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn only_the_owner_knows_the_exact_size_of_a_backup() {
+    let world = World::new().await;
+    let (_, made) = world.ask("admin", "POST", "/backups", None).await;
+    assert_eq!(made["size"], 1_000_000);
+    let (_, listed) = world.ask("admin", "GET", "/backups", None).await;
+    assert_eq!(listed["rows"][0]["size"], 1_000_000);
+    let (_, listed) = world.ask("owner", "GET", "/backups", None).await;
+    let size = listed["rows"][0]["size"].as_u64().expect("a size");
+    assert!(size > 0 && size < 1_000_000);
 }
 
 #[tokio::test]

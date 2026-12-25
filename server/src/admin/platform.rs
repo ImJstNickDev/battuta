@@ -5,6 +5,7 @@ use rusqlite::Connection;
 
 use super::audit;
 use crate::{
+    accounts::is_language,
     app::{App, Body},
     error::Answer,
     guard::Admin,
@@ -13,6 +14,9 @@ use crate::{
 
 /// A name, an address, and a line about when to write.
 const LONGEST_CONTACT: usize = 300;
+
+/// Hidden sentences in one language. Every page gets all of them when it opens.
+const MOST_HIDDEN: i64 = 2000;
 
 fn stored(connection: &Connection) -> rusqlite::Result<Platform> {
     connection.query_row(
@@ -32,11 +36,6 @@ fn stored(connection: &Connection) -> rusqlite::Result<Platform> {
 
 pub async fn read(State(app): State<App>, _: Admin) -> Answer<Json<Platform>> {
     Ok(Json(app.db.read(stored).await?))
-}
-
-/// The server does not know which languages the pages speak: it only wants the code of one.
-fn is_language(code: &str) -> bool {
-    (2..=3).contains(&code.len()) && code.bytes().all(|byte| byte.is_ascii_lowercase())
 }
 
 pub async fn change(
@@ -122,6 +121,14 @@ pub async fn hide(
                 "sentence_shown",
             )
         };
+        let hidden: i64 = change.query_row(
+            "SELECT count(*) FROM hidden WHERE language = ?1",
+            [&wanted.language],
+            |row| row.get(0),
+        )?;
+        if wanted.hidden && hidden >= MOST_HIDDEN {
+            return Err(ErrorCode::Full.into());
+        }
         if change.execute(sql, (&wanted.language, &wanted.code))? > 0 {
             let subject = format!("{} {}", wanted.language, wanted.code);
             audit(change, &actor.name, action, &subject)?;

@@ -10,7 +10,7 @@ use rusqlite::{Connection, OptionalExtension as _, Transaction};
 use super::{Stop, audit, link, number};
 use crate::{
     accounts::tokens::{self, Kind, RESET_LASTS},
-    app::{App, Body, now},
+    app::{App, Body, now, to_the_end},
     error::Answer,
     guard::{Admin, Signed},
     wire::{ErrorCode, Link, Role, UserChange, UserRow},
@@ -72,6 +72,11 @@ pub async fn change(
                 // There is one owner, and only the owner chooses who helps.
                 Role::Owner => return Err(ErrorCode::Forbidden.into()),
                 Role::Admin if actor.role != Role::Owner => return Err(ErrorCode::Forbidden.into()),
+                // Whoever made a link for a user must not enter with it as an administrator, nor
+                // stay inside with one that they have used themselves.
+                Role::Admin if is_given(change, actor, id)? => {
+                    return Err(ErrorCode::GivenPassword.into());
+                }
                 Role::Admin => "made_admin",
                 Role::User => "made_user",
             };
@@ -79,8 +84,8 @@ pub async fn change(
             if role == Role::User {
                 revoke_links_of(change, id)?;
             } else {
-                // Whoever made a link for a user must not enter with it as an administrator.
                 tokens::revoke_resets(change, id)?;
+                change.execute("DELETE FROM session WHERE user = ?1", [id])?;
             }
             audit(change, &actor.name, action, &user.name)?;
             user.role = role;
@@ -110,6 +115,16 @@ pub async fn change(
     Ok(Json(user))
 }
 
+/// Whether another administrator made the link that last gave this person a password: they could
+/// know it, also if it has changed since.
+fn is_given(change: &Transaction<'_>, owner: &Signed, user: i64) -> rusqlite::Result<bool> {
+    change.query_row(
+        "SELECT EXISTS (SELECT 1 FROM password WHERE user = ?1 AND given_by <> ?2)",
+        (user, &owner.name),
+        |row| row.get(0),
+    )
+}
+
 /// Whoever may not administer any more could still hold links that they made before.
 fn revoke_links_of(change: &Transaction<'_>, user: i64) -> rusqlite::Result<usize> {
     change.execute(
@@ -124,16 +139,19 @@ pub async fn erase(
     Path(id): Path<String>,
 ) -> Answer<StatusCode> {
     let id = number(&id)?;
-    super::change(&app, admin, move |change, actor| {
-        let user = reach(change, actor, id)?;
-        revoke_links_of(change, id)?;
-        // Everything else about them goes with this row.
-        change.execute("DELETE FROM user WHERE id = ?1", [id])?;
-        Ok(audit(change, &actor.name, "user_erased", &user.name)?)
+    to_the_end(async move {
+        super::change(&app, admin, move |change, actor| {
+            let user = reach(change, actor, id)?;
+            revoke_links_of(change, id)?;
+            // Everything else about them goes with this row.
+            change.execute("DELETE FROM user WHERE id = ?1", [id])?;
+            Ok(audit(change, &actor.name, "user_erased", &user.name)?)
+        })
+        .await?;
+        app.db.forget_deleted().await?;
+        Ok(StatusCode::NO_CONTENT)
     })
-    .await?;
-    app.db.forget_deleted().await?;
-    Ok(StatusCode::NO_CONTENT)
+    .await
 }
 
 pub async fn reset(

@@ -5,6 +5,7 @@
 
 use std::{
     fmt, fs, io,
+    os::unix::fs::PermissionsExt as _,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, PoisonError},
     time::Duration,
@@ -22,6 +23,8 @@ use crate::{
 
 pub const FILE: &str = "battuta.db";
 const READERS: usize = 4;
+/// How long a connection waits for a command that is working on the same file.
+const BUSY: Duration = Duration::from_secs(5);
 /// "Batt" in ASCII: marks the file as ours.
 pub const APPLICATION_ID: i32 = 0x4261_7474;
 /// Applied in order, never edited after a release. `user_version` in the file
@@ -35,6 +38,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0006_exams.sql"),
     include_str!("../migrations/0007_points.sql"),
     include_str!("../migrations/0008_contact.sql"),
+    include_str!("../migrations/0009_given.sql"),
 ];
 
 #[derive(Clone)]
@@ -290,6 +294,23 @@ impl Db {
     /// Makes a backup through a connection of its own: nobody waits for it, not even who writes.
     pub async fn backup(&self, kind: BackupKind) -> Result<BackupRow, DbError> {
         let turn = permit(&self.inner.backing).await?;
+        self.back_up(turn, kind).await
+    }
+
+    /// The same, or nothing when another one is being made: a queue of them would fill the disk
+    /// with work for hours.
+    pub async fn backup_now(&self, kind: BackupKind) -> Result<Option<BackupRow>, DbError> {
+        match Arc::clone(&self.inner.backing).try_acquire_owned() {
+            Ok(turn) => self.back_up(turn, kind).await.map(Some),
+            Err(_) => Ok(None),
+        }
+    }
+
+    async fn back_up(
+        &self,
+        turn: OwnedSemaphorePermit,
+        kind: BackupKind,
+    ) -> Result<BackupRow, DbError> {
         let inner = Arc::clone(&self.inner);
         blocking(move || {
             let _turn = turn;
@@ -321,11 +342,15 @@ impl Db {
     }
 }
 
-/// False when a reader was in the way: the log still has everything.
+/// False when a reader was in the way: the log still has everything. It does not wait for one, or
+/// a backup would keep out everybody who writes.
 fn empty_log(writer: &Connection) -> rusqlite::Result<bool> {
-    writer.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
+    writer.busy_timeout(Duration::ZERO)?;
+    let emptied = writer.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
         Ok(row.get::<_, i64>(0)? == 0)
-    })
+    });
+    writer.busy_timeout(BUSY)?;
+    emptied
 }
 
 /// For a command that runs while the server does: it takes no lock and upgrades nothing.
@@ -365,7 +390,7 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 pub fn connect(path: &Path, mode: OpenFlags) -> rusqlite::Result<Connection> {
     // The locks of `Db` already keep a connection on one thread at a time.
     let connection = Connection::open_with_flags(path, mode | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
-    connection.busy_timeout(Duration::from_secs(5))?;
+    connection.busy_timeout(BUSY)?;
     connection.pragma_update(None, "synchronous", "normal")?;
     connection.pragma_update(None, "foreign_keys", true)?;
     connection.pragma_update(None, "trusted_schema", false)?;
@@ -390,7 +415,39 @@ pub fn claim(folder: &Path) -> Result<fs::File, OpenError> {
     fs::write(&probe, [])
         .and_then(|()| fs::remove_file(&probe))
         .map_err(failed)?;
+    // Whoever owns the folder may be somebody on the host: then the rules are theirs.
+    if let Err(error) = close_to_others(folder) {
+        tracing::warn!(%error, "other users of this computer may be able to read the data");
+    }
     Ok(lock)
+}
+
+/// Older releases let everybody on the computer read the database and its copies.
+fn close_to_others(folder: &Path) -> io::Result<()> {
+    let mut ours = Vec::new();
+    for folder in [folder.to_owned(), folder.join("backup")] {
+        if !folder.exists() {
+            continue;
+        }
+        for entry in fs::read_dir(&folder)? {
+            let entry = entry?;
+            let named = entry.file_name().to_string_lossy().starts_with("battuta");
+            if named && entry.file_type()?.is_file() {
+                ours.push(entry.path());
+            }
+        }
+        ours.push(folder);
+    }
+    let close = |path: PathBuf| {
+        let mode = fs::metadata(&path)?.permissions().mode();
+        let own = mode & 0o700;
+        if mode & 0o777 == own {
+            return Ok(());
+        }
+        fs::set_permissions(path, fs::Permissions::from_mode(own))
+    };
+    // All of them, also when one is not ours to change: a folder of the host has our files in it.
+    ours.into_iter().map(close).fold(Ok(()), Result::and)
 }
 
 #[cfg(target_os = "linux")]
@@ -455,6 +512,33 @@ fn migrate(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_server_reads_its_files() {
+        let folder = tempfile::tempdir().expect("temporary folder");
+        let data = folder.path();
+        drop(Db::open(data).expect("new database"));
+        let backup = data.join("backup");
+        fs::create_dir(&backup).expect("a writable folder");
+        let old = backup.join("battuta-2026-12-25-030000-night.db");
+        fs::write(&old, "").expect("a writable folder");
+        let other = data.join("notes.txt");
+        fs::write(&other, "").expect("a writable folder");
+        let paths = [data, &backup, &data.join(FILE), &old, &other];
+        for path in paths {
+            let mode = if path.is_dir() { 0o755 } else { 0o644 };
+            fs::set_permissions(path, fs::Permissions::from_mode(mode)).expect("our own file");
+        }
+        let db = Db::open(data).expect("the same database");
+        let mode = |path: &Path| {
+            let about = fs::metadata(path).expect("a file");
+            about.permissions().mode() & 0o777
+        };
+        assert_eq!(paths.map(mode), [0o700, 0o700, 0o600, 0o600, 0o644]);
+        // SQLite gives its log the mode of the database.
+        assert_eq!(mode(&data.join("battuta.db-wal")), 0o600);
+        drop(db);
+    }
 
     fn version(path: &Path) -> i64 {
         Connection::open(path)
@@ -524,6 +608,32 @@ mod tests {
         );
         assert_eq!(db.inner.permits.available_permits(), READERS - 1);
         drop(finish);
+    }
+
+    /// A backup of a large database is one long read.
+    #[tokio::test]
+    async fn whoever_reads_does_not_stop_whoever_writes_after_an_erasure() {
+        let folder = tempfile::tempdir().expect("temporary folder");
+        let db = Db::open(folder.path()).expect("new database");
+        let touch = |change: &Transaction<'_>| change.execute("UPDATE platform SET guests = 1", []);
+        db.write(touch).await.expect("write");
+        let reader = connect(&db.inner.path, OpenFlags::SQLITE_OPEN_READ_ONLY).expect("a reader");
+        reader
+            .execute_batch("BEGIN; SELECT guests FROM platform;")
+            .expect("a long read");
+        db.write(touch).await.expect("write");
+        let erasing = tokio::spawn({
+            let db = db.clone();
+            async move { db.forget_deleted().await }
+        });
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        tokio::time::timeout(Duration::from_secs(1), db.write(touch))
+            .await
+            .expect("nobody waits")
+            .expect("write");
+        assert!(!erasing.is_finished());
+        drop(reader);
+        erasing.await.expect("a task").expect("an empty log");
     }
 
     #[tokio::test]

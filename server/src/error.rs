@@ -38,7 +38,7 @@ impl ErrorCode {
             | Self::Inconsistent => StatusCode::BAD_REQUEST,
             Self::Unauthorized | Self::WrongCredentials => StatusCode::UNAUTHORIZED,
             Self::Forbidden | Self::Suspended | Self::OwnerStays => StatusCode::FORBIDDEN,
-            Self::NameTaken | Self::Full => StatusCode::CONFLICT,
+            Self::NameTaken | Self::GivenPassword | Self::Full => StatusCode::CONFLICT,
             Self::Expired => StatusCode::GONE,
             Self::TooLarge => StatusCode::PAYLOAD_TOO_LARGE,
             Self::TooManyRequests => StatusCode::TOO_MANY_REQUESTS,

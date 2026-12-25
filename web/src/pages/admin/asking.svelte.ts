@@ -15,6 +15,8 @@ function said(error: unknown): string {
       return m.admin_wrong_forbidden();
     case "not_found":
       return m.admin_wrong_gone();
+    case "given_password":
+      return m.admin_wrong_given();
     case "too_many_requests":
       return m.admin_wrong_wait();
     default:

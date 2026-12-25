@@ -21,6 +21,7 @@ use crate::{
     db::DbError,
     error::Answer,
     guard::Signed,
+    sync::is_day_of,
     wire::{ErrorCode, PushInfo, Reminder, ReminderStop},
 };
 
@@ -29,6 +30,8 @@ const EVERY: Duration = Duration::from_secs(60);
 /// annoys. The end of the day comes first.
 const LATEST: Duration = Duration::from_hours(1);
 const MOST_MOMENTS: usize = 30;
+/// Browsers of one person: the ones used last.
+const MOST_BROWSERS: i64 = 10;
 /// Thirty days, and some room for a browser with a wrong clock.
 const FURTHEST: i64 = 32 * 24 * 60 * 60 * 1000;
 /// Requests to the services at the same time.
@@ -51,7 +54,7 @@ async fn info(State(app): State<App>, signed: Signed) -> Answer<Json<PushInfo>> 
         .read(move |connection| {
             connection
                 .query_row(
-                    "SELECT time FROM reminder WHERE user = ?1",
+                    "SELECT time FROM reminder WHERE user = ?1 AND next <> '[]'",
                     [signed.id],
                     |row| row.get(0),
                 )
@@ -83,7 +86,7 @@ async fn remind(
         || !reminder
             .next
             .iter()
-            .all(|moment| is_like(&moment.day, "2026-12-25") && moment.at <= latest)
+            .all(|moment| moment.at <= latest && is_day_of(&moment.day, moment.at))
     {
         return Err(ErrorCode::BadRequest.into());
     }
@@ -92,7 +95,7 @@ async fn remind(
         .write(move |change| {
             let Some(endpoint) = endpoint else {
                 return change.execute(
-                    "UPDATE reminder SET time = ?2, next = ?3 WHERE user = ?1",
+                    "UPDATE reminder SET time = ?2, next = ?3 WHERE user = ?1 AND next <> '[]'",
                     (signed.id, reminder.time, next),
                 );
             };
@@ -104,6 +107,13 @@ async fn remind(
             change.execute(
                 "INSERT OR REPLACE INTO reminder_browser (session, endpoint) VALUES (?1, ?2)",
                 (signed.session, endpoint),
+            )?;
+            change.execute(
+                "DELETE FROM reminder_browser WHERE session IN (
+                     SELECT hash FROM session JOIN reminder_browser ON session = hash
+                     WHERE user = ?1 ORDER BY hash = ?2 DESC, seen_at DESC LIMIT -1 OFFSET ?3
+                 )",
+                (signed.id, signed.session, MOST_BROWSERS),
             )
         })
         .await?;
@@ -122,8 +132,9 @@ async fn stop(
                  OR ?2 AND session IN (SELECT hash FROM session WHERE user = ?3)",
                 (signed.session, all, signed.id),
             )?;
+            // The day of the last one stays: whoever stops and starts again gets no second one.
             change.execute(
-                "DELETE FROM reminder WHERE user = ?1 AND NOT EXISTS (
+                "UPDATE reminder SET next = '[]' WHERE user = ?1 AND NOT EXISTS (
                      SELECT 1 FROM reminder_browser
                      JOIN session ON session.hash = reminder_browser.session
                      WHERE session.user = ?1
@@ -205,7 +216,7 @@ fn take_due(change: &Transaction<'_>, now: i64) -> rusqlite::Result<Vec<(String,
              JOIN session ON session.user = user.id AND session.expires_at > ?1
              JOIN reminder_browser ON reminder_browser.session = session.hash
              WHERE moment.value ->> 'at' <= ?1 AND until > ?1
-               AND reminder.sent_day IS NOT moment.value ->> 'day'
+               AND (sent_day IS NULL OR moment.value ->> 'day' > sent_day)
                AND NOT EXISTS (
                    SELECT 1 FROM run
                    WHERE run.user = user.id AND run.day = moment.value ->> 'day'
@@ -245,7 +256,11 @@ async fn deliver(
     loop {
         let turn = post.turns.acquire().await;
         let left = until - now();
-        if left <= 0 || !is_wanted(app, &endpoint).await? {
+        if !is_wanted(app, &endpoint).await? {
+            return Ok(());
+        }
+        if left <= 0 {
+            tracing::warn!(%service, "reminder not sent: there was no time left");
             return Ok(());
         }
         let authorization = vapid::authorization(key, &service, &subject, now());

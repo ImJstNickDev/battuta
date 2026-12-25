@@ -19,7 +19,7 @@ use super::{
 use crate::{
     app::{App, now, sha256},
     guard,
-    testing::{app, ask, send},
+    testing::{app, ask, erased_after_leaving, send},
     wire::Role,
 };
 
@@ -311,28 +311,156 @@ async fn guessing_gets_slower_for_a_name() {
 async fn guessing_gets_slower_for_an_address() {
     let (app, _folder) = app();
     owner(&app).await;
+    let tries = std::cell::Cell::new(0);
     let guess = async |peer: &str, forwarded: &str| {
-        let body = json!({ "token": "not a token" });
-        post_from(&app, peer, forwarded, "/token", body).await
+        tries.set(tries.get() + 1);
+        let body = json!({ "name": format!("Nobody {}", tries.get()), "password": OTHER });
+        post_from(&app, peer, forwarded, "/login", body).await
     };
     // What the browser claims about itself comes before what the proxy has seen.
     for number in 0..20 {
         let reply = guess("172.18.0.2:9", &format!("198.51.100.{number}, 203.0.113.9")).await;
-        refused(&reply, 400, "bad_token");
+        refused(&reply, 401, "wrong_credentials");
     }
     let reply = guess("172.18.0.2:9", "198.51.100.99, 203.0.113.9").await;
     refused(&reply, 429, "too_many_requests");
     // Without a proxy the header is only a claim.
     refused(
         &guess("198.51.100.7:9", "203.0.113.9").await,
-        400,
-        "bad_token",
+        401,
+        "wrong_credentials",
     );
     refused(
         &guess("172.18.0.2:9", "203.0.113.10").await,
-        400,
-        "bad_token",
+        401,
+        "wrong_credentials",
     );
+}
+
+/// What somebody who has guessed for a minute leaves: nobody can try again for half a minute.
+fn besiege(brake: &super::limits::Brake, key: &str) {
+    let now = now();
+    let mut at = now - 70_000;
+    while at <= now {
+        if let Err(wait) = brake.count(key, at) {
+            at += i64::from(wait) * 1000;
+        }
+    }
+}
+
+#[tokio::test]
+async fn whoever_guesses_stops_nobody_who_does_not() {
+    let (app, _folder) = app();
+    let olga = owner(&app).await;
+    let ada = join(&app, "Ada").await;
+    let mut key = Authenticator::new();
+    add_passkey(&app, &ada, &mut key).await;
+    let link = reset_link(&app.config, "Ada").expect("a link");
+    besiege(&app.accounts.addresses, "127.0.0.1");
+    refused(
+        &login(&app, "Olga", PASSWORD).await,
+        429,
+        "too_many_requests",
+    );
+
+    cookie(&use_passkey(&app, &mut key).await);
+    join(&app, "Ugo").await;
+    let body = json!({ "token": link.rsplit('#').next(), "password": OTHER });
+    let reset = post(&app, "/reset", "", body).await;
+    assert_eq!(reset.0, StatusCode::NO_CONTENT);
+    let body = json!({ "current": PASSWORD, "password": OTHER });
+    let changed = post(&app, "/password", &olga, body).await;
+    assert_eq!(changed.0, StatusCode::NO_CONTENT);
+}
+
+/// The cookie that stays when somebody signs out.
+#[track_caller]
+fn mark(reply: &Reply) -> String {
+    let cookies = reply.1.get_all(header::SET_COOKIE).iter();
+    let mut cookies = cookies.map(|cookie| cookie.to_str().expect("text"));
+    let mark = cookies.find(|cookie| cookie.starts_with("battuta-known="));
+    let mark = mark.expect("a mark");
+    assert!(mark.ends_with("; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax"));
+    mark.split(';').next().expect("a cookie").to_owned()
+}
+
+#[tokio::test]
+async fn nobody_is_kept_out_of_their_own_browser() {
+    let (app, _folder) = app();
+    owner(&app).await;
+    join(&app, "Ada").await;
+    let own = mark(&login(&app, "Olga", PASSWORD).await);
+    let other = mark(&login(&app, "Ada", PASSWORD).await);
+    let from = async |mark: &str, password: &str| {
+        let body = json!({ "name": "Olga", "password": password });
+        post(&app, "/login", mark, body).await
+    };
+    besiege(&app.accounts.addresses, "127.0.0.1");
+    besiege(&app.accounts.names, "olga");
+    for stranger in ["", other.as_str(), "battuta-known=guess"] {
+        refused(&from(stranger, PASSWORD).await, 429, "too_many_requests");
+    }
+    refused(&from(&own, OTHER).await, 401, "wrong_credentials");
+    let entered = from(&own, PASSWORD).await;
+    // The same one: a computer that many use does not collect them.
+    assert_eq!(mark(&entered), own);
+    // Whoever guesses there waits like everybody else.
+    for _ in 0..4 {
+        refused(&from(&own, OTHER).await, 401, "wrong_credentials");
+    }
+    refused(&from(&own, PASSWORD).await, 429, "too_many_requests");
+
+    // Another password, another mark: from a browser that is signed in, or with a link.
+    let olga = cookie(&entered);
+    let body = json!({ "current": PASSWORD, "password": OTHER });
+    let new = mark(&post(&app, "/password", &olga, body).await);
+    refused(&from(&own, OTHER).await, 429, "too_many_requests");
+    cookie(&from(&new, OTHER).await);
+    let link = reset_link(&app.config, "Olga").expect("a link");
+    let body = json!({ "token": link.rsplit('#').next(), "password": PASSWORD });
+    let reset = post(&app, "/reset", "", body).await;
+    assert!(!reset.1.values().any(|value| {
+        let value = value.to_str().expect("text");
+        value.starts_with("battuta=")
+    }));
+    cookie(&from(&mark(&reset), PASSWORD).await);
+}
+
+#[tokio::test]
+async fn the_waits_do_not_say_who_signs_in() {
+    let (app, _folder) = app();
+    owner(&app).await;
+    for _ in 0..4 {
+        refused(&login(&app, "Olga", OTHER).await, 401, "wrong_credentials");
+    }
+    cookie(&login(&app, "Olga", PASSWORD).await);
+    refused(&login(&app, "Olga", OTHER).await, 401, "wrong_credentials");
+    refused(&login(&app, "Olga", OTHER).await, 429, "too_many_requests");
+}
+
+#[tokio::test]
+async fn an_invite_is_not_a_list_of_who_is_here() {
+    let (app, _folder) = app();
+    owner(&app).await;
+    let token = invite(&app, tokens::ANY, 60_000).await;
+    let body = |name: &str| json!({ "token": token, "name": name, "password": PASSWORD });
+    for _ in 0..20 {
+        refused(
+            &post(&app, "/join", "", body("Olga")).await,
+            409,
+            "name_taken",
+        );
+    }
+    // Not even for a name that is free, or the answer would tell.
+    for name in ["Olga", "Ada"] {
+        refused(
+            &post(&app, "/join", "", body(name)).await,
+            429,
+            "too_many_requests",
+        );
+    }
+    let elsewhere = post_from(&app, "172.18.0.2:9", "203.0.113.9", "/join", body("Ada")).await;
+    cookie(&elsewhere);
 }
 
 #[tokio::test]
@@ -477,8 +605,8 @@ async fn a_reset_link_changes_one_password() {
         [
             "Olga|setup|Olga",
             "Ada|join|Ada",
-            "battuta reset-link|reset_link|Ada",
-            "battuta reset-link|reset_link|Ada",
+            "$ battuta reset-link|reset_link|Ada",
+            "$ battuta reset-link|reset_link|Ada",
             "Ada|reset|Ada",
         ]
     );
@@ -494,13 +622,22 @@ async fn a_new_password_closes_the_other_sessions() {
     refused(&wrong, 401, "wrong_credentials");
     let weak = post(&app, "/password", &here, body(PASSWORD, "passwordpassword")).await;
     refused(&weak, 400, "weak_password");
-    let done = post(&app, "/password", &here, body(PASSWORD, OTHER)).await;
+    change(
+        &app,
+        "INSERT INTO reminder_browser SELECT hash, hex(hash) FROM session",
+    )
+    .await;
+    let mut done = post(&app, "/password", &here, body(PASSWORD, OTHER)).await;
     assert_eq!(done.0, StatusCode::NO_CONTENT);
-    assert_eq!(get(&app, "/sessions", &here).await.0, StatusCode::OK);
-    assert_eq!(
-        get(&app, "/sessions", &there).await.0,
-        StatusCode::UNAUTHORIZED
-    );
+    done.0 = StatusCode::OK;
+    let new = cookie(&done);
+    assert_eq!(get(&app, "/sessions", &new).await.0, StatusCode::OK);
+    // Somebody may have copied the cookie of this browser too.
+    for old in [&here, &there] {
+        refused(&get(&app, "/sessions", old).await, 401, "unauthorized");
+    }
+    let reminders = "SELECT count(*) FROM reminder_browser JOIN session ON hash = session";
+    assert_eq!(count(&app, reminders).await, 1);
     refused(
         &login(&app, "Olga", PASSWORD).await,
         401,
@@ -550,15 +687,17 @@ async fn what_was_proved_before_a_reset_does_not_count_after() {
     owner(&app).await;
     join(&app, "Ada").await;
     let link = reset_link(&app.config, "Ada").expect("a link");
-    let signed = |session| guard::Signed {
-        id: 2,
+    let id = count(&app, "SELECT id FROM user WHERE name = 'Ada'").await;
+    let signed = move |session| guard::Signed {
+        id,
         name: "Ada".into(),
         role: Role::User,
         session,
+        first_today: false,
     };
     let secret = cookie(&login(&app, "Ada", PASSWORD).await);
     let session = sha256(secret.split('=').nth(1).expect("a secret"));
-    let proved = count(&app, "SELECT changed_at FROM password WHERE user = 2").await;
+    let proved = count(&app, "SELECT max(changed_at) FROM password").await;
     let body = json!({ "token": link.rsplit('#').next(), "password": OTHER });
     post(&app, "/reset", "", body).await;
     let left = app
@@ -583,8 +722,10 @@ async fn a_stranger_who_guesses_does_not_stop_whoever_is_inside() {
         "too_many_requests",
     );
     let body = json!({ "current": PASSWORD, "password": OTHER });
-    let changed = post(&app, "/password", &olga, body).await;
+    let mut changed = post(&app, "/password", &olga, body).await;
     assert_eq!(changed.0, StatusCode::NO_CONTENT);
+    changed.0 = StatusCode::OK;
+    let olga = cookie(&changed);
     // Whoever is inside and guesses waits as well.
     let wrong = json!({ "current": PASSWORD, "password": OTHER });
     for _ in 0..5 {
@@ -729,6 +870,173 @@ async fn sessions_last_while_they_are_used() {
     assert_eq!(count(&app, "SELECT count(*) FROM session").await, 1);
 }
 
+/// A computer can start with a clock that is wrong by months.
+#[tokio::test]
+async fn a_wrong_clock_signs_nobody_out() {
+    let (app, _folder) = app();
+    let olga = owner(&app).await;
+    // Three months later somebody signs in, and then the clock is put right.
+    change(
+        &app,
+        "UPDATE session SET expires_at = expires_at - 91 * 86400000",
+    )
+    .await;
+    refused(&get(&app, "/sessions", &olga).await, 401, "unauthorized");
+    login(&app, "Olga", PASSWORD).await;
+    change(
+        &app,
+        "UPDATE session SET expires_at = expires_at + 91 * 86400000",
+    )
+    .await;
+    assert_eq!(get(&app, "/sessions", &olga).await.0, StatusCode::OK);
+    // Or it is a hundred days behind when somebody opens the app.
+    let far = "UPDATE session SET seen_at = 1, expires_at = expires_at + 100 * 86400000";
+    change(&app, far).await;
+    let ends = "SELECT min(expires_at) FROM session";
+    let before = count(&app, ends).await;
+    get(&app, "/sessions", &olga).await;
+    assert_eq!(count(&app, ends).await, before);
+}
+
+#[tokio::test]
+async fn a_person_has_fifty_sessions_at_most() {
+    let (app, _folder) = app();
+    let olga = owner(&app).await;
+    let ada = join(&app, "Ada").await;
+    change(
+        &app,
+        "WITH RECURSIVE number (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM number WHERE n < 80)
+         INSERT INTO session SELECT randomblob(32), user.id, '', n, n, 9e15 FROM number, user",
+    )
+    .await;
+    let phone = cookie(&login(&app, "Olga", PASSWORD).await);
+    let (_, _, rows) = get(&app, "/sessions", &phone).await;
+    assert_eq!(rows.as_array().map(Vec::len), Some(50));
+    // The ones used last stay, and those of the others.
+    for cookie in [&olga, &ada] {
+        assert_eq!(get(&app, "/sessions", cookie).await.0, StatusCode::OK);
+    }
+    assert_eq!(count(&app, "SELECT count(*) FROM session").await, 50 + 81);
+}
+
+#[tokio::test]
+async fn the_cookie_lasts_while_somebody_comes_back() {
+    let (app, _folder) = app();
+    let olga = owner(&app).await;
+    let renewed = async || {
+        get(&app, "/info", &olga)
+            .await
+            .1
+            .contains_key(header::SET_COOKIE)
+    };
+    assert!(!renewed().await);
+    change(&app, "UPDATE session SET seen_at = seen_at - 86400000").await;
+    let reply = get(&app, "/info", &olga).await;
+    assert_eq!(cookie(&reply), olga);
+    assert!(!renewed().await, "once a day is enough");
+}
+
+/// An administrator who gives somebody a new password can use the link in their place.
+#[tokio::test]
+async fn whoever_made_a_link_does_not_stay_inside() {
+    let (app, _folder) = app();
+    let olga = owner(&app).await;
+    let adam = join(&app, "Adam").await;
+    change(&app, "UPDATE user SET role = 'admin' WHERE name = 'Adam'").await;
+    let ugo = join(&app, "Ugo").await;
+    let (_, _, info) = get(&app, "/info", &ugo).await;
+    assert_eq!(info["me"]["reset"], Value::Null);
+    let path = format!("/admin/users/{}", info["me"]["id"]);
+    let give = async |by: &str, password: &str| {
+        let (_, _, link) = post(&app, &format!("{path}/reset"), by, json!({})).await;
+        let secret = link["url"].as_str().expect("a link").rsplit('#').next();
+        let body = json!({ "token": secret, "password": password });
+        let done = post(&app, "/reset", "", body).await;
+        assert_eq!(done.0, StatusCode::NO_CONTENT);
+    };
+    let promote = async || {
+        let body = Some(json!({ "role": "admin" }));
+        ask(&app, Method::PATCH, &format!("/api{path}"), &olga, body).await
+    };
+
+    give(&adam, OTHER).await;
+    let mut inside = cookie(&login(&app, "Ugo", OTHER).await);
+    let mut key = Authenticator::new();
+    let (id, asked) = {
+        let body = json!({ "password": OTHER });
+        let (_, _, reply) = post(&app, "/passkeys", &inside, body).await;
+        let id = reply["id"].as_str().expect("text").to_owned();
+        (id, reply["options"]["publicKey"].clone())
+    };
+    let body = json!({ "name": null, "credential": key.create(&asked) });
+    let added = post(&app, &format!("/passkeys/{id}"), &inside, body).await;
+    assert_eq!(added.0, StatusCode::OK);
+
+    // Ugo is told, in every browser, and whoever is inside cannot take that away.
+    let body = json!({ "current": OTHER, "password": PASSWORD });
+    let mut changed = post(&app, "/password", &inside, body).await;
+    changed.0 = StatusCode::OK;
+    inside = cookie(&changed);
+    for reply in [
+        get(&app, "/info", &inside).await.2["me"].clone(),
+        login(&app, "Ugo", PASSWORD).await.2,
+    ] {
+        assert_eq!(reply["reset"]["by"], "Adam");
+        assert!(reply["reset"]["at"].is_number());
+    }
+    refused(&promote().await, 409, "given_password");
+    assert_eq!(
+        count(&app, "SELECT count(*) FROM user WHERE role = 'admin'").await,
+        1
+    );
+
+    // With a link of the owner everything of before is gone, and Ugo can help.
+    give(&olga, OTHER).await;
+    refused(&use_passkey(&app, &mut key).await, 401, "wrong_credentials");
+    let ugo = login(&app, "Ugo", OTHER).await;
+    assert_eq!(ugo.2["reset"]["by"], "Olga");
+    assert_eq!(promote().await.0, StatusCode::OK);
+    for old in [&inside, &cookie(&ugo)] {
+        refused(&get(&app, "/sessions", old).await, 401, "unauthorized");
+    }
+    change(
+        &app,
+        "UPDATE password SET given_at = given_at - 31 * 86400000",
+    )
+    .await;
+    let later = login(&app, "Ugo", OTHER).await;
+    assert_eq!(later.2["reset"], Value::Null);
+}
+
+/// The audit tells what somebody typed on the server from what a person did.
+#[test]
+fn nobody_can_be_called_like_a_command() {
+    for command in ["reset-link", "backup", "restore"] {
+        assert!(super::names::read(&format!("$ battuta {command}")).is_none());
+    }
+}
+
+/// Its cookie travels with a click on a link of another site.
+#[tokio::test]
+async fn other_sites_ask_for_nothing() {
+    let (app, _folder) = app();
+    let olga = owner(&app).await;
+    for (site, status) in [
+        (Some("cross-site"), StatusCode::FORBIDDEN),
+        (Some("same-site"), StatusCode::FORBIDDEN),
+        (Some("same-origin"), StatusCode::OK),
+        (Some("none"), StatusCode::OK),
+        (None, StatusCode::OK),
+    ] {
+        let mut request = Request::get("/api/export").header(header::COOKIE, &olga);
+        if let Some(site) = site {
+            request = request.header("sec-fetch-site", site);
+        }
+        let request = request.body(Body::empty()).expect("valid request");
+        assert_eq!(send(&app, request).await.0, status, "{site:?}");
+    }
+}
+
 #[tokio::test]
 async fn whoever_leaves_leaves_nothing() {
     let (app, folder) = app();
@@ -793,6 +1101,60 @@ async fn whoever_leaves_leaves_nothing() {
         assert!(!kept, "still in {file}");
     }
     assert_eq!(audit(&app).await.last().expect("a line"), "Ada|leave|Ada");
+}
+
+#[tokio::test]
+async fn leaving_goes_on_when_the_page_is_closed() {
+    let (app, _folder) = app();
+    owner(&app).await;
+    let ada = join(&app, "Ada").await;
+    change(
+        &app,
+        "INSERT INTO setting (user, key, seq, at, value)
+         SELECT id, 'words', 1, 1, '\"a secret of hers\"' FROM user WHERE name = 'Ada'",
+    )
+    .await;
+    let erased = erased_after_leaving(
+        &app,
+        post(&app, "/leave", &ada, json!({ "password": PASSWORD })),
+        "SELECT NOT EXISTS (SELECT 1 FROM setting)",
+        b"a secret of hers",
+    );
+    assert!(erased.await);
+}
+
+/// A browser keeps what somebody typed under their number, and a page left open acts on it.
+#[tokio::test]
+async fn nobody_gets_the_number_of_somebody_else() {
+    let (app, folder) = app();
+    let olga = owner(&app).await;
+    let id = async |cookie: &str| {
+        let (_, _, info) = get(&app, "/info", cookie).await;
+        info["me"]["id"].as_i64().expect("a number")
+    };
+    let copy = tempfile::tempdir().expect("temporary folder");
+    app.db.forget_deleted().await.expect("an empty log");
+    std::fs::copy(
+        folder.path().join("battuta.db"),
+        copy.path().join("battuta.db"),
+    )
+    .expect("a copy");
+
+    let ada = id(&join(&app, "Ada").await).await;
+    assert!((1..1 << 53).contains(&ada), "{ada}");
+    let path = format!("/api/admin/users/{ada}");
+    let erased = ask(&app, Method::DELETE, &path, &olga, None).await;
+    assert_eq!(erased.0, StatusCode::NO_CONTENT);
+    assert_ne!(id(&join(&app, "Ugo").await).await, ada);
+    let late = json!({ "suspended": true });
+    let late = ask(&app, Method::PATCH, &path, &olga, Some(late)).await;
+    refused(&late, 404, "not_found");
+
+    // Whoever joined after a copy was made is gone when it comes back.
+    let app = crate::testing::app_in(copy.path());
+    let ugo = join(&app, "Ugo").await;
+    let (_, _, info) = get(&app, "/info", &ugo).await;
+    assert_ne!(info["me"]["id"], ada);
 }
 
 #[tokio::test]
@@ -889,8 +1251,9 @@ async fn the_log_knows_nobody() {
     let link = reset_link(&app.config, "Ada").expect("a link");
     let secret = link.rsplit('#').next().expect("a secret");
     let body = json!({ "token": secret, "password": OTHER });
-    post(&app, "/reset", "", body).await;
-    let again = cookie(&login(&app, "Ada", OTHER).await);
+    let mark = mark(&post(&app, "/reset", "", body).await);
+    let body = json!({ "name": "Ada", "password": OTHER });
+    let again = cookie(&post(&app, "/login", &mark, body).await);
     post(&app, "/leave", &again, json!({ "password": OTHER })).await;
 
     let bytes = log.0.lock().expect("a log").clone();
@@ -1042,6 +1405,29 @@ async fn a_passkey_signs_in_without_a_name() {
     refused(&use_passkey(&app, &mut key).await, 401, "wrong_credentials");
     // The password still works.
     assert_eq!(login(&app, "Ada", PASSWORD).await.0, StatusCode::OK);
+}
+
+/// The page asks as soon as it opens, and people need a while to touch the sensor.
+#[tokio::test]
+async fn questions_of_others_do_not_push_one_out() {
+    let (app, _folder) = app();
+    let olga = owner(&app).await;
+    let mut key = Authenticator::new();
+    let (new, asked_new) = question(&app, "/passkeys", &olga).await;
+    let (old, asked) = question(&app, "/passkeys/login", "").await;
+    for number in 0..300 {
+        let from = format!("2001:db8:1:{}::1", number % 10);
+        post_from(&app, "172.18.0.2:9", &from, "/passkeys/login", json!({})).await;
+    }
+    // A class behind the same address.
+    for _ in 0..40 {
+        question(&app, "/passkeys/login", "").await;
+    }
+    let body = json!({ "name": null, "credential": key.create(&asked_new) });
+    let added = post(&app, &format!("/passkeys/{new}"), &olga, body).await;
+    assert_eq!(added.0, StatusCode::OK);
+    let body = json!({ "name": null, "credential": key.get(&asked, "http://localhost:8420") });
+    cookie(&post(&app, &format!("/passkeys/login/{old}"), "", body).await);
 }
 
 #[tokio::test]

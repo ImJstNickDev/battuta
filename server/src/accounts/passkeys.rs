@@ -2,7 +2,7 @@
 //! working when the address of the installation changes.
 
 use std::{
-    collections::VecDeque,
+    collections::{HashMap, VecDeque},
     sync::{Mutex, PoisonError},
 };
 
@@ -36,9 +36,9 @@ use crate::{
 
 /// Milliseconds to answer a question.
 const LASTS: i64 = 5 * 60_000;
-/// Questions open at the same time: from everybody, and from one address.
-const OPEN: usize = 300;
-const OPEN_EACH: usize = 30;
+/// Questions open at the same time. The page asks for one as soon as it opens, and a whole school
+/// can stand behind one address.
+const OPEN: usize = 3000;
 const LONGEST_NAME: usize = 40;
 /// For one person.
 const MOST: usize = 20;
@@ -49,36 +49,44 @@ pub fn relying_party(address: &Url) -> Option<Webauthn> {
     builder.rp_name("Battuta").build().ok()
 }
 
-enum Question {
-    SignIn(DiscoverableAuthentication),
-    Add(i64, PasskeyRegistration),
-}
+pub type SignIn = DiscoverableAuthentication;
+/// Whose passkey it is going to be.
+pub type Add = (i64, PasskeyRegistration);
 
-struct Open {
+struct Open<T> {
     id: String,
-    address: String,
+    from: String,
     until: i64,
-    question: Question,
+    question: T,
 }
 
-/// Questions without an answer, the oldest first. When there are too many, the oldest goes.
-#[derive(Default)]
-pub struct Questions(Mutex<VecDeque<Open>>);
+/// Questions without an answer, the oldest first. When there are too many, whoever has the most
+/// loses the oldest of theirs.
+pub struct Questions<T>(Mutex<VecDeque<Open<T>>>);
 
-impl Questions {
-    fn ask(&self, address: &str, question: Question, now: i64) -> String {
+impl<T> Default for Questions<T> {
+    fn default() -> Self {
+        Self(Mutex::default())
+    }
+}
+
+impl<T> Questions<T> {
+    fn ask(&self, from: &str, question: T, now: i64) -> String {
         let id = random_text::<16>();
         let mut open = self.lock();
         open.retain(|open| open.until > now);
-        if open.iter().filter(|open| open.address == address).count() >= OPEN_EACH {
-            let oldest = open.iter().position(|open| open.address == address);
+        if open.len() >= OPEN {
+            let mut each = HashMap::<_, usize>::new();
+            for open in &*open {
+                *each.entry(&open.from).or_default() += 1;
+            }
+            let most = each.values().max();
+            let oldest = open.iter().position(|open| each.get(&open.from) == most);
             oldest.and_then(|oldest| open.remove(oldest));
-        } else if open.len() >= OPEN {
-            open.pop_front();
         }
         open.push_back(Open {
             id: id.clone(),
-            address: address.to_owned(),
+            from: from.to_owned(),
             until: now + LASTS,
             question,
         });
@@ -86,14 +94,14 @@ impl Questions {
     }
 
     /// Each question can be answered once.
-    fn take(&self, id: &str, now: i64) -> Option<Question> {
+    fn take(&self, id: &str, now: i64) -> Option<T> {
         let mut open = self.lock();
         let place = open.iter().position(|open| open.id == id)?;
         let found = open.remove(place)?;
         (found.until > now).then_some(found.question)
     }
 
-    fn lock(&self) -> std::sync::MutexGuard<'_, VecDeque<Open>> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, VecDeque<Open<T>>> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
@@ -121,8 +129,7 @@ pub async fn ask_sign_in(State(app): State<App>, client: Client) -> Answer<Json<
         .map_err(broken)?;
     // The library thinks of suggestions below a field; the page decides how it asks.
     options.mediation = None;
-    let question = Question::SignIn(state);
-    let id = app.accounts.questions.ask(&client.address, question, now());
+    let id = app.accounts.questions.ask(&client.network, state, now());
     asked(id, options)
 }
 
@@ -132,12 +139,10 @@ pub async fn sign_in(
     Path(id): Path<String>,
     Body(answer): Body<PasskeyAnswer>,
 ) -> Answer<Response> {
-    app.accounts.count_address(&client)?;
     let webauthn = webauthn(&app)?;
     let answer = credential(answer.credential)?;
-    let Some(Question::SignIn(state)) = app.accounts.questions.take(&id, now()) else {
-        return Err(ErrorCode::Expired.into());
-    };
+    let state = app.accounts.questions.take(&id, now());
+    let state = state.ok_or(ErrorCode::Expired)?;
     let (person, key) = webauthn
         .identify_discoverable_authentication(&answer)
         .map_err(|_| ErrorCode::WrongCredentials)?;
@@ -171,7 +176,6 @@ pub async fn sign_in(
             tracing::debug!(%error, "passkey refused");
             ErrorCode::WrongCredentials
         })?;
-    app.accounts.addresses.forgive(&client.address);
     if suspended {
         return Err(ErrorCode::Suspended.into());
     }
@@ -188,8 +192,7 @@ pub async fn sign_in(
             if known == 0 {
                 return Ok(None);
             }
-            let secret = sessions::open(change, user, &client)?;
-            Ok(Some((secret, sessions::me(change, user)?)))
+            sessions::enter(change, user, &client).map(Some)
         })
         .await?
         .ok_or(ErrorCode::WrongCredentials)?;
@@ -254,8 +257,9 @@ pub async fn ask_new(
             Some(known),
         )
         .map_err(broken)?;
-    let question = Question::Add(signed.id, state);
-    let id = app.accounts.questions.ask(&client.address, question, now());
+    let from = signed.id.to_string();
+    let question = (signed.id, state);
+    let id = app.accounts.new_passkeys.ask(&from, question, now());
     let mut asked = asked(id, options)?;
     // Only a passkey that keeps the person with it can sign in without a name.
     let wanted = &mut asked.options["publicKey"]["authenticatorSelection"];
@@ -274,8 +278,8 @@ pub async fn add(
     let webauthn = webauthn(&app)?;
     let name = label(answer.name.as_deref(), &client.agent);
     let answer = credential(answer.credential)?;
-    let state = match app.accounts.questions.take(&id, now()) {
-        Some(Question::Add(user, state)) if user == signed.id => state,
+    let state = match app.accounts.new_passkeys.take(&id, now()) {
+        Some((user, state)) if user == signed.id => state,
         _ => return Err(ErrorCode::Expired.into()),
     };
     let passkey = webauthn
@@ -352,36 +356,31 @@ fn label(name: Option<&str>, agent: &str) -> String {
 mod tests {
     use super::*;
 
-    fn question() -> Question {
-        let address = "https://battuta.example.com".parse().expect("an address");
-        let webauthn = relying_party(&address).expect("a name");
-        let (_, state) = webauthn
-            .start_discoverable_authentication()
-            .expect("a question");
-        Question::SignIn(state)
-    }
-
     #[test]
     fn questions_expire_and_are_answered_once() {
         let questions = Questions::default();
-        let id = questions.ask("a", question(), 0);
+        let id = questions.ask("a", (), 0);
         assert!(questions.take(&id, LASTS - 1).is_some());
         assert!(questions.take(&id, LASTS - 1).is_none());
-        let id = questions.ask("a", question(), 0);
+        let id = questions.ask("a", (), 0);
         assert!(questions.take(&id, LASTS).is_none());
     }
 
     #[test]
-    fn one_address_does_not_push_out_the_others() {
+    fn one_network_does_not_push_out_the_others() {
         let questions = Questions::default();
-        let first = questions.ask("a", question(), 0);
+        let first = questions.ask("a", (), 0);
         for _ in 0..OPEN * 2 {
-            questions.ask("b", question(), 0);
+            questions.ask("b", (), 0);
         }
-        assert_eq!(questions.lock().len(), OPEN_EACH + 1);
+        assert_eq!(questions.lock().len(), OPEN);
+        // Not even from as many networks as somebody can get hold of.
+        for number in 0..OPEN * 2 {
+            questions.ask(&(number % 500).to_string(), (), 0);
+        }
         assert!(questions.take(&first, 0).is_some());
         for number in 0..OPEN * 2 {
-            questions.ask(&number.to_string(), question(), 0);
+            questions.ask(&number.to_string(), (), 0);
         }
         assert_eq!(questions.lock().len(), OPEN);
     }

@@ -14,6 +14,7 @@
   "admin_wrong_offline": "Il server non risponde. Riprova fra poco.",
   "admin_wrong_forbidden": "Questo può farlo solo chi risponde dell’installazione.",
   "admin_wrong_gone": "Non c’è più: qualcuno l’ha già tolto. Ricarica la pagina.",
+  "admin_wrong_given": "L’ultimo link per la sua password l’ha creato un altro amministratore, che potrebbe conoscerla. Prima creane uno nuovo tu.",
   "admin_wrong_wait": "Troppe richieste insieme. Aspetta un minuto e riprova.",
 
   "admin_invites_title": "Chi vuoi invitare?",

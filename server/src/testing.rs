@@ -1,6 +1,6 @@
 //! Helpers for the tests of every part of the API.
 
-use std::path::Path;
+use std::{future::Future, path::Path, time::Duration};
 
 use axum::{
     body::Body,
@@ -8,6 +8,7 @@ use axum::{
 };
 use http_body_util::BodyExt as _;
 use serde_json::Value;
+use tokio::time;
 use tower::ServiceExt as _;
 
 use crate::{
@@ -89,4 +90,49 @@ pub async fn send(app: &App, request: Request<Body>) -> (StatusCode, HeaderMap, 
     let bytes = body.collect().await.expect("whole body").to_bytes();
     let json = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
     (parts.status, parts.headers, json)
+}
+
+/// Asks for something that erases, and leaves as soon as it is gone from the tables. A reader has
+/// kept it on the disk until then. False when it stays there.
+pub async fn erased_after_leaving(
+    app: &App,
+    request: impl Future,
+    gone: &'static str,
+    text: &[u8],
+) -> bool {
+    let file = app.config.data.join(crate::db::FILE);
+    let reader = rusqlite::Connection::open(&file).expect("a database");
+    reader
+        .execute_batch("BEGIN; SELECT count(*) FROM user;")
+        .expect("a reader");
+    let until_gone = async {
+        while !app
+            .db
+            .read(move |connection| connection.query_row(gone, [], |row| row.get::<_, bool>(0)))
+            .await
+            .expect("a look")
+        {
+            time::sleep(Duration::from_millis(1)).await;
+        }
+    };
+    tokio::select! {
+        _ = request => panic!("it answered before the end"),
+        () = until_gone => {}
+    }
+    // Whatever had begun without waiting for anybody has failed by now.
+    time::sleep(Duration::from_millis(50)).await;
+    drop(reader);
+    let on_disk = || {
+        ["", "-wal"].iter().any(|end| {
+            let bytes = std::fs::read(format!("{}{end}", file.display())).unwrap_or_default();
+            bytes.windows(text.len()).any(|part| part == text)
+        })
+    };
+    for _ in 0..100 {
+        if !on_disk() {
+            return true;
+        }
+        time::sleep(Duration::from_millis(20)).await;
+    }
+    false
 }

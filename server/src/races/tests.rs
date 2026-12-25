@@ -751,7 +751,7 @@ async fn the_runs_of_one_person_are_typed_again_one_at_a_time() {
     let ada = person(&app, "Ada", Role::User).await;
     let bea = person(&app, "Bea", Role::User).await;
     // The first person has the number 1.
-    let turn = app.races.turns(1).acquire_owned().await.expect("a turn");
+    let turn = app.turns.of(1).acquire_owned().await.expect("a turn");
     let waits = timeout(Duration::from_millis(300), duel(&app, &ada, None)).await;
     assert!(waits.is_err());
     assert_eq!(duel(&app, &bea, None).await.0, StatusCode::OK);

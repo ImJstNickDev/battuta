@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 # 1. The web app. pnpm downloads the Node.js version named in package.json.
 FROM --platform=$BUILDPLATFORM ghcr.io/pnpm/pnpm:12@sha256:3124aecab7198bf53e203bad0cb9bb21e07840bffaad6482737bc7ec28c4a448 AS web
 WORKDIR /src

@@ -1,12 +1,17 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 use axum::{
     body::Body,
-    http::{Method, Request, StatusCode, header},
+    http::{HeaderMap, Method, Request, StatusCode, header},
 };
+use http_body_util::{BodyExt as _, Full};
 use miniz_oxide::deflate::{compress_to_vec, compress_to_vec_zlib};
 use serde_json::{Value, json};
 use uuid::Builder;
@@ -735,6 +740,94 @@ async fn bodies_of_every_kind() {
     }
 }
 
+#[test]
+fn a_list_without_an_end_takes_no_room() {
+    let long = vec!["1"; 100_000].join(",");
+    for part in ["runs", "events", "settings"] {
+        let mut body = request(&json!(0), &[], &[], &[]).to_string();
+        body = body.replace(&format!("\"{part}\":[]"), &format!("\"{part}\":[{long}]"));
+        let closed: Closed<'_> = serde_json::from_str(&body).expect("a request");
+        let read = [&closed.runs, &closed.events, &closed.settings].map(Vec::len);
+        assert_eq!(read.iter().sum::<usize>(), FACTS + 1, "{part}");
+        let refused = Batch::read(body.as_bytes(), now()).err();
+        assert_eq!(refused, Some(ErrorCode::TooLarge), "{part}");
+    }
+}
+
+#[tokio::test]
+async fn one_request_of_a_person_at_a_time() {
+    let (app, _folder) = app();
+    let cookie = person(&app, "Ada", Role::User).await;
+    let other = person(&app, "Bob", Role::User).await;
+    let body = |user: i64| {
+        let mut body = request(&json!(0), &[], &[], &[]);
+        body["user"] = json!(user);
+        body
+    };
+    let read = Arc::new(AtomicBool::new(false));
+    let ask_first = || {
+        let read = Arc::clone(&read);
+        let text = Full::from(body(1).to_string()).map_frame(move |frame| {
+            read.store(true, Ordering::Relaxed);
+            frame
+        });
+        let request = Request::post("/api/sync")
+            .header(header::COOKIE, &cookie)
+            .header(header::CONTENT_TYPE, "application/json");
+        send(&app, request.body(Body::new(text)).expect("valid request"))
+    };
+    let turn = app.turns.of(1).acquire_owned().await;
+    let (status, _, reply) = ask_first().await;
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(reply["wait"], 2);
+    // A hundred of them must not take the room of a hundred bodies.
+    assert!(!read.load(Ordering::Relaxed));
+    synced(&app, &other, body(2)).await;
+    drop(turn);
+    assert_eq!(ask_first().await.0, StatusCode::OK);
+    assert!(read.load(Ordering::Relaxed));
+}
+
+/// Eight megabytes of zeros in a list would take two hundred, once opened.
+#[test]
+fn a_fact_without_an_end_is_not_opened() {
+    let fact = event_at(&mut Dice(1), now(), "note", &json!({})).to_string();
+    let long = |spaces: usize| fact.replacen('{', &format!("{{{}", " ".repeat(spaces)), 1);
+    for (spaces, refused) in [(1000, 0), (LONGEST_EVENT, 1)] {
+        let mut body = request(&json!(0), &[], &[], &[]).to_string();
+        body = body.replace("\"events\":[]", &format!("\"events\":[{}]", long(spaces)));
+        let batch = Batch::read(body.as_bytes(), now()).expect("a request");
+        assert_eq!(batch.refused.len(), refused, "{spaces}");
+        assert_eq!(batch.request.events.len(), 1 - refused, "{spaces}");
+    }
+}
+
+/// A body can be on its way for as long as it wants, one byte at a time.
+#[tokio::test]
+async fn a_session_closed_meanwhile_stores_and_reads_nothing() {
+    for close in ["DELETE FROM session", "UPDATE user SET suspended = 1"] {
+        let (app, _folder) = app();
+        let cookie = person(&app, "Ada", Role::User).await;
+        let mut headers = HeaderMap::new();
+        headers.insert(header::COOKIE, cookie.parse().expect("a cookie"));
+        let signed = crate::guard::signed(&app, &headers).await;
+        let signed = signed.expect("a look").expect("somebody");
+        app.db
+            .write(move |change| change.execute(close, []))
+            .await
+            .expect("a change");
+        let run = run_at(&mut Dice(3), now());
+        let body = request(&json!(0), &[&run], &[], &[]).to_string();
+        let late = sync(State(app.clone()), signed, Request::new(body.into()));
+        let refused = late.await.expect_err("nobody is there any more");
+        assert!(matches!(
+            refused,
+            ApiError::Refused(ErrorCode::Unauthorized)
+        ));
+        assert_eq!(count(&app, "SELECT count(*) FROM run").await, 0, "{close}");
+    }
+}
+
 #[tokio::test]
 async fn a_cursor_from_the_future_starts_again() {
     let (app, _folder) = app();
@@ -841,6 +934,31 @@ async fn what_is_erased_leaves_the_disk() {
         (&json!([]), &json!([]))
     );
     assert!(!on_disk(&folder, line));
+}
+
+/// A challenge has the times of its maker, as the key log does.
+#[tokio::test]
+async fn erasing_the_timings_takes_the_ghost_too() {
+    let (app, _folder) = app();
+    let cookie = person(&app, "Ada", Role::User).await;
+    person(&app, "Bob", Role::User).await;
+    app.db
+        .write(|change| {
+            change.execute_batch(
+                "INSERT INTO duel VALUES
+                     ('mine', 1, 'it', 1, 2, '[]', '[7]', 200, 210),
+                     ('later', 100, 'it', 1, NULL, '[]', '[7]', 200, NULL),
+                     ('theirs', 1, 'it', 2, 1, '[]', '[7]', 200, NULL);",
+            )
+        })
+        .await
+        .expect("duels");
+    let erase = event_at(&mut Dice(1), now(), "erase", &json!({"before": 50}));
+    synced(&app, &cookie, request(&json!(0), &[], &[&erase], &[])).await;
+    let empty = "SELECT count(*) FROM duel WHERE ghost = '[]' AND code = 'mine' AND speed = 200";
+    assert_eq!(count(&app, empty).await, 1);
+    let whole = "SELECT count(*) FROM duel WHERE ghost = '[7]'";
+    assert_eq!(count(&app, whole).await, 2);
 }
 
 #[tokio::test]

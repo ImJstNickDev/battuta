@@ -213,6 +213,9 @@ test("a reset link gives a new password and signs in with it", async ({ page, in
   await password(page).fill("five quick black cats");
   await page.keyboard.press("Enter");
   await signedIn(page, "Ada");
+  // Whoever made the link could have used it first: Ada has to know.
+  await page.goto(`${installation.address}/settings`);
+  await expect(page.getByText("Last link for a new password: today, made by Olga.")).toBeVisible();
   const old = await installation.ask("/login", { name: "Ada", password: PASSWORD });
   expect(old.status).toBe(401);
 });

@@ -10,25 +10,37 @@ use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use rusqlite::{Connection, Transaction};
 use sha2::{Digest as _, Sha256};
 
-use super::limits::Client;
+use super::{browsers::Mark, limits::Client};
 use crate::{
     app::{App, DAY_OF, now, random_text, sha256},
     error::Answer,
-    guard::{Signed, cookie_name},
-    wire::{ErrorCode, Me, SessionRow},
+    guard::{Signed, cookie_name, mark_name},
+    wire::{ErrorCode, Me, ResetNote, SessionRow},
 };
 
 /// Milliseconds without use after which a session is over.
 pub const LASTS: i64 = 90 * 86_400_000;
 const COOKIE_SECONDS: i64 = 365 * 86_400;
+/// How long people are told that a link gave them a new password.
+const TOLD: i64 = 30 * 86_400_000;
 
-/// A new session, in place of the one that the same browser had. What comes back is the secret
-/// of its cookie.
-pub fn open(change: &Transaction<'_>, user: i64, client: &Client) -> rusqlite::Result<String> {
+/// Sessions of one person: the ones used last.
+const MOST: i64 = 50;
+
+/// What a browser gets when somebody signs in: the secrets of its two cookies, and who they are.
+pub struct Entered {
+    secret: String,
+    mark: Mark,
+    me: Me,
+}
+
+/// A new session, in place of the one that the same browser had.
+pub fn enter(change: &Transaction<'_>, user: i64, client: &Client) -> rusqlite::Result<Entered> {
     let (secret, at) = (random_text::<32>(), now());
+    // What is over opens nothing. It stays for a while, because the clock may be wrong today.
     change.execute(
         "DELETE FROM session WHERE expires_at <= ?1 OR hash = ?2",
-        (at, client.session),
+        (at - LASTS, client.session),
     )?;
     change.execute(
         "INSERT INTO session (hash, user, device, created_at, seen_at, expires_at)
@@ -36,39 +48,73 @@ pub fn open(change: &Transaction<'_>, user: i64, client: &Client) -> rusqlite::R
         (sha256(&secret), user, device(&client.agent), at, at + LASTS),
     )?;
     change.execute(
+        "DELETE FROM session WHERE hash IN (
+             SELECT hash FROM session WHERE user = ?1
+             ORDER BY hash = ?2 DESC, seen_at DESC, created_at DESC LIMIT -1 OFFSET ?3
+         )",
+        (user, sha256(&secret), MOST),
+    )?;
+    change.execute(
         &format!("UPDATE user SET seen_day = {DAY_OF} WHERE id = ?2"),
         (at, user),
     )?;
-    Ok(secret)
+    let stored: String =
+        change.query_row("SELECT hash FROM password WHERE user = ?1", [user], |row| {
+            row.get(0)
+        })?;
+    // A computer that many use must not collect marks: each one can guess a little.
+    let known = client.mark.clone().filter(|mark| mark.fits(&stored));
+    Ok(Entered {
+        secret,
+        mark: known.unwrap_or_else(|| Mark::new(&stored)),
+        me: me(change, user)?,
+    })
 }
 
 pub fn me(connection: &Connection, user: i64) -> rusqlite::Result<Me> {
     connection.query_row(
-        "SELECT id, name, role, (SELECT count(*) FROM passkey WHERE user = ?1)
-         FROM user WHERE id = ?1",
-        [user],
+        "SELECT id, name, role, (SELECT count(*) FROM passkey WHERE user = ?1), given_at, given_by
+         FROM user LEFT JOIN password ON password.user = id AND given_at > ?2 WHERE id = ?1",
+        (user, now() - TOLD),
         |row| {
+            let at: Option<i64> = row.get(4)?;
+            let by = row.get(5)?;
             Ok(Me {
                 id: row.get(0)?,
                 name: row.get(1)?,
                 role: row.get(2)?,
                 passkeys: row.get(3)?,
+                reset: at.map(|at| ResetNote { by, at }),
             })
         },
     )
 }
 
 /// The answer that signs a browser in.
-pub fn welcome(app: &App, (secret, me): (String, Me)) -> Response {
-    with_cookie(app, &secret, COOKIE_SECONDS, Json(me).into_response())
+pub fn welcome(app: &App, entered: Entered) -> Response {
+    let mut response = Json(entered.me).into_response();
+    renew(app, &entered.secret, &mut response);
+    remember(app, &entered.mark, &mut response);
+    response
 }
 
 pub fn goodbye(app: &App) -> Response {
-    with_cookie(app, "", 0, StatusCode::NO_CONTENT.into_response())
+    let mut response = StatusCode::NO_CONTENT.into_response();
+    set_cookie(app, cookie_name(app), "", 0, &mut response);
+    response
 }
 
-fn with_cookie(app: &App, secret: &str, seconds: i64, mut response: Response) -> Response {
-    let name = cookie_name(app);
+/// Gives a browser the cookie of its session, for another year.
+pub fn renew(app: &App, secret: &str, response: &mut Response) {
+    set_cookie(app, cookie_name(app), secret, COOKIE_SECONDS, response);
+}
+
+pub fn remember(app: &App, mark: &Mark, response: &mut Response) {
+    let name = mark_name(app);
+    set_cookie(app, &name, &mark.write(), COOKIE_SECONDS, response);
+}
+
+fn set_cookie(app: &App, name: &str, secret: &str, seconds: i64, response: &mut Response) {
     let secure = if app.config.public_url.scheme() == "https" {
         "; Secure"
     } else {
@@ -77,8 +123,7 @@ fn with_cookie(app: &App, secret: &str, seconds: i64, mut response: Response) ->
     let cookie =
         format!("{name}={secret}; Path=/; Max-Age={seconds}; HttpOnly; SameSite=Lax{secure}");
     let cookie = HeaderValue::try_from(cookie).expect("only ASCII letters");
-    response.headers_mut().insert(header::SET_COOKIE, cookie);
-    response
+    response.headers_mut().append(header::SET_COOKIE, cookie);
 }
 
 /// What the page calls a session. Not its hash, which stays between us and the database.

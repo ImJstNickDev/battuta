@@ -21,7 +21,7 @@ use axum::{
     response::Response,
 };
 use tokio::{
-    sync::{Semaphore, mpsc, oneshot},
+    sync::{mpsc, oneshot},
     task::AbortHandle,
     time::{Instant, interval_at, sleep_until, timeout},
 };
@@ -73,8 +73,6 @@ mod end {
 pub struct Races {
     times: Times,
     rooms: Mutex<HashMap<String, Door>>,
-    /// Whose challenges are being typed again.
-    turns: Mutex<HashMap<i64, Arc<Semaphore>>>,
 }
 
 /// How to reach a room from outside. The room ends with it.
@@ -170,14 +168,6 @@ impl Races {
         };
         rooms.insert(code.clone(), door);
         Ok(code)
-    }
-
-    /// One at a time for each person: a run made to be slow keeps a processor and tens of megabytes
-    /// busy, and nothing stops somebody from sending hundreds together.
-    pub(super) fn turns(&self, user: i64) -> Arc<Semaphore> {
-        let mut turns = self.turns.lock().unwrap_or_else(PoisonError::into_inner);
-        let turn = || Arc::new(Semaphore::new(1));
-        Arc::clone(turns.entry(user).or_insert_with(turn))
     }
 
     fn desk(&self, code: &str) -> Option<mpsc::Sender<Heard>> {

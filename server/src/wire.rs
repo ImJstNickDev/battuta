@@ -58,7 +58,15 @@ wire! {
         pub role: Role,
         /// Number of passkeys.
         pub passkeys: u32,
+        /// For a month after a link has given this account a new password: whoever had the link may
+        /// have seen everything.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        pub reset: Option<ResetNote>,
     }
+
+    /// Who made the link, or nobody for one made on the server, and when it was used.
+    struct ResetNote { pub by: Option<String>, pub at: i64 }
 
     struct SetupRequest { pub token: String, pub name: String, pub password: String, pub language: String }
     struct LoginRequest { pub name: String, pub password: String }
@@ -422,7 +430,7 @@ wire! {
         /// The next page is `GET /admin/audit?before=` the last of these.
         pub id: i64,
         pub at: i64,
-        /// A name, or the command that somebody typed on the server: `battuta backup`.
+        /// A name, or the command that somebody typed on the server: `$ battuta backup`.
         pub actor: String,
         /// One of `ACTIONS` in `server/src/admin/mod.rs`.
         pub action: String,
@@ -447,6 +455,9 @@ wire! {
         /// The owner cannot leave: somebody has to answer for the installation.
         OwnerStays,
         NameTaken,
+        /// The password of this person came from a link that another administrator made: they need
+        /// a new one from the owner before they can administer.
+        GivenPassword,
         BadName,
         WeakPassword,
         /// Wrong, expired, revoked or used up.

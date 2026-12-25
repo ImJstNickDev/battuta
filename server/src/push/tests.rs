@@ -1,4 +1,4 @@
-use std::sync::{Mutex, PoisonError};
+use std::sync::{LazyLock, Mutex, PoisonError};
 
 use axum::{
     http::{HeaderMap, Method, Uri, header},
@@ -8,14 +8,31 @@ use serde_json::{Value, json};
 
 use super::*;
 use crate::{
+    app::DAY_OF,
     testing::{self, ask, person},
     wire::Role,
 };
 
 const MINUTE: i64 = 60_000;
 const DAY: i64 = 24 * 60 * MINUTE;
-const TODAY: &str = "2026-12-25";
-const TOMORROW: &str = "2026-12-26";
+/// The day of now, and the one after: the server refuses a day that is far from its moment.
+static DAYS: LazyLock<[String; 2]> = LazyLock::new(|| [now(), now() + DAY].map(day));
+
+fn day(at: i64) -> String {
+    rusqlite::Connection::open_in_memory()
+        .and_then(|calendar| {
+            calendar.query_row(&format!("SELECT {DAY_OF}"), [at], |row| row.get(0))
+        })
+        .expect("a day")
+}
+
+fn today() -> &'static str {
+    &DAYS[0]
+}
+
+fn tomorrow() -> &'static str {
+    &DAYS[1]
+}
 
 type Calls = Arc<Mutex<Vec<(String, HeaderMap)>>>;
 
@@ -171,10 +188,10 @@ async fn one_reminder_a_day_for_whoever_has_not_typed() {
     let anna = person(&app, "Anna", Role::User).await;
     let bruno = person(&app, "Bruno", Role::User).await;
     let at = now();
-    let next = [(TODAY, at), (TOMORROW, at + DAY)];
+    let next = [(today(), at), (tomorrow(), at + DAY)];
     subscribe(&app, &anna, &format!("{service}/201/anna"), &next).await;
     subscribe(&app, &bruno, &format!("{service}/201/bruno"), &next).await;
-    typed(&app, "Bruno", TODAY).await;
+    typed(&app, "Bruno", today()).await;
 
     send_at(&app, at - 1).await;
     assert!(paths(&calls).is_empty(), "too early");
@@ -184,7 +201,7 @@ async fn one_reminder_a_day_for_whoever_has_not_typed() {
     assert!(paths(&calls).is_empty(), "already sent");
 
     // A later hour on the same day does not bring a second one.
-    let later = [(TODAY, at + 30 * MINUTE), (TOMORROW, at + DAY)];
+    let later = [(today(), at + 30 * MINUTE), (tomorrow(), at + DAY)];
     subscribe(&app, &anna, &format!("{service}/201/anna"), &later).await;
     send_at(&app, at + 30 * MINUTE).await;
     assert!(paths(&calls).is_empty(), "one a day");
@@ -195,13 +212,64 @@ async fn one_reminder_a_day_for_whoever_has_not_typed() {
     assert!(paths(&calls).is_empty(), "the moments are over");
 }
 
+/// Nobody can use this server to disturb somebody who has left their browser signed in.
+#[tokio::test]
+async fn one_reminder_a_day_whatever_a_browser_asks_for() {
+    let (app, _folder) = testing::app();
+    let (service, calls) = fake_service().await;
+    let anna = person(&app, "Anna", Role::User).await;
+    let endpoint = format!("{service}/201");
+    let at = now();
+    // Somewhere in the world it is one of them, and elsewhere the other.
+    let (before, day) = (day(at - DAY / 2), day(at + DAY / 2));
+    subscribe(&app, &anna, &endpoint, &[(&day, at)]).await;
+    send_at(&app, at).await;
+    assert_eq!(paths(&calls).len(), 1);
+    // A day before the last one, or the same one after a stop.
+    subscribe(&app, &anna, &endpoint, &[(&before, at)]).await;
+    send_at(&app, at).await;
+    let body = Some(json!({ "all": true }));
+    ask(&app, Method::DELETE, "/api/push", &anna, body).await;
+    subscribe(&app, &anna, &endpoint, &[(&day, at)]).await;
+    send_at(&app, at).await;
+    assert!(paths(&calls).is_empty(), "already sent");
+}
+
+#[tokio::test]
+async fn ten_browsers_of_one_person_at_most() {
+    let (app, _folder) = testing::app();
+    let anna = person(&app, "Anna", Role::User).await;
+    let bruno = person(&app, "Bruno", Role::User).await;
+    subscribe(&app, &bruno, "bruno", &[(today(), now())]).await;
+    change(
+        &app,
+        "WITH RECURSIVE number (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM number WHERE n < 12)
+         INSERT INTO session SELECT randomblob(32), 1, '', n, 8e15 + n, 9e15 FROM number",
+        [],
+    )
+    .await;
+    change(
+        &app,
+        "INSERT INTO reminder_browser SELECT hash, created_at FROM session WHERE seen_at > 8e15",
+        [],
+    )
+    .await;
+    subscribe(&app, &anna, "anna", &[(today(), now())]).await;
+    assert_eq!(
+        count(&app, "SELECT count(*) FROM reminder_browser").await,
+        11
+    );
+    let kept = "SELECT count(*) FROM reminder_browser WHERE endpoint IN ('anna', 'bruno', '12')";
+    assert_eq!(count(&app, kept).await, 3);
+}
+
 #[tokio::test]
 async fn a_late_start_sends_only_what_is_still_of_use() {
     let (app, _folder) = testing::app();
     let (service, calls) = fake_service().await;
     let anna = person(&app, "Anna", Role::User).await;
     let at = now();
-    subscribe(&app, &anna, &format!("{service}/201"), &[(TODAY, at)]).await;
+    subscribe(&app, &anna, &format!("{service}/201"), &[(today(), at)]).await;
     send_at(&app, at + 61 * MINUTE).await;
     assert!(paths(&calls).is_empty(), "too late");
     send_at(&app, at + 59 * MINUTE).await;
@@ -214,7 +282,7 @@ async fn nothing_about_a_day_that_is_over() {
     let (service, calls) = fake_service().await;
     let anna = person(&app, "Anna", Role::User).await;
     let at = now();
-    subscribe(&app, &anna, &format!("{service}/201"), &[(TODAY, at)]).await;
+    subscribe(&app, &anna, &format!("{service}/201"), &[(today(), at)]).await;
     change(&app, "UPDATE reminder SET time = '23:50'", []).await;
     send_at(&app, at + 10 * MINUTE).await;
     assert!(paths(&calls).is_empty(), "it is midnight");
@@ -232,11 +300,17 @@ async fn a_second_try_only_for_whoever_still_wants_it() {
     let anna = person(&app, "Anna", Role::User).await;
     let at = now();
     let endpoint = format!("{service}/503/201");
-    subscribe(&app, &anna, &endpoint, &[(TODAY, at), (TOMORROW, at + DAY)]).await;
+    subscribe(
+        &app,
+        &anna,
+        &endpoint,
+        &[(today(), at), (tomorrow(), at + DAY)],
+    )
+    .await;
 
     let sending = start_at(&app, at).await;
     first_try(&calls).await;
-    typed(&app, "Anna", TODAY).await;
+    typed(&app, "Anna", today()).await;
     sending.join_all().await;
     assert_eq!(paths(&calls).len(), 1, "typed meanwhile");
 
@@ -255,7 +329,7 @@ async fn a_visit_from_another_browser_renews_the_hours() {
     let phone = person(&app, "Anna", Role::User).await;
     let desk = second_browser(&app, "Anna").await;
     let at = now();
-    let mut renewal = reminder("", &[(TOMORROW, at + DAY)]);
+    let mut renewal = reminder("", &[(tomorrow(), at + DAY)]);
     renewal["subscription"] = Value::Null;
     let renew = async || {
         let body = Some(renewal.clone());
@@ -265,7 +339,7 @@ async fn a_visit_from_another_browser_renews_the_hours() {
     renew().await;
     assert_eq!(count(&app, "SELECT count(*) FROM reminder").await, 0);
 
-    subscribe(&app, &phone, &format!("{service}/201"), &[(TODAY, at)]).await;
+    subscribe(&app, &phone, &format!("{service}/201"), &[(today(), at)]).await;
     renew().await;
     send_at(&app, at + DAY).await;
     assert_eq!(paths(&calls), ["/201"]);
@@ -279,7 +353,7 @@ async fn every_browser_that_is_signed_in_once() {
     let phone = second_browser(&app, "Anna").await;
     let bruno = person(&app, "Bruno", Role::User).await;
     let at = now();
-    let next = [(TODAY, at), (TOMORROW, at + DAY)];
+    let next = [(today(), at), (tomorrow(), at + DAY)];
     subscribe(&app, &anna, &format!("{service}/201/desk"), &next).await;
     subscribe(&app, &phone, &format!("{service}/201/phone"), &next).await;
     // The browser has a new address, and forgets the old one.
@@ -323,7 +397,7 @@ async fn every_answer_of_a_service() {
         let (app, _folder) = testing::app();
         let anna = person(&app, "Anna", Role::User).await;
         let at = now();
-        subscribe(&app, &anna, &format!("{service}{path}"), &[(TODAY, at)]).await;
+        subscribe(&app, &anna, &format!("{service}{path}"), &[(today(), at)]).await;
         send_at(&app, at).await;
         assert_eq!(paths(&calls), vec![path; times], "{path}");
         let left = count(&app, "SELECT count(*) FROM reminder_browser").await;
@@ -337,7 +411,7 @@ async fn the_message_is_empty_and_signed() {
     let (service, calls) = fake_service().await;
     let anna = person(&app, "Anna", Role::User).await;
     let at = now();
-    subscribe(&app, &anna, &format!("{service}/201"), &[(TODAY, at)]).await;
+    subscribe(&app, &anna, &format!("{service}/201"), &[(today(), at)]).await;
     send_at(&app, at).await;
 
     let (_, _, info) = ask(&app, Method::GET, "/api/push", &anna, None).await;
@@ -364,8 +438,8 @@ async fn a_silent_service_is_left_alone_and_the_browser_kept() {
     let anna = person(&app, "Anna", Role::User).await;
     let bruno = person(&app, "Bruno", Role::User).await;
     let at = now();
-    subscribe(&app, &anna, &silent, &[(TODAY, at)]).await;
-    subscribe(&app, &bruno, &format!("{service}/201"), &[(TODAY, at)]).await;
+    subscribe(&app, &anna, &silent, &[(today(), at)]).await;
+    subscribe(&app, &bruno, &format!("{service}/201"), &[(today(), at)]).await;
     send_at(&app, at).await;
     assert_eq!(paths(&calls), ["/201"]);
     assert_eq!(
@@ -399,7 +473,7 @@ async fn stops_on_one_browser_or_on_all() {
     let anna = person(&app, "Anna", Role::User).await;
     let phone = second_browser(&app, "Anna").await;
     let bruno = person(&app, "Bruno", Role::User).await;
-    let next = [(TODAY, now())];
+    let next = [(today(), now())];
     let time = async |cookie: &str| {
         let (_, _, info) = ask(&app, Method::GET, "/api/push", cookie, None).await;
         info["time"].clone()
@@ -438,12 +512,14 @@ async fn refuses_what_it_does_not_know() {
         body["time"] = json!(time);
         body
     };
-    let many = vec![(TODAY, now()); MOST_MOMENTS + 1];
+    let many = vec![(today(), now()); MOST_MOMENTS + 1];
     for bad in [
         reminder("https://192.168.1.1/abc", &[]),
         reminder(good, &many),
         reminder(good, &[("25/12/2026", now())]),
-        reminder(good, &[(TODAY, now() + 40 * DAY)]),
+        reminder(good, &[(today(), now() + 40 * DAY)]),
+        reminder(good, &[(today(), now() + 3 * DAY)]),
+        reminder(good, &[("2026-02-30", now())]),
         at("half past seven"),
         at("24:00"),
         at("19:60"),
@@ -455,5 +531,8 @@ async fn refuses_what_it_does_not_know() {
         let (status, ..) = ask(&app, Method::POST, "/api/push", &anna, Some(bad)).await;
         assert_eq!(status, StatusCode::BAD_REQUEST);
     }
+    let long = json!({ "subscription": vec![0; 200_000] });
+    let (status, ..) = ask(&app, Method::POST, "/api/push", &anna, Some(long)).await;
+    assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
     assert_eq!(count(&app, "SELECT count(*) FROM reminder").await, 0);
 }

@@ -162,7 +162,11 @@ impl Writer<'_> {
     /// Does what an `erase` or a `reset` asks for.
     fn erase(&self, event: &EventRecord) -> rusqlite::Result<()> {
         let changes: &[&str] = if event.kind == "erase" {
-            &["UPDATE run SET keys = NULL WHERE user = ?1 AND at < ?2 AND keys IS NOT NULL"]
+            &[
+                "UPDATE run SET keys = NULL WHERE user = ?1 AND at < ?2 AND keys IS NOT NULL",
+                // A challenge has the times of its maker too. It goes on, with nobody to chase.
+                "UPDATE duel SET ghost = '[]' WHERE maker = ?1 AND at < ?2",
+            ]
         } else {
             &[
                 "DELETE FROM run WHERE user = ?1 AND at < ?2",

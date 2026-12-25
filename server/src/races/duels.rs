@@ -207,7 +207,7 @@ async fn in_turn(
     user: i64,
     judge: impl FnOnce() -> Result<Judged, ErrorCode> + Send + 'static,
 ) -> Answer<Judged> {
-    let turn = app.races.turns(user).acquire_owned().await;
+    let turn = app.turns.of(user).acquire_owned().await;
     Ok(blocking(move || {
         // Kept here: whoever hangs up does not stop the work, and must not start another.
         let _turn = turn;

@@ -10,14 +10,15 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use http_body_util::channel::{Channel, Sender};
+use rusqlite::Transaction;
 use tokio::time;
 
 use super::audit;
 use crate::{
-    app::{App, now},
+    app::{App, now, to_the_end},
     db::{self, Db, DbError},
     error::{Answer, ApiError},
-    guard::Admin,
+    guard::{Admin, Signed},
     races,
     wire::{BackupKind, BackupRow, Backups, ErrorCode, Role},
 };
@@ -28,17 +29,36 @@ const HOUR: i64 = 60 * 60 * 1000;
 const QUIET: i64 = 3 * HOUR;
 const PIECE: usize = 64 * 1024;
 
-pub async fn list(State(app): State<App>, _: Admin) -> Answer<Json<Backups>> {
-    Ok(Json(app.db.backups().await?))
+pub async fn list(State(app): State<App>, Admin(actor): Admin) -> Answer<Json<Backups>> {
+    let mut backups = app.db.backups().await?;
+    for row in &mut backups.rows {
+        row.size = told(row.size, &actor);
+    }
+    Ok(Json(backups))
 }
 
 pub async fn make(State(app): State<App>, Admin(actor): Admin) -> Answer<Json<BackupRow>> {
-    let made = app.db.backup(BackupKind::Hand).await?;
-    let name = made.name.clone();
-    app.db
-        .write(move |change| audit(change, &actor.name, "backup_made", &name))
-        .await?;
-    Ok(Json(made))
+    to_the_end(async move {
+        let made = app.db.backup_now(BackupKind::Hand).await?;
+        let mut made = made.ok_or(ApiError::Wait(10))?;
+        made.size = told(made.size, &actor);
+        let name = made.name.clone();
+        app.db
+            .write(move |change| audit(change, &actor.name, "backup_made", &name))
+            .await?;
+        Ok(Json(made))
+    })
+    .await
+}
+
+/// From one copy to the next, the exact size says how much somebody has typed: administrators do
+/// not see how people practise.
+fn told(size: u64, to: &Signed) -> u64 {
+    if to.role == Role::Owner {
+        size
+    } else {
+        size.next_multiple_of(1_000_000)
+    }
 }
 
 /// For the owner alone: it holds everything about everybody.
@@ -112,6 +132,9 @@ pub async fn every_night(db: Db) {
     );
     loop {
         hours.tick().await;
+        if let Err(error) = db.write(|change| forget(change, now())).await {
+            tracing::error!(%error, "old lines could not be deleted");
+        }
         if let Err(error) = races::forget_old(&db).await {
             tracing::error!(%error, "old challenges could not be erased");
         }
@@ -132,6 +155,18 @@ pub async fn every_night(db: Db) {
     }
 }
 
+/// Names stay in the audit after their people have left, and in links that opened nothing: none of
+/// them is of use to anybody after half a year.
+fn forget(change: &Transaction<'_>, now: i64) -> rusqlite::Result<()> {
+    let before = now - 180 * 24 * HOUR;
+    change.execute("DELETE FROM audit WHERE at < ?1", [before])?;
+    change.execute(
+        "DELETE FROM token WHERE min(expires_at, coalesce(revoked_at, expires_at)) < ?1",
+        [before],
+    )?;
+    Ok(())
+}
+
 /// Whether no night has made a copy since the last quiet hour.
 fn due(rows: &[BackupRow], now: i64) -> bool {
     let quiet = (now - QUIET).div_euclid(24 * HOUR) * 24 * HOUR + QUIET;
@@ -143,6 +178,46 @@ fn due(rows: &[BackupRow], now: i64) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing;
+
+    #[tokio::test]
+    async fn half_a_year_is_enough() {
+        let (app, _folder) = testing::app();
+        let left = async |now: i64| {
+            app.db
+                .write(move |change| {
+                    forget(change, now)?;
+                    change.query_row(
+                        "SELECT (SELECT count(*) FROM audit), (SELECT count(*) FROM token)",
+                        [],
+                        |row| Ok((row.get(0)?, row.get(1)?)),
+                    )
+                })
+                .await
+                .expect("a change")
+        };
+        let day = 24 * HOUR;
+        app.db
+            .write(move |change| {
+                change.execute_batch(
+                    "DELETE FROM audit; DELETE FROM token;
+                     INSERT INTO audit (at, actor, action, subject) VALUES (0, 'Ada', 'join', '');",
+                )?;
+                for (id, expires, revoked) in [(1, day, None), (2, 90 * day, Some(day))] {
+                    change.execute(
+                        "INSERT INTO token (hash, kind, max_uses, created_at, expires_at, revoked_at)
+                         VALUES (?1, 'invite', 1, 0, ?2, ?3)",
+                        ([id; 32], expires, revoked),
+                    )?;
+                }
+                Ok(())
+            })
+            .await
+            .expect("a change");
+        assert_eq!(left(180 * day).await, (1, 2));
+        assert_eq!(left(180 * day + 1).await, (0, 2));
+        assert_eq!(left(181 * day + 1).await, (0, 0));
+    }
 
     #[test]
     fn one_backup_for_each_night() {

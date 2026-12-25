@@ -8,6 +8,9 @@ use icu_properties::{
 
 const SHORTEST: usize = 2;
 const LONGEST: usize = 24;
+/// How much of a name is compared. Strangers can send a long one, and some letters become eighteen
+/// when they are taken apart.
+const COMPARED: usize = 200;
 /// Marks on one letter: enough for every script, not for a tower of accents.
 const MARKS: usize = 2;
 
@@ -57,6 +60,8 @@ pub fn read(text: &str) -> Option<Name> {
 /// The name as it is compared: without case, and with one letter in place of all those that
 /// look like it, so that nobody can pass for somebody else.
 pub fn fold(text: &str) -> String {
+    let end = text.char_indices().nth(COMPARED);
+    let text = end.map_or(text, |(end, _)| &text[..end]);
     let plain = ComposingNormalizerBorrowed::new_nfkc();
     let mut folded = String::with_capacity(text.len());
     // Taken apart first, so that a letter with an accent is compared by both.
@@ -176,6 +181,12 @@ mod tests {
         }
         assert_ne!(fold("Nicolo"), fold("Nicolò"));
         assert_ne!(fold("Anna Maria"), fold("Annamaria"));
+    }
+
+    #[test]
+    fn a_name_without_an_end_is_not_read_to_the_end() {
+        let long = "\u{fdfa}".repeat(21_000);
+        assert!(fold(&long).chars().count() <= COMPARED * 18);
     }
 
     #[test]

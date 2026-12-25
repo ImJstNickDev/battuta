@@ -6,7 +6,7 @@ export type AuditRow = {
  */
 id: number, at: number, 
 /**
- * A name, or the command that somebody typed on the server: `battuta backup`.
+ * A name, or the command that somebody typed on the server: `$ battuta backup`.
  */
 actor: string, 
 /**

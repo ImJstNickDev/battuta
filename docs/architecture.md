@@ -197,16 +197,16 @@ Points and days count only when the key log was typed again and believed. That h
 
 ## API
 
-Everything is below `/api`, JSON in and out, never cached. A wrong answer is `{"error": "<code>"}`: the page translates the code. Requests that change something must come from the same origin with `Content-Type: application/json`.
+Everything is below `/api`, JSON in and out, never cached. A wrong answer is `{"error": "<code>"}`: the page translates the code. Requests that change something must come from the same origin with `Content-Type: application/json`. Those that only read are refused too when a browser says that another site has asked. `too_many_requests` comes with `wait`, in seconds. A body has at most 64 KB for the account, 8 MB for a sync and 256 KB for everything else.
 
 | Request | What it does |
 | --- | --- |
 | `GET /info` | version, whether the owner still has to be created, settings of the installation, hidden sentences, who is signed in |
 | `POST /setup` | creates the owner, with the token printed in the log of the container |
-| `POST /login`, `POST /logout` | signing in, here and with `setup`, `join` and a passkey, sets the cookie and answers with the person |
+| `POST /login`, `POST /logout` | signing in, here and with `setup`, `join` and a passkey, sets the cookies and answers with the person: `me` has `reset`, for a month, if a link gave them a new password |
 | `POST /token` | what an invite, a reset link or the token of the first start is for, before it is used |
-| `POST /join`, `POST /reset` | uses an invite, or a reset link. A new password closes every session: sign in afterwards |
-| `POST /password`, `GET /sessions`, `DELETE /sessions/{id}`, `POST /leave` | own account; `leave` erases it |
+| `POST /join`, `POST /reset` | uses an invite, or a reset link. A reset closes every session and removes the passkeys: sign in afterwards |
+| `POST /password`, `GET /sessions`, `DELETE /sessions/{id}`, `POST /leave` | own account. A new password closes the other sessions and gives this one another cookie; `leave` erases everything |
 | `POST /passkeys/login`, `POST /passkeys/login/{id}` | sign in with a passkey: the question, then the answer, within five minutes. Their bytes travel as Base64 for addresses, and `not_found` means that this address cannot have passkeys |
 | `GET /passkeys`, `POST /passkeys`, `POST /passkeys/{id}`, `DELETE /passkeys/{id}` | own passkeys: list, question, answer, remove. The question asks for the password: a passkey outlives a new one |
 | `POST /sync` | sends new facts and brings the missing ones |
@@ -224,14 +224,20 @@ Everything is below `/api`, JSON in and out, never cached. A wrong answer is `{"
 | `GET /admin/backups`, `POST /admin/backups`, `GET /admin/backups/{name}` | backups: list, make one now, download |
 | `GET /admin/audit?before={id}` | what administrators did, the latest first, fifty at a time |
 
+### Accounts
+
+- **Two cookies.** One is the session, for 90 days after the last visit; a person has fifty at most, the ones used last. The other, `…-known`, stays after signing out and opens nothing. It has a seal made with the hash of the password, and says that whoever has this browser knew it.
+- **Guessing.** Failures are counted for each address and for each name, and the waits grow. With a true `-known` cookie only the failures of that browser count: strangers make nobody wait in their own browser. Links and passkeys cannot be guessed, so nothing is counted there. A right password does not empty the count of the name, or the waits would say who signs in.
+- **Links for a new password.** An administrator makes them, and could use one. So the person is told, a reset leaves nothing of what was there before, and whoever got their password from another administrator can become one only after a link of the owner.
+
 ### Administration
 
 No answer below `/admin` holds anything that comes from practice, except the last day in which somebody opened the app.
 
 - Nobody changes the owner. Only the owner changes administrators, makes them, and invites them. So nobody can suspend or erase themselves here.
-- Suspending closes the sessions at once, and a change asks again who is there inside its own transaction: a request that was already on its way does not get through. Whoever is suspended, erased, or no longer an administrator also loses the links that they made. Whoever becomes an administrator loses the reset links that others made for them.
-- Only the owner downloads a backup: it holds everything about everybody.
-- Every action leaves a line in the audit, with names and never with secrets, in the same transaction. A command typed on the server signs with its own name, such as `battuta backup`.
+- Suspending closes the sessions at once, and a change asks again who is there inside its own transaction: a request that was already on its way does not get through. Whoever is suspended, erased, or no longer an administrator also loses the links that they made. Whoever becomes an administrator loses their sessions, and the reset links that others made for them.
+- Only the owner downloads a backup: it holds everything about everybody. The others see its size in whole megabytes, or it would say how much somebody has typed since the last one.
+- Every action leaves a line in the audit, with names and never with secrets, in the same transaction. A command typed on the server signs with its own name, such as `$ battuta backup`, which nobody can have. Lines and links are deleted after half a year.
 
 ### Backups
 
@@ -243,7 +249,7 @@ No answer below `/admin` holds anything that comes from practice, except the las
 
 **What travels.** The request carries
 
-- `user`: whose facts these are. If somebody else has signed in from another tab in the meantime, the answer is `unauthorized` and nothing is stored;
+- `user`: whose facts these are. The number is chosen at random when somebody joins, up to 2⁵³ − 1, and is never given to anybody else. If somebody else has signed in from another tab in the meantime, the answer is `unauthorized` and nothing is stored;
 - `cursor`: where the last answer ended, or 0;
 - `count` and `digest` of the runs that the server has confirmed to this browser;
 - `runs`, `events` and `settings` that are still in the outbox. A run carries its `keys` if the browser has them.
@@ -273,7 +279,7 @@ The answer carries `runs` (without `keys`), `events`, `settings` and `exams` tha
 
 **Erasing.** `erase` and `reset` are events: both sides apply them by the same rule, on what they have and on what arrives later. So their runs stay the same, and so do count and digest.
 
-- `erase {before}` removes the key log of every run with `at < before`. The runs stay. A run that arrives later with an older `at` is stored without its key log.
+- `erase {before}` removes the key log of every run with `at < before`. The runs stay. On the server the ghosts of the challenges that the person made are emptied too: they are times of keys. A run that arrives later with an older `at` is stored without its key log.
 - `reset {before}` removes every run and exam with `at < before`, every event with `at < before` that is not itself an `erase` or a `reset`, and on the server also the duels. Settings stay. A fact with an older `at` that arrives later is dropped without a word, even if it is still in the outbox of a device that was off: that device empties its outbox when the `reset` reaches it.
 - The browser applies its own `erase` or `reset` when it makes it, and one from another device when it arrives. To erase everything, `before` is the time of the device or one millisecond after the latest `at` that it has, whichever is later.
 - `before` can be one day ahead of the clock of the server at most, like the `at` of runs and events. An `erase` or a `reset` that was refused is forgotten by the browser, or it would go on applying it alone; the runs come back by themselves, because count and digest no longer match.
@@ -286,8 +292,9 @@ The answer carries `runs` (without `keys`), `events`, `settings` and `exams` tha
 
 Key logs that a backup lost come back only from the browser that has them, if it is told `again`.
 
-**Limits.** What stands in front of the server should let 2 MB through. If it takes less and answers 413, the browser sends less at once; after a failure it does so as well, for a slow network. The body is at most 8 MB, also after decompression, and may come with `Content-Encoding: deflate` (`CompressionStream("deflate")`). A request with more than 1000 facts is answered `too_large`. A fact is refused by itself, and the others are stored, when
+**Limits.** What stands in front of the server should let 2 MB through. If it takes less and answers 413, the browser sends less at once; after a failure it does so as well, for a slow network. The body is at most 8 MB, also after decompression, and may come with `Content-Encoding: deflate` (`CompressionStream("deflate")`). A request with more than 1000 facts is answered `too_large`. The server reads one request of a person at a time, and eight of all: whoever waits longer than three seconds is answered `too_many_requests`. A body has a minute to arrive. If the session is closed while a request is on its way, the answer is `unauthorized` and nothing is stored. A fact is refused by itself, and the others are stored, when
 
+- its text in the request is longer than 3 MB for a run, 512 KB for a setting and 32 KB for an event: it is not even opened;
 - its `id` is not a lower-case UUID of version 7, or its `at` is not a whole number, or is more than a day ahead;
 - its `day` does not match its `at`: no more than 26 hours from noon UTC of that day;
 - the kind of its `place` is not in the table above, or a name (`place`, `language`, `layout`, key of a setting) is empty, longer than 120 characters or has something else than visible ASCII in it;
@@ -348,7 +355,7 @@ Browsers do not tell a page why a WebSocket was refused, so the server opens it 
 
 ### Reminders
 
-The server knows no time zones: the browser works out the moments of the next 30 days, each with its local day, and sends them again at every visit, also from a browser without reminders of its own, with `null` as subscription. A person has one hour, on every browser that asked for reminders and is still signed in. At most one reminder a day goes out, none on a day that already has a run, and none more than an hour late or after midnight. It is an empty message, so the notification service learns nothing: the service worker writes the text. Until somebody asks for a reminder there is no key, and no request to anybody.
+The server knows no time zones: the browser works out the moments of the next 30 days, each with its local day, and sends them again at every visit, also from a browser without reminders of its own, with `null` as subscription. A person has one hour, on every browser that asked for reminders and is still signed in, up to the ten used last. A moment has to be in its day. At most one reminder a day goes out, none on a day that already has a run, and none more than an hour late or after midnight. It is an empty message, so the notification service learns nothing: the service worker writes the text. Until somebody asks for a reminder there is no key, and no request to anybody.
 
 ## State
 

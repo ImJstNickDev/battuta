@@ -1,6 +1,10 @@
 //! Passwords: which ones are allowed, and their hashes.
 
-use std::{sync::Arc, time::Duration};
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex, PoisonError},
+    time::Duration,
+};
 
 use argon2::{
     Algorithm, Argon2, Params, Version,
@@ -20,6 +24,8 @@ const LONGEST: usize = 256;
 
 /// Each takes 19 MB while it lasts, as much as the whole server at rest.
 const AT_ONCE: usize = 2;
+/// In line from one network, and no more: the others have to find a place too.
+const LINE_EACH: usize = 20;
 const LINE: Duration = Duration::from_millis(if cfg!(test) { 300 } else { 3_000 });
 
 /// The same letters give the same password, however the keyboard put them together.
@@ -61,26 +67,52 @@ pub enum Check {
 
 pub struct Hasher {
     permits: Arc<Semaphore>,
+    /// How many are in line, for each network.
+    line: Mutex<HashMap<String, usize>>,
+}
+
+/// Somebody in line. Whoever has had enough of waiting leaves the line too.
+struct Waiting<'a> {
+    hasher: &'a Hasher,
+    network: &'a str,
+}
+
+impl Drop for Waiting<'_> {
+    fn drop(&mut self) {
+        let mut line = self.hasher.line();
+        if let Some(count) = line.get_mut(self.network) {
+            *count -= 1;
+            if *count == 0 {
+                line.remove(self.network);
+            }
+        }
+    }
 }
 
 impl Default for Hasher {
     fn default() -> Self {
         Self {
             permits: Arc::new(Semaphore::new(AT_ONCE)),
+            line: Mutex::default(),
         }
     }
 }
 
 impl Hasher {
-    pub async fn hash(&self, password: &str) -> Answer<String> {
+    pub async fn hash(&self, network: &str, password: &str) -> Answer<String> {
         let password = normal(password);
-        self.run(move || hash(&password)).await
+        self.run(network, move || hash(&password)).await
     }
 
     /// Takes as long when nobody has that name: then `stored` is nothing.
-    pub async fn check(&self, password: &str, stored: Option<String>) -> Answer<Check> {
+    pub async fn check(
+        &self,
+        network: &str,
+        password: &str,
+        stored: Option<String>,
+    ) -> Answer<Check> {
         let password = normal(password);
-        self.run(move || {
+        self.run(network, move || {
             let Some(stored) = stored else {
                 return hash(&password).map(|_| Check::Wrong);
             };
@@ -103,15 +135,35 @@ impl Hasher {
         permits.expect("an open semaphore")
     }
 
+    fn line(&self) -> std::sync::MutexGuard<'_, HashMap<String, usize>> {
+        self.line.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn wait<'a>(&'a self, network: &'a str) -> Answer<Waiting<'a>> {
+        let mut line = self.line();
+        let count = line.entry(network.to_owned()).or_default();
+        if *count == LINE_EACH {
+            return Err(ApiError::Wait(2));
+        }
+        *count += 1;
+        Ok(Waiting {
+            hasher: self,
+            network,
+        })
+    }
+
     async fn run<T: Send + 'static>(
         &self,
+        network: &str,
         work: impl FnOnce() -> argon2::password_hash::Result<T> + Send + 'static,
     ) -> Answer<T> {
         let failed = |error: &dyn std::fmt::Display| ApiError::Internal(error.to_string());
+        let waiting = self.wait(network)?;
         let permit = timeout(LINE, Arc::clone(&self.permits).acquire_owned())
             .await
             .map_err(|_| ApiError::Wait(2))?
             .map_err(|error| failed(&error))?;
+        drop(waiting);
         // The permit goes with the work, which continues after its client has left.
         tokio::task::spawn_blocking(move || {
             let _permit = permit;
@@ -155,6 +207,22 @@ pub fn weaker_hash(password: &str) -> String {
 mod tests {
     use super::*;
 
+    #[tokio::test]
+    async fn one_network_does_not_take_the_whole_line() {
+        let hasher = Hasher::default();
+        let others = hasher.hold().await;
+        let crowd: Vec<_> = (0..LINE_EACH)
+            .map(|_| hasher.wait("a").expect("a place"))
+            .collect();
+        let start = std::time::Instant::now();
+        assert!(matches!(hasher.hash("a", "").await, Err(ApiError::Wait(2))));
+        assert!(start.elapsed() < LINE, "at once");
+        assert!(hasher.wait("b").is_ok(), "somebody else");
+        drop((crowd, others));
+        hasher.hash("a", "").await.expect("a hash");
+        assert!(hasher.line().is_empty());
+    }
+
     #[test]
     fn length_counts_letters_and_not_bytes() {
         let eight = "è un perù";
@@ -185,14 +253,14 @@ mod tests {
     async fn old_hashes_are_renewed() {
         let hasher = Hasher::default();
         let old = weaker_hash("perché");
-        let check = hasher.check("perche\u{301}", Some(old.clone())).await;
+        let check = hasher.check("a", "perche\u{301}", Some(old.clone())).await;
         let Ok(Check::Renewed(new)) = check else {
             panic!("not renewed: {check:?}");
         };
-        let again = hasher.check("perché", Some(new.clone())).await;
+        let again = hasher.check("a", "perché", Some(new.clone())).await;
         assert_eq!(again.expect("an answer"), Check::Right);
         for stored in [Some(old), Some(new), None] {
-            let wrong = hasher.check("perche", stored).await;
+            let wrong = hasher.check("a", "perche", stored).await;
             assert_eq!(wrong.expect("an answer"), Check::Wrong);
         }
     }

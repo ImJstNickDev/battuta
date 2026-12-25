@@ -4,20 +4,26 @@ use std::collections::BTreeMap;
 
 use axum::{
     Json, Router,
-    extract::State,
+    extract::{DefaultBodyLimit, State},
     http::{HeaderMap, HeaderValue, StatusCode, header},
     middleware::{from_fn_with_state, map_response},
     response::{IntoResponse as _, Response},
     routing::get,
 };
 
+use rusqlite::OptionalExtension as _;
+
 use crate::{
-    accounts, admin,
+    accounts::{self, sessions},
+    admin,
     app::App,
     error::{Answer, ApiError},
     exams, guard, push, races, sync,
-    wire::{ErrorCode, Info, Me},
+    wire::{ErrorCode, Info},
 };
+
+/// What brings more, such as a sync, says so itself.
+const LONGEST_BODY: usize = 256 * 1024;
 
 pub fn router(app: App) -> Router {
     Router::new()
@@ -31,6 +37,7 @@ pub fn router(app: App) -> Router {
         .merge(push::routes())
         .fallback(async || ApiError::from(ErrorCode::NotFound))
         .method_not_allowed_fallback(async || ApiError::from(ErrorCode::MethodNotAllowed))
+        .layer(DefaultBodyLimit::max(LONGEST_BODY))
         .layer(from_fn_with_state(app.clone(), guard::same_origin))
         .layer(map_response(in_our_shape))
         .layer(map_response(never_store))
@@ -57,9 +64,10 @@ async fn never_store(mut response: Response) -> Response {
 }
 
 /// The first request of the app: everything it needs before it can show a page.
-async fn info(State(app): State<App>, headers: HeaderMap) -> Answer<Json<Info>> {
+async fn info(State(app): State<App>, headers: HeaderMap) -> Answer<Response> {
     let signed = guard::signed(&app, &headers).await?;
     let user = signed.as_ref().map(|signed| signed.id);
+    let first_today = signed.is_some_and(|signed| signed.first_today);
     let info = app
         .db
         .read(move |connection| {
@@ -69,11 +77,10 @@ async fn info(State(app): State<App>, headers: HeaderMap) -> Answer<Json<Info>> 
                 let (language, code) = row?;
                 hidden.entry(language).or_default().push(code);
             }
-            let passkeys = connection.query_row(
-                "SELECT count(*) FROM passkey WHERE user = ?1",
-                [user],
-                |row| row.get(0),
-            )?;
+            let me = match user {
+                Some(user) => sessions::me(connection, user).optional()?,
+                None => None,
+            };
             connection.query_row(
                 "SELECT guests, boards, language, password, contact,
                      NOT EXISTS (SELECT 1 FROM user WHERE role = 'owner')
@@ -89,18 +96,18 @@ async fn info(State(app): State<App>, headers: HeaderMap) -> Answer<Json<Info>> 
                         contact: row.get(4)?,
                         setup: row.get(5)?,
                         hidden,
-                        me: signed.map(|signed| Me {
-                            id: signed.id,
-                            name: signed.name,
-                            role: signed.role,
-                            passkeys,
-                        }),
+                        me,
                     })
                 },
             )
         })
         .await?;
-    Ok(Json(info))
+    let mut response = Json(info).into_response();
+    // The cookie lasts as long as the session: while somebody comes back.
+    if first_today && let Some(secret) = guard::secret(&app, &headers) {
+        sessions::renew(&app, secret, &mut response);
+    }
+    Ok(response)
 }
 
 /// Healthy means that the database can be read, not only that the process runs.
