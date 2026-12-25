@@ -1,5 +1,5 @@
 /** What can wait until nobody is waiting: the first page is there, and works. */
-import { loadCommon, loadRare, loadSentences } from "../learn/content";
+import { hasPart, loadCommon, loadNumbers, loadRare, loadSentences } from "../learn/content";
 import { branchPathOf } from "../learn/path";
 import { textFor } from "../learn/texts";
 import type { Course, Unit } from "../learn/types";
@@ -10,6 +10,8 @@ import { canServe, serve, settle } from "./worker";
 
 /** Units ahead whose texts are kept: about a week of practice. */
 const AHEAD = 5;
+/** Letters a minute: at fewer, a short review leaves out what is far behind. */
+const ROOM = 120;
 
 /** Units whose texts are here, each with its keyboard. */
 const loaded = new Set<string>();
@@ -26,27 +28,35 @@ export async function settleDown(): Promise<void> {
 
 /**
  * Loads what the coming stops are made of, so that it is here when the network is not. A text
- * asks for its parts by itself: the shortest one is enough.
+ * asks for its parts by itself, when it has room for all of them.
  */
 async function loadAhead(): Promise<void> {
   const { path, layout } = app;
   if (!path || !layout) return;
   const { course } = path;
-  for (const unit of await unitsAhead(course)) {
+  // The games stay with the last unit of the path when it is over.
+  for (const unit of new Set([...(await unitsAhead(course)), path.unit])) {
     const name = `${unit.id} ${layout.id}`;
     if (loaded.has(name)) continue;
     // Two stops of the same kind are made of the same parts.
     const kinds = new Map(unit.stops.map((stop) => [stop.kind, stop]));
     for (const stop of kinds.values()) {
       await idle();
-      const request = { course, unit, stop, layout, usual: 1, seed: 0, slow: [] };
+      const request = { course, unit, stop, layout, usual: ROOM, seed: 0, slow: [] };
       await textFor({ ...request, hidden: new Set() });
     }
     loaded.add(name);
   }
-  // The tests, the challenge of the week and what saves a day take from the whole language.
+  // What comes back, the tests, the challenge of the week, what saves a day and the exercises on
+  // slow words take from the whole language.
   const { language } = course;
-  await Promise.all([loadCommon(language), loadRare(language), loadSentences(language)]);
+  await Promise.all([
+    loadCommon(language),
+    loadRare(language),
+    loadSentences(language),
+    loadSentences(language, ["early"]),
+    hasPart(`languages/${language}/numbers`) && loadNumbers(language),
+  ]);
 }
 
 /** The units to come: of the path, or of the branch that is open after it. */
