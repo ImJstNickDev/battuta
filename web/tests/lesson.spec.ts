@@ -348,6 +348,9 @@ test.describe("from one stop to the next", () => {
     await type(page);
     await expect(title(page)).toHaveText("First stop!");
     await expect(title(page)).toBeFocused();
+    await expect(title(page)).toHaveAccessibleDescription(
+      /first \d+ letters.*Press space to go on/s,
+    );
     await page.keyboard.press("Space");
     await expect(title(page)).toHaveText("First stop!");
     // A key that somebody still holds is not an answer.
@@ -400,7 +403,7 @@ test.describe("from one stop to the next", () => {
 });
 
 test("changes language and remembers it", async ({ page }) => {
-  await page.goto("/type/stop:en.fj.1");
+  await page.goto("/type/stop:en.fj.1?as=nobody");
   await expect(field(page)).toBeFocused();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   // The page is read again under the hands of whoever asks.

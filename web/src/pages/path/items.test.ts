@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Book } from "../../learn/books";
 import type { StopState, Unit } from "../../learn/types";
 import { overwriteGetLocale } from "../../paraglide/runtime";
-import { chaptersOf, fitted, lasting, named, rowOf, weekday } from "./items";
+import { chaptersOf, fitted, lasting, named, rowOf, weekday, widestOfTwo } from "./items";
 
 overwriteGetLocale(() => "it");
 
@@ -113,4 +113,11 @@ describe("the name at the end of a row", () => {
 
 it("curves the apostrophes of the names", () => {
   expect(named({ it: "Una mano, poi l'altra" })).toBe("Una mano, poi l’altra");
+});
+
+it("breaks a long name in two lines, where they are most alike", () => {
+  expect(widestOfTwo("Parentesi")).toBe(9);
+  expect(widestOfTwo("Le 500 parole più usate, di corsa")).toBe("Le 500 parole più".length);
+  expect(widestOfTwo("Punteggiatura, apostrofi")).toBe("Punteggiatura,".length);
+  expect(widestOfTwo("Donaudampfschifffahrt")).toBe("Donaudampfschifffahrt".length);
 });

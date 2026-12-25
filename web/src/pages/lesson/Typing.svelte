@@ -744,6 +744,22 @@
     }
   }
 
+  /* A window that a large zoom has made very low: what to do has to be in sight, under the line. */
+  @media (max-height: 20rem) {
+    header {
+      min-height: 2.75rem;
+    }
+
+    .lesson .reading {
+      --at: calc(1.7 * var(--type));
+      --ahead: 0;
+    }
+
+    .notes {
+      margin: 0;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .sheet {
       transition: none;

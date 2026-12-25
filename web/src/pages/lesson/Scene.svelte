@@ -5,6 +5,7 @@
   import TextButton from "../../look/TextButton.svelte";
   import Upright from "../../look/Upright.svelte";
   import { m } from "../../paraglide/messages";
+  import { widestOfTwo } from "../path/items";
   import type { Scene } from "./scenes";
 
   const { scene, onpress }: { scene: Scene; onpress: () => void } = $props();
@@ -20,7 +21,7 @@
 
 <main class="battuta scene {ground}">
   <div class="told">
-    <h1 aria-describedby="lead">{title}</h1>
+    <h1 aria-describedby="lead next">{title}</h1>
     <p id="lead">{lead}</p>
     {#if link}<TextButton href={link.to} label={link.label} />{/if}
   </div>
@@ -29,8 +30,8 @@
       {#snippet step(index, state)}
         {#if index === here}
           <!-- White only once the ball has struck it. -->
-          <div class="strike" class:soon={state !== "now"}>
-            <h2 style:--letters={Math.max(4, name.length)}><Upright text={name} /></h2>
+          <div id="next" class="strike" class:soon={state !== "now"}>
+            <h2 style:--letters={Math.max(4, widestOfTwo(name))}><Upright text={name} /></h2>
             <p><Upright text={detail} /></p>
             <SpaceBar label={m.lesson_continue()} deaf={700} {onpress} />
           </div>
@@ -76,6 +77,12 @@
     overflow: clip;
     overflow-clip-margin: 4.5rem;
     min-width: 0;
+  }
+
+  /* A long name takes two lines. */
+  .scene .strike h2 {
+    text-wrap: balance;
+    white-space: normal;
   }
 
   .soon {

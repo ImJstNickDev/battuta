@@ -147,6 +147,13 @@ export function chaptersOf(book: Book, chapter: number, time: string, place?: st
 export const widest = (name: string): number =>
   name.length < 9 ? name.length : Math.max(...name.split(" ").map(({ length }) => length));
 
+/** The same for the name of a unit, which has room for two lines where one would make it small. */
+export function widestOfTwo(name: string): number {
+  if (name.length <= 14) return name.length;
+  const spaces = Array.from(name.matchAll(/ /gu), ({ index }) => index);
+  return Math.min(name.length, ...spaces.map((at) => Math.max(at, name.length - at - 1)));
+}
+
 /** Parts of its size: how wide a letter is, how much further right each line begins, its height. */
 const [LETTER, SHIFT, LINE] = [0.6, 0.46, 1.1];
 

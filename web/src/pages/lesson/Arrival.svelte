@@ -14,6 +14,7 @@
   import { inFigures } from "../../app/numbers";
   import { m } from "../../paraglide/messages";
   import { app, type Outcome } from "../../state/app.svelte";
+  import { widestOfTwo } from "../path/items";
   import type { Advice } from "./advice";
   import Level from "./Level.svelte";
   import { isFree, nextOf } from "./next";
@@ -119,7 +120,8 @@
 
 <main class="battuta arrival {missed ? task.ground : 'sun'}" class:landed>
   <div class="told">
-    <h1 aria-describedby="lead points">{title}</h1>
+    <!-- Who listens hears all of it at once, down to what the space bar does. -->
+    <h1 aria-describedby="lead points next">{title}</h1>
     {#if lead}<p id="lead">{lead}</p>{/if}
     {#if points > 0}<p id="points" class="points" class:unseen={!small}>+{m.lesson_points({ count: points, points: inFigures(points) })}</p>{/if}
     {#if next.place}<TextButton label={isFree(task.place) ? m.lesson_to_free() : m.lesson_to_path()} onpress={onhome} />{/if}
@@ -168,8 +170,8 @@
         style:width={layout && `${Math.max(layout.wide, stage.width - layout.goal + LEAN * layout.tall + 2)}px`}
         style:height={layout && `${layout.tall}px`}
       >
-        <div class="strike" style:width={layout && `${layout.wide}px`}>
-          <h2 style:--letters={next.name.length}><Upright text={next.name} /></h2>
+        <div id="next" class="strike" style:width={layout && `${layout.wide}px`}>
+          <h2 style:--letters={widestOfTwo(next.name)}><Upright text={next.name} /></h2>
           <p><Upright text={next.detail} /></p>
           <SpaceBar
             deaf={700}
@@ -310,6 +312,12 @@
 
   li p {
     margin-top: calc(4 * var(--d));
+  }
+
+  /* A long name takes two lines. */
+  .arrival .goal h2 {
+    text-wrap: balance;
+    white-space: normal;
   }
 
   .goal {
