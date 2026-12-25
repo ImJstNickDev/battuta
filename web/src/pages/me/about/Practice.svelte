@@ -40,7 +40,7 @@
 <ul>
   <li>
     <h2>{m.app_streak({ count: streak.days, days: inFigures(streak.days) })}</h2>
-    <p>{m.me_streak_longest({ count: streak.longest })}</p>
+    {#if streak.longest > 0}<p>{m.me_streak_longest({ count: streak.longest })}</p>{/if}
   </li>
   <li>
     <h2>
@@ -54,10 +54,7 @@
   </li>
   <li>
     <h2>{m.app_points({ count: wallet.balance, points: inFigures(wallet.balance) })}</h2>
-    <p>
-      {m.me_points_earned({ count: wallet.earned, points: inFigures(wallet.earned) })}
-      <a href="/shop">{m.me_points_shop()}</a>
-    </p>
+    <p><a href="/shop">{m.shop_name()}</a></p>
   </li>
 </ul>
 

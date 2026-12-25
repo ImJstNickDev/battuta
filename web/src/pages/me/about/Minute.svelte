@@ -2,19 +2,20 @@
   import { m } from "../../../paraglide/messages";
   import type { Cause } from "../../../metrics/run";
   import type { Minute } from "../facts";
+  import { NAMES, type Subject } from "../heads";
 
   const { minute }: { minute: Minute } = $props();
 
-  /** Each cause, what to do about it, and the subject that tells more. */
-  const WORDS: Readonly<Record<Cause, { name: () => string; more: () => string; about?: string }>> =
+  /** Each cause, with what to do about it or the subject that tells more. */
+  const WORDS: Readonly<Record<Cause, { name: () => string; more?: () => string; about?: Subject }>> =
     {
-      mistakes: { name: m.me_cause_mistakes, more: m.me_cause_mistakes_more, about: "mistakes" },
-      letters: { name: m.me_cause_slow, more: m.me_cause_slow_more, about: "pairs" },
-      starts: { name: m.me_cause_starts, more: m.me_cause_starts_more },
-      hesitations: { name: m.me_cause_pauses, more: m.me_cause_pauses_more },
-      capitals: { name: m.me_cause_capitals, more: m.me_cause_capitals_more, about: "signs" },
-      marks: { name: m.me_cause_marks, more: m.me_cause_marks_more, about: "signs" },
-      space: { name: m.me_cause_space, more: m.me_cause_space_more },
+      mistakes: { name: m.me_cause_mistakes, about: "mistakes" },
+      letters: { name: m.me_cause_slow, about: "pairs" },
+      starts: { name: m.me_cause_starts, more: m.me_advice_starts },
+      hesitations: { name: m.me_cause_pauses },
+      capitals: { name: m.me_cause_capitals, more: m.me_advice_capitals_more },
+      marks: { name: m.me_cause_marks, about: "signs" },
+      space: { name: m.me_cause_space, more: m.me_advice_space },
     };
 
   const pieces = $derived.by(() => {
@@ -34,15 +35,13 @@
   {#each pieces as { cause, seconds, start } (cause)}
     {@const { name, more, about } = cause
       ? WORDS[cause]
-      : { name: m.me_cause_typing, more: m.me_cause_typing_more, about: undefined }}
+      : { name: m.me_piece_typing, more: undefined, about: undefined }}
     <li class:typing={!cause} style:--start={start / 60} style:--share={seconds / 60}>
       <i aria-hidden="true"></i>
       <div>
         <h2><b>{m.me_seconds_whole({ count: seconds })}</b> {name()}</h2>
-        <p>
-          {more()}
-          {#if about}<a href="/me/about/{about}">{m.me_look()}<span class="unseen"> {name()}</span></a>{/if}
-        </p>
+        {#if more}<p>{more()}</p>{/if}
+        {#if about}<p><a href="/me/about/{about}">{NAMES[about]()}</a></p>{/if}
       </div>
     </li>
   {/each}

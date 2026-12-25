@@ -32,9 +32,9 @@
 
 {#if kinds.length > 1}
   <Rows label={m.me_speed_kinds()} items={kinds} key={({ kind }) => kind}>
-    {#snippet row({ kind, typical: { speed, runs } })}
+    {#snippet row({ kind, typical })}
       <h2>{kindName(kind)}</h2>
-      <span>{m.me_speed_kind({ speed: speedWords(speed), count: runs })}</span>
+      <span>{speedWords(typical.speed)}</span>
     {/snippet}
   </Rows>
 {/if}

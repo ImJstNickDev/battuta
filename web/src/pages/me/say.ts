@@ -6,7 +6,6 @@ import { getLocale } from "../../paraglide/runtime";
 import { app } from "../../state/app.svelte";
 
 const locale = getLocale();
-const fine = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 // A day has no time zone: it was the day of whoever typed.
 const short = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
 const long = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" });
@@ -43,10 +42,6 @@ export function speedWords(speed: number): string {
 /** The same words, without a number before them. */
 export const unitName = (): string =>
   app.settings.unit === "words" ? m.me_words_unit() : m.me_letters_unit();
-
-/** "0.42 seconds", for the time that a key takes. */
-export const seconds = (milliseconds: number): string =>
-  m.me_seconds({ seconds: fine.format(milliseconds / 1000) });
 
 /** "4 hours and 10 minutes". */
 export function minutes(value: number): string {

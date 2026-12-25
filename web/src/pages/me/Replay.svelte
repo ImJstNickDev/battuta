@@ -14,7 +14,7 @@
   import { hands } from "../path/hands.svelte";
   import { placeName } from "./places";
   import { linesOf, type Playback, playbackOf, pressesAt } from "./playback";
-  import { agoDay, clockOf, speedWords, timeOf } from "./say";
+  import { agoDay, clockOf, count, speedWords, timeOf } from "./say";
   import { take } from "./take";
 
   const { params }: PageProps = $props();
@@ -117,13 +117,13 @@
   const top = $derived(Math.max(0, Math.min(row - 1, lines.length - SEEN)));
 
   /** With the space bar, and without it. */
-  const PLAY = [m.me_replay_play(), m.me_replay_play_touch()] as const;
+  const PLAY = [m.me_replay_play(), m.me_replay()] as const;
   const STOP = [m.me_replay_stop(), m.me_replay_stop_touch()] as const;
   const PACES = [
-    { value: 0.5, label: m.me_pace_half() },
-    { value: 1, label: m.me_pace_real() },
-    { value: 2, label: m.me_pace_double() },
-    { value: 4, label: m.me_pace_four() },
+    { value: 0.5, label: `${count(0.5, 1)}×` },
+    { value: 1, label: "1×" },
+    { value: 2, label: "2×" },
+    { value: 4, label: "4×" },
   ] as const;
 </script>
 
@@ -208,12 +208,12 @@
     {:else if lost}
       <p>{lost}</p>
       <p class="plain" lang={run.language}>{run.lines.join(run.glue || " ")}</p>
-    {:else}<p>{m.me_reading()}</p>{/if}
-    <p><a href="/me/about/runs">{m.me_replay_all()}</a></p>
+    {:else}<p>{m.app_wait()}</p>{/if}
+    <p><a href="/me/about/runs">{m.me_runs()}</a></p>
   </Page>
 {:else}
   <Page ground="sky" here="me" title={m.me_replay_none()} lead={m.me_replay_none_more()}>
-    <p><a href="/me/about/runs">{m.me_replay_all()}</a></p>
+    <p><a href="/me/about/runs">{m.me_runs()}</a></p>
   </Page>
 {/if}
 

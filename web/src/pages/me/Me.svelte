@@ -24,10 +24,8 @@
   const { runs, speeds, keys, known } = $derived(read);
   const usual = $derived(speeds?.usual);
 
-  const title = $derived(usual ? speedWords(usual.speed) : m.me_first_title());
-  const lead = $derived(
-    runs.length === 0 ? m.me_first_lead() : speeds ? trendIn(speeds) : m.me_reading(),
-  );
+  const title = $derived(usual ? speedWords(usual.speed) : m.me_name());
+  const lead = $derived(speeds ? trendIn(speeds) : m.app_wait());
 
   const advice = $derived(adviceIn(keys, chosenNow().language));
   const letters = $derived(oneIn(runs));
@@ -44,17 +42,15 @@
     ].filter(({ value }) => value > 0);
   });
 
-  /** What can already say something. The others are counted, and come one by one. */
-  const more = $derived.by(() => {
-    const all = (["pairs", "fingers", "signs", "rhythm", "language", "runs"] as const).map(
-      (subject) => ({
+  /** What can already say something. */
+  const more = $derived(
+    (["pairs", "fingers", "signs", "rhythm", "language", "runs"] as const)
+      .map((subject) => ({
         subject,
         head: readyFor(subject, read) ? headOf(subject, { runs, speeds, keys, known }) : undefined,
-      }),
-    );
-    const some = all.filter(({ head }) => !head?.early);
-    return { some, early: all.length - some.length };
-  });
+      }))
+      .filter(({ head }) => !head?.early),
+  );
 </script>
 
 <Page ground="sky" here="me" name={m.me_name()} {title} {lead}>
@@ -66,7 +62,7 @@
     <!-- Never another thing to do under a finger that is already on the space bar. -->
     {#if keys || runs.length === 0}
       <h2><Upright text={advice.title} /></h2>
-      <p><Upright text={advice.more} /></p>
+      {#if advice.more}<p><Upright text={advice.more} /></p>{/if}
       {#if hands.typing}
         <SpaceBar label={advice.action} onpress={() => go(advice.href)} />
       {:else}
@@ -83,7 +79,7 @@
           title={m.me_between({ low: inUnit(usual.low), high: inUnit(usual.high) })}
           more={m.me_between_more({ unit: unitName() })}
           href="/me/about/speed"
-          link={m.me_look_speed()}
+          link={NAMES.speed()}
         >
           <Columns
             label={m.me_speed_latest({ count: latest.length })}
@@ -102,7 +98,7 @@
           title={letters > 0 ? m.me_one_in({ count: letters }) : m.me_no_mistakes()}
           more={m.me_mistakes_lead({ right: count(right), typed: count(typed) })}
           href="/me/about/mistakes"
-          link={m.me_look_mistakes()}
+          link={NAMES.mistakes()}
         >
           {#if letters > 1 && letters <= 60}
             <Columns
@@ -116,33 +112,24 @@
           {/if}
         </Fact>
       {/if}
-      <Fact
-        title={keys?.minute
-          ? m.me_minute_title({ count: keys.minute.typing })
-          : keys
-            ? m.me_early()
-            : m.me_minute()}
-        more={keys?.minute
-          ? m.me_minute_more()
-          : read.partial
-            ? m.me_partial()
-            : keys
-              ? m.me_minute_early()
-              : m.me_reading()}
-        href="/me/about/minute"
-        link={m.me_look_minute()}
-      >
-        {#if keys?.minute}<Strip label={m.me_minute()} items={pieces} />{/if}
-      </Fact>
+      {#if !keys || keys.minute}
+        <Fact
+          title={keys?.minute ? m.me_minute_title({ count: keys.minute.typing }) : m.app_wait()}
+          href="/me/about/minute"
+          link={NAMES.minute()}
+        >
+          {#if keys?.minute}<Strip label={NAMES.minute()} items={pieces} />{/if}
+        </Fact>
+      {/if}
       <Fact
         title={minutes(minutesOf(runs))}
         more={m.me_practice_more({ count: daysOf(runs) })}
         href="/me/about/practice"
-        link={m.me_look_practice()}
+        link={NAMES.practice()}
       >
         {#if runs.length > 0}
           <Columns
-            label={m.me_practice_more({ count: daysOf(runs) })}
+            label={NAMES.practice()}
             items={days.map(({ day, minutes: value }) => ({ key: day, value }))}
             ends={[dayName(days[0]?.day ?? app.today), agoDay(app.today)]}
           />
@@ -152,14 +139,13 @@
 
     <nav aria-label={m.me_subjects()}>
       <ul>
-        {#each more.some as { subject, head } (subject)}
+        {#each more as { subject, head } (subject)}
           <li>
             <a href="/me/about/{subject}">{NAMES[subject]()}</a>
             <p>{head?.title}</p>
           </li>
         {/each}
       </ul>
-      {#if more.early > 0}<p class="early">{m.me_subjects_early({ count: more.early })}</p>{/if}
     </nav>
   {/if}
 
@@ -194,10 +180,6 @@
     font-weight: 800;
     letter-spacing: -0.02em;
     line-height: 1.2;
-  }
-
-  .early {
-    margin-top: 1.5rem;
   }
 
   footer {

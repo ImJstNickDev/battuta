@@ -68,7 +68,7 @@
       <span class="unseen">
         {fingerName(id)}: {pace > 0
           ? m.me_finger_pace({ count: pace, pace: count(pace) })
-          : m.me_finger_early()}
+          : m.me_few()}
       </span>
     </button>
   {/each}
@@ -87,10 +87,8 @@
       {/each}
     </div>
     <p aria-live="polite">
-      {shown.pace > 0
-        ? m.me_key_pace({ key: shown.letter, count: shown.pace, pace: count(shown.pace) })
-        : m.me_key_early({ key: shown.letter })}
-      {m.me_key_seen({ count: shown.strikes, times: count(shown.strikes) })}
+      {#if shown.pace > 0}{m.me_finger_pace({ count: shown.pace, pace: count(shown.pace) })}.{/if}
+      {m.me_seen({ count: shown.strikes, times: count(shown.strikes) })}
       {#if shown.slips !== undefined}
         {m.me_key_slips({ count: Math.round((100 * shown.slips) / shown.strikes) })}
       {/if}

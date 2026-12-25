@@ -7,7 +7,7 @@ import { count, list } from "./say";
 
 export interface Step {
   readonly title: string;
-  readonly more: string;
+  readonly more?: string;
   readonly action: string;
   readonly href: string;
 }
@@ -33,7 +33,7 @@ const MOST = 3;
 export function adviceIn(keys: Keys | undefined, language: string): Step {
   const onPath = { action: m.me_path_go(), href: "/" };
   const advice = keys?.advice;
-  if (!keys || !advice) return { title: m.me_path_title(), more: m.me_path_more(), ...onPath };
+  if (!keys || !advice) return { title: m.me_path_title(), action: m.me_path_on(), href: "/" };
   const { what, on, amount } = advice;
   if (what !== "pairs" && what !== "letters") {
     const [title, more] = WORDS[what];

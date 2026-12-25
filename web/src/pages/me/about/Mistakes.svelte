@@ -7,7 +7,7 @@
   import type { Run } from "../../../model";
   import { m } from "../../../paraglide/messages";
   import { examplesIn } from "../readings.svelte";
-  import { count, list, seconds } from "../say";
+  import { count, list } from "../say";
   import type { Example } from "../slips";
   import { take } from "../take";
 
@@ -26,14 +26,14 @@
     }),
   );
 
-  const KINDS: Readonly<Record<MistakeKind, readonly [name: () => string, more: () => string]>> = {
-    neighbour: [m.me_slip_near, m.me_slip_near_more],
-    key: [m.me_slip_other, m.me_slip_other_more],
-    skipped: [m.me_slip_missed, m.me_slip_missed_more],
-    added: [m.me_slip_extra, m.me_slip_extra_more],
-    doubled: [m.me_slip_double, m.me_slip_double_more],
-    swapped: [m.me_slip_swapped, m.me_slip_swapped_more],
-    capital: [m.me_slip_capital, m.me_slip_capital_more],
+  const KINDS: Readonly<Record<MistakeKind, () => string>> = {
+    neighbour: m.me_slip_near,
+    key: m.me_slip_other,
+    skipped: m.me_slip_missed,
+    added: m.me_slip_extra,
+    doubled: m.me_slip_double,
+    swapped: m.me_slip_swapped,
+    capital: m.me_slip_capital,
   };
 
   const SOME = 3;
@@ -53,16 +53,15 @@
 
 <Rows label={m.me_mistakes()} items={mistakes.kinds} key={({ kind }) => kind}>
   {#snippet row({ kind, times })}
-    {@const [name, more] = KINDS[kind]}
     {@const some = latest(kind)}
-    <h2>{name()}</h2>
+    <h2>{KINDS[kind]()}</h2>
     <span class="beam" aria-hidden="true" style:--share={times / (mistakes.kinds[0]?.times ?? 1)}
     ></span>
-    <p>{m.me_slip_times({ count: times, times: count(times) })} {more()}</p>
+    <p>{m.me_slip_times({ count: times, times: count(times) })}</p>
     {#if some.length > 0}
       <p class="yours">
         {#each some as { run, wanted, typed } (typed + wanted)}
-          <a href="/me/{run}">{m.me_slip_example({ typed, wanted })}</a>{" "}
+          <a href="/me/{run}">{m.me_slip_instead({ typed, wanted })}</a>{" "}
         {/each}
       </p>
     {/if}
@@ -75,19 +74,17 @@
       <p>
         {m.me_slip_swaps({
           swaps: list(
-            swaps.map(({ wanted, typed, times }) =>
-              m.me_slip_swap({ wanted, typed, times: count(times) }),
-            ),
+            swaps.map((one) => `${m.me_slip_instead(one)} (${count(one.times)})`),
           ),
         })}
       </p>
     {/if}
     {#if mistakes.noticed}
-      {@const { presses, ms } = mistakes.noticed}
+      {@const presses = Math.round(10 * mistakes.noticed.presses) / 10}
       <p>
-        {count(presses, 1) === "0"
-          ? m.me_slip_noticed_soon({ time: seconds(ms) })
-          : m.me_slip_noticed({ presses: count(presses, 1), time: seconds(ms) })}
+        {presses < 1
+          ? m.me_slip_noticed_soon()
+          : m.me_slip_noticed({ count: presses, presses: count(presses, 1) })}
       </p>
     {/if}
   </section>

@@ -14,8 +14,6 @@
   const slow = $derived(keys.times.pairs.filter(({ pair }) => keys.slow.includes(pair)));
   const worst = $derived(keys.slow.slice(0, 3));
   const most = $derived(Math.max(1, ...slow.map(({ times }) => times)));
-  /** Pairs met too few times, out of 100 letters. */
-  const rare = $derived(Math.round(100 * (1 - keys.times.measured)));
 </script>
 
 {#if worst.length > 0}
@@ -34,7 +32,7 @@
       </span>
       <span>
         {m.me_pairs_times({ times: count(times, 1) })}
-        {m.me_pairs_seen({ count: presses, times: count(presses) })}
+        {m.me_seen({ count: presses, times: count(presses) })}
       </span>
     {/snippet}
     {#snippet action({ pair })}
@@ -44,7 +42,6 @@
     {/snippet}
   </Rows>
 {/if}
-{#if rare > 0}<p>{m.me_pairs_rare({ count: rare })}</p>{/if}
 
 <style>
   .beam {

@@ -7,7 +7,7 @@ import type { Keys, Speeds } from "./facts";
 import { fingerName, slowestOf } from "./fingers";
 import type { Known } from "./language";
 import { daysOf, minutesOf } from "./practice";
-import { count, inUnit, list, longDay, minutes, speedWords } from "./say";
+import { count, inUnit, list, minutes, speedWords } from "./say";
 
 export const SUBJECTS = [
   "speed",
@@ -24,8 +24,9 @@ export const SUBJECTS = [
 export type Subject = (typeof SUBJECTS)[number];
 
 export interface Head {
-  readonly title: string;
-  readonly lead: string;
+  /** Without one the page has the name of the subject. */
+  readonly title?: string;
+  readonly lead?: string;
   /** There is nothing to draw yet: the lead says what is missing. */
   readonly early?: boolean;
 }
@@ -51,7 +52,7 @@ export const NAMES: Readonly<Record<Subject, () => string>> = {
   runs: m.me_runs,
 };
 
-const early = (lead: string): Head => ({ title: m.me_early(), lead, early: true });
+const early = (lead: string): Head => ({ lead, early: true });
 
 /** Less than a tenth more than a letter: nobody would notice. */
 export const SAME = params.metrics.pair.slower;
@@ -92,32 +93,25 @@ const HEADS: Readonly<Record<Subject, (about: About) => Head>> = {
     const letters = oneIn(runs);
     return {
       title: letters > 0 ? m.me_one_in({ count: letters }) : m.me_no_mistakes(),
-      lead: m.me_mistakes_lead({ right: count(right), typed: count(typed) }),
+      lead: `${m.me_mistakes_lead({ right: count(right), typed: count(typed) })} ${m.me_mistakes_fixed()}`,
     };
   },
   minute({ keys }) {
-    if (!keys?.minute) return early(m.me_minute_early());
-    const { typing } = keys.minute;
-    return {
-      title: m.me_minute_title({ count: typing }),
-      lead: m.me_minute_lead({ rest: 60 - typing }),
-    };
+    if (!keys?.minute) return early(m.me_early());
+    return { title: m.me_minute_title({ count: keys.minute.typing }) };
   },
   practice({ runs }) {
-    const [first] = runs;
-    if (!first) return early(m.me_nothing());
+    if (runs.length === 0) return early(m.me_nothing());
     return {
       title: m.me_practice_title({ time: minutes(minutesOf(runs)) }),
-      lead: m.me_practice_lead({ count: daysOf(runs), day: longDay(first.day) }),
+      lead: m.me_practice_more({ count: daysOf(runs) }),
     };
   },
   pairs({ keys }) {
     if (!keys || keys.times.pairs.length === 0) return early(m.me_pairs_nothing());
     const worst = keys.slow.slice(0, 3);
-    if (worst.length === 0) return { title: m.me_pairs_even(), lead: m.me_pairs_even_more() };
     return {
-      title: m.me_pairs_title({ pairs: list(worst) }),
-      lead: m.me_pairs_lead(),
+      title: worst.length > 0 ? m.me_pairs_title({ pairs: list(worst) }) : m.me_pairs_even(),
     };
   },
   fingers({ keys }) {
@@ -139,7 +133,6 @@ const HEADS: Readonly<Record<Subject, (about: About) => Head>> = {
     return {
       title:
         dear.times > SAME ? DEAR[dear.kind]({ times: count(dear.times, 1) }) : m.me_signs_even(),
-      lead: m.me_signs_lead(),
     };
   },
   rhythm({ keys }) {
@@ -150,7 +143,7 @@ const HEADS: Readonly<Record<Subject, (about: About) => Head>> = {
     };
   },
   language({ known }) {
-    if (!known) return early(m.me_language_early());
+    if (!known) return early(m.app_wait());
     return {
       title: m.me_language_title({
         count: known.words,
@@ -162,10 +155,7 @@ const HEADS: Readonly<Record<Subject, (about: About) => Head>> = {
   },
   runs({ runs }) {
     if (runs.length === 0) return early(m.me_nothing());
-    return {
-      title: m.me_runs_count({ count: runs.length, runs: count(runs.length) }),
-      lead: m.me_runs_lead(),
-    };
+    return { title: m.me_runs_count({ count: runs.length, runs: count(runs.length) }) };
   },
 };
 

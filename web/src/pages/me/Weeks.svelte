@@ -125,8 +125,7 @@
               </p>
             {/if}
             <span class="unseen">
-              {m.me_week_of({ day: longDay(day) })}:
-              {speed === undefined ? m.me_week_none() : speedWords(speed)}
+              {longDay(day)}: {speed === undefined ? m.me_few() : speedWords(speed)}
             </span>
           </li>
         {/each}
@@ -271,7 +270,9 @@
     text-wrap: balance;
   }
 
+  /* At the foot, with one line above it or two. */
   .says > :global(button) {
+    grid-row: 3;
     align-self: end;
   }
 

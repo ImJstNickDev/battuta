@@ -21,7 +21,6 @@
   import { FROM_KEYS, headOf, NAMES, readyFor, type Subject, SUBJECTS } from "./heads";
   import { columnsOf, isWeekly } from "./practice";
   import { erasedBefore, readings } from "./readings.svelte";
-  import { count } from "./say";
 
   const { params }: PageProps = $props();
   const subject = $derived<Subject>(SUBJECTS.find((one) => one === params["subject"]) ?? "speed");
@@ -39,7 +38,7 @@
   here="me"
   name={NAMES[subject]()}
   title={head?.title ?? NAMES[subject]()}
-  lead={head?.lead ?? m.me_reading()}
+  lead={head ? (head.lead ?? "") : m.app_wait()}
 >
   {#if app.runs.length > 0 && subject !== "language"}<Filter {course} />{/if}
   {#if head && !head.early}
@@ -55,22 +54,22 @@
     {:else if subject === "rhythm" && keys?.rhythm}<Rhythm rhythm={keys.rhythm} />
     {:else if subject === "language" && known}<Language {known} />
     {:else if subject === "runs"}
-      {#if someErased}<p>{m.me_runs_erased()}</p>{/if}
+      {#if someErased}<p>{m.me_erased()}</p>{/if}
       <Runs {runs} {course} erased={erasedBefore()} />
     {/if}
   {:else if head && hands.typing}
-    <div><SpaceBar alone label={m.me_to_path()} onpress={() => go("/")} /></div>
+    <div><SpaceBar alone label={m.me_path_go()} onpress={() => go("/")} /></div>
   {/if}
   {#if FROM_KEYS.has(subject) && keys}
     {#if read.partial}<p>{m.me_partial()}</p>
     {:else if head?.early && someErased}<p>{m.me_erased()}</p>
-    {:else if keys.runs > 0 && !head?.early}
-      <p>{m.me_from({ count: keys.runs, letters: count(keys.letters) })}</p>
+    {:else if keys.runs < runs.length && !head?.early}
+      <p>{m.me_from({ count: keys.runs })}</p>
     {/if}
   {/if}
 
   <nav aria-label={m.me_subjects()}>
-    <a href="/me">{m.me_back()}</a>
+    <a href="/me">{m.me_name()}</a>
     <ul>
       {#each SUBJECTS as one (one)}
         <li><a href="/me/about/{one}" aria-current={one === subject ? "page" : undefined}>{NAMES[one]()}</a></li>

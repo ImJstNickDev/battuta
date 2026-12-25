@@ -4,7 +4,7 @@
   interface Props {
     /** The number, large. */
     title: string;
-    more: string;
+    more?: string;
     /** What opens, and the word that opens it. */
     href: string;
     link: string;
@@ -18,7 +18,7 @@
 <section>
   <div>
     <h2>{title}</h2>
-    <p>{more}</p>
+    {#if more}<p>{more}</p>{/if}
     <a {href}>{link}</a>
   </div>
   {#if children}<div class="drawn">{@render children()}</div>{/if}
@@ -43,6 +43,11 @@
 
   p {
     margin: 0.375rem 0 0.125rem;
+  }
+
+  h2 + a {
+    display: inline-block;
+    margin-top: 0.375rem;
   }
 
   /* All of it opens the same page. */

@@ -10,7 +10,9 @@ test("what was typed can be looked at again, key by key", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("First stop!");
 
   await page.goto("/me");
-  await expect(page.getByText("2 more runs on new texts, and we will know.")).toBeVisible();
+  await expect(
+    page.getByText("2 more exercises with new texts to measure your speed."),
+  ).toBeVisible();
   await page.locator('a[href="/me/about/runs"]').first().click();
   await page.locator('a[href^="/me/0"]').click();
   await expect(page.getByText("2 mistakes.")).toBeVisible();

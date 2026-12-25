@@ -7,13 +7,14 @@
 
   const { specials }: { specials: Partial<Record<Special, KeyNumbers>> } = $props();
 
-  const KINDS: Readonly<Record<Special, readonly [name: () => string, how: () => string]>> = {
-    accents: [m.me_sign_accents, m.me_sign_accents_how],
-    shift: [m.me_sign_shift, m.me_sign_shift_how],
-    digits: [m.me_sign_digits, m.me_sign_digits_how],
-    marks: [m.me_sign_marks, m.me_sign_marks_how],
-    altGr: [m.me_sign_alt_gr, m.me_sign_alt_gr_how],
-    dead: [m.me_sign_dead, m.me_sign_dead_how],
+  const KINDS: Readonly<Record<Special | "letter", () => string>> = {
+    letter: m.me_sign_letter,
+    accents: m.me_sign_accents,
+    shift: m.me_sign_shift,
+    digits: m.me_sign_digits,
+    marks: m.me_sign_marks,
+    altGr: m.me_sign_alt_gr,
+    dead: m.me_sign_dead,
   };
   /** Not every keyboard has the others, and nobody misses them. */
   const ALWAYS = new Set<Special>(["shift", "digits", "marks"]);
@@ -32,11 +33,9 @@
   {#snippet row(kind)}
     {@const { strikes, slips, times, certain } =
       (kind === "letter" ? undefined : specials[kind]) ?? NOTHING}
-    {@const [name, how] = kind === "letter" ? [m.me_sign_letter] : KINDS[kind]}
-    <h2>{name()}</h2>
-    {#if !how}
+    <h2>{KINDS[kind]()}</h2>
+    {#if kind === "letter"}
       {@render beam(1)}
-      <p>{m.me_sign_letter_more()}</p>
     {:else if times !== undefined}
       {@render beam(times)}
       <p>
@@ -44,7 +43,6 @@
         {#if certain}
           {m.me_sign_right({ right: Math.floor((100 * (strikes - slips)) / strikes) })}
         {/if}
-        {how()}
       </p>
     {:else}
       <p>

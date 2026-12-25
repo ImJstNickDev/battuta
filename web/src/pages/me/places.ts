@@ -12,11 +12,16 @@ const others: Readonly<Record<string, () => string>> = {
   exam: m.me_place_exam,
   test: m.me_place_test,
   text: m.me_place_text,
-  game: m.me_place_game,
   duel: m.me_place_duel,
   race: m.me_place_race,
   book: m.me_place_book,
   hard: m.me_place_hard,
+};
+
+const games: Readonly<Record<string, () => string>> = {
+  rain: m.free_rain,
+  echo: m.free_echo,
+  beat: m.free_beat,
 };
 
 /** The unit, or the group of units, that an id begins with: `it.fj` for `it.fj.3`. */
@@ -38,6 +43,7 @@ export function placeName({ place }: Pick<Run, "place">, course: Course | undefi
   const id = rest.join(".");
   if (kind === "repair") return m.me_place_repair({ day: longDay(id) });
   if (kind === "pairs") return m.me_place_pairs({ pairs: pairsIn(place).join(", ") });
+  if (kind === "game") return games[rest[0] ?? ""]?.() ?? m.me_kind_games();
   if (kind === "book") {
     const book = course?.branches.find((one) => one.book === rest.slice(0, 2).join("/"));
     if (book) return nameOf(book.names);
