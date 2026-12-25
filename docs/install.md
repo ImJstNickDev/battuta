@@ -20,7 +20,7 @@ Only want to have a look? `http://localhost` works without HTTPS: the [README](.
 
    | Variable | Meaning |
    | --- | --- |
-   | `BATTUTA_VERSION` | [Release](https://github.com/ImJstNickDev/battuta/releases) to run, such as `0.9.0` |
+   | `BATTUTA_VERSION` | [Release](https://github.com/ImJstNickDev/battuta/releases) to run, such as `1.0.0` |
    | `BATTUTA_URL` | Address people open, such as `https://battuta.example.com`. No path after the domain |
    | `PROXY_NETWORK` | Docker network of the proxy: `docker network ls` lists them. If Nginx Proxy Manager is in a folder called `npm`, it is `npm_default` |
 
@@ -203,10 +203,10 @@ docker compose pull && docker compose up -d
 Every image is signed by the workflow that built it. To check that yours comes from this repository, with the [GitHub CLI](https://cli.github.com):
 
 ```sh
-gh attestation verify oci://ghcr.io/imjstnickdev/battuta:0.9.0 --repo ImJstNickDev/battuta
+gh attestation verify oci://ghcr.io/imjstnickdev/battuta:1.0.0 --repo ImJstNickDev/battuta
 ```
 
-A tag can be moved, a digest cannot. To run exactly what you have checked, write the digest after the version in `.env`: `BATTUTA_VERSION=0.9.0@sha256:…`.
+A tag can be moved, a digest cannot. To run exactly what you have checked, write the digest after the version in `.env`: `BATTUTA_VERSION=1.0.0@sha256:…`.
 
 When a release changes the database, Battuta first makes a backup, with a name that ends in `-upgrade.db`.
 
@@ -214,7 +214,7 @@ The first start after 0.9.0 writes the whole database again, to make it smaller,
 
 ## Go back to an older release
 
-Set the old `BATTUTA_VERSION` in `.env`, then run `docker compose up -d`. If Battuta opens, that is all, and nothing is lost. From 0.9.1 to 0.9.0 it does.
+Set the old `BATTUTA_VERSION` in `.env`, then run `docker compose up -d`. If Battuta opens, that is all, and nothing is lost. From 1.0.0 to 0.9.0 it does.
 
 A release never opens a database whose tables a newer one has changed. It stops without touching it, and the log says `the database is at version …`. Then restore the backup made before the upgrade: whatever was saved on the server after it is lost, except what the browsers still have.
 

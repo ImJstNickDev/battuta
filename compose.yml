@@ -2,7 +2,7 @@
 # Manager. No port is opened on the host. See docs/install.md.
 services:
   battuta:
-    image: ghcr.io/imjstnickdev/battuta:${BATTUTA_VERSION:?set BATTUTA_VERSION, for example 0.9.0}
+    image: ghcr.io/imjstnickdev/battuta:${BATTUTA_VERSION:?set BATTUTA_VERSION, for example 1.0.0}
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
