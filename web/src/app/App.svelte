@@ -98,7 +98,7 @@
   // An official test that the server has not judged yet is handed in on any page.
   $effect(() => {
     if (app.info?.me && localStorage.getItem("battuta-exam")) {
-      void import("../state/tests.svelte").then(({ tests }) => tests.handIn());
+      void import("../state/tests.svelte").then(({ tests }) => tests.handIn()).catch(console.error);
     }
   });
 

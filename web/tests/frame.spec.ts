@@ -18,6 +18,20 @@ test("another page begins from its title, and going back works", async ({ page }
   await expect(path).toHaveAttribute("aria-current", "page");
 });
 
+test("a link pressed while the page changes opens all the same", async ({ page }) => {
+  await answer(page);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Shop" }).click();
+  await expect(title(page)).toBeFocused();
+  await page.getByRole("link", { name: "Practice" }).hover();
+  await page.mouse.down();
+  await page.evaluate(() => history.back());
+  const path = page.getByRole("link", { name: "Path", exact: true });
+  await expect(path).toHaveAttribute("aria-current", "page");
+  await page.mouse.up();
+  await expect(page).toHaveURL("/free");
+});
+
 test("a wrong address leads back to the path with the space bar", async ({ page }) => {
   await answer(page);
   await page.goto("/nowhere");

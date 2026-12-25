@@ -13,9 +13,10 @@ export function paint(
   root.style.colorScheme = theme === "auto" ? "" : theme;
   root.dataset["motion"] = motion;
   keep("theme", root.style.colorScheme);
-  // Most people wear nothing: they do not need the part that knows how.
+  // Most people wear nothing: they do not need the part that knows how. If it cannot come, the
+  // colours stay as they are.
   if ((tried ?? colours) !== "plain" || document.adoptedStyleSheets[0])
-    void import("../look/colours/wear").then((part) =>
-      tried === undefined ? part.default(colours) : part.default(tried, false),
-    );
+    import("../look/colours/wear")
+      .then((part) => (tried === undefined ? part.default(colours) : part.default(tried, false)))
+      .catch(() => {});
 }

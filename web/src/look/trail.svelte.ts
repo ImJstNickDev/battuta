@@ -19,6 +19,6 @@ async function wear(look: string): Promise<void> {
 $effect.root(() => {
   $effect(() => {
     wearing = PLAIN;
-    if (worn.trail !== "plain") void wear(worn.trail);
+    if (worn.trail !== "plain") wear(worn.trail).catch(() => {});
   });
 });

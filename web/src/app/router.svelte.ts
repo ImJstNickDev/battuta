@@ -117,6 +117,10 @@ function linkOf(event: Event): HTMLAnchorElement | undefined {
   return link;
 }
 
+/** The main button alone: with the others, and with these keys, links open elsewhere. */
+const isPlain = (event: MouseEvent): boolean =>
+  event.button === 0 && !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey);
+
 /** Starts to follow links and the buttons of the browser. */
 export function follow(): () => void {
   const listening = new AbortController();
@@ -133,13 +137,24 @@ export function follow(): () => void {
   document.addEventListener(
     "click",
     (event) => {
-      // With these keys, links open elsewhere.
-      if (event.defaultPrevented || event.button !== 0) return;
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if (event.defaultPrevented || !isPlain(event)) return;
       const link = linkOf(event);
       if (!link || !placeOf(link.pathname).load) return;
       event.preventDefault();
       go(link.pathname + link.search + link.hash);
+    },
+    { signal },
+  );
+  // The page can change while the hand is pressing. The new one has the same link in the same place,
+  // but for the browser it is another, and none was clicked.
+  let pressed: HTMLAnchorElement | undefined;
+  document.addEventListener("pointerdown", (event) => (pressed = linkOf(event)), { signal });
+  document.addEventListener(
+    "pointerup",
+    (event) => {
+      const link = linkOf(event);
+      if (pressed?.isConnected === false && pressed.href === link?.href && isPlain(event))
+        link.click();
     },
     { signal },
   );

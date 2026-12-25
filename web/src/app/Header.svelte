@@ -86,8 +86,8 @@
       <span><b>{name}</b>{#if facts?.level}, {facts.level}{/if}</span>
       {#if facts?.share !== undefined}<Way share={facts.share} />{/if}
       {#if facts}<span class="more">
-          <!-- Its drawing comes on its own: nobody has a rank on the first day. -->
-          {#if app.rank.standing}{#await import("./Rank.svelte") then { default: Rank }}<Rank standing={app.rank.standing} />{/await}{/if}
+          <!-- Its drawing comes on its own: nobody has a rank on the first day. No page is lost without it. -->
+          {#if app.rank.standing}{#await import("./Rank.svelte") then { default: Rank }}<Rank standing={app.rank.standing} />{:catch}{/await}{/if}
           {facts.more}
         </span>{/if}
     </a>

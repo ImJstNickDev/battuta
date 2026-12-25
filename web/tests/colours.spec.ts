@@ -73,3 +73,25 @@ test("a set of colours from the shop is there before the app, as when it was lef
   await page.goto("/");
   expect(await around(page)).toBe(ground);
 });
+
+test("what the shop and the ranks draw can be missing, and the page stays", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", ({ message }) => errors.push(message));
+  const missing = new Set<string>();
+  await page.route(/\/(?:Rank\.svelte|colours\/wear\.ts|trails\/index\.ts)$/u, (route) => {
+    missing.add(new URL(route.request().url()).pathname);
+    return route.abort();
+  });
+  // Where something is wrong, the space bar reloads.
+  const space = page.getByRole("button", { name: /^Press space to (?:start|continue)$/u });
+  // One of these two people wears a set of colours, and the other leaves a trail.
+  for (const [who, parts] of [
+    ["rich", 2],
+    ["sixtieth", 3],
+  ] as const) {
+    await page.goto(`${LOOK}/?as=${who}`);
+    await expect.poll(() => missing.size).toBe(parts);
+    await expect(space).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});
