@@ -544,6 +544,23 @@ mod tests {
         assert_eq!(files, [FILE]);
     }
 
+    /// Two changes made side by side can take the same number, or leave a file out.
+    #[test]
+    fn every_migration_is_run_in_the_order_of_its_number() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("migrations");
+        let mut files: Vec<_> = fs::read_dir(folder)
+            .unwrap()
+            .map(|file| file.unwrap().path())
+            .collect();
+        files.sort();
+        assert_eq!(files.len(), MIGRATIONS.len());
+        for (number, (file, sql)) in (1..).zip(files.iter().zip(MIGRATIONS)) {
+            let name = file.file_name().unwrap().to_string_lossy();
+            assert!(name.starts_with(&format!("{number:04}_")), "{name}");
+            assert_eq!(fs::read_to_string(file).unwrap(), *sql, "{name}");
+        }
+    }
+
     #[test]
     fn an_upgrade_keeps_a_copy_of_the_old_file() {
         let folder = tempfile::tempdir().expect("temporary folder");
