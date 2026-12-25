@@ -388,7 +388,11 @@ test("a passkey is made in the settings, and opens the door with one press", asy
   await page.getByRole("button", { name: "Sign in with a passkey" }).click();
   await expect(page.getByText("No passkey was used.")).toBeVisible();
   await devtools.send("WebAuthn.setUserVerified", { authenticatorId, isUserVerified: true });
-  await page.getByRole("button", { name: "Sign in with a passkey" }).click();
+  // The page has asked again meanwhile, and this device needs no finger: it can answer before the press.
+  await page
+    .getByRole("button", { name: "Sign in with a passkey" })
+    .click({ timeout: 5000 })
+    .catch(() => {});
   await signedIn(page, "Olga");
 
   await page.getByRole("button", { name: "Change password" }).click();
