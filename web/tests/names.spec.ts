@@ -14,6 +14,8 @@ const NAMES = readFileSync(
  * us put the path behind by hand.
  */
 async function openStop(page: Page, unit: string, stop: number): Promise<string> {
+  const text = page.locator("#text");
+  const before = (await text.count()) > 0 ? await text.innerText() : undefined;
   await page.evaluate(
     async ({ start, next }) => {
       // The address of the page, not a file of the tests.
@@ -27,6 +29,8 @@ async function openStop(page: Page, unit: string, stop: number): Promise<string>
     },
     { start: unit, next: `stop:${unit}.${stop}` },
   );
+  // The lesson before stays until this one is ready.
+  if (before) await expect(text).not.toHaveText(before, { useInnerText: true });
   return textOf(page);
 }
 
