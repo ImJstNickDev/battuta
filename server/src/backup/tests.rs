@@ -258,7 +258,9 @@ fn an_interrupted_restore_leaves_one_of_the_two_databases() {
         let after = lose_power(folder.path());
         let data = after.path();
         match step {
-            "half of the copy" => fs::write(data.join(INCOMING), &bytes[..5000]),
+            // SQLite was writing it.
+            "half of the copy" => fs::write(data.join(INCOMING), &bytes[..5000])
+                .and_then(|()| fs::write(data.join("battuta.db.partial-journal"), "half")),
             "the whole copy" => fs::write(data.join(INCOMING), &bytes),
             "the copy accepted" => fs::write(data.join(RESTORED), &bytes),
             _ => fs::write(data.join(RESTORED), &bytes)

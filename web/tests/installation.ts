@@ -57,7 +57,8 @@ export class Installation {
   }
 
   backup(): Buffer {
-    return execFileSync(SERVER, ["backup", "-"], { env: this.#env, stdio: "pipe" });
+    const more = { env: this.#env, stdio: "pipe", maxBuffer: Infinity } as const;
+    return execFileSync(SERVER, ["backup", "-"], more);
   }
 
   /** As the guide says: the server is stopped, and then it starts again. */

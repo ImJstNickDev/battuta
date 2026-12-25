@@ -46,7 +46,7 @@ use rustix::{
     fs::Mode,
     process::{Resource, getrlimit, setrlimit},
 };
-use tokio::{net::TcpListener, runtime, signal::unix, sync::watch, time};
+use tokio::{net::TcpListener, runtime, signal::unix, sync::watch, task, time};
 use tracing::level_filters::LevelFilter;
 
 use crate::{app::App, config::Config, db::Db, static_files::Site};
@@ -217,7 +217,6 @@ fn start() -> Result<(), Box<dyn Error>> {
     if let Err(error) = setrlimit(Resource::Nofile, files) {
         tracing::warn!(%error, "cannot raise the number of open files");
     }
-    let db = Db::open(&config.data)?;
     // Requests are short and the database has its own threads: more workers
     // would only cost memory.
     let workers = std::thread::available_parallelism()
@@ -227,10 +226,18 @@ fn start() -> Result<(), Box<dyn Error>> {
         .worker_threads(workers)
         .enable_all()
         .build()?
-        .block_on(serve(config, db))
+        .block_on(serve(config))
 }
 
-async fn serve(config: Config, db: Db) -> Result<(), Box<dyn Error>> {
+async fn serve(config: Config) -> Result<(), Box<dyn Error>> {
+    let mut stop = stop_signal()?;
+    let mut stopping = stop.clone();
+    let data = config.data.clone();
+    let db = tokio::select! {
+        db = task::spawn_blocking(move || Db::open(&data)) => db??,
+        // An upgrade can take minutes, and nothing is lost by whoever is stopped in the middle.
+        _ = stop.changed() => std::process::exit(0),
+    };
     let site = Site::embedded();
     if site.is_empty() {
         tracing::warn!("built without the web app: only the API answers");
@@ -246,8 +253,6 @@ async fn serve(config: Config, db: Db) -> Result<(), Box<dyn Error>> {
     let url = config.public_url.clone();
     let app = App::new(db.clone(), config);
     let invitation = accounts::setup::prepare(&app).await?;
-    let mut stop = stop_signal()?;
-    let mut stopping = stop.clone();
     tokio::spawn(admin::every_night(db));
     tokio::spawn(push::run(app.clone()));
     tracing::info!(

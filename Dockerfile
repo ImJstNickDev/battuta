@@ -39,5 +39,7 @@ COPY --from=server --chown=65532:65532 /out/data /data
 # The rest of the file system may be read-only, so SQLite's temporary files go here too.
 ENV BATTUTA_DATA=/data SQLITE_TMPDIR=/data
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 CMD ["/battuta", "health"]
+# An upgrade can write the whole database again, and on a slow disk that takes minutes. The start is
+# over at the first answer.
+HEALTHCHECK --interval=30s --timeout=3s --start-period=1h --retries=3 CMD ["/battuta", "health"]
 ENTRYPOINT ["/battuta"]

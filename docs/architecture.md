@@ -260,7 +260,7 @@ No answer below `/admin` holds anything that comes from practice, except the las
 
 ### Backups
 
-`server/src/backup.rs` makes every copy: at night, by hand, before a migration, before a restore. A copy gets its name only after it was read again, and [the guide](install.md#backups) says how long it stays. A restore writes the new database next to the old one and checks it; the rename to `battuta.db.restored` is the moment when it happens. Whoever opens the folder next, the command itself or a server after a power cut, removes the log of the old database and puts the new one in its place.
+`server/src/backup.rs` makes every copy: at night, by hand, before a migration, before a restore. A copy gets its name only after it was read again, and [the guide](install.md#backups) says how long it stays. A restore writes the new database next to the old one and checks it; the rename to `battuta.db.restored` is the moment when it happens. Whoever opens the folder next, the command itself or a server after a power cut, removes the log of the old database and puts the new one in its place. A database with pages of another size, such as one of 0.9.0, is written again at the start in the same way, and its old file becomes a backup.
 
 ### Sync
 

@@ -91,12 +91,24 @@ impl Shelf {
         kind: BackupKind,
         at: i64,
     ) -> Result<BackupRow, OpenError> {
-        let partial = self.copy(connection)?;
+        let partial = copy(connection, &self.folder)?;
+        self.add(kind, at, |name| fs::rename(&partial, name))
+    }
+
+    fn add(
+        &self,
+        kind: BackupKind,
+        at: i64,
+        put: impl FnOnce(PathBuf) -> io::Result<()>,
+    ) -> Result<BackupRow, OpenError> {
         let failed = failed(&self.folder);
         let (name, at) = self.free_name(kind.name(), at);
-        let size = fs::metadata(&partial).map_err(&failed)?.len();
-        fs::rename(&partial, self.folder.join(&name)).map_err(&failed)?;
-        sync_folder(&self.folder).map_err(&failed)?;
+        put(self.folder.join(&name))
+            .and_then(|()| sync_folder(&self.folder))
+            .map_err(&failed)?;
+        let size = fs::metadata(self.folder.join(&name))
+            .map_err(&failed)?
+            .len();
         self.rotate(at, &name)?;
         tracing::info!(name, size, "backup made");
         Ok(BackupRow {
@@ -109,27 +121,10 @@ impl Shelf {
 
     /// Makes a copy that has no name: it disappears when it is closed.
     fn passing(&self, connection: &Connection) -> Result<fs::File, OpenError> {
-        let partial = self.copy(connection)?;
+        let partial = copy(connection, &self.folder)?;
         fs::File::open(&partial)
             .and_then(|file| fs::remove_file(&partial).map(|()| file))
             .map_err(failed(&self.folder))
-    }
-
-    /// Writes a consistent copy and reads it again before anybody trusts it. The final name comes
-    /// later, so a half-written file never looks like a backup.
-    fn copy(&self, connection: &Connection) -> Result<PathBuf, OpenError> {
-        let partial = self.folder.join(PARTIAL);
-        let made = connection
-            .execute("VACUUM INTO ?1", [partial.to_string_lossy()])
-            .map_err(OpenError::from)
-            .and_then(|_| check(&partial))
-            .and_then(|_| sync(&partial).map_err(failed(&self.folder)));
-        if let Err(error) = made {
-            // A full disk needs this room back at once.
-            let _ = fs::remove_file(&partial);
-            return Err(error);
-        }
-        Ok(partial)
     }
 
     /// The name tells the time to the second: two copies made in the same one must not share it.
@@ -184,6 +179,23 @@ impl Shelf {
         sync_folder(&self.folder).map_err(failed(&self.folder))?;
         Ok(name)
     }
+}
+
+/// Writes a consistent copy and reads it again before anybody trusts it. The final name comes
+/// later, so a half-written file never looks like a backup.
+fn copy(connection: &Connection, folder: &Path) -> Result<PathBuf, OpenError> {
+    let partial = folder.join(PARTIAL);
+    let made = connection
+        .execute("VACUUM INTO ?1", [partial.to_string_lossy()])
+        .map_err(OpenError::from)
+        .and_then(|_| check(&partial))
+        .and_then(|_| sync(&partial).map_err(failed(folder)));
+    if let Err(error) = made {
+        // A full disk needs this room back at once.
+        let _ = fs::remove_file(&partial);
+        return Err(error);
+    }
+    Ok(partial)
 }
 
 /// Which copies have to go, and none of the newest: from the nights, one for each of the last days
@@ -333,9 +345,7 @@ pub fn restore(data: &Path, from: &mut dyn Read, name: &str) -> Result<Option<St
             .exists()
             .then(|| shelf.put_aside(&present, now()))
             .transpose()?;
-        fs::rename(data.join(INCOMING), data.join(RESTORED))
-            .and_then(|()| sync_folder(data))
-            .map_err(failed(data))?;
+        accept(data)?;
         Ok(aside)
     });
     // After a failure this only takes the incoming file away.
@@ -366,6 +376,61 @@ fn bring(data: &Path, from: &mut dyn Read, name: &str) -> Result<(), OpenError> 
     sync(&path).map_err(failed(data))
 }
 
+/// Writes the database again if its pages have another size: those of 0.9.0 were smaller, and a
+/// backup of it can come back at any time. The new file is a copy like the others, and takes the
+/// place of the old one as in a restore: whoever is stopped in the middle still has the old one, as
+/// it was. Says whether that one is on the shelf now.
+pub fn widen(data: &Path, page: i64) -> Result<bool, OpenError> {
+    let present = data.join(db::FILE);
+    if !present.exists() {
+        return Ok(false);
+    }
+    let connection = db::connect(&present, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+    let ask = |what| connection.pragma_query_value(None, what, |row| row.get::<_, i64>(0));
+    // An empty file, one of another program and one of a newer release stay as they are.
+    if ask("application_id")? != i64::from(db::APPLICATION_ID)
+        || db::known(ask("user_version")?).is_err()
+        || ask("page_size")? == page
+    {
+        return Ok(false);
+    }
+    let written = Shelf::open(data).and_then(|shelf| {
+        // The log goes into the file, and no command can write there any more.
+        connection.pragma_update(None, "locking_mode", "exclusive")?;
+        connection.pragma_update(None, "journal_mode", "delete")?;
+        connection.pragma_update(None, "page_size", page)?;
+        let size = fs::metadata(&present).map_err(failed(data))?.len();
+        tracing::info!(
+            size,
+            "writing the database again: nothing answers until it is done"
+        );
+        copy(&connection, data)?;
+        // The old file itself, under a second name: it is about to lose the first.
+        shelf
+            .add(BackupKind::Upgrade, now(), |name| {
+                fs::hard_link(&present, name)
+            })
+            // Not if the shelf is on another disk.
+            .or_else(|_| shelf.make(&connection, BackupKind::Upgrade, now()))?;
+        accept(data)?;
+        finish_restore(data)
+    });
+    if let Err(error) = &written {
+        // It works as it is, and the next start tries again.
+        tracing::warn!(%error, "the database keeps its small pages: is there room for a copy?");
+    }
+    // After a failure this only takes the new file away.
+    finish_restore(data)?;
+    Ok(written.is_ok())
+}
+
+/// The moment when it happens: from now on the file that came in is the database.
+fn accept(data: &Path) -> Result<(), OpenError> {
+    fs::rename(data.join(INCOMING), data.join(RESTORED))
+        .and_then(|()| sync_folder(data))
+        .map_err(failed(data))
+}
+
 /// Brings an interrupted restore to its end, or takes away what never became one. Every step can
 /// be done twice, and the last one is a single rename.
 pub fn finish_restore(data: &Path) -> Result<(), OpenError> {
@@ -374,7 +439,7 @@ pub fn finish_restore(data: &Path) -> Result<(), OpenError> {
         done => done,
     };
     let finish = || {
-        for end in ["", "-wal", "-shm"] {
+        for end in ["", "-wal", "-shm", "-journal"] {
             remove(&format!("{INCOMING}{end}"))?;
         }
         if !data.join(RESTORED).exists() {

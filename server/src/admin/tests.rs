@@ -515,12 +515,13 @@ async fn one_backup_at_a_time() {
 async fn only_the_owner_knows_the_exact_size_of_a_backup() {
     let world = World::new().await;
     let (_, made) = world.ask("admin", "POST", "/backups", None).await;
-    assert_eq!(made["size"], 1_000_000);
-    let (_, listed) = world.ask("admin", "GET", "/backups", None).await;
-    assert_eq!(listed["rows"][0]["size"], 1_000_000);
     let (_, listed) = world.ask("owner", "GET", "/backups", None).await;
     let size = listed["rows"][0]["size"].as_u64().expect("a size");
-    assert!(size > 0 && size < 1_000_000);
+    let whole = size.next_multiple_of(1_000_000);
+    assert_ne!(size, whole);
+    assert_eq!(made["size"], whole);
+    let (_, listed) = world.ask("admin", "GET", "/backups", None).await;
+    assert_eq!(listed["rows"][0]["size"], whole);
 }
 
 #[tokio::test]

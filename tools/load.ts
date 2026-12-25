@@ -116,10 +116,14 @@ function runOf(place: string, at: number, lines: readonly string[], strokes: rea
   return run satisfies RunRecord;
 }
 
-/** Stops of a minute and a half. Writing them is slow, so everybody shares a few hundred. */
+/**
+ * Stops as the course has them: up to three minutes, up to 1,200 letters, by slow and by fast people.
+ * Writing them is slow, so everybody shares a few hundred.
+ */
 const STOPS = Array.from({ length: 300 }, () => {
-  const lines = linesOf(between(200, 400));
-  return runOf("stop:it.home.3", Date.now(), lines, strokesOf(lines, 250));
+  const speed = between(50, 400);
+  const lines = linesOf(Math.min(speed * one([1, 2, 2, 3, 3, 3]), 1200));
+  return runOf("stop:it.home.3", Date.now(), lines, strokesOf(lines, 60_000 / speed));
 });
 
 // The server.
@@ -134,6 +138,7 @@ const answers = () =>
 
 async function serve() {
   const child = spawn(values.server, { env, stdio: ["ignore", "ignore", "inherit"] });
+  process.once("exit", () => child.kill());
   const start = performance.now();
   while (!(await answers())) {
     if (child.exitCode !== null) throw new Error("the server has stopped");
@@ -238,7 +243,7 @@ async function ask<T>(kind: string, person: Person, path: string, body?: object)
   });
   const text = await answer.text();
   note(kind, from);
-  if (!answer.ok) fail(`${kind}: ${answer.status} ${text}`);
+  if (!answer.ok) throw new Error(`${kind}: ${answer.status} ${text}`);
   const read: T = JSON.parse(text);
   return read;
 }
@@ -348,7 +353,11 @@ async function race(people: readonly Person[]): Promise<void> {
         void type();
       }
     });
-    await new Promise((resolve) => socket.addEventListener("open", resolve, { once: true }));
+    // A room that is not full never starts.
+    await new Promise((resolve, reject) => {
+      socket.addEventListener("open", resolve);
+      socket.addEventListener("error", () => reject(new Error("a race: nobody lets me in")));
+    });
   }
   await Promise.all(ends);
 }
@@ -399,11 +408,13 @@ async function backUp(): Promise<void> {
   backup.to = performance.now() - start.at;
 }
 const rooms = Array.from({ length: ROOMS }, (_, room) => people.slice(room * 8, room * 8 + 8));
-await Promise.all([
+const everything = [
   ...people.map(visit),
   ...rooms.filter((room) => room.length === 8).map(race),
   backUp(),
-]);
+];
+// Whoever gets an error stops there, and the others go on.
+await Promise.all(everything.map((part) => part.catch((error: Error) => fail(error.message))));
 const status = readFileSync(`/proc/${server.pid}/status`, "utf8");
 const [, highest = "0"] = /VmHWM:\s+(\d+)/u.exec(status) ?? [];
 const ticks = readFileSync(`/proc/${server.pid}/stat`, "utf8").split(" ");

@@ -15,6 +15,10 @@ use rusqlite::{
     Connection, OpenFlags, Row, Transaction, TransactionBehavior, functions::FunctionFlags,
     types::Type,
 };
+use rustix::{
+    fs::{Access, access},
+    io::Errno,
+};
 use serde::de::DeserializeOwned;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
@@ -29,9 +33,13 @@ pub const FILE: &str = "battuta.db";
 const READERS: usize = 4;
 /// How long a connection waits for a command that is working on the same file.
 const BUSY: Duration = Duration::from_secs(5);
-/// Bytes of a page. A stop and its key log take about two thousand: on the usual pages of 4,096
-/// each of them needed one more for itself, and more than half of the file was empty.
-const PAGE: i64 = 16_384;
+/// Bytes of a page. `SQLite` keeps a run in its page only up to a quarter of it, and gives what is
+/// left over a page of its own, mostly empty. The longest stop and its key log take about six
+/// thousand: with 16,384 the file of somebody fast was more than twice as large.
+const PAGE: i64 = 32_768;
+/// Bytes of the write-ahead log. Whoever makes it longer waits until it is emptied, and with 16 MB
+/// that was a sixth of a second.
+const LOG: i64 = 4 << 20;
 /// "Batt" in ASCII: marks the file as ours.
 pub const APPLICATION_ID: i32 = 0x4261_7474;
 /// Applied in order, never edited after a release. `user_version` in the file
@@ -174,23 +182,22 @@ impl Db {
         let claimed = claim(folder)?;
         backup::finish_restore(folder)?;
         let path = folder.join(FILE);
+        // SQLite opens a file that it cannot write to without a word, and of one that it cannot
+        // read it does not say why.
+        if let Err(error) = access(&path, Access::READ_OK | Access::WRITE_OK)
+            && error != Errno::NOENT
+        {
+            return Err(OpenError::Folder(path, error.into()));
+        }
+        let kept = backup::widen(folder, PAGE)?;
         let mut writer = connect(
             &path,
             OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_CREATE,
         )?;
-        // SQLite opens a file it cannot write to without a word.
-        if writer.is_readonly("main")? {
-            return Err(OpenError::Folder(
-                path,
-                io::ErrorKind::PermissionDenied.into(),
-            ));
-        }
-        // A new file is born with it. The others change in `widen`.
+        // A new file is born with it.
         writer.pragma_update(None, "page_size", PAGE)?;
         writer.pragma_update(None, "journal_mode", "wal")?;
-        // In pages: 4 MB, as with the usual ones of 4 KB. Whoever makes the log too long waits
-        // until it is emptied, and with 16 MB that was a sixth of a second.
-        writer.pragma_update(None, "wal_autocheckpoint", 250)?;
+        writer.pragma_update(None, "wal_autocheckpoint", LOG / PAGE)?;
         // Deleted rows are overwritten, because people can erase their key
         // timings. That covers this file only: `forget_deleted` does the `-wal` one.
         writer.pragma_update(None, "secure_delete", true)?;
@@ -219,11 +226,7 @@ impl Db {
         )?;
         // The server may have stopped between an erasure and its `forget_deleted`.
         empty_log(&writer)?;
-        let copied = migrate(&mut writer, MIGRATIONS, folder, &path)?;
-        if let Err(error) = widen(&writer, folder, copied) {
-            // It works as it is, and the next start tries again.
-            tracing::warn!(%error, "the database keeps its small pages: is there room for a copy?");
-        }
+        migrate(&mut writer, MIGRATIONS, folder, &path, kept)?;
         Ok(Self {
             inner: Arc::new(Inner {
                 folder: folder.to_owned(),
@@ -498,13 +501,14 @@ pub fn known(version: i64) -> Result<(), OpenError> {
     })
 }
 
-/// Says whether it has made a copy of what was there before.
+/// `kept` when the file from before is on the shelf already.
 fn migrate(
     connection: &mut Connection,
     migrations: &[&str],
     folder: &Path,
     path: &Path,
-) -> Result<bool, OpenError> {
+    kept: bool,
+) -> Result<(), OpenError> {
     let found: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
     let owner: i32 = connection.pragma_query_value(None, "application_id", |row| row.get(0))?;
     let tables: i64 =
@@ -519,8 +523,7 @@ fn migrate(
             known: migrations.len(),
         });
     }
-    let upgrades = done > 0 && done < migrations.len();
-    if upgrades {
+    if done > 0 && done < migrations.len() && !kept {
         Shelf::open(folder)?.make(connection, BackupKind::Upgrade, now())?;
     }
     for (version, sql) in (1_i64..).zip(migrations).skip(done) {
@@ -533,35 +536,10 @@ fn migrate(
     let version = migrations.len();
     if done == 0 {
         tracing::info!(version, "database created");
-    } else if upgrades {
+    } else if done < version {
         tracing::info!(from = done, version, "database upgraded");
     }
-    Ok(upgrades)
-}
-
-/// Writes the database again if its pages have another size: those of 0.9.0 were smaller, and a
-/// backup of it can come back at any time. Either all of it is written, or nothing changes. There
-/// is a copy first, as before every upgrade: `copied` if it was made a moment ago.
-fn widen(writer: &Connection, folder: &Path, copied: bool) -> Result<(), OpenError> {
-    if writer.pragma_query_value(None, "page_size", |row| row.get::<_, i64>(0))? == PAGE {
-        return Ok(());
-    }
-    let copy = if copied {
-        None
-    } else {
-        Some(Shelf::open(folder)?.make(writer, BackupKind::Upgrade, now())?)
-    };
-    // With a write-ahead log the size of the pages cannot change.
-    let written = writer
-        .pragma_update(None, "journal_mode", "delete")
-        .and_then(|()| writer.pragma_update(None, "page_size", PAGE))
-        .and_then(|()| writer.execute_batch("VACUUM"));
-    writer.pragma_update(None, "journal_mode", "wal")?;
-    if let (Err(_), Some(copy)) = (&written, copy) {
-        // Nothing has changed: a copy more at every start would only fill the disk.
-        let _ = fs::remove_file(folder.join("backup").join(copy.name));
-    }
-    Ok(written?)
+    Ok(())
 }
 
 #[cfg(test)]
@@ -569,31 +547,42 @@ mod tests {
     use super::*;
     use crate::testing::NEVER;
 
+    /// The size of its pages, how it is written, and a mark.
+    fn about(path: &Path) -> (i64, String, bool) {
+        let ask = "SELECT page_size, journal_mode, guests
+                   FROM pragma_page_size, pragma_journal_mode, platform";
+        Connection::open(path)
+            .and_then(|connection| {
+                connection.query_row(ask, [], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+            })
+            .expect("a database")
+    }
+
+    /// As the first release made it, with the mark.
+    fn of_the_first_release(path: &Path) -> Connection {
+        let connection = Connection::open(path).expect("open again");
+        connection
+            .execute_batch(
+                "UPDATE platform SET guests = 1;
+                 PRAGMA journal_mode = delete; PRAGMA page_size = 4096; VACUUM;
+                 PRAGMA journal_mode = wal;",
+            )
+            .expect("small pages");
+        connection
+    }
+
     #[test]
-    fn a_database_of_the_first_release_gets_larger_pages() {
+    fn a_database_of_the_first_release_is_written_again() {
         let folder = tempfile::tempdir().expect("temporary folder");
         let path = folder.path().join(FILE);
         drop(Db::open(folder.path()).expect("new database"));
-        let about = |connection: &Connection| -> (i64, String, bool) {
-            let ask = "SELECT page_size, journal_mode, guests
-                       FROM pragma_page_size, pragma_journal_mode, platform";
-            connection
-                .query_row(ask, [], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
-                .expect("a database")
-        };
-        let old = Connection::open(&path).expect("open again");
-        assert_eq!(about(&old), (PAGE, "wal".to_owned(), false));
-        old.execute_batch(
-            "UPDATE platform SET guests = 1;
-             PRAGMA journal_mode = delete; PRAGMA page_size = 4096; VACUUM; PRAGMA journal_mode = wal;",
-        )
-        .expect("small pages");
-        assert_eq!(about(&old).0, 4096);
+        assert_eq!(about(&path), (PAGE, "wal".to_owned(), false));
+        let old = of_the_first_release(&path);
         // Somebody who reads meanwhile is in the way, and nobody is kept out for that.
         old.execute_batch("BEGIN; SELECT * FROM platform;")
             .expect("a reader");
         drop(Db::open(folder.path()).expect("the same database"));
-        assert_eq!(about(&old).0, 4096);
+        assert_eq!(about(&path), (4096, "wal".to_owned(), true));
         drop(old);
         let copies = || backup::list(folder.path()).expect("readable folder");
         assert!(copies().is_empty(), "nothing has changed");
@@ -601,12 +590,54 @@ mod tests {
         drop(Db::open(folder.path()).expect("the same database"));
         // At the second start there is nothing left to do.
         drop(Db::open(folder.path()).expect("the same database"));
-        assert_eq!(copies().len(), 1);
-        assert_eq!(copies()[0].kind, BackupKind::Upgrade);
-        let new = Connection::open(&path).expect("open again");
-        assert_eq!(about(&new), (PAGE, "wal".to_owned(), true));
+        assert_eq!(about(&path), (PAGE, "wal".to_owned(), true));
         let version = i64::try_from(MIGRATIONS.len()).expect("small number");
         assert_eq!(self::version(&path), version);
+        // The copy is the old file itself: nothing is written twice.
+        assert_eq!(copies().len(), 1);
+        assert_eq!(copies()[0].kind, BackupKind::Upgrade);
+        let kept = folder.path().join("backup").join(&copies()[0].name);
+        assert_eq!(about(&kept), (4096, "delete".to_owned(), true));
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn the_old_file_is_copied_to_a_shelf_on_another_disk() {
+        let folder = tempfile::tempdir().expect("temporary folder");
+        let path = folder.path().join(FILE);
+        drop(Db::open(folder.path()).expect("new database"));
+        drop(of_the_first_release(&path));
+        let other = tempfile::tempdir_in("/dev/shm").expect("a disk in memory");
+        std::os::unix::fs::symlink(other.path(), folder.path().join("backup"))
+            .expect("a writable folder");
+        drop(Db::open(folder.path()).expect("the same database"));
+        assert_eq!(about(&path), (PAGE, "wal".to_owned(), true));
+        let copies = backup::list(folder.path()).expect("readable folder");
+        assert_eq!(copies.len(), 1);
+        assert!(about(&other.path().join(&copies[0].name)).2);
+    }
+
+    #[tokio::test]
+    async fn the_longest_stop_has_room_in_its_page() {
+        let folder = tempfile::tempdir().expect("temporary folder");
+        let db = Db::open(folder.path()).expect("new database");
+        db.write(|change| {
+            change.execute_batch(
+                "INSERT INTO user (id, handle, name, folded, role, created_at)
+                 VALUES (1, zeroblob(16), 'Ada', 'ada', 'owner', 0);
+                 -- 1,200 letters, some of them wrong: the text, and the keys once packed.
+                 INSERT INTO run (user, id, seq, at, day, place, language, layout, body, keys, typed, time)
+                 VALUES (1, 'one', 1, 0, '', '', '', '', hex(zeroblob(750)), randomblob(5500), 0, 0);",
+            )
+        })
+        .await
+        .expect("a run");
+        let apart = "SELECT count(*) FROM dbstat WHERE pagetype = 'overflow'";
+        let apart: i64 = db
+            .read(move |connection| connection.query_row(apart, [], |row| row.get(0)))
+            .await
+            .expect("the pages");
+        assert_eq!(apart, 0);
     }
 
     #[test]
@@ -753,19 +784,24 @@ mod tests {
     }
 
     #[test]
-    fn refuses_a_file_it_cannot_write() {
+    fn refuses_a_file_it_cannot_read_or_write() {
         let folder = tempfile::tempdir().expect("temporary folder");
         let path = folder.path().join(FILE);
         drop(Db::open(folder.path()).expect("new database"));
-        let mut permissions = fs::metadata(&path).expect("existing file").permissions();
-        permissions.set_readonly(true);
-        fs::set_permissions(&path, permissions).expect("own file");
-        // Permissions do not stop the root user.
-        if fs::File::options().write(true).open(&path).is_err() {
-            assert!(matches!(
-                Db::open(folder.path()),
-                Err(OpenError::Folder(..))
-            ));
+        for mode in [0o000, 0o200, 0o400] {
+            fs::set_permissions(&path, fs::Permissions::from_mode(mode)).expect("own file");
+            // Permissions do not stop the root user.
+            if fs::File::options()
+                .read(true)
+                .write(true)
+                .open(&path)
+                .is_err()
+            {
+                assert!(matches!(
+                    Db::open(folder.path()),
+                    Err(OpenError::Folder(..))
+                ));
+            }
         }
     }
 
@@ -816,7 +852,7 @@ mod tests {
         ]
         .concat();
         let mut connection = Connection::open(&path).expect("open again");
-        migrate(&mut connection, &next, folder.path(), &path).expect("upgrade");
+        migrate(&mut connection, &next, folder.path(), &path, false).expect("upgrade");
 
         let old = i64::try_from(MIGRATIONS.len()).expect("small number");
         assert_eq!(version(&path), old + 1);
@@ -841,7 +877,7 @@ mod tests {
         ]
         .concat();
         let mut connection = Connection::open(&path).expect("open again");
-        assert!(migrate(&mut connection, &next, folder.path(), &path).is_err());
+        assert!(migrate(&mut connection, &next, folder.path(), &path, false).is_err());
         assert_eq!(
             version(&path),
             i64::try_from(MIGRATIONS.len()).expect("small number")
@@ -857,9 +893,13 @@ mod tests {
     fn refuses_a_newer_or_foreign_file() {
         let folder = tempfile::tempdir().expect("temporary folder");
         drop(Db::open(folder.path()).expect("new database"));
-        let connection = Connection::open(folder.path().join(FILE)).expect("open again");
-        connection
-            .pragma_update(None, "user_version", 999)
+        Connection::open(folder.path().join(FILE))
+            .and_then(|connection| {
+                connection.execute_batch(
+                    "PRAGMA user_version = 999;
+                     PRAGMA journal_mode = delete; PRAGMA page_size = 4096; VACUUM;",
+                )
+            })
             .expect("raise the version");
         assert!(matches!(
             Db::open(folder.path()),
@@ -871,5 +911,9 @@ mod tests {
             .and_then(|connection| connection.execute_batch("CREATE TABLE someone_else (id)"))
             .expect("foreign database");
         assert!(matches!(Db::open(other.path()), Err(OpenError::NotOurs(_))));
+        for folder in [folder, other] {
+            let shelf = folder.path().join("backup");
+            assert!(!shelf.exists(), "nobody writes them again");
+        }
     }
 }
