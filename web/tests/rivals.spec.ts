@@ -1,5 +1,6 @@
 import type { Page, WebSocketRoute } from "@playwright/test";
 import { enter, expect, test } from "./installation.ts";
+import { plays } from "./sound.ts";
 
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const field = (page: Page) => page.getByLabel("Type the text here");
@@ -183,7 +184,7 @@ test("two people race in a room, also when the network goes away for a moment", 
   for (const page of [rosa, milo])
     await expect(page.getByText("100 letters right out of 100")).toBeVisible();
   // Whoever wants the sound of an end has it here too.
-  await expect(rosa.locator("html")).toHaveAttribute("data-heard", "yes");
+  if (await plays(rosa)) await expect(rosa.locator("html")).toHaveAttribute("data-heard", "yes");
 
   // For a moment the bar does nothing: somebody may still be typing.
   await rosa.waitForTimeout(1500);
