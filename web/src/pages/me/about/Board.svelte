@@ -39,11 +39,6 @@
     const last = lastOn(layout, code, days);
     return last && daysBetween(last, app.today) >= 7 ? last : undefined;
   };
-  /** A letter has its speed inside the words, any other key wherever it is. */
-  const missing = (name: string, needed: number) =>
-    /^\p{L}/u.test(name)
-      ? m.me_key_early({ count: needed })
-      : m.me_key_early_mark({ count: needed });
   let chosen = $state<string>();
   const key = $derived(
     board.find(({ code }) => code === chosen) ??
@@ -148,7 +143,7 @@
         onclick={() => (chosen = code)}
         onkeydown={walk}
       >
-        <span class="unseen">{keyName(name)}: {time ? paceWords(time.times) : m.me_few()}</span>
+        <span class="unseen">{keyName(name)}: {time ? paceWords(time.times) : m.me_unmeasured()}</span>
         <b aria-hidden="true">{name || m.hands_space()}</b>
         {#if time && time.times > 1}
           <i aria-hidden="true" style:--share={Math.min(1, (time.times - 1) / (FULL - 1))}>
@@ -172,7 +167,7 @@
     {#if !known}
       <p>{since ? m.me_key_since(dayAfter(since)) : m.me_key_none()}</p>
     {:else}
-      {@const { time, needed, instead } = known}
+      {@const { time, instead } = known}
       {@const same = time && time.times <= SAME && count(time.times, 1) === "1"}
       <p>
         {#if time}
@@ -183,7 +178,7 @@
             {m.me_key_lost({ count: Math.round(time.lost), seconds: count(Math.round(time.lost)) })}
           {/if}
         {:else}
-          {missing(name, needed)}
+          {m.me_key_early()}
         {/if}
       </p>
       <p>

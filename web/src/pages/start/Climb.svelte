@@ -28,6 +28,8 @@
     /** What the space bar does. Without it, the step waits for something else. */
     label?: string;
     onpress?: () => void;
+    /** Milliseconds before the space bar listens, after a text. */
+    deaf?: number;
     /** The other things that somebody can say, one on each line. */
     children?: Snippet;
   }
@@ -41,6 +43,7 @@
     answer,
     label = "",
     onpress = () => {},
+    deaf = 0,
     children,
   }: Props = $props();
 </script>
@@ -54,7 +57,7 @@
           <div class="strike">
             <h2 style:--letters={Math.max(6, answer.length)}><Upright text={answer} /></h2>
             <div class="others">{@render children?.()}</div>
-            {#if label}<SpaceBar {label} {onpress} />{/if}
+            {#if label}<SpaceBar {label} {deaf} {onpress} />{/if}
           </div>
         {:else if one}
           <div class="sign" class:key={one.key}>

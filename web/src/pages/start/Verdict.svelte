@@ -53,6 +53,7 @@
   {here}
   answer={after ? m.start_words() : m.start_letters()}
   label={m.start_go_on()}
+  deaf={1200}
   onpress={() => onbegin(after)}
 >
   {#if verdict !== "slow"}

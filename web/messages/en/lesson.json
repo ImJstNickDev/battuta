@@ -143,5 +143,5 @@
   "lesson_pad": "{finger}, on the keypad",
   "lesson_num_lock": "The keypad isn’t typing digits. Press Num Lock.",
   "lesson_intro_pad": "{finger, select, middle {Middle finger on 5, the key with the small bump.} other {The 5 has a small bump.}} Press Enter between numbers.",
-  "lesson_intro_back": "Not typed for a while: {keys}. The text begins with {count, plural, one {it} other {them}}."
+  "lesson_intro_back": "To review: {keys}. The text begins with {count, plural, one {it} other {them}}."
 }

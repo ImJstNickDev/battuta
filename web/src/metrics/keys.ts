@@ -22,8 +22,6 @@ export interface KeyTime {
     readonly lost: number;
     readonly slow: boolean;
   };
-  /** Presses still to come before there is a `time`. */
-  readonly needed: number;
   /** The key that is struck in its place most often, by what it types. */
   readonly instead?: { readonly typed: string; readonly times: number };
 }
@@ -76,7 +74,6 @@ export function keysMet(
         strikes,
         slips: all.reduce((sum, { known }) => sum + known.slips, 0),
         certain: strikes >= rules.letter.strikes,
-        needed: time ? 0 : Math.max(1, rules.letter.presses - (plain?.known.timed ?? 0)),
         ...(time && { time }),
         ...(instead &&
           instead[1] >= rules.swaps && { instead: { typed: instead[0], times: instead[1] } }),

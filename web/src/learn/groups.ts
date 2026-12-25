@@ -1,5 +1,5 @@
 /** Groups of letters that are no words, for when no word can be written yet. */
-import { chordsFor, fingerOf, sideOf } from "./layouts";
+import { chordsFor, fingerOf, REST, sideOf } from "./layouts";
 import { type Dice, forever, pick, shuffled } from "./random";
 import type { Layout } from "./types";
 
@@ -29,6 +29,10 @@ export const handsOn =
     const chord = chordsFor(layout, character).at(-1);
     return chord ? sideOf(chord.code) : "left";
   };
+
+/** The letters under the fingers when they do nothing. */
+export const resting = (layout: Layout, letters: readonly string[]): string[] =>
+  letters.filter((letter) => REST.includes(chordsFor(layout, letter).at(-1)?.code ?? ""));
 
 export function oneHanded(word: string, handOf: HandOf): boolean {
   const hand = handOf(word.charAt(0));

@@ -71,6 +71,25 @@ test("a speed is steady only when a change would have been seen", () => {
   expect(after(Object.fromEntries(same))).toBe("Your speed is steady.");
 });
 
+test("whoever types only code reads what to do, and no number of days that stays the same", () => {
+  const first = "2026-11-02";
+  const runs = Array.from({ length: 45 }, (_, at) => {
+    const day = addDays(first, at);
+    return run({ day, at: Date.parse(day), place: at < 5 ? "test:60s" : "stop:en.code" });
+  });
+  const said = [20, 30, 44].map((at) => {
+    const [some, today] = [runs.slice(0, at + 1), addDays(first, at)];
+    const groupOf = ({ place }: { place: string }) =>
+      place.startsWith("test:") ? "text" : "practice";
+    return trendIn(
+      speedsOf(some, some, groupOf, () => "text", today),
+      today,
+    );
+  });
+  const what = "Take a few speed tests on different days to see if you’re getting faster.";
+  expect(said).toEqual([what, what, what]);
+});
+
 test("the next step is a round number, and higher than what somebody has done", () => {
   const steps = [9, 28, 43, 44, 45, 46].map((words) => nextStep(words * 5).speed / 5);
   expect(steps).toEqual([15, 30, 45, 50, 50, 50]);

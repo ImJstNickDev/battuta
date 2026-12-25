@@ -5,6 +5,7 @@ import { characters } from "../../engine/typing";
 import { hardOfSection, hardOfWeek } from "../../game/hard";
 import { kindAt } from "../../learn/free";
 import { whoIsOnRidges } from "../../learn/layouts";
+import { isLook } from "../../learn/look";
 import { usualOf } from "../../learn/path";
 import type { Layout, Names, Stop, StopKind, Unit } from "../../learn/types";
 import { padFinger } from "../../look/keypad";
@@ -77,7 +78,9 @@ export async function taskAt(asked: string): Promise<Task | undefined> {
   const { lines, glue, notes = [] } = text;
   // Measured with other letters, the text would jump when its own arrive.
   if (glue === "\n") await (await import("../../look/typefaces")).bring("typeface.code");
-  const first = app.runs.length === 0 && place === `stop:${course.units[0]?.stops[0]?.id ?? ""}`;
+  const first =
+    place === `stop:${course.units[0]?.stops[0]?.id ?? ""}` &&
+    app.runs.every((run) => isLook(run.place));
   const needed = stop?.needed ?? (kind === "hard" ? HARD : undefined);
   const game =
     stop?.kind === "rain" || stop?.kind === "echo" || stop?.kind === "beat" ? stop.kind : "text";

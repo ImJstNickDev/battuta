@@ -10,7 +10,6 @@ const met = (row: number, lane: number, lost?: number, slow = false): KeyTime =>
   strikes: 100,
   slips: 1,
   certain: false,
-  needed: lost === undefined ? 5 : 0,
   ...(lost !== undefined && { time: { times: 1.2, lost, slow } }),
 });
 

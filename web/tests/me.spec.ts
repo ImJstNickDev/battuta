@@ -63,6 +63,10 @@ lookTest("a key opens its numbers, and the slow words can be trained at once", a
   await page.keyboard.press("ArrowRight");
   await expect(chosen).toHaveText(/^m: /);
   await expect(chosen).toBeFocused();
+  // How many times are still missing nobody can say: the first letter of a word has no time, and
+  // only the latest texts count.
+  await page.locator("button.early:not(.new)").first().click();
+  await expect(page.getByText("Speed not measured yet.")).toBeVisible();
 
   const subject = (name: string) => page.getByRole("link", { name, exact: true }).last().click();
   await subject("Speed");

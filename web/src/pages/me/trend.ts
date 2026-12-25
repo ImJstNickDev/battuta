@@ -12,8 +12,9 @@ export function trendIn(
   if (!whole) return m.me_trend_learning();
   const { state, before, now, needed } = progress;
   if (state === "measuring")
+    // Not how many days: code and new keys do not count, and what is old stops counting.
     return needed.days > 0
-      ? m.me_trend_early({ count: needed.days })
+      ? m.me_trend_early()
       : m.me_trend_early_letters({ count: needed.letters, letters: count(needed.letters) });
   // How much is missing is a guess that changes with every day: only that it is missing is sure.
   if (state === "same" || !before || !now)

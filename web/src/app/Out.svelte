@@ -17,11 +17,13 @@
     name: string;
     label: string;
     onpress: () => void;
+    /** Milliseconds before the space bar listens, after a text. */
+    deaf?: number;
     /** Another way, below the lead. */
     told?: Snippet;
   }
 
-  const { ground, here, title, lead, name, label, onpress, told }: Props = $props();
+  const { ground, here, title, lead, name, label, onpress, deaf = 0, told }: Props = $props();
 
   // If not even the data of the person could be opened, there is nowhere else to go.
   const others = $derived(
@@ -39,7 +41,7 @@
         <div class="strike">
           <h2 class:long={name.length > 14} style:--letters={name.length > 14 ? undefined : name.length}><Upright text={name} /></h2>
           <p></p>
-          <SpaceBar {label} {onpress} />
+          <SpaceBar {label} {deaf} {onpress} />
         </div>
       {:else if other}<a href={other.href} style:--letters={letters}><Upright text={other.name()} /></a>{/if}
     {/snippet}

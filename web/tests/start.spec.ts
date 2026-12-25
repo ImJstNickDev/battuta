@@ -65,9 +65,11 @@ test("whoever types without looking begins after the letters", async ({ page }) 
   await copyLine(page);
   await expect(title(page)).toHaveText("Now without looking at the keys");
   await copyLine(page);
+  // Many people end a line with Enter, before they have seen what it says.
+  await page.keyboard.type("\n\n", { delay: 300 });
   await expect(title(page)).toContainText("without looking");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText("From words");
-  await page.keyboard.press("Space");
+  await page.getByRole("button", { name: "Press space to continue" }).click();
   await strikeRidges(page);
   await expect(page).toHaveURL(/\/type\/stop:en\.(?!fj)/);
 });

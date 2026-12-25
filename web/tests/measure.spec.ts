@@ -146,15 +146,22 @@ test("how much somebody looks at the keys can be tried at any time", async ({ pa
   await openAs(page, "sixtieth");
   await page.getByRole("banner").getByRole("link", { name: "Libero" }).click();
   const lines: string[] = [];
-  const copy = async (delay: number) => {
+  /** The last keys come one by one: what comes after the line is there in the meantime. */
+  const copy = async (delay: number, end: (last: string) => string) => {
     await expect(page.getByLabel("Scrivi qui la riga")).toBeFocused();
-    lines.push((await page.locator("#line").textContent()) ?? "");
-    await page.keyboard.type(lines.at(-1) ?? "", { delay });
+    const line = (await page.locator("#line").textContent()) ?? "";
+    lines.push(line);
+    await page.keyboard.type(line.slice(0, -1), { delay });
+    await page.keyboard.type(end(line.slice(-1)), { delay: 400 });
   };
   await page.getByRole("link", { name: "Prova con le mani coperte" }).click();
-  await copy(0);
+  // One letter too many: the line is over before its last key, which is not for the next one.
+  await copy(0, (last) => `x${last}`);
   await expect(title(page)).toHaveText("Adesso senza guardare i tasti");
-  await copy(30);
+  await expect(page.locator(".wrong, .slipped")).toHaveCount(0);
+  // Many people end a line with Enter, before they have seen what it says.
+  await copy(30, (last) => `${last}\n`);
+  await expect(title(page)).toBeFocused();
   await expect(title(page)).toHaveText(/^Ti resta (?:il |l’)\d+% della velocità$/u);
   expect(new Set(lines).size).toBe(2);
 
@@ -212,9 +219,9 @@ test("a key says what is still missing to measure its speed", async ({ page }) =
   await expect(page.getByText(/^Ancora \d+ volte dopo un’altra lettera/u)).toBeVisible();
 });
 
-test("a key that was not typed for weeks comes back in the next exercise", async ({ page }) => {
-  await openAs(page, "sixtieth");
-  await page.evaluate(async () => {
+/** The `w` was typed three months ago, and never since. */
+const leaveOut = (page: Page): Promise<void> =>
+  page.evaluate(async () => {
     // An address of the page, not a file of the tests.
     const state = "/src/state/app.svelte.ts";
     const { app } = await import(state);
@@ -230,6 +237,10 @@ test("a key that was not typed for weeks comes back in the next exercise", async
         when === at || !/w/iu.test(lines.join()),
     );
   });
+
+test("a key that was not typed for weeks comes back in the next exercise", async ({ page }) => {
+  await openAs(page, "sixtieth");
+  await leaveOut(page);
   await open(page, "Tasti");
   await expect(page.getByText(/^Da ripassare nei prossimi esercizi: w/u)).toBeVisible();
   await page.getByRole("button", { name: /^w:/u }).click();
@@ -241,6 +252,15 @@ test("a key that was not typed for weeks comes back in the next exercise", async
     go("/type/stop:it.common-400.1");
   });
   // Who listens hears it with the text too.
-  await expect(page.getByText(/^Non scrivi da un po’: w/u).last()).toBeVisible();
+  await expect(page.getByText(/^Da ripassare: w/u).last()).toBeVisible();
   await expect(page.locator("#text")).toHaveText(/^.{0,40}w/u);
+});
+
+test("after the path come whole texts, and no key is promised", async ({ page }) => {
+  await openAs(page, "finished");
+  await leaveOut(page);
+  await open(page, "Tasti");
+  await page.getByRole("button", { name: /^w:/u }).click();
+  await expect(page.getByText(/^Non lo scrivi dal(?: |l’)\d+ \p{L}+\./u)).toBeVisible();
+  await expect(page.getByText(/^Da ripassare/u)).toHaveCount(0);
 });

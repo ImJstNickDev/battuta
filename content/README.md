@@ -122,7 +122,7 @@ The section named `<code>.words` is the first after the rows of the keys. Its ch
 | `marks:.,` | sentences rich in those marks, and single words that have them |
 | `digits:47`, `digits:dates`, `digits:prices`, `digits:all` | numbers in short everyday phrases |
 | `file:code/rust.txt#1-15` | those records of a file of this folder |
-| `own` | words and sentences dense with the pairs that slow this person down |
+| `own` | words and sentences dense with the pairs that slow this person down, and groups of letters for those that hardly any word has |
 
 A unit can have a second name, `without`, for the keyboards that lack some characters that it is about. Whoever types with one hand sees the names, and the reason, of `alone`: a unit about one hand is about one side of the keyboard for them.
 

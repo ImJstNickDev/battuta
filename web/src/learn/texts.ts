@@ -15,12 +15,21 @@ import {
   startingIn,
   wordsOutOf,
 } from "./choose";
-import { blend, fingersOn, handsOn, movementsIn, placed, rhythm, scramble } from "./groups";
-import { chordsFor, REST } from "./layouts";
+import {
+  blend,
+  fingersOn,
+  handsOn,
+  movementsIn,
+  placed,
+  resting,
+  rhythm,
+  scramble,
+} from "./groups";
 import { compose, type Item, LINE, LONGEST_TEXT, roomFor, SHORTEST_TEXT, wrap } from "./lines";
 import {
   densityOf,
   FEW,
+  groupsWith,
   hasAny,
   isCode,
   isLetter,
@@ -141,7 +150,8 @@ async function comingBack(
     const short = ranked(having ?? [], ({ length }) => -length).slice(0, 12);
     if (some.length > 0) lists.push(some);
     else if (short.length > 0) whole.push(shuffled(dice, short)[0] ?? "");
-    else lists.push(groupsWith(dice, key, kitchen));
+    // Nothing has it yet, such as the `j` of Italian.
+    else lists.push(groupsWith([key], kitchen, dice));
     back.push(key);
   }
   const line: string[] = [];
@@ -152,13 +162,6 @@ async function comingBack(
       if (word && !line.includes(word) && size() + word.length < LINE.longest) line.push(word);
     }
   return { back, items: [...(line.length > 0 ? [line.join(" ")] : []), ...whole] };
-}
-
-/** For a key of the home row that no word has for weeks, such as `;` or `j`: as when it was new. */
-function groupsWith(dice: Dice, key: string, { alphabet, handOf }: Kitchen): string[] {
-  const others = alphabet.filter((letter) => letter !== key);
-  const groups = isLetter(key) ? blend(dice, [key], others, handOf) : placed(dice, [key], others);
-  return Array.from({ length: 6 }, () => groups.next().value ?? "");
 }
 
 const digitsIn = (allowed: ReadonlySet<string>) =>
@@ -269,10 +272,7 @@ async function keysOnly(kitchen: Kitchen): Promise<Recipe> {
           : blend(dice, unit.keys, older(kitchen).slice(0, 10), handOf);
     // Marks alone would do the same to a little finger.
     const digits = Array.from("0123456789").filter((digit) => allowed.has(digit));
-    const resting = alphabet.filter((letter) =>
-      REST.includes(chordsFor(layout, letter).at(-1)?.code ?? ""),
-    );
-    const old = isNumbers(unit) && digits.length > 0 ? digits : resting;
+    const old = isNumbers(unit) && digits.length > 0 ? digits : resting(layout, alphabet);
     return (dice) => placed(dice, unit.keys, old);
   }
   const groups = await signs(kitchen);

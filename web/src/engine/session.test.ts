@@ -291,6 +291,29 @@ describe("begin", () => {
     expect(told.at(-1)).toBe("destroyed");
   });
 
+  it("leaves out one wrong key that was for the text before this one", () => {
+    const now = vi.spyOn(performance, "now").mockReturnValue(clock);
+    start({ late: 2000 });
+    press("e");
+    expect(told).toEqual(["@0"]);
+    clock += 1000;
+    press("il gatto dorme");
+    // The clock begins with the text.
+    expect(typed?.strokes.map(({ key }) => key).join("")).toBe("il gatto dorme");
+    expect(typed?.strokes[0]?.at).toBe(0);
+    // Whoever begins at once with a small letter instead of a capital one is wrong only there.
+    now.mockReturnValue(clock);
+    start({ late: 2000 });
+    press("ee");
+    expect(slips).toHaveLength(1);
+    // Later nobody is still in the text before.
+    now.mockReturnValue(clock - 2000);
+    start({ late: 2000 });
+    press("e");
+    expect(slips).toHaveLength(1);
+    now.mockRestore();
+  });
+
   it("takes the plain letter for one that the keyboard does not have, there and nowhere else", () => {
     start({ lines: ["è e"], instead: new Map([["è", "e"]]) });
     press("e e");

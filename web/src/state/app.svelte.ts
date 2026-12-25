@@ -21,6 +21,7 @@ import type { Item, Level, RankState, Streak, Wallet } from "../game/types";
 import { keepIn, LANGUAGES, LAYOUTS, loadCourse, loadLayout } from "../learn/content";
 import { courseFor } from "../learn/keyboard";
 import { guessLayout } from "../learn/layouts";
+import { isLook } from "../learn/look";
 import {
   type Kept,
   LARGEST_TEXT,
@@ -82,7 +83,7 @@ export interface Outcome {
   readonly after: Level;
   /** On the day of the run: yesterday, for whoever began before midnight. */
   readonly streak: Streak;
-  /** That day counts from now on. */
+  /** That day counts from now on, or since a line of the first visit, which has not said it. */
   readonly firstToday: boolean;
   /** Only for the stops of a path, their reviews and their challenges. */
   readonly marks?: Marks;
@@ -365,7 +366,7 @@ export class App {
       before: before.level,
       after: after.level,
       streak: after.streak,
-      firstToday: !before.streak.today,
+      firstToday: !runs.some(({ day, place: other }) => day === run.day && !isLook(other)),
       ...(stop && { marks: marksOf(run, usual) }),
       usual,
       measured: paces.knows(place),

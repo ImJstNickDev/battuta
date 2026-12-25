@@ -15,7 +15,7 @@ import {
   loadSentences,
   loadText,
 } from "./content";
-import { fingersOn, handsOn, inTurns, oneHanded } from "./groups";
+import { blend, fingersOn, handsOn, inTurns, oneHanded, placed, resting } from "./groups";
 import { type Dice, pick, shuffled } from "./random";
 import { hideableIn, type TextRecord, recordsOf } from "./records";
 import { codeOf } from "./sentences";
@@ -330,6 +330,21 @@ async function movingWords(reader: Reader): Promise<Pool> {
   return { main: main.slice(0, MANY), rest: rest.slice(0, MANY) };
 }
 
+/** Groups with some pairs, or one key, among the letters where the fingers rest: `fdkfd`, `as;`. */
+export function groupsWith(
+  what: readonly string[],
+  { allowed, layout }: Pick<Reader, "allowed" | "layout">,
+  dice: Dice,
+): string[] {
+  const handOf = handsOn(layout);
+  const letters = resting(layout, Array.from(allowed).filter(isLetter));
+  const old = letters.filter((letter) => !what.includes(letter));
+  const groups = what.every((one) => isLetter(one.charAt(0)))
+    ? blend(dice, what, old, (one) => handOf(one.charAt(0)))
+    : placed(dice, what, old);
+  return [...new Set(Array.from({ length: SOME * what.length }, () => groups.next().value ?? ""))];
+}
+
 /** The single words of a unit, whatever its source: for the stops that need words. */
 export async function wordPool(reader: Reader, dice: Dice): Promise<Pool> {
   const { unit, allowed, slow } = reader;
@@ -339,7 +354,16 @@ export async function wordPool(reader: Reader, dice: Dice): Promise<Pool> {
     return detail === "early"
       ? newWords(reader, dice)
       : remember(allowed, `${reader.language} ${detail}`, () => wordsOf(reader, detail));
-  if (kind === "own") return split((await vocabulary(reader)).slice(0, 2000), slowIn(slow));
+  if (kind === "own") {
+    const words = split((await vocabulary(reader)).slice(0, 2000), slowIn(slow));
+    // The groups of the first units leave pairs slow that hardly any word has, such as `fd`.
+    const rare = slow.filter(
+      (pair) =>
+        Array.from(pair).every(isLetter) &&
+        words.main.filter((word) => word.includes(pair)).length < 3,
+    );
+    return { ...words, main: [...words.main, ...groupsWith(rare, reader, dice)] };
+  }
   // Sentences with some marks, in a unit that teaches none: its single words have them too.
   if (kind === "marks" && unit.keys.length === 0)
     return newWords({ ...reader, unit: { ...unit, keys: Array.from(detail) } }, dice);

@@ -5,6 +5,7 @@
   import { go } from "../../app/router.svelte";
   import { inPercent, vowelIn } from "../../app/numbers";
   import { coveredPlace, leftOf, lookPlace, makesSense } from "../../learn/look";
+  import { toTitle } from "../../look/focus";
   import TextButton from "../../look/TextButton.svelte";
   import { accuracyOf, type Score, speedOf } from "../../model";
   import { m } from "../../paraglide/messages";
@@ -20,6 +21,11 @@
 
   const share = $derived(usual && covered ? inPercent(leftOf(usual, covered)) : "");
 
+  // Who listens hears what comes after the lines.
+  $effect(() => {
+    if (wrong || covered) toTitle();
+  });
+
   const frame = { ground: "mint", here: "free", name: m.free_name() } as const;
   const back = () => go("/free", true);
 </script>
@@ -31,6 +37,7 @@
     title={m.start_right({ right: accuracyOf(wrong) })}
     lead={m.free_covered_wrong({ needed: params.start.sense })}
     label={m.free_text_gone_go()}
+    deaf={1200}
     onpress={back}
   />
 {:else if !usual}
@@ -54,6 +61,7 @@
       usual: speedWords(speedOf(usual)),
     })}
     label={m.free_text_gone_go()}
+    deaf={1200}
     onpress={back}
   />
 {/if}

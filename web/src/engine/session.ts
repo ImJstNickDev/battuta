@@ -39,6 +39,8 @@ export interface Session {
   /** Milliseconds without a key press before the hands help with any other letter: 0 to help
    * always, `Infinity` never. */
   readonly patience: number;
+  /** Milliseconds in which one wrong key is left out: it was for the text before this one. */
+  readonly late?: number;
   /** The character that the hands have to show, or nothing. */
   onneed(character: string | undefined): void;
   /** The first key press. */
@@ -59,7 +61,8 @@ export function begin(
   field: HTMLTextAreaElement,
   session: Session,
 ): { finish: () => void; stop: () => void; typed: () => Typed } {
-  const { lines, glue = " ", manner = "stop", page, fresh, patience, instead } = session;
+  const { lines, glue = " ", manner = "stop", page, fresh, patience, instead, late = 0 } = session;
+  let lateUntil = performance.now() + late;
   const typing = new Typing(lines.join(glue), manner, glue);
   const { cells } = typing;
   /** Where the ball is when a line is over. Empty ones do not count, nor the single words of the rain. */
@@ -143,6 +146,10 @@ export function begin(
       // with an empty line.
       if (isBlank(key) && key !== cells[typing.position]) return;
       if (key === ERASE || key === ERASE_WORD) return;
+      if (key !== cells[typing.position] && time < lateUntil) {
+        lateUntil = 0;
+        return;
+      }
       first = time;
       began = Date.now();
     }

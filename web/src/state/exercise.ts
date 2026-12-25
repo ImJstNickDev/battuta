@@ -106,7 +106,7 @@ const MAKERS: Readonly<Record<string, Maker>> = {
     const slow = letters.flatMap((one, at) =>
       at % 3 === 0 ? [one + (letters[at + 1] ?? "")] : [],
     );
-    // Words are full of any pair of letters. Marks are only in the sentences.
+    // Marks are only in the sentences.
     const kind = /^[\p{L} ]+$/u.test(slow.join("")) ? "words" : "sentences";
     return training(`pairs:${language}.${encodeURIComponent(asked)}`, language, { kind, slow });
   },
@@ -163,7 +163,10 @@ async function training(
   }: { kind: "words" | "sentences"; slow: readonly string[]; source?: string },
 ): Promise<Made> {
   const request = await requestFor(place, language);
-  const unit = { ...request.unit, id: place, source, keys: [] };
+  // A test has every letter: what is slow there can have some that the path has not taught yet.
+  const asked = askedAt(place)?.replaceAll("-", "") ?? "";
+  const known = new Set([...request.unit.known, ...Array.from(asked)]);
+  const unit = { ...request.unit, id: place, source, known, keys: [] };
   const stop: Stop = { id: place, kind, minutes: FREE };
   return { ...(await made({ ...request, slow, unit, stop })), place };
 }

@@ -53,7 +53,9 @@ export function slowFirst({ slow }: Reader, items: readonly string[]): Pool {
       ).slice(0, each),
     ),
   );
-  return { main: [...main], rest: items.filter((item) => !main.has(item)) };
+  const rest = items.filter((item) => !main.has(item));
+  // A few that are left alone would come back in every line.
+  return rest.length < 12 ? { main: items, rest: [] } : { main: [...main], rest };
 }
 
 /** Puts apart the third of the sentences that has most of the slow pairs, in the same order. */

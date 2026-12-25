@@ -7,6 +7,12 @@
 
   const { text, ondone }: { text: string; ondone: (typed: Typed) => void } = $props();
 
+  /**
+   * With one letter too many a line is over before its last key, which comes when the next line is
+   * here already. Whoever types slowly needs all this time.
+   */
+  const LATE = 2000;
+
   let field: HTMLTextAreaElement;
   let frame: HTMLElement;
   let parts = $state.raw<Sheets>();
@@ -20,6 +26,7 @@
       page: new TextPage({ frame, ...parts }, [text]),
       fresh: new Set(),
       patience: Number.POSITIVE_INFINITY,
+      late: LATE,
       onneed() {},
       onfinish: ondone,
     });

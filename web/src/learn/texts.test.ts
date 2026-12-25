@@ -229,12 +229,14 @@ describe("textFor", () => {
     const own = await loadLayout(keyboard);
     const real = courseFor(await loadCourse(language), own);
     const lost: string[] = [];
-    for (const unit of real.units.toReversed().filter((_, index) => index % 3 === 0)) {
-      const stop: Stop = { id: `${unit.id}.old`, kind: "words", minutes: 1 };
+    // While the letters are taught nothing real has a `j` in Italian, nor a `;` in English.
+    for (const [index, unit] of real.units.toReversed().entries()) {
+      if (index % 3 !== 0) continue;
+      const kind = index % 2 === 0 ? "words" : "review";
       for (const key of new Set([...unit.known].map((one) => one.toLowerCase()))) {
-        const asked = ask(unit, stop, { usual: 200, due: [key] });
+        const asked = ask(unit, { id: `${unit.id}.old`, kind, minutes: 1 }, { usual: 200, due: [key] });
         const text = await textFor({ ...asked, course: real, layout: own });
-        if (!joined(text).toLowerCase().includes(key)) lost.push(`${unit.id}: ${key}`);
+        if (!joined(text).toLowerCase().includes(key)) lost.push(`${unit.id} ${kind}: ${key}`);
       }
     }
     expect(lost).toEqual([]);

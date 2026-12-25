@@ -198,15 +198,37 @@ it("has something for games, code and the week", async () => {
   expect(await exerciseAt("hard:it.2027-W01")).toBeUndefined();
 });
 
-const trained = async (pairs: string) =>
-  (await exerciseAt(`pairs:it.${pairs}`))?.text.lines.join(" ").match(/ch|sc/gu)?.length ?? 0;
+const at = (unit: string): Event => ({ ...FAR, data: { language: "it", unit } });
+
+const wordsAt = async (place: string) =>
+  (await exerciseAt(place))?.text.lines.flatMap((line) => line.split(" ")) ?? [];
+
+const trained = async (pairs: string, counted = /ch|sc/gu) =>
+  (await wordsAt(`pairs:it.${pairs}`)).join(" ").match(counted)?.length ?? 0;
 
 it("trains the pairs that were asked for, wherever the person is on the path", async () => {
   for (const unit of ["it.common-100", "it.d38", "it.slow-pairs"]) {
-    app.events = [{ ...FAR, data: { language: "it", unit } }];
+    app.events = [at(unit)];
     expect(await trained("ch-sc"), unit).toBeGreaterThan(5);
     expect(await trained("lu-ma"), unit).toBeLessThan(4);
   }
+});
+
+it("trains pairs that no word has, or that are slow in the tests before the path has them", async () => {
+  for (const unit of ["it.fj", "it.sl", "it.gh", "it.vm"]) {
+    app.events = [at(unit)];
+    expect(await trained("fd", /fd/gu), unit).toBeGreaterThan(5);
+    expect(await trained("jk-ch", /jk/gu), unit).toBeGreaterThan(2);
+    expect(await trained("jk-ch", /ch/gu), unit).toBeGreaterThan(2);
+    expect(await wordsAt("words:it.perché"), unit).toContain("perché");
+  }
+});
+
+it("gives all the words of a pair their turn, when they are few", async () => {
+  app.events = [at("it.vm")];
+  const words = await wordsAt("pairs:it.ug");
+  const times = [...Map.groupBy(words, String).values()].map(({ length }) => length);
+  expect(Math.max(...times), words.join(" ")).toBeLessThan(words.length / 4);
 });
 
 it("trains the words that were asked for, in sentences", async () => {

@@ -412,6 +412,14 @@ describe("the end of a text", () => {
     expect(again.usual).toBeGreaterThan(290);
   });
 
+  it("leaves the news of the day to a page that tells it, not to the lines of the first visit", async () => {
+    const app = await open();
+    for (const place of ["start:it", "start:it.covered"]) await app.finish(typed(place, TEXT));
+    const first = await app.finish(typed("stop:it.fj.1", TEXT));
+    expect(first).toMatchObject({ firstToday: true, streak: { days: 1 } });
+    expect((await app.finish(typed("stop:it.fj.2", TEXT))).firstToday).toBe(false);
+  });
+
   it("opens the next unit when its challenge is won, and only then", async () => {
     const app = await open();
     const lost = await app.finish(typed("stop:it.fj.challenge", TEXT, 10));
