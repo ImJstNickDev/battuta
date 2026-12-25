@@ -64,7 +64,7 @@ pub async fn prepare(app: &App) -> Result<Option<String>, ApiError> {
 }
 
 fn invitation(base: &Url, secret: &str) -> String {
-    format!("open {base}setup to create the owner, with this token: {secret}")
+    format!("to create the owner, open {base}setup and paste this token: {secret}")
 }
 
 fn kept(folder: &Path) -> Option<String> {

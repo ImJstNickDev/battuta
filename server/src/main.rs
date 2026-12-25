@@ -58,7 +58,7 @@ Usage: battuta [command]
   serve     start the server (default)
   health    exit with 0 when a running server answers
   setup-token
-            print again the token that creates the owner
+            print the token that creates the owner
   reset-link <name>
             print a link that gives somebody a new password
   backup [-]

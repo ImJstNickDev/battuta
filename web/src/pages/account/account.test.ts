@@ -15,7 +15,7 @@ describe("a secret", () => {
     for (const text of [
       ` ${secret}\n`,
       `https://battuta.example.com/setup#${secret}`,
-      `battuta-1  | 2026-12-25T01:53:39Z INFO open https://a.example/setup to create the owner, with this token: ${secret}`,
+      `battuta-1  | 2026-12-25T01:53:39Z INFO to create the owner, open https://a.example/setup and paste this token: ${secret}`,
     ])
       expect(secretIn(text)).toBe(secret);
   });

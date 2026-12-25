@@ -27,7 +27,7 @@
   import { door, enter, firstPage } from "./enter.svelte";
   import Guest from "./Guest.svelte";
   import Entry from "./Entry.svelte";
-  import { isLong, isName, NAME } from "./rules";
+  import { isLong, isName } from "./rules";
   import { ourName, ownName } from "./languages";
   import { secretIn, takeSecret, typedBefore } from "./secret";
 
@@ -86,8 +86,8 @@
   };
   const LEADS: Record<Question, () => string> = {
     token: () => lead,
-    name: () => m.account_name_more({ min: NAME.shortest, max: NAME.longest }),
-    password: () => m.account_password_more({ count: shortest }),
+    name: m.account_name_more,
+    password: m.account_password_more,
     language: m.account_language_more,
   };
   const NAMES: Record<Question, () => string> = {

@@ -7,7 +7,7 @@
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import { Attempt } from "./attempt.svelte";
-  import { isName, NAME } from "./rules";
+  import { isName } from "./rules";
 
   interface Props {
     name: string;
@@ -69,7 +69,7 @@
         name="username"
         autocomplete="username"
         required
-        help={m.account_name_more({ min: NAME.shortest, max: NAME.longest })}
+        help={m.account_name_more()}
         error={about === "name" ? attempt.said : wrong ? m.account_name_wrong() : undefined}
         bind:value={wanted}
       />

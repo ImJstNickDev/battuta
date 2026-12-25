@@ -79,7 +79,7 @@ test("a whole day without a network reaches the server", async ({ context, page,
 
   versions.down = false;
   await context.setOffline(false);
-  await expect(news(evening, "The server is back")).toBeVisible({ timeout: 20_000 });
+  await expect(news(evening, "The server is answering again")).toBeVisible({ timeout: 20_000 });
   const facts = await context.request.get(`${versions.address}/api/export`);
   const { runs }: { runs: { place: string }[] } = await facts.json();
   expect(runs.map(({ place }) => place)).toEqual(["stop:en.fj.1", "stop:en.fj.2", "stop:en.fj.3"]);
@@ -90,7 +90,7 @@ test("a page that was never opened says why it is not here", async ({ page, vers
   await served(page);
   versions.down = true;
   await page.getByRole("link", { name: "Speed" }).click();
-  await expect(title(page)).toHaveText("Something went wrong");
+  await expect(title(page)).toHaveText("There was an error");
 });
 
 test("a new version waits for the end of the stop", async ({ page, versions }) => {
@@ -213,7 +213,7 @@ test("a reminder comes only at the hour that somebody chooses", async ({
     Notification.requestPermission = () => Promise.resolve("default");
   });
   await hour("7 PM").click();
-  await expect(page.getByText("Without the browser’s permission")).toBeVisible();
+  await expect(page.getByText("The browser’s permission is missing")).toBeVisible();
   await expect(hour("Never")).toBeChecked();
   expect(await time()).toBeNull();
   await permit("granted");
@@ -232,11 +232,11 @@ test("a reminder comes only at the hour that somebody chooses", async ({
 test("every part of the app can be kept at once", async ({ page, versions }) => {
   await page.goto(`${versions.address}/settings/data`);
   await page.getByRole("button", { name: "Download the rest" }).click({ timeout: 15_000 });
-  await expect(page.getByText("Everything is here")).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole("button", { name: "Keep only what is needed" })).toBeFocused();
+  await expect(page.getByText("You have downloaded everything")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: "Keep only the path" })).toBeFocused();
   versions.down = true;
   await page.getByRole("link", { name: "Speed" }).click();
-  await expect(title(page)).not.toHaveText("Something went wrong");
+  await expect(title(page)).not.toHaveText("There was an error");
   // What somebody wears has no hash in its name.
   const ball = page.evaluate(async () => (await fetch("/looks/ball.melon.svg")).ok);
   expect(await ball).toBe(true);

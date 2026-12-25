@@ -1,6 +1,6 @@
 /** What the server wants, said before it says no: server/src/accounts/{names,passwords}.rs. */
 
-export const NAME = { shortest: 2, longest: 24 } as const;
+const NAME = { shortest: 2, longest: 24 } as const;
 
 /** Accented letters count once, however the keyboard puts them together. */
 export const lengthOf = (text: string): number => Array.from(text.normalize("NFC")).length;

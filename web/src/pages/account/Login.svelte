@@ -121,7 +121,7 @@
   <Guest />
 {:else}
   <Climb
-    title={lost ? m.account_lost_title() : m.account_login()}
+    title={lost ? m.account_lost() : m.account_login()}
     name={m.account_in()}
     lead={lost ? whom : m.account_login_more()}
     {told}

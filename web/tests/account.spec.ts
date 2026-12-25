@@ -38,14 +38,14 @@ test("the owner climbs the first steps, from the line of the log to the first pa
   installation,
 }) => {
   await page.goto(`${installation.address}/shop`);
-  await expect(title(page)).toHaveText("Battuta is running");
-  const code = page.getByRole("textbox", { name: "The code" });
+  await expect(title(page)).toHaveText("Create your account");
+  const code = page.getByRole("textbox", { name: "Token" });
   await expect(code).toBeFocused();
   await code.fill("x".repeat(43));
   await code.press("Enter");
-  await expect(page.getByRole("alert")).toContainText("not the code");
+  await expect(page.getByRole("alert")).toContainText("Wrong token");
   // As somebody copies it who takes too much.
-  await code.fill(`open ${installation.address}/setup, with this token: ${installation.token}`);
+  await code.fill(`open ${installation.address}/setup and paste this token: ${installation.token}`);
   await code.press("Enter");
 
   await expect(title(page)).toHaveText("What is your name?");
@@ -60,7 +60,7 @@ test("the owner climbs the first steps, from the line of the log to the first pa
   // The server knows the common ones.
   await password(page).fill("passwordpassword");
   await page.keyboard.press("Enter");
-  await expect(title(page)).toHaveText("Which language shall we speak?");
+  await expect(title(page)).toHaveText("Which language for Battuta?");
   await page.getByRole("button", { name: "Press space" }).press("Space");
   await expect(page.getByRole("alert")).toContainText("Many people use it");
   await expect(password(page)).toHaveValue("passwordpassword");
@@ -145,7 +145,7 @@ test("an invite says who sent it, survives a reload, and works once", async ({
   await expect(password(page)).toBeFocused();
   await password(page).fill(PASSWORD);
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("alert")).toContainText("has that name already");
+  await expect(page.getByRole("alert")).toContainText("This name is taken");
   await name(page).fill("Ada");
   await page.keyboard.press("Enter");
   await expect(password(page)).toHaveValue(PASSWORD);
@@ -155,7 +155,7 @@ test("an invite says who sent it, survives a reload, and works once", async ({
   await expect(password(page)).toHaveCount(0);
 
   await page.goto(link);
-  await expect(title(page)).toHaveText("This link opens nothing");
+  await expect(title(page)).toHaveText("This link does not work");
 });
 
 test("what a guest has typed goes to nobody without a question", async ({ page, installation }) => {
@@ -167,12 +167,12 @@ test("what a guest has typed goes to nobody without a question", async ({ page, 
   await play(page, address);
   await page.goto(`${address}/login`);
   await signIn(page, "Ada");
-  await expect(title(page)).toHaveText("Is it yours?");
+  await expect(title(page)).toHaveText("Is this exercise yours?");
   await page.keyboard.press("Space");
   await signedIn(page, "Ada");
   await expect.poll(() => exercises(page)).toBe(1);
   await page.goto(`${address}/settings/account`);
-  await page.getByRole("button", { name: "Sign out of this browser" }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("link", { name: "Ada" })).toHaveCount(0);
 
   // The next one at the same computer, who says that it was not them.
@@ -185,7 +185,7 @@ test("what a guest has typed goes to nobody without a question", async ({ page, 
   await expect(page).toHaveURL(/\/start$/u);
   expect(await exercises(page)).toBe(0);
   await page.goto(`${address}/settings/account`);
-  await page.getByRole("button", { name: "Sign out of this browser" }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("link", { name: "Bea" })).toHaveCount(0);
 
   // Nothing has been done since: there is nothing to ask, and nobody else has got anything.
@@ -222,7 +222,9 @@ test("a reset link gives a new password and signs in with it", async ({ page, in
   await signedIn(page, "Ada");
   // Whoever made the link could have used it first: Ada has to know.
   await page.goto(`${installation.address}/settings/account`);
-  await expect(page.getByText("Last link for a new password: today, made by Olga.")).toBeVisible();
+  await expect(
+    page.getByText("Last link to change the password: today, created by Olga."),
+  ).toBeVisible();
   const old = await installation.ask("/login", { name: "Ada", password: PASSWORD });
   expect(old.status).toBe(401);
 });
@@ -252,10 +254,10 @@ test("a passkey is made in the settings, and opens the door with one press", asy
   await password(page).fill(PASSWORD);
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Add a passkey" }).click();
-  await page.getByLabel("What do you call it?").fill("Laptop at home");
+  await page.getByLabel("Name of the passkey").fill("Laptop at home");
   await page.getByLabel("Your password").fill("wrong");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("alert").filter({ hasText: "not the password" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Wrong password" })).toBeVisible();
   await page.getByLabel("Your password").fill(PASSWORD);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("listitem").filter({ hasText: "Laptop at home" })).toContainText(
@@ -264,7 +266,7 @@ test("a passkey is made in the settings, and opens the door with one press", asy
 
   // Whoever has no finger on the sensor hears it, and can still write the password.
   await devtools.send("WebAuthn.setUserVerified", { authenticatorId, isUserVerified: false });
-  await page.getByRole("button", { name: "Sign out of this browser" }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.getByRole("button", { name: "Sign in with a passkey" }).click();
   await expect(page.getByText("No passkey was used.")).toBeVisible();
   await devtools.send("WebAuthn.setUserVerified", { authenticatorId, isUserVerified: true });
@@ -292,18 +294,18 @@ test("the account: the others are signed out, the password changes, and all of i
   await page.getByRole("button", { name: "Sign out all the others" }).click();
   await expect(browsers.getByRole("listitem")).toHaveCount(1);
 
-  await page.getByRole("button", { name: "Change your name" }).click();
-  await expect(page.getByLabel("The new name")).toBeFocused();
+  await page.getByRole("button", { name: "Change name" }).click();
+  await expect(page.getByLabel("New name")).toBeFocused();
   await page.keyboard.type("Ada Lovelace");
   await page.getByLabel("Your password", { exact: true }).fill(PASSWORD);
   await page.keyboard.press("Enter");
-  await expect(page.getByText("From now on you sign in as Ada Lovelace.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Change your name" })).toBeFocused();
+  await expect(page.getByText("You now sign in as Ada Lovelace.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Change name" })).toBeFocused();
 
-  await page.getByRole("button", { name: "Change the password" }).click();
-  await expect(page.getByLabel("The one you have now")).toBeFocused();
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByLabel("Current password")).toBeFocused();
   await page.keyboard.type(PASSWORD);
-  await page.getByLabel("The new one").fill("five quick black cats");
+  await page.getByLabel("New password").fill("five quick black cats");
   await page.keyboard.press("Enter");
   await expect(page.getByText("Password changed.")).toBeVisible();
 
@@ -311,10 +313,10 @@ test("the account: the others are signed out, the password changes, and all of i
   await expect(page.getByLabel("Your password")).toBeFocused();
   await page.keyboard.type(PASSWORD);
   await page.getByRole("button", { name: "Erase it for ever" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "not the password" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Wrong password" })).toBeVisible();
   await page.getByLabel("Your password").fill("five quick black cats");
   await page.keyboard.press("Enter");
-  await expect(title(page)).toHaveText("Pick up where you left off");
+  await expect(title(page)).toHaveText("Sign in to Battuta");
   const again = await installation.ask("/login", {
     name: "Ada Lovelace",
     password: "five quick black cats",

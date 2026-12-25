@@ -153,10 +153,7 @@ async fn the_first_start_creates_the_owner_once() {
         .await
         .expect("a start")
         .expect("a line");
-    assert!(
-        line.starts_with("open http://localhost:8420/setup "),
-        "{line}"
-    );
+    assert!(line.contains(" http://localhost:8420/setup "), "{line}");
     let secret = line.rsplit(' ').next().expect("a token").to_owned();
     let mode = file.metadata().expect("a file").permissions().mode();
     assert_eq!(mode & 0o777, 0o600);

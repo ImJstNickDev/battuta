@@ -50,7 +50,7 @@
   const length = $derived(lengthOf(password));
   const rule = $derived(
     length === 0
-      ? m.account_password_more({ count: shortest })
+      ? m.account_password_short({ count: shortest })
       : length < shortest
         ? m.account_length_left({ count: shortest - length })
         : m.account_length_done({ count: length }),

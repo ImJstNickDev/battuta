@@ -11,7 +11,7 @@
   import Part from "./Part.svelte";
 
   let rows = $state.raw<readonly SessionRow[]>([]);
-  const list = new Attempt({ offline: m.account_list_failed });
+  const list = new Attempt();
   const closing = new Attempt();
 
   const look = () =>

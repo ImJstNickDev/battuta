@@ -10,7 +10,7 @@
 
   interface Props {
     title: string;
-    lead: string;
+    lead?: string;
     /** Something went differently from what was asked. */
     note?: string;
     /** Below the words. */
@@ -20,7 +20,7 @@
     children: Snippet;
   }
 
-  const { title, lead, note = "", more, over = true, children }: Props = $props();
+  const { title, lead = "", note = "", more, over = true, children }: Props = $props();
 
   // Who listens hears the question, and the space bar has nothing else to press.
   onMount(toTitle);

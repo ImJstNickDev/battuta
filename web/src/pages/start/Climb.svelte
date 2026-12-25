@@ -19,7 +19,7 @@
 
   interface Props {
     title: string;
-    lead: string;
+    lead?: string;
     note?: string;
     steps: readonly Step[];
     here: number;
@@ -34,7 +34,7 @@
 
   const {
     title,
-    lead,
+    lead = "",
     note = "",
     steps,
     here,

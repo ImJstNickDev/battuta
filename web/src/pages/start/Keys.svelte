@@ -74,7 +74,7 @@
 
 <Climb
   title={title ?? ""}
-  lead={found ? m.start_same_more() : m.start_key_more()}
+  lead={found ? "" : m.start_key_more()}
   {note}
   {steps}
   here={2 + pressed.length}

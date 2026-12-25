@@ -1,14 +1,14 @@
 {
-  "offline_title": "Without a network",
-  "offline_help": "Battuta opens and works without a network too: the path and the texts of the next stops are already here. Books and the other pages arrive when you open them, or now, all together.",
+  "offline_title": "Battuta offline",
+  "offline_help": "The path already works offline. Download the rest for the books and the other pages.",
   "offline_share": "{held} of {size} MB",
-  "offline_all": "Everything is here: {size} MB. Books open without a network too, and the next versions will arrive whole.",
+  "offline_all": "You have downloaded everything: {size} MB.",
   "offline_take": "Download the rest",
-  "offline_taking": "On its way",
-  "offline_less": "Keep only what is needed",
-  "offline_failed": "The server is not answering. What has arrived stays here.",
-  "offline_none": "This browser does not keep the pages: you need a network to type.",
-  "offline_arriving": "Battuta is copying itself to this device, so that it opens when there is no network.",
-  "offline_insecure": "To open without a network, Battuta has to be at an address that starts with https. That is up to whoever runs the server.",
-  "offline_arrived": "Everything has arrived."
+  "offline_taking": "Downloading",
+  "offline_less": "Keep only the path",
+  "offline_failed": "Download interrupted. Try again later.",
+  "offline_none": "In this browser Battuta only works online.",
+  "offline_arriving": "Downloading. After that the path will work offline too.",
+  "offline_insecure": "Battuta only works offline with an https address. Ask whoever runs the server.",
+  "offline_arrived": "Download finished."
 }

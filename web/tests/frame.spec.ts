@@ -41,7 +41,7 @@ test("another page begins from its title, and going back works", async ({ page }
 test("a wrong address leads back to the path with the space bar", async ({ page }) => {
   await answer(page, {});
   await page.goto("/nowhere");
-  await expect(title(page)).toHaveText("There is no such page");
+  await expect(title(page)).toHaveText("Page not found");
   await page.keyboard.press("Space");
   await expect(page).toHaveURL("/");
 });
@@ -75,7 +75,7 @@ test("a part that does not arrive is asked for once more, then the page says so"
   });
   await page.route("**/assets/Shop-*.js", (route) => route.fulfill({ status: 404 }));
   await page.goto("/shop");
-  await expect(title(page)).toHaveText("Something went wrong");
+  await expect(title(page)).toHaveText("There was an error");
   expect(asked).toBe(2);
 });
 

@@ -85,7 +85,7 @@ test("a guest takes a copy away, and erases everything only after a question", a
 
   const erase = page.getByRole("button", { name: "Erase everything" });
   await erase.click();
-  await expect(page.getByRole("button", { name: "Leave it as it is" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
   await erase.click();
   await expect(page.getByText("Done: you start again from F and J.")).toBeVisible();
 });

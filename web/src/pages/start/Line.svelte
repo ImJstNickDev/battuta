@@ -58,7 +58,7 @@
   {#await write() then text}
     <Copying {text} ondone={(typed) => void finish(text, typed)} />
   {:catch}
-    <p>{app.online ? m.app_failed_more() : m.app_failed_offline()}</p>
+    <p>{app.online ? m.app_failed() : m.app_failed_offline()}</p>
   {/await}
   <p class="ways">{@render children()}</p>
 </Question>

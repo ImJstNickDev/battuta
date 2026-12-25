@@ -48,7 +48,7 @@
       <Climb
         title={m.account_reset({ name: who })}
         name={m.account_reset_name()}
-        lead="{m.account_password_more({ count: shortest })} {m.account_reset_more()}"
+        lead="{m.account_password_more()} {m.account_reset_more()}"
         steps={inside()}
         here={0}
         label={m.account_go()}

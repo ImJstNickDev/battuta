@@ -30,7 +30,7 @@
   let form: HTMLFormElement;
   let place: HTMLElement;
 
-  const list = new Attempt({ offline: m.account_list_failed });
+  const list = new Attempt();
   const making = new Attempt({
     wrong_credentials: m.account_yours_wrong,
     not_found: m.account_keys_never,
@@ -117,7 +117,6 @@
           name="password"
           autocomplete="current-password"
           required
-          help={m.account_keys_password_help()}
           error={making.code === "wrong_credentials" ? making.said : undefined}
           bind:value={password}
         />

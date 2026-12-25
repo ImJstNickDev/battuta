@@ -1,14 +1,14 @@
 {
-  "offline_title": "Senza rete",
-  "offline_help": "Battuta si apre e funziona anche senza rete: il percorso e i testi delle prossime tappe sono già qui. I libri e le altre pagine arrivano quando li apri, oppure adesso, tutti insieme.",
+  "offline_title": "Battuta offline",
+  "offline_help": "Il percorso funziona già offline. Scarica il resto per i libri e le altre pagine.",
   "offline_share": "{held} MB su {size}",
-  "offline_all": "È tutto qui: {size} MB. Senza rete si aprono anche i libri, e le prossime versioni arriveranno intere.",
+  "offline_all": "Hai scaricato tutto: {size} MB.",
   "offline_take": "Scarica il resto",
-  "offline_taking": "Sta arrivando",
-  "offline_less": "Tieni solo il necessario",
-  "offline_failed": "Il server non risponde. Quello che è arrivato resta qui.",
-  "offline_none": "Questo browser non conserva le pagine: per scrivere serve la rete.",
-  "offline_arriving": "Battuta si sta copiando su questo dispositivo, per aprirsi anche quando la rete non c’è.",
-  "offline_insecure": "Per aprirsi anche senza rete, Battuta deve stare a un indirizzo che comincia con https. Lo decide chi gestisce il server.",
-  "offline_arrived": "È arrivato tutto."
+  "offline_taking": "Download in corso",
+  "offline_less": "Tieni solo il percorso",
+  "offline_failed": "Download interrotto. Riprova più tardi.",
+  "offline_none": "In questo browser Battuta funziona solo online.",
+  "offline_arriving": "Download in corso. Poi il percorso funzionerà anche offline.",
+  "offline_insecure": "Battuta funziona offline solo con un indirizzo https. Chiedi a chi gestisce il server.",
+  "offline_arrived": "Download finito."
 }
