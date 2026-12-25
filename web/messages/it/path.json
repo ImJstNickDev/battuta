@@ -87,6 +87,7 @@
   "path_yesterday": "ieri",
   "path_tomorrow": "domani",
   "path_hard_open": "Sfida extra",
+  "path_branch_long": "{units, plural, one {# unità} other {# unità}}",
   "path_branch_go": "Comincia",
   "path_branch_on": "Continua",
   "path_book_where": "{chapter}, {share} del libro",

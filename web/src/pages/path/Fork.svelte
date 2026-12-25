@@ -33,17 +33,18 @@
     return m.path_branch_at({ number: own.unit.number, all: branch.units.length });
   }
 
-  /** Nobody goes on with what is over. */
-  const overIn = (course: Course, branch: Branch): boolean =>
-    branchPathOf(course, branch, app.runs, app.events)?.finished ?? false;
+  /** What a press does, or how long the branch is for whoever cannot begin it yet. */
+  function says(course: Course, branch: Branch, open: boolean): string {
+    if (!open) return m.path_branch_long({ units: branch.units.length });
+    if (!mine.has(branch)) return m.path_branch_go();
+    return branchPathOf(course, branch, app.runs, app.events)?.finished ? m.path_branch_open() : m.path_branch_on();
+  }
 </script>
 
 {#snippet block(course: Course, branch: Branch, open: boolean, label: string, family: string)}
   {@const begun = mine.has(branch)}
   {#snippet words()}
-    <span class="name"
-      ><Upright text={label || (!begun ? m.path_branch_go() : overIn(course, branch) ? m.path_branch_open() : m.path_branch_on())} /></span
-    >
+    <span class="name"><Upright text={label || says(course, branch, open)} /></span>
     {#if begun}
       {#await placeIn(course, branch) then text}<span class="place"><Upright {text} /></span>{/await}
     {:else if branch.book && branch.reason}<span class="place"><Upright text={named(branch.reason)} /></span>{/if}
