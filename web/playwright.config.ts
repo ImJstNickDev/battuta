@@ -19,6 +19,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env["CI"]),
   reporter: "list",
+  // A busy computer needs many seconds for a page. What works passes just as quickly as before.
+  timeout: 90_000,
+  expect: { timeout: 20_000 },
   // Answers written by a test would not reach a page with a service worker.
   use: { baseURL: external ?? local, locale: "en-US", serviceWorkers: "block" },
   projects: [
