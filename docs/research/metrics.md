@@ -746,6 +746,114 @@ The values below are starting points for `shared/params.json`. Those marked prov
 
 The ratios for finger patterns (L04) and the measured seconds by cause (L09) are left out on purpose. They are tables derived from the Aalto data and do not ship.
 
+## In the code
+
+`web/src/metrics/` follows this page. What it adds, and what it does differently, is here. The other half is in [the architecture](../architecture.md#numbers).
+
+### How the time of a run is divided
+
+Every press belongs to one cause, so the causes and the letters at the usual pace add up to the time of the run. The usual pace is the median time of a letter that follows another one inside a word, in that same run.
+
+- A press belongs to **mistakes** if it is wrong, if it is Backspace, if it comes right after one of these, or if its letter had been struck before.
+- The others are the first strike of a letter. They belong to the **beginning of words**, to **capitals**, to **digits and marks**, to the **space**, or to the **letters** inside words.
+- A pause inside a word longer than 2.5 times the pace is a **hesitation**. Elsewhere it takes more than 5 times the pace, and more than two seconds.
+- What is lost is the time beyond the pace. Quick presses give some of it back, so half of all presses are not a loss by definition (L09).
+
+### How slow pairs are found
+
+All the pairs of the latest 12,000 letters are read together, with an additive model on the logarithm of their times: what the run has of its own, plus what the movement has of its own (the same key twice, the same finger, the same hand, the other hand), plus what is left, which belongs to the pair and is drawn towards zero with *n*/(*n* + 5). The usual time of each movement comes from the person's own presses, so no table of Aalto ships (L04). A drill made only of the slowest pair does not hide it. The spread around a pair is also the person's own, and starts from .15.
+
+A letter is called slow when it stays slow without the worst of its pairs. Otherwise the pair is.
+
+### How advice is chosen
+
+Every cause has a part that is normal. Only what goes beyond it counts as time that could come back, and the largest amount wins. A cause is taken into account only if it happened at least 20 times, in at least 5 runs on 2 different days, and if the runs agree: their sum has to be 2.33 standard errors above the limit, where each run counts as one observation. Below a quarter of a second for each minute there is no advice.
+
+Hesitations never become advice by themselves: when they fall on some letters, those letters are found, and otherwise there is no exercise to offer. Holding the advice of the days before, as L09 suggests, was tried and dropped: with a window this long, simulated people with three equal weaknesses changed advice on 19 days out of 250 without it, and on 21 with it.
+
+Nobody can see the eyes (R08). The advice called `eyes` says only that mistakes are noticed after many letters. When the beginning of words is slow too, that time is added to it, because whoever looks down has to look up again. This is an inference.
+
+### Thresholds
+
+All in `shared/params.json`. "Ours" means a choice made here, without a measure behind it.
+
+| Name | Value | What it is | Where it comes from |
+|---|---|---|---|
+| `metrics.inWord` | 10 | presses inside words before a run has a pace | ours |
+| `metrics.hesitation` | 2.5 | times the pace, inside a word | L09 |
+| `metrics.longest`, `metrics.stop` | 5, 2000 ms | beyond them a pause counts no more, and elsewhere it is a hesitation | F30 in [learning](learning.md) |
+| `metrics.inFlight` | 300 ms | the right key this soon after a wrong one was already on its way. Two letters were also swapped, however slowly, when the third one comes next | M03 |
+| `metrics.fineClock` | 5 ms | the coarsest clock that can tell rhythm, overlap and time down | R05 |
+| `metrics.recent` | 12000 | letters looked at for pairs and advice: about an hour at 40 WPM | L14 |
+| `metrics.spread` | .15 | variance of a pair before there are enough presses | F26 |
+| `metrics.pair` | 20, 5, 1.1, .8 | presses needed, shrinkage, and what is slow enough for the texts: more than a tenth, with that probability | L02, F34 |
+| `metrics.letter` | 60, 15, 345 | presses needed, shrinkage, strikes before a share of mistakes means something | L02 |
+| `metrics.noticed`, `metrics.swaps` | 10, 3 | mistakes before saying how soon they are noticed, and before showing one key instead of another | ours; L07 has no measure |
+| `metrics.overlapFrom` | 40 WPM | overlap is shown from here on | L05 |
+| `metrics.rhythmFrom` | 200 | presses before saying anything about rhythm | ours |
+| `progress.change` | 10% | the smallest change that is announced | M24 |
+| `progress.back`, `progress.days` | 28, 14 | days between the two periods, and length of each | F28 |
+| `progress.letters`, `progress.fewestDays` | 1200, 3 | the least that a period needs | F28; the days are ours |
+| `progress.unseen` | 90% | share of a text that has to be new, on every keyboard | ours |
+| `progress.noise`, `progress.doubt` | .085, 4 | how far days are from each other before they have shown it, and how many days that is worth | L12; the weight is ours |
+| `progress.typicalFrom` | 3 | runs before there is a usual speed | ours; the window of 10 is `speed.window` |
+| `advice.slips` | 5 in 100 | mistakes that are normal | our own star for precision, 95; beyond the worst tenth of L01 |
+| `advice.late` | 2.5 | presses before a mistake is noticed | ours; L08 has a mean of 1.7 |
+| `advice.starts` | 2.2 | times the pace, at the beginning of a word | L10: nine people out of ten are below 2.17 |
+| `advice.press` | 1 | times the pace that Shift adds to the beginning of a word | ours: a capital is two presses |
+| `advice.marks`, `advice.space` | 2.5, 1.5 | times the pace | ours |
+| `advice.slower`, `advice.slowerSure` | 1.4, .95 | when a pair or a letter is worth an advice | ours, between the two measures below |
+| `advice.seconds`, `runs`, `events`, `sure` | .25, 5, 20, 2.33 | when there is enough to say something | ours, chosen with the simulation |
+
+### Simulated people
+
+`web/src/metrics/people.ts` types real sentences of the app for a week: 6 days, 4 runs a day, about 10,500 letters, half of the people with a ball that stops and half with a text that goes on. They type between 17 and 86 WPM, make 1 to 4 mistakes in 100 letters, are 1.15 to 1.7 times slower at the beginning of words, and have a speed for each pair (19% either way, as in L02), for each day and for each run. **These people are made up.** They show that the numbers find what was put in, not that real people are like this.
+
+300 weeks for each kind, 2,400 in all:
+
+| What was wrong | Right diagnosis | Otherwise |
+|---|---|---|
+| nothing: no pair is more than 1.3 times slower | 100% no advice | |
+| one common pair 1.9 times slower | 86.7% | no advice |
+| one letter 1.9 times slower | 87.3% | no advice |
+| looks at the keys: notices after 5 to 8 letters, slow at the beginning of words | 98% | 2% beginning of words |
+| 8 to 12 mistakes in 100 letters | 100% | |
+| Shift takes 3 to 4.5 times the pace | 99% | no advice |
+| digits take 4 times the pace | 100% | |
+| words begin 3 times slower | 100% | |
+
+The slow pairs that it missed all cost less than a quarter of a second for each minute: they were found, and stay in the details (checked on 100 weeks). If nobody's pairs are kept below 1.3, as chance alone gives some that are slower, 38 people out of 200 were told about pairs, and all the 67 pairs named were really more than 1.3 times slower.
+
+A pair 1.4 times slower is among those of the texts in more than 85% of cases after about 30 presses, and under 2% of the pairs of somebody without slow pairs are there by mistake.
+
+Progress, 3,000 pairs of periods for each line, with days that differ by about 5% and runs by 7%. The interval held the true change in 95 to 96% of cases:
+
+| True change | Days in each period | Answer |
+|---|---|---|
+| none | 3 | 96.4% no measurable change |
+| none | 12 | 100% no measurable change |
+| 5% faster | 12 | 95.8% no measurable change |
+| 20% faster | 6 | 98.7% faster |
+| 20% slower | 6 | 99.9% slower |
+
+### What it costs
+
+One run of 660 letters takes about 2 ms to read and leaves 3.7 KB of JSON, 1 KB compressed. The latest 20 runs, unpacked and read, take 50 ms; pairs and advice take about 10 ms more. A year of 2,000 runs, 106 hours, is added up in 5 to 20 ms for time lost and mistakes, and in 200 to 400 ms for the pairs; from 11 sums by month the pairs take about 10. Measured in Node on a computer that was busy with other work. A worker would save nothing that anybody can notice, so there is none.
+
+### Table L14 again, on our own words
+
+Share of the letters inside words whose pair has already been typed 5 or 20 times, at 40 WPM, from `content/languages/*/words.tsv`. It replaces the figures of L14, which came from a list that the app does not use.
+
+| Practice | Italian, 5+ | Italian, 20+ | English, 5+ | English, 20+ |
+|---|---|---|---|---|
+| 5 min | 57% | 1% | 48% | 8% |
+| 15 min | 86% | 43% | 80% | 36% |
+| 30 min | 94% | 71% | 91% | 59% |
+| 60 min | 98% | 86% | 97% | 80% |
+| 120 min | 99% | 95% | 99% | 91% |
+
+88 pairs cover 80% of the Italian ones and 155 cover 95%; in English 109 and 201.
+
 ## Options discarded
 
 - Evenness (p90/p50) as a headline number: with word starts it mirrors speed, and within words it is noisy (L03).
@@ -771,8 +879,8 @@ The ratios for finger patterns (L04) and the measured seconds by cause (L09) are
 - The measured thresholds come from practised typists writing English in one sitting. Only about 10% typed below 24 WPM. Beginners probably differ more between keys, and no Italian typing data was available. The thresholds must be re-estimated from exports that users choose to share, because installations send no telemetry.
 - Those thresholds are single values read off the Aalto sample, although no table from it ships. Values re-estimated on the project's own data should replace them, which also ends the dependence on that sample.
 - No data on beginners or over several weeks was available. The advice on learning curves, plateaus and retention rests on published studies, partly on other tasks, and on abstracts only for three of them.
-- The time lost per cause (L09), the pair thresholds (L02) and the evidence table (L14) drive the advice and were not re-checked by the review. They need a test on the project's own data.
-- Coverage figures in L11, L14 and R09 come from FrequencyWords, which the app does not ship. They have to be recomputed on the shipped word lists.
+- The time lost per cause (L09) and the pair thresholds (L02) drive the advice and were not re-checked by the review. The code finds what was put into simulated people, which is not a test on real ones.
+- Coverage figures in L11 and R09 come from FrequencyWords, which the app does not ship. They have to be recomputed on the shipped word lists.
 - The plan counts mastered keys but does not fix the rule for mastery. The rule of two different days, then growing gaps, is a proposal (M11, L13).
 - The number of repetitions needed before showing a confusion pair was not measured (L07).
 - No evidence was found that training key overlap raises speed, so the app must not promise it (L05).

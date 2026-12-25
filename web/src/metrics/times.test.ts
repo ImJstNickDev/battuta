@@ -1,0 +1,160 @@
+import { expect, it } from "vitest";
+import { randomFrom } from "../engine/typist";
+import { italian, someSentences } from "./fixtures";
+import { anybody, type Person, practice, slowerAt } from "./people";
+import { type Numbers, numbersOf, type Sort } from "./run";
+import { sumsOf } from "./sums";
+import { chanceBelow, recentOf, slowPairs, timesOf } from "./times";
+import { lostTime, mistakesOf, rhythmOf, slipsByFinger, specialsOf } from "./totals";
+
+const drill = () => Array.from({ length: 12 }, () => "sole volo gola molo polo");
+
+/** Somebody without any pair of their own, or with only one. */
+const plain = (person: Person): Person => slowerAt(person, 1, () => true);
+
+function week(seed: number, person: (one: Person) => Person, runs = 24): Numbers[] {
+  const random = randomFrom(seed);
+  const lines = () => someSentences(random, 8);
+  return practice(random, person(anybody(random)), italian, lines, { runs: runs / 6 }).map(
+    ({ run, strokes }) => numbersOf(run, "text", strokes),
+  );
+}
+
+it("knows the normal distribution", () => {
+  expect(chanceBelow(0)).toBeCloseTo(0.5, 6);
+  expect(chanceBelow(1.96)).toBeCloseTo(0.975, 4);
+  expect(chanceBelow(-1)).toBeCloseTo(0.158_66, 4);
+});
+
+it("sees a pair slower by two fifths, and hardly ever one that is not", () => {
+  let [found, wrong, looked] = [0, 0, 0];
+  const people = 30;
+  for (let seed = 0; seed < people; seed++) {
+    const times = timesOf(
+      week(seed, (one) => slowerAt(plain(one), 1.4, (pair) => pair === "ol"), 12),
+      italian,
+    );
+    const slow = slowPairs(times);
+    if (slow.includes("ol")) found += 1;
+    wrong += slow.filter((pair) => pair !== "ol").length;
+    looked += times.pairs.length;
+    expect(times.pairs.every(({ presses }) => presses >= 20)).toBe(true);
+  }
+  // About thirty presses of that pair for each person.
+  expect(found / people).toBeGreaterThan(0.85);
+  expect(wrong / looked).toBeLessThan(0.02);
+}, 20_000);
+
+it("is not fooled by a run made of the slowest pair, where slow is usual", () => {
+  const random = randomFrom(4);
+  const person = slowerAt(plain(anybody(random)), 1.8, (pair) => pair === "ol");
+  const typed = [
+    ...practice(random, person, italian, () => someSentences(random, 8), { days: 3 }),
+    ...practice(random, person, italian, drill, { days: 3, from: 3 }),
+  ].map(({ run, strokes }) => numbersOf(run, "practice", strokes));
+  const [worst] = timesOf(typed, italian).pairs;
+  expect(worst?.pair).toBe("ol");
+  expect(worst?.times).toBeGreaterThan(1.5);
+});
+
+it("tells a slow letter from a slow pair", () => {
+  const letter = timesOf(
+    week(8, (one) => slowerAt(plain(one), 1.8, (on) => on[1] === "c")),
+    italian,
+  );
+  expect(letter.letters[0]).toMatchObject({ letter: "c" });
+  expect(letter.letters[0]?.everywhere).toBeGreaterThan(0.95);
+  const pair = timesOf(
+    week(8, (one) => slowerAt(plain(one), 2.5, (on) => on === "ic")),
+    italian,
+  );
+  expect(pair.pairs[0]?.pair).toBe("ic");
+  expect(pair.letters.find((one) => one.letter === "c")?.everywhere).toBeLessThan(0.5);
+});
+
+it("adds up: months give the same answers as their runs", () => {
+  const runs = week(5, (one) => slowerAt(one, 1.9, (pair) => pair === "er"));
+  const months = sumsOf(runs);
+  expect(months).toHaveLength(1);
+  const [one, other] = [lostTime(runs), lostTime(months)];
+  expect(other?.starts).toBeCloseTo(one?.starts ?? 0, 6);
+  expect(other?.mistakes).toBeCloseTo(one?.mistakes ?? 0, 6);
+  expect(mistakesOf(months, italian)).toEqual(mistakesOf(runs, italian));
+  const [exact, summed] = [timesOf(runs, italian), timesOf(months, italian)];
+  expect(summed.pairs[0]?.pair).toBe(exact.pairs[0]?.pair);
+  expect(summed.pairs[0]?.times).toBeCloseTo(exact.pairs[0]?.times ?? 0, 1);
+  expect(sumsOf(months)[0]).toMatchObject({ typed: months[0]?.typed, lost: months[0]?.lost });
+});
+
+it("does not count the minutes of runs that cannot say where time goes", () => {
+  const runs = week(5, (one) => one);
+  // A page of digits has no letter inside a word, so it has no pace.
+  const bare = runs.map((one): Numbers => {
+    const { lost, ...digits } = one;
+    return lost ? Object.assign(digits, { pace: 0, pairs: [], spread: [0, 0, 0] as const }) : one;
+  });
+  const months = sumsOf([...runs, ...bare]);
+  expect(lostTime(months)?.mistakes).toBeCloseTo(lostTime(runs)?.mistakes ?? 0, 6);
+  expect(rhythmOf(months)?.overlap).toBe(rhythmOf(runs)?.overlap);
+  expect(timesOf([], italian)).toMatchObject({ pace: 0, pairs: [], measured: 0 });
+});
+
+it("leaves out other keyboards, old runs and games", () => {
+  const runs = week(6, (one) => one);
+  const [first, ...rest] = runs;
+  const last = rest.at(-1);
+  if (!first || !last) throw new Error("no runs");
+  const many = Array.from({ length: 5 }, () => rest).flat();
+  const recent = recentOf([...many, { ...last, layout: "us" }], "it-linux");
+  expect(recent.length).toBeLessThan(runs.length + 8);
+  expect(recent.every(({ layout }) => layout === "it-linux")).toBe(true);
+  expect(recent.at(-1)?.at).toBe(last.at);
+  const game: Sort = "paced";
+  expect(timesOf([{ ...first, sort: game }], italian).pairs).toEqual([]);
+  expect(lostTime([{ ...first, sort: game }])).toBeUndefined();
+});
+
+it("keeps fingers and special keys apart, and is silent when there are too few", () => {
+  const runs = week(9, (one) => ({ ...one, shift: 3 }));
+  const { shift, accents, altGr, dead, marks } = specialsOf(runs, italian);
+  expect(shift?.times).toBeGreaterThan(3);
+  expect(marks?.times).toBeLessThan(2.5);
+  expect(accents?.strikes).toBeGreaterThan(20);
+  // Sentences without these: nothing to say, not a zero.
+  expect([altGr, dead]).toEqual([undefined, undefined]);
+  expect(specialsOf(runs.slice(0, 1), italian).shift).toMatchObject({ certain: false });
+  expect(specialsOf(runs.slice(0, 1), italian).shift?.times).toBeUndefined();
+  const fingers = slipsByFinger(runs, italian);
+  expect(fingers.get(3)?.certain).toBe(true);
+  expect([...fingers.values()].reduce((sum, { strikes }) => sum + strikes, 0)).toBe(
+    runs.reduce((sum, { typed }) => sum + typed, 0),
+  );
+});
+
+it("calls a neighbour only a key that touches the right one", () => {
+  const [run] = week(1, (one) => one);
+  if (!run) throw new Error("no run");
+  const kindsOf = (wanted: string, typed: string) =>
+    mistakesOf(
+      [{ ...run, mistakes: { ...run.mistakes, ...nothing }, wrong: [[wanted, typed, 3]] }],
+      italian,
+    ).kinds.map(({ kind }) => kind);
+  for (const near of "awzxde") expect([near, kindsOf("s", near)]).toEqual([near, ["neighbour"]]);
+  for (const far of "qcrfl ") expect([far, kindsOf("s", far)]).toEqual([far, ["key"]]);
+});
+const nothing = { key: 0, skipped: 0, added: 0, doubled: 0, swapped: 0, capital: 0 };
+
+it("tells rhythm only from a fine clock, and overlap only to whoever is quick", () => {
+  const quick = week(2, (one) => ({ ...one, pace: 150, spread: 0.35, slips: 0.01 }));
+  const rhythm = rhythmOf(quick);
+  // A tenth of a normal distribution is above 1.28 deviations, and pairs differ a little too.
+  expect(rhythm?.spread).toBeGreaterThan(Math.exp(1.28 * 0.35));
+  expect(rhythm?.spread).toBeLessThan(2);
+  expect(rhythm?.overlap).toBeGreaterThan(0.05);
+  expect(rhythmOf(week(2, (one) => ({ ...one, pace: 500 })))?.overlap).toBeUndefined();
+  const coarse = quick.map((one): Numbers => {
+    const { touch, ...rest } = one;
+    return touch ? rest : one;
+  });
+  expect(rhythmOf(coarse)).toBeUndefined();
+});

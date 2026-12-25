@@ -66,5 +66,46 @@
     "first": 40,
     "window": 10,
     "shortest": 40
+  },
+  "metrics": {
+    "inWord": 10,
+    "hesitation": 2.5,
+    "longest": 5,
+    "stop": 2000,
+    "inFlight": 300,
+    "fineClock": 5,
+    "recent": 12000,
+    "spread": 0.15,
+    "pair": { "presses": 20, "doubt": 5, "slower": 1.1, "sure": 0.8 },
+    "letter": { "presses": 60, "doubt": 15, "strikes": 345 },
+    "noticed": 10,
+    "swaps": 3,
+    "overlapFrom": 40,
+    "rhythmFrom": 200
+  },
+  "progress": {
+    "change": 10,
+    "back": 28,
+    "days": 14,
+    "fewestDays": 3,
+    "letters": 1200,
+    "unseen": 90,
+    "noise": 0.085,
+    "doubt": 4,
+    "typicalFrom": 3
+  },
+  "advice": {
+    "seconds": 0.25,
+    "runs": 5,
+    "events": 20,
+    "sure": 2.33,
+    "slips": 5,
+    "late": 2.5,
+    "starts": 2.2,
+    "space": 1.5,
+    "press": 1,
+    "marks": 2.5,
+    "slower": 1.4,
+    "slowerSure": 0.95
   }
 }

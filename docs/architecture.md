@@ -103,6 +103,18 @@ How `flow` puts the place right, in `web/src/engine/typing.ts`:
 
 The spaces at the beginning of a line of code are never typed and never counted. In prose, Enter is as good as a space.
 
+## Numbers
+
+`numbersOf(run, sort, strokes)` in `web/src/metrics/run.ts` reads a key log once and gives `Numbers`: sums only, plain JSON, under 4 KB for a long run and 1 KB compressed. Everything else is read from those, so nobody has to type a log again to show a page.
+
+- **Who works them out.** Only the latest runs matter for pairs, letters and advice: `recentOf` takes about 12,000 letters. Unpacking and reading their logs takes some tens of milliseconds, so they can be worked out when a page needs them, and kept in memory by the id of their run. For longer periods keep them, or their sums by month (`sumsOf`). They are only a cache: `version` says when to throw them away, and erasing key logs has to erase them too, because they hold times.
+- **What a run is good for.** `sortIn(course)` in `web/src/learn/measure.ts` says it from the place: `text` is real language with the whole alphabet, and only that says how fast somebody is; `practice` is every other exercise; in `paced` runs a game sets the time, and only the mistakes count.
+- **The keyboard comes from outside.** `metrics` knows no layout: `handOn(layout)` tells it which keys and fingers give a character. Numbers of different keyboards are never mixed; those of different languages can be, the fingers do the same.
+- **What to ask.** `lostTime`, `mistakesOf`, `specialsOf`, `slipsByFinger`, `slipsByLetter` and `rhythmOf` add up the runs that they get, one or a thousand. `timesOf` gives pairs, letters and fingers, `slowPairs` the ones that a text should be made of, `adviceOf` one advice or nothing. Usual speed, progress and days come from the runs alone, without any key log: `comparableOf`, then `typicalOf` and `progressOf`; `daysOf`.
+- **What is missing is not known yet.** A pair that is not in the list, a rhythm that is `undefined`, a progress that is `measuring`: the page says that it is still measuring, never zero.
+
+[The research page](research/metrics.md#in-the-code) has every threshold, and how often the advice is right about simulated people.
+
 ## Content
 
 `web/content-parts.ts`, a plugin of Vite, cuts `content/` into parts: files with a hash in their name, downloaded once and only when a page needs them. The languages and the keyboards on offer are read from the folder too, so a new one needs no change to the code.
