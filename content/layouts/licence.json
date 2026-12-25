@@ -1,0 +1,7 @@
+{
+  "title": "Keyboard layouts of Windows, macOS and Linux",
+  "author": "Windows and macOS: Unicode CLDR 43.1, copyright 1991-2023 Unicode, Inc. Linux (it-linux, us-intl-linux): the xkeyboard-config 2.49 contributors, and the compose table of libX11 1.8.14 by the X.Org contributors",
+  "url": "https://github.com/unicode-org/cldr/tree/release-43-1/keyboards",
+  "licence": "Unicode-DFS-2016 AND MIT AND X11 AND HPND",
+  "changes": "Converted to JSON, with the names of KeyboardEvent.code and four characters for each key. Left out: Caps Lock, Control and Command, the numeric keypad, the space bar, the plain space that three keys of it-mac give with Option and Shift, the keys of Japanese keyboards, and the key beside the Z on layouts of shape ansi. New names, in English and Italian. On the Macs of shape iso, the key beside the 1 and the key beside the Z were exchanged, because the key codes of those keyboards are exchanged. it-linux and us-intl-linux come from the symbols it(basic) and us(intl) of https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config, and what their dead keys give with letters and with the space from nls/en_US.UTF-8/Compose.pre of https://gitlab.freedesktop.org/xorg/lib/libx11. The files used from CLDR: windows/it-t-k0-windows, windows/en-t-k0-windows (us), windows/en-t-k0-windows-extended (us-intl-windows), windows/en-GB-t-k0-windows (uk-windows), osx/it-t-k0-osx-extended (it-mac), osx/en-GB-t-k0-osx (uk-mac), osx/en-t-k0-osx (us-mac)."
+}
