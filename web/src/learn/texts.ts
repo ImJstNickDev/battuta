@@ -144,9 +144,10 @@ async function comingBack(
           () => key + scramble(dice, digitsIn(allowed), 1 + (dice() > 0.5 ? 1 : 0)),
         )
       : shuffled(dice, real);
-    const having = told
-      .map((texts) => texts.filter((one) => one.includes(key) && standsAlone(one)))
-      .find(({ length }) => length > 0);
+    // Half of the text at most: a longer one would find no place in a review.
+    const fits = (one: string) =>
+      one.includes(key) && one.length <= letters / 2 && standsAlone(one);
+    const having = told.map((texts) => texts.filter(fits)).find(({ length }) => length > 0);
     const short = ranked(having ?? [], ({ length }) => -length).slice(0, 12);
     if (some.length > 0) lists.push(some);
     else if (short.length > 0) whole.push(shuffled(dice, short)[0] ?? "");
