@@ -1,5 +1,6 @@
 <script lang="ts">
   import { join } from "../../api/client";
+  import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import Link from "./Link.svelte";
@@ -9,7 +10,12 @@
 </script>
 
 {#snippet told()}
-  {#if me}<p>{m.account_join_other({ name: me.name })}</p>{/if}
+  {#if me}
+    <p>
+      {m.account_join_other({ name: me.name })}
+      <TextButton label={m.lesson_to_path()} href="/" />
+    </p>
+  {/if}
 {/snippet}
 
 <Link kind="invite">

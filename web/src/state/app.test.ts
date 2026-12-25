@@ -57,6 +57,8 @@ beforeEach(() => {
   vi.stubGlobal("location", { search: "", reload });
   vi.stubGlobal("fetch", async (path: string, { body }: { body?: string }) => {
     if (!network) throw new TypeError("no network");
+    if (path !== "/api/info" && !me)
+      return Response.json({ error: "unauthorized" }, { status: 401 });
     if (path !== "/api/info") return Response.json(server.answer(JSON.parse(body ?? "")));
     asked++;
     const [wait, answer] = [slow, info()];
@@ -224,6 +226,20 @@ describe("people", () => {
     expect(app.info?.me).toBeNull();
   });
 
+  it("gives nothing of a guest to somebody who says that it is not theirs", async () => {
+    const app = await open();
+    app.set("theme", "dark");
+    await app.finish(typed("stop:it.fj.1", TEXT));
+    me = PERSON;
+    await app.change(info(), true);
+    expect(app.runs).toEqual([]);
+    expect(app.settings.theme).toBe(DEFAULTS.theme);
+    me = null;
+    await app.change(info());
+    expect(app.runs).toEqual([]);
+    expect(app.settings.theme).toBe(DEFAULTS.theme);
+  });
+
   it("does not open the facts of whoever has signed out, without a network either", async () => {
     me = PERSON;
     const app = await open();
@@ -233,6 +249,29 @@ describe("people", () => {
     const next = await open();
     expect(next.info?.me).toBeNull();
     expect(next.runs).toEqual([]);
+  });
+
+  it("keeps for its owner what is typed when the session has just been closed", async () => {
+    me = PERSON;
+    const app = await open();
+    await app.finish(typed("stop:it.fj.1", TEXT));
+    await app.sync();
+    me = null;
+    page.dispatchEvent(new globalThis.Event("online"));
+    await vi.waitFor(() => expect(app.gone?.me).toBeNull());
+    await app.finish(typed("stop:it.fj.2", TEXT));
+    expect(app.runs).toHaveLength(2);
+    // Read again, the page knows nobody.
+    expect((await open()).runs).toEqual([]);
+
+    me = PERSON;
+    await app.change(info());
+    expect(app.gone).toBeUndefined();
+    expect(app.runs).toHaveLength(2);
+    await vi.waitFor(() => expect(server.shelf.runs).toHaveLength(2));
+    me = null;
+    await app.change(info());
+    expect(app.runs).toEqual([]);
   });
 
   it("does not believe an answer that is older than a sign in", async () => {
@@ -251,8 +290,10 @@ describe("people", () => {
   });
 
   it("waits for the past of whoever signs in on a new browser", async () => {
+    me = PERSON;
     await keep(USER, old("a", 0), ["theme", "dark"]);
     await forget(USER);
+    me = null;
     const app = await open();
     me = PERSON;
     await app.change(info());

@@ -319,7 +319,7 @@ export async function openStore(
   return store;
 }
 
-/** Takes the facts of somebody away from this browser: after an account was erased. */
-export function forget(user: number): Promise<void> {
+/** Takes the facts of somebody away from this browser. */
+export function forget(user: number | "guest"): Promise<void> {
   return eraseDisk(nameOf(user));
 }

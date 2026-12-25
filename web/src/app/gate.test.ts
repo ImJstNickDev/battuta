@@ -19,7 +19,7 @@ test("whoever has not signed in is asked to, and then gets the page they wanted"
     expect(admitted(path, nobody)).toBe("/login");
     expect(admitted(path, signed("owner"))).toBe(path);
   }
-  for (const path of ["/join", "/reset", "/sources", "/privacy"])
+  for (const path of ["/join", "/reset", "/sources", "/privacy", "/settings/data"])
     expect(admitted(path, nobody)).toBe(path);
   expect(admitted("/login", signed("user"))).toBe("/");
 });
@@ -28,9 +28,14 @@ test("guests go everywhere but to the administration", () => {
   const guest = { ...nobody, guests: true };
   expect(admitted("/shop", guest)).toBe("/shop");
   expect(admitted("/login", guest)).toBe("/login");
-  expect(admitted("/admin", guest)).toBeUndefined();
+  expect(admitted("/admin", guest)).toBe("/login");
   expect(admitted("/admin/users", signed("user"))).toBeUndefined();
   expect(admitted("/admin/users", signed("admin"))).toBe("/admin/users");
+});
+
+test("whoever the server has signed out finds only the way in", () => {
+  for (const path of ["/", "/me", "/settings/data", "/admin"])
+    expect(admitted(path, { ...signed("owner"), guests: true }, false, true)).toBe("/login");
 });
 
 test("without an answer of the server nothing is locked", () => {

@@ -13,7 +13,7 @@
 
 {#if !me}
   <p><TextButton label={m.settings_guest_login()} href="/login" /></p>
-  <Part title={m.settings_boards()} help={m.settings_boards_guest()} />
+  <Part title={m.settings_guest_with()} help={m.settings_guest_with_more()} />
 {:else}
   {#if app.info?.boards === false}<Part title={m.settings_boards()} help={m.settings_boards_off()} />
   {:else}

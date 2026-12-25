@@ -28,6 +28,11 @@
   }
 
   async function ask(): Promise<ExamPaper | undefined> {
+    // The page of the ranks says what an account is for.
+    if (app.info && !app.info.me) {
+      leave();
+      return undefined;
+    }
     try {
       return await tests.ask();
     } catch (error) {

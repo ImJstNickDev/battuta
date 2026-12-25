@@ -48,9 +48,9 @@ export class Installation {
     this.#owner = answer.headers.get("set-cookie")?.split(";")[0] ?? "";
   }
 
-  /** Whoever has no account can play. */
-  async letGuestsIn(): Promise<void> {
-    const platform = { guests: true, boards: true, language: "en", password: 15, contact: "" };
+  /** Whether somebody without an account can play. */
+  async letGuestsIn(guests = true): Promise<void> {
+    const platform = { guests, boards: true, language: "en", password: 15, contact: "" };
     await this.ask("/admin/platform", platform, this.#owner, "PATCH");
   }
 

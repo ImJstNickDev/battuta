@@ -24,7 +24,7 @@
   import { app } from "../../state/app.svelte";
   import { Attempt } from "./attempt.svelte";
   import Climb, { type Step } from "./Climb.svelte";
-  import { door, enter, firstPage } from "./enter.svelte";
+  import { door, enter } from "./enter.svelte";
   import Guest from "./Guest.svelte";
   import Entry from "./Entry.svelte";
   import { isLong, isName } from "./rules";
@@ -164,11 +164,10 @@
       if (place >= 0) here = place;
       return;
     }
-    const next = firstPage();
     if (questions.includes("language")) app.set("locale", language);
-    if (language === getLocale()) go(next, true);
+    if (language === getLocale()) go("/", true);
     // It is read again in the other language, and finds where to go.
-    else history.replaceState(null, "", next);
+    else history.replaceState(null, "", "/");
   }
 
   function write(): void {

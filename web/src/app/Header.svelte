@@ -78,6 +78,9 @@
           {facts.more}
         </span>{/if}
     </a>
+  {:else if app.ready && !aside}
+    <!-- Whoever may read only this page finds the way in. -->
+    <a class="person" href="/login">{m.account_in()}</a>
   {/if}
   <!-- The frame says it aloud. -->
   {#if theNews()}<p class="news" aria-hidden="true">{theNews()}</p>{/if}
@@ -188,7 +191,7 @@
   @media (max-width: 480px) {
     .aside {
       gap: 0 1.125rem;
-      font-size: 1.0625rem;
+      font-size: 1rem;
     }
   }
 

@@ -23,7 +23,11 @@
 
   /** The page on the screen: it stays until the next one is here. */
   let shown = $state.raw<Shown>();
-  const target = $derived(admitted(here().path, app.info, isNew(app.runs, app.events)));
+  /** Its address, or that of the question to sign in. */
+  let last: string | undefined;
+  const target = $derived(
+    admitted(here().path, app.info, isNew(app.runs, app.events), app.gone !== undefined),
+  );
 
   $effect(follow);
   $effect(() => watch(app.online, app.waiting));
@@ -61,6 +65,8 @@
       go(target, true);
       return;
     }
+    // Nobody loses what they are typing: the question waits for the next page.
+    if (target === "/login" && path === last && path.startsWith("/type/")) return;
     let left = false;
     untrack(() => void open(target ?? "", () => left));
     return () => (left = true);
@@ -90,6 +96,7 @@
     // Every page has its own, and nobody should read the one of the page before.
     document.title = "Battuta";
     shown = next;
+    last = path;
     await tick();
     if (first) return;
     scrollTo(0, startAt());

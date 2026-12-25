@@ -163,6 +163,11 @@ type Bare<One> = One extends Event ? Omit<One, "id" | "at" | "day"> : never;
 export class App {
   /** The answer of the server, or the last one that this browser remembers. */
   info = $state.raw<Info>();
+  /**
+   * The server has signed out whoever is here: its answer. They stay until they sign in again or
+   * play as a guest, so what they are typing goes to nobody else. The gate shows them only the way in.
+   */
+  gone = $state.raw<Info>();
   /** The server answered the last time that it was asked. */
   online = $state(true);
   /** Facts and settings have been read: pages can be shown. */
@@ -431,20 +436,24 @@ export class App {
 
   /**
    * After signing in or out: other facts, from the beginning. `info` is a new answer of the server.
-   * `erased`: the account of the person who goes away is gone, and so is what this browser has.
+   * `erased`: what this browser has of whoever goes away is gone too, a guest or a closed account.
    */
-  change(info: Info, erased = false): Promise<void> {
+  async change(info: Info, erased = false): Promise<void> {
     this.#visits++;
+    const { gone } = this;
+    this.gone = undefined;
     // Without a network, the next start must not find whoever has just gone away.
     rememberInfo(info);
-    return this.#become(info, erased);
+    await this.#become(info, erased);
+    // The store of whoever is back has stopped asking.
+    if (gone) void this.#kept.sync();
   }
 
   #become(info: Info, erased = false): Promise<void> {
     return this.#next(async () => {
-      const user = this.#user;
+      // Before anybody else comes in: what a guest leaves goes to them.
+      if (erased && (info.me?.id ?? "guest") !== this.#user) await forget(this.#user);
       await this.#enter(info, true);
-      if (erased && user !== "guest" && user !== this.#user) await forget(user);
     });
   }
 
@@ -508,7 +517,8 @@ export class App {
     // The store of a guest never asks the server.
     if (this.#user !== "guest") this.online = online;
     this.waiting = waiting;
-    if (signedOut) void this.#ask();
+    // `gone`: they may have signed in again in another tab.
+    if (signedOut || this.gone) void this.#ask();
     if (news) this.#reading = this.#read();
   }
 
@@ -537,6 +547,8 @@ export class App {
     this.online = true;
     // Somebody has come or gone in the meantime, and this answer may not know it.
     if (visits !== this.#visits) return this.#ask();
+    this.gone = !info.me && this.#user !== "guest" ? info : undefined;
+    if (this.gone) return;
     await this.#become(info);
     // What could not be downloaded without a network.
     await this.#prepare();

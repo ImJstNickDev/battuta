@@ -35,6 +35,8 @@
 </Page>
 
 {#snippet aside()}
+  <!-- On another computer, whoever has an account is new too. -->
+  {#if app.info && !app.info.me}<TextButton label={m.settings_guest_login()} href="/login" />{/if}
   {#each others as locale (locale)}
     <span lang={locale}><TextButton label={ownName(locale)} onpress={() => app.set("locale", locale)} /></span>
   {/each}

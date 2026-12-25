@@ -27,6 +27,14 @@ export const keep = (who: string, { place, skip }: Progress): void =>
 
 export const forget = (who: string): void => localStorage.removeItem(keyOf(who));
 
+/** The answers of the guest go on with the account that they open, and never with the next guest. */
+export function passOn(who: string, theirs: boolean): void {
+  const reached = localStorage.getItem(keyOf("guest"));
+  if (reached === null) return;
+  forget("guest");
+  if (theirs) localStorage.setItem(keyOf(who), reached);
+}
+
 /** Whoever has no keyboard here looks around, until this tab is closed. */
 export const lookAround = (): void => sessionStorage.setItem(LATER, "1");
 

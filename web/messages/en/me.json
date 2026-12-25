@@ -52,6 +52,7 @@
   "me_piece_rest": "slow keys",
   "me_practice_more": "{count, plural, one {On one day.} other {On # days.}}",
   "me_download": "Download your data",
+  "me_guest": "Your progress is only in this browser.",
   "me_subjects": "Topics",
   "me_table": "See the numbers",
   "me_table_week": "Week",

@@ -282,7 +282,7 @@ The answer carries `runs` (without `keys`), `events`, `settings` and `exams` tha
 7. What is in `refused` (ids of runs and events, keys of settings) is not valid for the server. It leaves the outbox and stays in this browser only, so it does not enter `count` and `digest`. It is sent again after an `again`, and once at the start of every visit, because it may come from a clock that ran ahead.
 8. While `more` is true, or the outbox has something that was not sent in this round, the browser asks again at once.
 
-**What a guest did** goes to the account that is opened next in the same browser, and to no other: its name is written down before anything moves. The page asks first whether it is theirs: a no erases it, and whoever goes away without an answer keeps it. An `erase` or a `reset` of the guest stays behind, or it would apply to the account as well. The settings of the guest travel with `at` 1, so they fill what is still empty and change nothing.
+**What a guest did** goes to the account that is opened next in the same browser, and to no other: its name is written down before anything moves. The page asks first whether it is theirs: a no erases it with its settings, and whoever goes away without an answer keeps it. The answers of a first visit left halfway go the same way. An `erase` or a `reset` of the guest stays behind, or it would apply to the account as well. The settings of the guest travel with `at` 1, so they fill what is still empty and change nothing.
 
 **When the page goes away**, the facts of this visit that nobody has confirmed leave with one last request (`keepalive`), up to 60 KB. The rest waits for the next visit. Nobody reads that answer.
 
@@ -390,6 +390,7 @@ The icons come from `node tools/icons.ts`.
 `web/src/state/app.svelte.ts` holds the facts in the memory of the page, and pages read everything from there. What follows from the facts is worked out when somebody reads it, and again only after one of its inputs has changed.
 
 - **At the start** the last answer of the server says who is here, their facts are read from the disk, and the page is shown. Then the server is asked. Only a browser that has never had an answer waits for it, four seconds at most, because it decides which page comes first. `change` remembers the new answer at once: after signing out, a start without a network must not show the pages of whoever has gone away.
+- **A session that ends elsewhere**, because it is old or somebody has closed it, takes nobody by surprise: the person stays in the memory of the page until they sign in again or choose to play as a guest. What they are typing is kept for them, and every other page is the question to sign in (`app.gone`). If they sign in from another tab, this one goes on.
 - **After a run** `finish` gives back what it has changed. Its day is the one of its first press: whoever began before midnight has saved that day. The runs in memory have no key logs; `strokes` and `withKeys` fetch them.
 - **Settings** that this version does not know, or that make no sense, count as not chosen, and stay as they are where they are kept. `web/src/state/settings.ts` has a check for each. Until somebody chooses them, language and keyboard are a guess.
 - **The language of the interface** is the setting `locale`. Paraglide remembers it in the browser; on another device it is taken over at the next start, never in the middle of a page.
@@ -402,7 +403,7 @@ Tests of `.svelte.ts` files begin with `// @vitest-environment client`: otherwis
 
 The address says what is on the screen, without any language in it. `web/src/app/routes.ts` lists all of them; every page is a part of its own, loaded when needed. The first visit to the path has to stay within [the budgets](../tools/budgets.json).
 
-- **Who may open what** is decided in one place, `web/src/app/gate.ts`. Whoever has to sign in finds the question at the address they wanted: once `app.change` knows who they are, the page is there. The page itself does not change the address.
+- **Who may open what** is decided in one place, `web/src/app/gate.ts`. Whoever has to sign in finds the question at the address they wanted: once `app.change` knows who they are, the page is there. The page itself does not change the address. The question never takes the place of a lesson that has begun: it waits for the next page.
 - **A page stays until the next one is here.** Then its title takes the focus, unless the new page has already put it somewhere.
 - **A new version** is taken at the next change of page, never in the middle of one: when `info.version` changes, `go` reads the address again instead of changing it. A part of the app that is gone after an update does the same, once.
 

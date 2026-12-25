@@ -12,17 +12,18 @@
 
   /** The day on which somebody let a streak go: until midnight, the page does not ask again. */
   const DROPPED = "battuta:dropped";
+  const mine = $derived(`${app.today} ${app.info?.me?.id ?? "guest"}`);
   let dropped = $state(localStorage.getItem(DROPPED));
 
   function drop(): void {
-    localStorage.setItem(DROPPED, app.today);
-    dropped = app.today;
+    localStorage.setItem(DROPPED, mine);
+    dropped = mine;
     // The button that was pressed is gone with its page.
     void tick().then(toTitle);
   }
 
   const path = $derived(app.path);
-  const repair = $derived(params["unit"] || dropped === app.today ? undefined : app.streak.repair);
+  const repair = $derived(params["unit"] || dropped === mine ? undefined : app.streak.repair);
   /** The way that is on the page: the common path, or the branch that is open after it. */
   const found = $derived.by(() => {
     if (!path) return undefined;

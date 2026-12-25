@@ -52,6 +52,7 @@
   "me_piece_rest": "tasti lenti",
   "me_practice_more": "{count, plural, one {In un giorno.} other {In # giorni.}}",
   "me_download": "Scarica i tuoi dati",
+  "me_guest": "I tuoi progressi sono solo in questo browser.",
   "me_subjects": "Argomenti",
   "me_table": "Vedi i numeri",
   "me_table_week": "Settimana",

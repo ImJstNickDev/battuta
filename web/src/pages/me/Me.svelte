@@ -53,7 +53,18 @@
   );
 </script>
 
-<Page ground="sky" here="me" name={m.me_name()} {title} {lead}>
+{#snippet guest()}
+  <p>{m.me_guest()} <TextButton label={m.settings_guest_login()} href="/login" /></p>
+{/snippet}
+
+<Page
+  ground="sky"
+  here="me"
+  name={m.me_name()}
+  {title}
+  {lead}
+  {...app.runs.length > 0 && !app.info?.me && { told: guest }}
+>
   <Weeks
     weeks={usual ? (speeds?.weeks ?? []) : []}
     usual={usual?.speed}

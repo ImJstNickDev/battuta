@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
+  import { inFigures } from "../../app/numbers";
   import { answerPasskeyLogin, askPasskeyLogin, login } from "../../api/client";
   import type { PasskeyQuestion } from "../../api/generated/PasskeyQuestion";
   import { toTitle } from "../../look/focus";
@@ -99,6 +100,17 @@
 
   /** The administrators can say how to reach them. */
   const contact = $derived(app.info?.contact.trim().replace(/\.$/u, ""));
+  /** Exercises of somebody who could play here without an account, until today. */
+  const count = $derived(app.info?.guests === false && !app.info.me ? app.runs.length : 0);
+  const lead = $derived(
+    [
+      count > 0 && m.account_closed_more({ count, runs: inFigures(count) }),
+      count === 0 && app.info?.guests === false && m.account_login_what(),
+      contact ? m.account_login_ask({ contact }) : m.account_login_more(),
+    ]
+      .filter(Boolean)
+      .join(" "),
+  );
   const whom = $derived(contact ? m.account_lost_contact({ contact }) : m.account_lost_more());
   const inName = $derived(missing === "name" ? m.account_login_name_missing() : "");
   const inPassword = $derived(missing === "password" ? m.account_login_password_missing() : "");
@@ -113,6 +125,9 @@
       <TextButton label={m.account_passkey_use()} onpress={press} />
     {/if}
     <TextButton label={lost ? m.account_lost_back() : m.account_lost()} onpress={() => void turn()} />
+    {#if count > 0 && !lost}
+      <TextButton label={m.settings_part_data()} href="/settings/data" />
+    {/if}
   </div>
   <p class="error" role="status">{pressed.shown}</p>
 {/snippet}
@@ -121,9 +136,9 @@
   <Guest />
 {:else}
   <Climb
-    title={lost ? m.account_lost() : m.account_login()}
+    title={lost ? m.account_lost() : count > 0 ? m.account_closed() : m.account_login()}
     name={m.account_in()}
-    lead={lost ? whom : m.account_login_more()}
+    lead={lost ? whom : lead}
     {told}
     typed={{ name }}
     steps={inside()}
@@ -160,6 +175,8 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0 1.75rem;
+    /* The curve of the ball passes at the right. */
+    max-width: max(24rem, calc(560 * var(--d)));
     margin-top: calc(10 * var(--d));
     font-size: max(1.125rem, calc(23 * var(--d)));
   }

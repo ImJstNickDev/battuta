@@ -22,6 +22,7 @@
   import Stairs from "../../look/Stairs.svelte";
   import TextButton from "../../look/TextButton.svelte";
   import Upright from "../../look/Upright.svelte";
+  import { go } from "../../app/router.svelte";
   import { app } from "../../state/app.svelte";
   import { getLocale, locales } from "../../paraglide/runtime";
   import { door } from "./enter.svelte";
@@ -78,7 +79,12 @@
     return letters > 9 ? letters : undefined;
   }
 
-  const guests = $derived(app.info?.guests && !app.info.me);
+  const guests = $derived(app.info?.guests && (!app.info.me || app.gone));
+
+  async function playAsGuest(): Promise<void> {
+    if (app.gone) await app.change(app.gone);
+    go("/");
+  }
 
   /** The page is read again, with its new words. */
   function speak(locale: string): void {
@@ -123,7 +129,7 @@
 
 {#snippet aside()}
   {#if !door.waiting}
-    {#if guests}<TextButton label={m.account_guest_play()} href="/" />{/if}
+    {#if guests}<TextButton label={m.account_guest_play()} onpress={() => void playAsGuest()} />{/if}
     {#each locales.filter((locale) => locale !== getLocale()) as locale (locale)}
       <span lang={locale}><TextButton label={ownName(locale)} onpress={() => speak(locale)} /></span>
     {/each}

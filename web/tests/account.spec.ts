@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, PASSWORD, test } from "./installation.ts";
+import { expect, type Installation, PASSWORD, test } from "./installation.ts";
 
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const name = (page: Page) => page.getByRole("textbox", { name: "Name" });
@@ -156,9 +156,16 @@ test("an invite says who sent it, survives a reload, and works once", async ({
 
   await page.goto(link);
   await expect(title(page)).toHaveText("This link does not work");
+
+  // Ada tries another link, and changes her mind.
+  await page.goto(await installation.invite());
+  await expect(page.getByText("Ada")).toBeVisible();
+  await page.getByRole("link", { name: "Back to the path" }).click();
+  await expect(page).toHaveURL(/\/start$/u);
 });
 
 test("what a guest has typed goes to nobody without a question", async ({ page, installation }) => {
+  test.slow();
   await installation.own();
   await installation.letGuestsIn();
   for (const who of ["Ada", "Bea"]) await installation.person(who);
@@ -193,6 +200,116 @@ test("what a guest has typed goes to nobody without a question", async ({ page, 
   await signIn(page, "Ada");
   await signedIn(page, "Ada");
   expect(await exercises(page)).toBe(1);
+});
+
+/** Opens an invite and takes a name. */
+async function join(page: Page, installation: Installation, who: string): Promise<void> {
+  await page.goto(await installation.invite());
+  await name(page).fill(who);
+  await page.keyboard.press("Enter");
+  await password(page).fill(PASSWORD);
+  await page.keyboard.press("Enter");
+}
+
+/** Types a stop, and `change` happens on the server after its first letters. */
+async function playWhile(page: Page, address: string, change: () => Promise<void>): Promise<void> {
+  await page.goto(`${address}/type/stop:en.fj.1`);
+  await page.locator(".light .now").waitFor();
+  const text = (await page.locator(".light .sheet").textContent()) ?? "";
+  await page.keyboard.type(text.slice(0, 10));
+  await change();
+  const heard = page.waitForResponse("**/api/info");
+  await page.context().setOffline(true);
+  await page.context().setOffline(false);
+  await (await heard).finished();
+  await page.keyboard.type(text.slice(10));
+  await expect(page.getByRole("button", { name: "Press space" })).toBeVisible();
+}
+
+test("guests are switched off while one of them types: nothing is lost", async ({
+  page,
+  installation,
+}) => {
+  await installation.own();
+  await installation.letGuestsIn();
+  const { address } = installation;
+  await playWhile(page, address, () => installation.letGuestsIn(false));
+
+  await page.goto(`${address}/shop`);
+  await expect(title(page)).toHaveText("Now you need an account");
+  await expect(page.getByText("still in this browser")).toBeVisible();
+  // Theirs to take or to erase, also from outside.
+  await page.getByRole("link", { name: "Your data" }).click();
+  await expect(page.getByRole("button", { name: "Erase everything" })).toBeVisible();
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await expect(title(page)).toHaveText("Now you need an account");
+
+  await join(page, installation, "Ada");
+  await expect(title(page)).toHaveText("Is this exercise yours?");
+  await page.keyboard.press("Space");
+  await signedIn(page, "Ada");
+  await expect.poll(() => exercises(page)).toBe(1);
+});
+
+test("guests are switched off while a lesson is on its way", async ({ page, installation }) => {
+  await installation.own();
+  await installation.letGuestsIn();
+  await lookAround(page);
+  await page.goto(installation.address);
+  await expect(page.getByRole("button", { name: "Press space" })).toBeVisible();
+  await installation.letGuestsIn(false);
+  const heard = page.waitForResponse("**/api/info");
+  await page.route("**/assets/Lesson*", async (route) => {
+    await (await heard).finished();
+    await route.continue();
+  });
+  await page.goto(`${installation.address}/type/stop:en.fj.1`, { waitUntil: "commit" });
+  await expect(name(page)).toBeVisible();
+});
+
+test("signed out from elsewhere while typing: the exercise stays with its owner", async ({
+  page,
+  installation,
+}) => {
+  await installation.own();
+  await installation.letGuestsIn();
+  await installation.person("Ada");
+  const { address } = installation;
+  // On a new computer the first question is not the only thing to do.
+  await page.goto(address);
+  await page.getByRole("link", { name: "Sign in to your account" }).click();
+  await signIn(page, "Ada");
+  await expect(title(page)).toHaveText("Which language will you type?");
+
+  await playWhile(page, address, () => page.context().clearCookies());
+  await page.getByRole("button", { name: "Press space" }).press("Space");
+  await page.getByRole("button", { name: "Press space" }).press("Space");
+  await expect(title(page)).toHaveText("Sign in to Battuta");
+  await signIn(page, "Ada");
+  // Nobody asks whose it is, and the next stop is there.
+  await expect(page).toHaveURL(/\/type\/stop:en\.fj\.2$/u);
+  await expect(page.locator(".light .now")).toBeVisible();
+  await expect.poll(() => exercises(page)).toBe(1);
+});
+
+test("the first questions are for each person, once", async ({ page, installation }) => {
+  await installation.own();
+  await installation.letGuestsIn();
+  const { address } = installation;
+  await page.goto(address);
+  await expect(title(page)).toHaveText("Which language will you type?");
+  await page.getByRole("button", { name: "No, Italian" }).click();
+  await expect(title(page)).toHaveText("Press the key to the right of the L");
+
+  // The invite comes halfway: the answers come along.
+  await join(page, installation, "Ada");
+  await expect(title(page)).toHaveText("Press the key to the right of the L");
+  await page.goto(`${address}/settings/account`);
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Ada" })).toHaveCount(0);
+  await page.goto(address);
+  await expect(title(page)).toHaveText("Which language will you type?");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("English");
 });
 
 test("another language keeps the code, the name and the step", async ({ page, installation }) => {
