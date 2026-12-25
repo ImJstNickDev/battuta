@@ -160,6 +160,7 @@ In `web/src/look/`. Use them before you draw something new, and extend them rath
 | `TrailShow`, `PartyShow` | a trail, or a celebration, that is not worn yet: a still picture, played once when `turn` grows |
 | `Way` | how far the text, or the time, has gone |
 | `Hands` | two hands on the keyboard of the person, with the keys met so far. `/look/hands` shows every keyboard, while developing |
+| `Keypad` | one hand on the digits of the keypad, for whoever has chosen it. It takes the place of `Hands` while a digit is wanted |
 | `Emblem` | a rank and its division. With `from`, what is new is built before the eyes. `/look/emblems` shows all of them, while developing |
 | `Field` | a white band to write in, with its label above and its error below |
 | `Choice` | a few leaning blocks: the one that is on is ink and stands taller, and the ball hops there while somebody chooses. With `shown`, what each answer looks like stands beside it |

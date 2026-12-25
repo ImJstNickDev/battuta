@@ -22,7 +22,7 @@
     {#if item.stars !== undefined}<Stars won={item.stars} label={item.stars > 0 ? m.path_stars({ won: item.stars }) : m.path_to_win()} />{/if}
   </div>
   {#if hands.typing}
-    <SpaceBar label={m.path_start()} onpress={() => item.place && go(`/type/${item.place}`)} />
+    <SpaceBar label={item.begun ? m.lesson_continue() : m.path_start()} onpress={() => item.place && go(`/type/${item.place}`)} />
   {:else}
     <p class="touch"><Upright text={m.path_touch()} /></p>
   {/if}
@@ -42,8 +42,8 @@
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
   }
 
   /* Three stars to win, still pale. */

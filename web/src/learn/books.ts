@@ -5,7 +5,7 @@ import { LONGEST_TEXT, SHORTEST_TEXT, wrap } from "./lines";
 import { chaptersOf, lettersOf } from "./records";
 import { sentencesIn } from "./sentences";
 import { adapted, plain, typable } from "./typable";
-import type { Layout, Text } from "./types";
+import type { Layout, Names, Text } from "./types";
 
 export interface Chapter {
   readonly title: string;
@@ -22,6 +22,8 @@ export interface Book {
   readonly id: string;
   readonly title: string;
   readonly author: string;
+  /** When it was written, for a book with words that nobody would use today. */
+  readonly note?: Names;
   readonly chapters: readonly Chapter[];
 }
 
@@ -32,6 +34,9 @@ export interface Bookmark {
 }
 
 const START: Bookmark = { paragraph: 0, character: 0 };
+
+/** Minutes of a page, at the usual speed of who types it. */
+export const PAGE = 3;
 
 const placeOf = (book: string) =>
   book.startsWith("text:") ? book : `book:${book.replace("/", ".")}`;
@@ -85,20 +90,47 @@ function spotOf(book: Book, { paragraph, character }: Bookmark): Spot | undefine
 const lettersIn = (chapters: readonly Chapter[]) =>
   chapters.reduce((sum, { letters }) => sum + letters, 0);
 
-/** How much of the book is behind, from 0 to 1, and the chapter that is open. */
-export function progressOf(
-  book: Book,
-  mark: Bookmark,
-): { readonly share: number; readonly chapter: number } {
-  const spot = spotOf(book, mark);
-  if (!spot) return { share: 1, chapter: Math.max(0, book.chapters.length - 1) };
-  const open = book.chapters[spot.chapter]?.paragraphs ?? [];
-  const behind =
-    lettersIn(book.chapters.slice(0, spot.chapter)) +
-    lettersOf(open.slice(0, spot.paragraph)) +
-    spot.character;
-  return { share: behind / lettersIn(book.chapters), chapter: spot.chapter };
+export interface Progress {
+  /** How much of the book is behind, from 0 to 1. */
+  readonly share: number;
+  /** The one that is open. */
+  readonly chapter: number;
+  /** Letters of the open chapter still to be typed. */
+  readonly left: number;
+  /** The last words before this point, in the same chapter. */
+  readonly before: string;
 }
+
+/** Letters of the last words: enough to remember the scene. */
+const REMINDER = 48;
+
+export function progressOf(book: Book, mark: Bookmark): Progress {
+  const spot = spotOf(book, mark);
+  if (!spot)
+    return { share: 1, chapter: Math.max(0, book.chapters.length - 1), left: 0, before: "" };
+  const { paragraphs = [], letters = 0 } = book.chapters[spot.chapter] ?? {};
+  const inside = lettersOf(paragraphs.slice(0, spot.paragraph)) + spot.character;
+  const near = [
+    paragraphs[spot.paragraph - 1] ?? "",
+    (paragraphs[spot.paragraph] ?? "").slice(0, spot.character),
+  ];
+  const before = near.join(" ").trim();
+  return {
+    share: (lettersIn(book.chapters.slice(0, spot.chapter)) + inside) / lettersIn(book.chapters),
+    chapter: spot.chapter,
+    left: letters - inside,
+    before: before.length > REMINDER ? before.slice(-REMINDER).replace(/^\S* /u, "") : before,
+  };
+}
+
+/** What would be left of a chapter after a page is too little for another one. */
+const crumb = (page: number) => Math.max(page / 3, SHORTEST_TEXT);
+
+/** Pages until the end of the open chapter, at so many letters each. */
+export const pagesIn = (left: number, letters: number): number => {
+  const page = Math.max(letters, SHORTEST_TEXT);
+  return Math.max(1, Math.ceil((left - crumb(page)) / page));
+};
 
 export interface Page extends Text {
   /** Where this page starts: what its run has to write in its place. */
@@ -120,31 +152,34 @@ export function pageOf(book: Book, mark: Bookmark, letters: number, layout?: Lay
   if (paragraphs.length === 0) throw new Error(`Chapter ${spot.chapter} has not been loaded`);
   const wanted = Math.max(letters, SHORTEST_TEXT);
 
-  const words: string[] = [];
-  const ends = new Set<number>();
+  // The words of each paragraph.
+  const parts: string[][] = [];
   let size = 0;
   let { paragraph, character } = spot;
   const from = { paragraph: spot.first + paragraph, character };
-  // What would be left of the chapter after this page is too little for another one.
   const all = lettersOf(paragraphs.slice(paragraph)) - character;
-  const goal = all - wanted < Math.max(wanted / 3, SHORTEST_TEXT) ? all : wanted;
+  const goal = all - wanted < crumb(wanted) ? all : wanted;
   while (paragraph < count) {
     const text = paragraphs[paragraph] ?? "";
+    const words: string[] = [];
     for (const sentence of sentencesFrom(text, character)) {
-      // One more sentence only if it brings the page nearer to its length.
-      if (size >= SHORTEST_TEXT && size + sentence.length / 2 > goal) return done();
+      // One more sentence only if it brings the page nearer to its length. What somebody is about to
+      // say stays with the words that announce it.
+      const announced = parts.at(-1)?.at(-1)?.endsWith(":") ?? false;
+      if (size >= SHORTEST_TEXT && size + sentence.length / 2 > goal && !announced) return done();
+      if (words.length === 0) parts.push(words);
       words.push(...sentence.split(" "));
       size += sentence.length + 1;
       character += sentence.length + 1;
     }
-    ends.add(words.length - 1);
     paragraph++;
     character = 0;
   }
   return done();
 
   function done(): Page {
-    const { lines } = wrap(words, ends);
+    // As in print, a paragraph begins on a new line: that is how somebody sees who is speaking.
+    const lines = parts.flatMap((words) => wrap(words).lines);
     const { text, odd } = layout
       ? adapted(lines.join("\n"), new Set([...typable(layout), "\n"]))
       : { text: lines.join("\n"), odd: "" };
@@ -193,20 +228,27 @@ function unfolded(text: string): string {
   return folded
     ? lines
         .split(/\n(?: *\n)+/u)
-        .map((block) => block.replaceAll(/(?<!^#.*)\n/gmu, " "))
+        .map((block) => block.replaceAll(/(?<!^#.*)\n(?!# )/gmu, " "))
         .join("\n")
     : lines;
 }
 
+/** Brings the whole book: whoever has begun it can go on without a network. */
+export async function bringBook(id: string): Promise<void> {
+  const { chapters } = await loadBookList(id);
+  // One after the other: somebody is typing.
+  for (const { load } of chapters) await load();
+}
+
 /** A book of `content/books`, with the text of the chapter that a bookmark needs. */
 export async function loadBook(id: string, mark: Bookmark = START): Promise<Book> {
-  const { title, author, chapters: list } = await loadBookList(id);
+  const { title, author, note, chapters: list } = await loadBookList(id);
   const texts = new Map<number, readonly string[]>();
   for (;;) {
     const chapters = list.map(({ title: name, count, letters }, at) => {
       return { title: name, count, letters, paragraphs: texts.get(at) ?? [] };
     });
-    const book = { id, title, author, chapters };
+    const book = { id, title, author, chapters, ...(note && { note }) };
     const chapter = spotOf(book, mark)?.chapter;
     if (chapter === undefined || texts.has(chapter)) return book;
     // A bookmark at the end of a chapter shows it only once its text is here: then the next one.

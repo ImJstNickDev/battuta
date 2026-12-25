@@ -91,6 +91,15 @@
   "path_branch_go": "Comincia",
   "path_branch_on": "Continua",
   "path_book_where": "{chapter}, {share} del libro",
-  "path_book_by": "di {author}",
-  "path_book_behind": "{share} del libro"
+  "path_book_by": "Di {author}.",
+  "path_chapter": "Parte {number}",
+  "path_pages": "{pages, plural, one {ancora una pagina} other {ancora # pagine}}",
+  "path_chapter_pages": "{chapter}, {pages}",
+  "path_book_after": "riparti dopo “…{words}”",
+  "path_book_at": "Punto raggiunto: {share}.",
+  "path_contents": "Capitoli",
+  "path_book_finished": "Sei alla fine.",
+  "path_pages_all": "{pages, plural, one {una pagina} other {# pagine}}",
+  "path_with_pad": "Usa il tastierino",
+  "path_with_row": "Usa la riga in alto"
 }

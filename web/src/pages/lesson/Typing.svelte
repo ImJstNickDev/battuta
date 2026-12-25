@@ -41,6 +41,8 @@
     notes?: readonly string[];
     /** It ends with its time, not with its text. */
     seconds?: number;
+    /** It is read page after page: whoever leaves in the middle goes on from there. */
+    keeps?: boolean;
     /** That time never stands still: the server measures it too. */
     strict?: boolean;
     /** Seconds before the keys do anything, for who starts together with others. */
@@ -48,12 +50,14 @@
     /** Somebody else on the same text: their look, and the letters that they have behind them. */
     ghost?: { readonly look: string; readonly at: number };
     onfinish: (written: Written) => void;
-    onleave: () => void;
+    /** `written`: what has to be kept of it. */
+    onleave: (written?: Written) => void;
   }
 </script>
 
 <script lang="ts">
   import { type Snippet, untrack } from "svelte";
+  import { cutShort } from "../../engine/cut";
   import { begin, type Slip } from "../../engine/session";
   import { characters, isBlank } from "../../engine/typing";
   import type { Layout } from "../../learn/types";
@@ -64,6 +68,8 @@
   import { type Glue, LETTERS_IN_A_WORD, type Manner } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
+  import { isDigit } from "../../look/keypad";
+  import Keypad from "../../look/Keypad.svelte";
   import { prepareSounds, soundKey } from "../../state/sounds";
   import Count from "./Count.svelte";
   import Lost from "./Lost.svelte";
@@ -103,6 +109,7 @@
     first = false,
     notes,
     seconds = 0,
+    keeps = false,
     strict = false,
     wait = 0,
     ghost,
@@ -147,6 +154,10 @@
   let page = $state.raw<TextPage>();
 
   let wanted = $state<string>();
+  /** Of a text with nothing but digits the hand never leaves the keypad, and Enter gives the space. */
+  const onPad = $derived(app.settings.digits === "keypad");
+  const alone = $derived(!/[^\d\s]/u.test(lines.join("")));
+  const pad = $derived(onPad && (alone || isDigit(wanted)));
   let row = $state(0);
   let run = $state(0);
   let share = $state(0);
@@ -157,7 +168,10 @@
   const some = $derived(counted === "speed" ? speed > 0 : counted === "row" && run > 1);
 
   // svelte-ignore state_referenced_locally
-  const stay = new Stay(() => onleave(), strict);
+  const stay = new Stay(() => onleave(keeps ? written?.() : undefined), { strict, keeps });
+
+  /** What was typed so far, up to the last whole word. */
+  let written: (() => Written | undefined) | undefined;
 
   // svelte-ignore state_referenced_locally
   let note = $state(intro);
@@ -219,7 +233,7 @@
         slipped,
         told ?? "",
         starts && !hidden && word.length > 1 ? `${spelled(word)}.` : "",
-        next === undefined || hidden ? "" : directions(layout, next),
+        next === undefined || hidden ? "" : directions(layout, next, onPad),
       ].join(" ");
       // The same words a second time would not be heard.
       spoken = text === spoken ? `${text}\u00A0` : text;
@@ -295,6 +309,11 @@
       },
     });
     ending = () => session.finish();
+    written = () => {
+      const { strokes, at } = session.typed();
+      const whole = cutShort(lines, manner, strokes);
+      return whole && { ...whole, glue, manner, at };
+    };
     const close = rules?.open?.(you);
     input.focus({ preventScroll: true });
     listen();
@@ -304,6 +323,12 @@
       close?.();
       session.stop();
     };
+  }
+
+  function onkeydown(event: KeyboardEvent): void {
+    stay.onkeydown(event);
+    // Without Num Lock its keys are arrows, and nothing would happen.
+    if (/^Numpad\d$/u.test(event.code) && event.key.length > 1) say((spoken = m.lesson_num_lock()));
   }
 
   const early = (event: Event) => {
@@ -345,9 +370,9 @@
 </script>
 
 <svelte:head><title>{name} - Battuta</title></svelte:head>
-<svelte:window onkeydown={stay.onkeydown} onbeforeunload={stay.onbeforeunload} />
+<svelte:window onkeydown={onkeydown} onbeforeunload={stay.onbeforeunload} />
 
-<main class="battuta lesson {ground}" class:code class:memory class:first class:unhelped={!helped} class:raced={above}>
+<main class="battuta lesson {ground}" class:code class:book={keeps} class:memory class:first class:unhelped={!helped} class:raced={above}>
   <header>
     <button type="button" onclick={stay.leave}>{stay.label}</button>
     {#if above}<span></span>{:else}<Way {share} {seconds} begun={stay.begun} paused={!stay.going} />{/if}
@@ -403,7 +428,13 @@
     <p class="strong" class:off={!stay.leaving}>{leaving}</p>
   </div>
   <p class="unseen" role="status">{spoken}</p>
-  {#if helped}<div class="guide"><Hands {layout} {known} {wanted} {words} /></div>{/if}
+  {#if helped}
+    <!-- Both are always there: a key must not draw a whole keyboard. -->
+    <div class="guide">
+      <div class:off={pad}><Hands {layout} {known} wanted={pad ? undefined : wanted} {words} /></div>
+      {#if onPad}<div class:off={!pad}><Keypad {known} wanted={pad ? wanted : undefined} enter={words.enter} /></div>{/if}
+    </div>
+  {/if}
 </main>
 
 <style>
@@ -491,8 +522,9 @@
     font-variant-ligatures: none;
   }
 
-  /* Code is read by its shape: more of it at once, and smaller. */
-  .code .reading {
+  /* Code is read by its shape, and a book for its story: more of it at once, and smaller. */
+  .code .reading,
+  .book .reading {
     --type: clamp(
       1.5rem,
       min(calc(40 * var(--d) * var(--size)), calc((100vw - 2 * var(--margin) - 1rem) / var(--ems, 26))),

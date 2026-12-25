@@ -56,7 +56,7 @@ function partsIn(): ReadonlyMap<string, () => string> {
       const chapters = () => chaptersOf(read(path));
       // A book knows its chapters by itself: the list that every page has would be too long.
       parts.set(name, () => {
-        const { title, author } = json(`${path}.licence.json`);
+        const { title, author, note } = json(`${path}.licence.json`);
         const list = chapters().map((one, index) => {
           const about = [one.title, one.paragraphs.length, lettersOf(one.paragraphs)];
           const load = `() => import(${JSON.stringify(`${PART}${name}/${index}`)})`;
@@ -65,6 +65,7 @@ function partsIn(): ReadonlyMap<string, () => string> {
         return `export default {
           title: ${JSON.stringify(title)},
           author: ${JSON.stringify(author)},
+          note: ${JSON.stringify(note)},
           chapters: [${list.join()}].map(([title, count, letters, load]) => ({ title, count, letters, load })),
         };`;
       });

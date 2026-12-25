@@ -3,5 +3,9 @@
   "author": "Arthur Conan Doyle (1859-1930)",
   "url": "https://www.gutenberg.org/ebooks/1661",
   "licence": "public domain",
-  "changes": "Typographic quotes, dashes, ligatures and foreign accents became the characters of the keyboard. The sign of the pound became the word \"pounds\" after the number, and the sign for a half became 1/2. Italics, the contents and everything added by the site were removed."
+  "changes": "Typographic quotes, dashes, ligatures and foreign accents became the characters of the keyboard. The sign of the pound became the word \"pounds\" after the number, and the sign for a half became 1/2. Italics, the contents and everything added by the site were removed.",
+  "note": {
+    "it": "Scritto fra il 1891 e il 1892, con parole del suo tempo che oggi nessuno userebbe.",
+    "en": "Written in 1891 and 1892, with words of its time that nobody would use today."
+  }
 }

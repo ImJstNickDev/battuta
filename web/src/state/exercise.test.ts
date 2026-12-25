@@ -129,7 +129,7 @@ it("saves only the day that can still be saved", async () => {
 
 it("opens a book where it is told, or where the person is", async () => {
   const first = await exerciseAt("book:it.pinocchio");
-  expect(first).toMatchObject({ place: "book:it.pinocchio.0.0", page: { last: false } });
+  expect(first).toMatchObject({ place: "book:it.pinocchio.0.0", page: { now: { share: 0 } } });
   app.runs = [run("book:it.pinocchio.0.0", { lines: first?.text.lines ?? [] })];
   const next = await exerciseAt("book:it.pinocchio");
   expect(next?.place).not.toBe(first?.place);
@@ -148,7 +148,11 @@ it("opens a text of one's own like a book", async () => {
     .spyOn(app, "textOf")
     .mockImplementation((id) => Promise.resolve(id === "0a-1b" ? body : undefined));
   const first = await exerciseAt("text:0a-1b");
-  expect(first).toMatchObject({ place: "text:0a-1b.0.0", language: "it", page: { last: false } });
+  expect(first).toMatchObject({
+    place: "text:0a-1b.0.0",
+    language: "it",
+    page: { now: { share: 0 } },
+  });
   app.runs = [run("text:0a-1b.0.0", { lines: first?.text.lines ?? [] })];
   const next = await exerciseAt("text:0a-1b");
   expect(next?.place).not.toBe(first?.place);

@@ -56,7 +56,7 @@ export interface Session {
 export function begin(
   field: HTMLTextAreaElement,
   session: Session,
-): { finish: () => void; stop: () => void } {
+): { finish: () => void; stop: () => void; typed: () => Typed } {
   const { lines, glue = " ", manner = "stop", page, fresh, patience } = session;
   const typing = new Typing(lines.join(glue), manner, glue);
   const { cells } = typing;
@@ -120,15 +120,16 @@ export function begin(
     session.onword?.(run, typing.position / cells.length, speed);
   };
 
+  const typed = (): Typed => ({
+    strokes: strokes.map((stroke) => ({ ...stroke })),
+    at: began,
+    grain: clockGrain(strokes),
+  });
   const finish = () => {
     if (over) return;
     over = true;
     clearTimeout(hesitation);
-    session.onfinish({
-      strokes: strokes.map((stroke) => ({ ...stroke })),
-      at: began,
-      grain: clockGrain(strokes),
-    });
+    session.onfinish(typed());
   };
 
   const pressed = (key: string, time: number, press: number, act: () => readonly number[]) => {
@@ -199,6 +200,7 @@ export function begin(
 
   return {
     finish,
+    typed,
     stop() {
       over = true;
       clearTimeout(hesitation);

@@ -10,7 +10,7 @@ import { partsOf } from "../../model";
 import { m } from "../../paraglide/messages";
 import { getLocale } from "../../paraglide/runtime";
 import { app } from "../../state/app.svelte";
-import { type Exercise, exerciseAt } from "../../state/exercise";
+import { type Exercise, exerciseAt, type PageInfo } from "../../state/exercise";
 import { codeName } from "../free/code";
 import { named } from "../path/items";
 import type { TypingProps } from "./Typing.svelte";
@@ -30,8 +30,7 @@ export interface Task extends Omit<TypingProps, "onfinish" | "onleave"> {
   readonly needed?: number;
   /** The first text of all. */
   readonly first: boolean;
-  /** The last page of a book. */
-  readonly last: boolean;
+  readonly page?: PageInfo;
 }
 
 /** What each kind of stop is called, and what there is to do, in one sentence. */
@@ -84,7 +83,8 @@ export async function taskAt(asked: string): Promise<Task | undefined> {
     glue,
     game,
     first,
-    last: page?.last ?? false,
+    ...(page && { page }),
+    keeps: page !== undefined,
     ...(await wordsOf(exercise, first)),
     // Nobody can fail the first text of all, nor a game by going on.
     manner: first || game !== "text" ? "stop" : exercise.manner,
@@ -93,7 +93,9 @@ export async function taskAt(asked: string): Promise<Task | undefined> {
     known: new Set([...((unit ?? app.path?.unit)?.known ?? []), ...characters(lines.join(glue))]),
     usual: way?.usual ?? usualOf(app.runs, language, place),
     notes: notes.map((note: Names) => (Object.keys(note).length > 0 ? named(note) : "")),
-    ground: kindAt(place) ? "mint" : groundOf(((unit ?? app.path?.unit)?.number ?? 1) - 1),
+    ground: kindAt(place)
+      ? "mint"
+      : groundOf(page?.now.chapter ?? ((unit ?? app.path?.unit)?.number ?? 1) - 1),
     ...(seconds !== undefined && { seconds }),
     ...(needed !== undefined && { needed }),
     ...(unit && (onPath || kind === "skip") && { unit }),
@@ -106,19 +108,15 @@ async function wordsOf(
   { place, text, stop, page, seconds }: Exercise,
   first: boolean,
 ): Promise<{ readonly name: string; readonly intro: string }> {
-  const [kind = "", folder = "", title = "", paragraph, character] = partsOf(place);
-  if (kind === "book" || kind === "text") {
-    let name = app.texts.find(({ id }) => id === folder)?.title ?? "";
-    if (kind === "book") {
-      const mark = { paragraph: Number(paragraph), character: Number(character) };
-      const { loadBook } = await import("../../learn/books");
-      name = (await loadBook(`${folder}/${title}`, mark)).title;
-    }
-    const odd = page?.odd ?? "";
-    const list = new Intl.ListFormat(getLocale()).format(characters(odd));
+  const [kind = "", folder = ""] = partsOf(place);
+  if (page) {
+    const { pagesFrom } = await import("../path/book");
+    const odd = new Intl.ListFormat(getLocale()).format(characters(page.odd));
     return {
-      name,
-      intro: odd ? m.lesson_intro_book_odd({ odd: list }) : m.lesson_intro_book({ title: name }),
+      name: page.book.title,
+      intro: odd
+        ? m.lesson_intro_book_odd({ odd })
+        : m.lesson_intro_book({ where: pagesFrom(page.book, page.now, page.letters) }),
     };
   }
   if (kind === "repair") return { name: m.path_review(), intro: m.lesson_intro_repair() };
@@ -129,6 +127,12 @@ async function wordsOf(
       intro: seconds ? m.lesson_intro_test() : m.lesson_intro_words(),
     };
   const [name, intro] = KINDS[stop?.kind ?? "hard"];
+  if (
+    stop?.kind === "keys" &&
+    app.settings.digits === "keypad" &&
+    /^[\d\s]+$/u.test(text.lines.join(" "))
+  )
+    return { name: name(), intro: m.lesson_intro_pad() };
   if (first) return { name: name(), intro: m.lesson_first() };
   if (text.glue === "\n")
     return {

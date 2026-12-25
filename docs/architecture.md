@@ -152,7 +152,7 @@ A text comes out of `textFor` with the same words every time that course, stop, 
 
 **What a keyboard lacks.** In a language whose `language.json` has `missing`, a text is written as people write it on that keyboard. If the keyboard cannot type the whole text, each sign of `missing` that it lacks becomes its word: `€` is `euro`. Then each letter that it lacks, at the end of a word and with a grave or an acute accent, becomes the bare letter and the mark of `accent`: `perché è` is `perche' e'`. What still cannot be typed is left out. It goes for sentences, messages, numbers, tests and exams, never for lists of words or for books. The code of a sentence stays the one of its text as it is in the file. `web/src/learn/typable.ts` and `server/src/content.rs` do it, and `shared/vectors/accents.json` has examples, with `null` for what is left out. The text of a live race is the same for everybody: it has only sentences that every keyboard types as they are.
 
-**A page of a book** is whole sentences and ends with its chapter at the latest. The paragraphs of a book, joined with a space, are one long text: the next page starts after as many characters as the lines of the last run have, counted from its place. So whatever takes the place of a character has the same length: `È` becomes `E` on a keyboard without it.
+**A page of a book** is whole sentences and ends with its chapter at the latest. A paragraph begins on a new line of it. The paragraphs of a book, joined with a space, are one long text: the next page starts after as many characters as the lines of the last run have, counted from its place. So whatever takes the place of a character has the same length: `È` becomes `E` on a keyboard without it. Whoever leaves in the middle keeps what they typed, up to the last whole word: a run with shorter lines, and the next page starts there.
 
 ## Path
 
@@ -378,7 +378,7 @@ The server knows no time zones: the browser works out the moments of the next 30
 
 `web/worker/` is the service worker. The page starts it three seconds after it has loaded, so that the first visit does not pay for it.
 
-- `worker/build.ts` writes `sw.js` after the build, with the list of all files and their sizes. The files that the first pages need, from [the budgets](../tools/budgets.json), are kept at once. The others are kept when they are used, or all together if the person asks for it.
+- `worker/build.ts` writes `sw.js` after the build, with the list of all files and their sizes. The files that the first pages need, from [the budgets](../tools/budgets.json), are kept at once. The others are kept when they are used, or all together if the person asks for it. A page of a book brings the whole book.
 - Every file below `/assets/` has its hash in its name, so the page decides the version: parts of two versions never meet. The page is kept only together with all the files it needs.
 - The files of `looks/` keep their names, so the version of the worker is worked out from what they hold too, and a new one asks for them again.
 - A new worker takes over at once, but the page that is open stays as it is, with its own files. It takes the new version when it goes to another page (`renew` in `app/router.svelte.ts`), never in the middle of a stop. Files of the version before go when no other page is open.

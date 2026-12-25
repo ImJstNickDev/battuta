@@ -79,13 +79,32 @@ const LOOKALIKES: readonly (readonly [RegExp, string])[] = [
   [/(?<=\p{L}) ?[—―] ?(?=\p{L})/gu, " - "],
   [/[–—―‒‐‑−]/gu, "-"],
   [/…/gu, "..."],
-  [/\p{Cf}|\p{Variation_Selector}|\p{Emoji_Presentation}/gu, ""],
+  // A face goes with the space before it, or the full stop after it would stand alone.
+  [/\s*(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)/gu, ""],
+  [/\p{Cf}|\p{Variation_Selector}/gu, ""],
+  [/→/gu, "->"],
+  [/×/gu, "x"],
+  [/ß/gu, "ss"],
+  [/æ/gu, "ae"],
+  [/Æ/gu, "Ae"],
+  [/œ/gu, "oe"],
+  [/Œ/gu, "Oe"],
+  [/ø/gu, "o"],
+  [/Ø/gu, "O"],
+  [/ł/gu, "l"],
+  [/Ł/gu, "L"],
   [/\s+/gu, " "],
 ];
 
 /** The same text with the plain characters of a keyboard: straight quotes, short dashes. */
 export function plain(text: string): string {
-  let result = text.normalize("NFC").replaceAll(/[ﬀ-ﬆ]/gu, (one) => one.normalize("NFKC"));
+  let result = text
+    .normalize("NFC")
+    .replaceAll(/[ﬀ-ﬆ]/gu, (one) => one.normalize("NFKC"))
+    // `2½` is not `21/2`.
+    .replaceAll(/(\d?)([¼-¾⅐-⅞])/gu, (_, before: string, one: string) =>
+      [before, one.normalize("NFKC").replace("⁄", "/")].filter(Boolean).join(" "),
+    );
   for (const [odd, usual] of LOOKALIKES) result = result.replaceAll(odd, usual);
   return result.trim();
 }

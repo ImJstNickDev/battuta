@@ -6,7 +6,8 @@
 import params from "../../../shared/params.json" with { type: "json" };
 import { handOn, sortIn } from "../learn/measure";
 import { type Numbers, numbersOf } from "../metrics/run";
-import { slowPairs, timesOf } from "../metrics/times";
+import { type Hand, slowPairs, timesOf } from "../metrics/times";
+import type { Layout } from "../learn/types";
 import type { Run } from "../model";
 import { app } from "./app.svelte";
 
@@ -68,8 +69,11 @@ export const recentNumbers = (): Promise<readonly Numbers[]> =>
     params.metrics.recent,
   );
 
+/** The hand of who is typing now, with the digits where they type them. */
+export const handNow = (layout: Layout): Hand => handOn(layout, app.settings.digits === "keypad");
+
 /** The pairs that take this person longer than the others, the worst first. */
 export async function slowNow(): Promise<readonly string[]> {
   const { layout } = app;
-  return layout ? slowPairs(timesOf(await recentNumbers(), handOn(layout))) : [];
+  return layout ? slowPairs(timesOf(await recentNumbers(), handNow(layout))) : [];
 }

@@ -3,5 +3,9 @@
   "author": "Luigi Pirandello (1867-1936)",
   "url": "https://it.wikisource.org/wiki/Novelle_per_un_anno",
   "licence": "public domain",
-  "changes": "Eighteen stories were chosen. Taken from the transcription on Italian Wikisource. Curly quotes, guillemets, long dashes, ellipses and foreign accents became the characters people type, accented capitals became a capital with an apostrophe. Page numbers, notes, pictures and their captions were left out. A few slips of the transcription were corrected. The marks between the sections of a story were left out."
+  "changes": "Eighteen stories were chosen. Taken from the transcription on Italian Wikisource. Curly quotes, guillemets, long dashes, ellipses and foreign accents became the characters people type, accented capitals became a capital with an apostrophe. Page numbers, notes, pictures and their captions were left out. A few slips of the transcription were corrected. The marks between the sections of a story were left out.",
+  "note": {
+    "it": "Scritte fra il 1900 e il 1920, con parole del loro tempo che oggi nessuno userebbe.",
+    "en": "Written between 1900 and 1920, with words of their time that nobody would use today."
+  }
 }

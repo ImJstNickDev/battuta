@@ -14,6 +14,7 @@ export const ROUTES: Readonly<Record<string, Load>> = {
   "/": () => import("../pages/path/Path.svelte"),
   "/path": () => import("../pages/path/Overview.svelte"),
   "/path/:unit": () => import("../pages/path/Path.svelte"),
+  "/book/:id": () => import("../pages/path/Contents.svelte"),
   "/branches": () => import("../pages/path/Fork.svelte"),
   // Anything that is typed: `place` is the one of its run.
   "/type/:place": () => import("../pages/lesson/Lesson.svelte"),

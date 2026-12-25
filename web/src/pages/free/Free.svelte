@@ -25,7 +25,7 @@
   import { app } from "../../state/app.svelte";
   import { hands } from "../path/hands.svelte";
   import { CODE, codeName } from "./code";
-  import { inPercent } from "./say";
+  import { inPercent } from "../../app/numbers";
   import Shape, { type Thing } from "./Shape.svelte";
 
   const { runs } = app;
@@ -184,7 +184,7 @@
               <p class:title={own}><Upright text={own?.title ?? m.free_texts_what()} /></p>
               {#if own}
                 {#if share}
-                  <p><Upright text={share < 1 ? m.free_text_at({ share: inPercent(share) }) : m.free_text_finished()} /></p>
+                  <p><Upright text={share < 1 ? m.path_book_at({ share: inPercent(share) }) : m.path_book_finished()} /></p>
                   <div class="bar" aria-hidden="true"><i style:width="{100 * share}%"></i></div>
                 {/if}
                 <div class="row links">

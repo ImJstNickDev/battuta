@@ -18,6 +18,12 @@ export interface Replay {
   readonly reached: number;
 }
 
+export function press(typing: Typing, { key }: Stroke): void {
+  if (key === ERASE) typing.erase();
+  else if (key === ERASE_WORD) typing.eraseWord();
+  else typing.type(key);
+}
+
 /** `text` is the lines of the run joined by its glue. */
 export function replay(
   text: string,
@@ -26,11 +32,7 @@ export function replay(
   glue: Glue = " ",
 ): Replay {
   const typing = new Typing(text, manner, glue);
-  for (const { key } of strokes) {
-    if (key === ERASE) typing.erase();
-    else if (key === ERASE_WORD) typing.eraseWord();
-    else typing.type(key);
-  }
+  for (const stroke of strokes) press(typing, stroke);
   return {
     // A press is known for good only at the end: later ones can explain it.
     presses: typing.presses.map(({ cell, did }, index) => {

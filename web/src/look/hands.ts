@@ -93,7 +93,7 @@ const tipOf = (finger: Finger): Point => restOf(finger)[3];
 const knuckleOf = (finger: Finger) => across(restOf(finger), PARTING);
 
 /** It leaves for another key, but its knuckle stays where it is. */
-function reach(finger: Finger, [x, y]: Point): Curve {
+export function reach(finger: Finger, [x, y]: Point): Curve {
   if (isThumb(finger)) return thumbOf(restOf(finger)[0][0], [x, y]);
   const [knuckle, base] = [knuckleOf(finger), PARTING + 14];
   // One bend, at half its length: a finger has no bones for two.

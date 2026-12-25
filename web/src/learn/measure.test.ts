@@ -19,6 +19,13 @@ const at = (place: string, more: Partial<Run> = {}) => ({
   ...more,
 });
 
+it("gives the digits of the keypad to no finger of the top row", () => {
+  const layout = layoutNamed("it-linux");
+  expect(handOn(layout)("4")).toHaveLength(1);
+  expect(handOn(layout, true)("4")).toEqual([]);
+  expect(handOn(layout, true)("a")).toHaveLength(1);
+});
+
 it("says what each run is good for", () => {
   const sort = sortIn(courseIn("it"));
   const course = courseIn("it");

@@ -1,12 +1,12 @@
 /** Reads the runs in question and their keys, and says when it has finished. */
 import params from "../../../../shared/params.json" with { type: "json" };
 import { loadCommon, loadLayout } from "../../learn/content";
-import { handOn, sortIn } from "../../learn/measure";
+import { sortIn } from "../../learn/measure";
 import type { Course, Layout } from "../../learn/types";
 import type { Numbers, Sort } from "../../metrics/run";
 import type { Run } from "../../model";
 import { app } from "../../state/app.svelte";
-import { numbersIn } from "../../state/numbers";
+import { handNow, numbersIn } from "../../state/numbers";
 import { keysOf, speedsOf } from "./facts";
 import { type Chosen, runsNow } from "./filter.svelte";
 import { kindIn } from "./kinds";
@@ -79,7 +79,7 @@ export function readings(chosen: () => Chosen, period: () => number) {
   );
 
   const speeds = $derived(kindOf && speedsOf(runs, sortOf, kindOf, app.today));
-  const keys = $derived(layout && numbers && keysOf(numbers, handOn(layout)));
+  const keys = $derived(layout && numbers && keysOf(numbers, handNow(layout)));
   /** Some of the runs are only on the server, and it does not answer. */
   const partial = $derived(
     !!keys &&

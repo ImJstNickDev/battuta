@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Book } from "../../learn/books";
 import type { StopState, Unit } from "../../learn/types";
 import { overwriteGetLocale } from "../../paraglide/runtime";
-import { chaptersOf, fitted, lasting, named, rowOf, weekday, widestOfTwo } from "./items";
+import { fitted, lasting, named, rowOf, weekday, widestOfTwo } from "./items";
 
 overwriteGetLocale(() => "it");
 
@@ -30,18 +29,6 @@ const UNIT: Unit = {
 const row = (state: "done" | "now" | "later", stops: readonly StopState[]) =>
   rowOf({ stateOf: () => state, stopsOf: () => stops }, UNIT, PRIZE);
 
-const book = (count: number): Book => ({
-  id: "it/x",
-  title: "",
-  author: "",
-  chapters: Array.from({ length: count }, (_, index) => ({
-    title: `Capitolo ${index + 1} - T`,
-    paragraphs: [],
-    count: 0,
-    letters: 0,
-  })),
-});
-
 describe("the stops of a unit", () => {
   it("can be typed up to the one of now", () => {
     const { items, here } = row("now", [stop("a", "done"), stop("b", "now"), stop("c", "later")]);
@@ -66,23 +53,6 @@ describe("the stops of a unit", () => {
     ]);
     expect(items[0]?.name).toBe("Ripasso");
     expect(items[1]?.task).toContain("90");
-  });
-});
-
-describe("the chapters of a book", () => {
-  it("shows a few of them around the open one, and how many are left", () => {
-    const { items, here, prize } = chaptersOf(book(36), 12, "", "book:it.x.0.0");
-    expect(items[here]).toMatchObject({ name: "Capitolo 13", task: "T", place: "book:it.x.0.0" });
-    expect(items.filter(({ place }) => place)).toHaveLength(1);
-    expect(items.at(-1)?.name).toBe("Capitolo 18");
-    expect(prize.name).toBe("ancora 18 capitoli");
-  });
-
-  it("has nothing to type once it is over", () => {
-    const { items, here, prize } = chaptersOf(book(4), 3, "");
-    expect(here).toBe(-1);
-    expect(items.every(({ state }) => state === "done")).toBe(true);
-    expect(prize.name).toBe("Fine del libro");
   });
 });
 

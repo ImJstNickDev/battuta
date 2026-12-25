@@ -8,17 +8,18 @@ export class Stay {
   leaving = $state(false);
   /** The keys go somewhere else. */
   lost = $state(false);
-  #strict = false;
+  #how: { readonly strict?: boolean; readonly keeps?: boolean } = {};
   /** Time passes only while somebody can type, unless it is the same for everybody. */
-  readonly going = $derived(this.begun && (this.#strict || (!this.lost && !this.leaving)));
+  readonly going = $derived(this.begun && (this.#how.strict || (!this.lost && !this.leaving)));
   /** The end has come: there is nothing left to lose. */
   over = false;
   field: HTMLTextAreaElement | undefined;
 
   readonly #gone: () => void;
-  constructor(gone: () => void, strict = false) {
+  /** `strict`: the time never stands still. `keeps`: what was typed counts, so nobody is asked. */
+  constructor(gone: () => void, how: { strict?: boolean; keeps?: boolean } = {}) {
     this.#gone = gone;
-    this.#strict = strict;
+    this.#how = how;
   }
 
   readonly label = $derived(this.leaving ? m.lesson_leave_now() : m.lesson_leave());
@@ -29,7 +30,7 @@ export class Stay {
 
   /** The second time it leaves, and the first too when there is nothing to lose. */
   leave = (): void => {
-    if (this.begun && !this.over && !this.leaving) {
+    if (this.begun && !this.over && !this.leaving && !this.#how.keeps) {
       this.leaving = true;
       this.back();
       return;

@@ -7,6 +7,7 @@
   import { go } from "../../app/router.svelte";
   import { daysBetween } from "../../game/calendar";
   import type { Branch, PathState, Unit } from "../../learn/types";
+  import { toTitle } from "../../look/focus";
   import SpaceBar from "../../look/SpaceBar.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
@@ -56,6 +57,13 @@
     return unit.reason ? named(unit.reason) : "";
   });
 
+  const onPad = $derived(app.settings.digits === "keypad");
+  function changeDigits(): void {
+    app.set("digits", onPad ? "row" : "keypad");
+    // The space bar begins the stop again, and does not press this word.
+    toTitle();
+  }
+
   const home = (other: Unit) => (path.stateOf(other) === "now" && !path.finished ? "/" : `/path/${other.id}`);
 
   const keep = (side: string) => (link: HTMLElement) => {
@@ -91,6 +99,9 @@
     <TextButton label={branch ? m.path_branches() : m.path_whole()} href={branch ? "/branches" : "/path"} />
     {#if first}<TextButton label={m.path_first_test()} href="/start" />
     {:else if today && hands.typing}<TextButton label={m.path_known()} onpress={() => (known = !known)} />{/if}
+    {#if branch && unit.source?.startsWith("digits:")}
+      <TextButton label={onPad ? m.path_with_row() : m.path_with_pad()} onpress={changeDigits} />
+    {/if}
     <ViewWord />
   </div>
   <!-- Not on the first visit, so what they weigh waits. -->

@@ -103,12 +103,12 @@ test("a book of one's own keeps its place until it is removed", async ({ page })
   expect(await type(page)).toMatch(/^1 She went up/u);
   await expect(page.getByText("The next page")).toBeVisible();
   await page.goto(own);
-  await expect(page.getByText(/Typed so far: [1-9]/)).toBeVisible();
+  await expect(page.getByText(/You are at [\d.]+%/)).toBeVisible();
   await page.keyboard.press("Space");
   await expect(text(page)).toHaveText(/^[2-9] She went up/);
 
   await page.goto("/free");
-  await expect(page.getByText(/Typed so far: [1-9]/)).toBeVisible();
+  await expect(page.getByText(/You are at [1-9]/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Press space to go on" })).toBeVisible();
 
   await page.goto(own);
@@ -129,7 +129,7 @@ test("a text that is over begins again", async ({ page }) => {
   const all = await type(page);
   await expect(page.getByLabel("Type the text here")).toHaveCount(0);
   await page.goto("/free");
-  await expect(page.getByText("You have typed all of it")).toBeVisible();
+  await expect(page.getByText("You are at the end.")).toBeVisible();
   await page.getByRole("button", { name: "Press space to start" }).click();
   await expect(text(page)).toHaveText(all);
 });

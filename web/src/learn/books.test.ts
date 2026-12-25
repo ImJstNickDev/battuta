@@ -1,7 +1,15 @@
 import { parts } from "virtual:content";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Run } from "../model";
-import { type Bookmark, bookmarkOf, loadBook, pageOf, progressOf, readBook } from "./books";
+import {
+  type Bookmark,
+  bookmarkOf,
+  loadBook,
+  pageOf,
+  pagesIn,
+  progressOf,
+  readBook,
+} from "./books";
 import { loadLayout } from "./content";
 import type { Layout } from "./types";
 
@@ -77,6 +85,63 @@ describe("books", () => {
       for (const line of lines) expect(line.length).toBeLessThanOrEqual(44);
       mark = next;
     }
+  });
+
+  it("begin a new line where a paragraph begins, or nobody knows who is speaking", () => {
+    const book = readBook(
+      "own",
+      "",
+      "- C'era una volta...\n- Un re! - diranno subito i miei lettori.\n- No.\n- E poi?",
+    );
+    const { lines, next } = pageOf(book, START, 600);
+    expect(lines).toEqual([
+      "- C'era una volta...",
+      "- Un re! - diranno subito i miei lettori.",
+      "- No.",
+      "- E poi?",
+    ]);
+    expect(progressOf(book, next).share).toBe(1);
+  });
+
+  it("say how many pages are left, down to the last one of the chapter", async () => {
+    for (const letters of [300, 640, 900]) {
+      let mark = START;
+      for (let last = Number.POSITIVE_INFINITY; ;) {
+        const book = await loadBook("it/pinocchio", mark);
+        const { chapter, left } = progressOf(book, mark);
+        if (chapter > 0) {
+          expect(last).toBeLessThanOrEqual(2);
+          break;
+        }
+        // Sentences are not all as long as the page wants them: a page more or less.
+        const pages = pagesIn(left, letters);
+        expect(pages).toBeLessThanOrEqual(last + 1);
+        last = pages;
+        mark = pageOf(book, mark, letters).next;
+      }
+    }
+  });
+
+  it("remember the last words, but not those of another chapter", async () => {
+    const mark = { paragraph: 6, character: 0 };
+    const { before } = progressOf(await loadBook("it/pinocchio", mark), mark);
+    expect(before).toMatch(/^\S.* come una ciliegia matura\.$/u);
+    expect(before.length).toBeLessThanOrEqual(60);
+    const second = await loadBook("it/pinocchio", { paragraph: 26, character: 0 });
+    expect(progressOf(second, { paragraph: 26, character: 0 })).toMatchObject({
+      chapter: 1,
+      before: "",
+    });
+  });
+
+  it("do not end a page before what somebody is about to say", () => {
+    const book = readBook(
+      "own",
+      "",
+      `${"Il gatto dorme sul tetto. ".repeat(5).trim()}\nPoi si svegliò e disse:\n- Ho fame! - E scese in cucina.\n${"Il gatto mangia. ".repeat(9).trim()}`,
+    );
+    const { lines } = pageOf(book, START, 150);
+    expect(lines.join(" ")).toMatch(/disse: - Ho fame!/u);
   });
 
   it("start from the latest page of the same book", () => {

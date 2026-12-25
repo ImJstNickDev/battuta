@@ -4,6 +4,7 @@ import { ownPlace } from "../../learn/own";
 import { partsOf } from "../../model";
 import { m } from "../../paraglide/messages";
 import { app, type Outcome } from "../../state/app.svelte";
+import { chapterName, pagesFrom, pagesOf } from "../path/book";
 import { named, rowOf } from "../path/items";
 import type { Task } from "./task";
 import { wayOf } from "./way";
@@ -13,7 +14,7 @@ export interface Next {
   readonly detail: string;
   /** Where it is typed. Nothing for the path. */
   readonly place?: string;
-  /** Another page than the path. */
+  /** A page to go to, when it is neither a text nor the one where this began. */
   readonly to?: string;
   /** Stops still to do in the unit, its challenge too. */
   readonly left: number;
@@ -29,15 +30,25 @@ export const isFree = (place: string): boolean => /^(?:test|game|code|pairs|text
 const HOME: Pick<Next, "detail" | "left"> = { detail: "", left: 0 };
 
 export function nextOf(task: Task, { passed, opened, over }: Outcome): Next {
-  const { place, unit, stop, name, needed } = task;
+  const { place, unit, stop, name, needed, page } = task;
   const [kind = "", folder = "", title = ""] = partsOf(place);
   // The page after this one, unless the book is over.
-  if (kind === "book" && !task.last)
-    return { ...HOME, name: m.lesson_next_page(), place: `book:${folder}.${title}` };
-  if (kind === "text")
-    return task.last
-      ? { ...HOME, name: m.free_name() }
-      : { ...HOME, name: m.lesson_next_page(), detail: name, place: ownPlace(folder) };
+  if (page) {
+    const { book, now, after, letters } = page;
+    if (after.share >= 1)
+      return isFree(place)
+        ? { ...HOME, name: m.free_name() }
+        : { ...HOME, name: m.path_choose(), to: "/branches" };
+    const next = pagesFrom(book, after, letters);
+    return {
+      ...HOME,
+      // A new chapter is worth more than a page.
+      ...(after.chapter > now.chapter
+        ? { name: chapterName(book, after.chapter), detail: pagesOf(after, letters) }
+        : { name: m.lesson_next_page(), detail: next }),
+      place: kind === "text" ? ownPlace(folder) : `book:${folder}.${title}`,
+    };
+  }
   const game = GAMES.find((one) => kind === "game" && one === folder);
   if (game) {
     const level = levelOf(game, app.runs, app.path?.usual ?? 0);
@@ -62,7 +73,8 @@ export function nextOf(task: Task, { passed, opened, over }: Outcome): Next {
       detail: m.path_next_unit({ number: opened.number }),
     };
   if (over) return { ...HOME, name: m.path_choose(), to: "/branches" };
-  if (!way || way.finished) return { ...HOME, name: m.path_name() };
+  if (!way) return { ...HOME, name: m.path_name() };
+  if (way.finished) return { ...HOME, name: m.path_choose() };
   const { items } = rowOf(way, way.unit, { name: "", hint: "" });
   const now = items.find((item) => item.state === "now");
   if (!now?.place) return { ...HOME, name: named(way.unit.names) };

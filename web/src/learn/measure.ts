@@ -7,16 +7,22 @@ import { firstLate } from "./course";
 import { findStop } from "./path";
 import type { Course, Layout } from "./types";
 
-/** Which keys and fingers give a character on a keyboard. */
-export function handOn(layout: Layout): Hand {
+/**
+ * Which keys and fingers give a character on a keyboard. `onPad`: the digits come from the keypad,
+ * so no finger of the row above the letters has typed them.
+ */
+export function handOn(layout: Layout, onPad = false): Hand {
   const known = new Map<string, readonly Reach[]>();
   return (character) => {
     let reaches = known.get(character);
     if (!reaches) {
-      reaches = chordsFor(layout, character).flatMap(({ code, shift, altGr }) => {
-        const place = placeOf(code, layout.shape);
-        return place ? [{ finger: fingerOf(code), ...place, shift, altGr }] : [];
-      });
+      reaches =
+        onPad && /^\d$/u.test(character)
+          ? []
+          : chordsFor(layout, character).flatMap(({ code, shift, altGr }) => {
+              const place = placeOf(code, layout.shape);
+              return place ? [{ finger: fingerOf(code), ...place, shift, altGr }] : [];
+            });
       known.set(character, reaches);
     }
     return reaches;

@@ -12,7 +12,7 @@
   "lesson_slip_word": "You pressed {typed} instead of {wanted}. The word starts again.",
   "lesson_skipped": "{count, plural, one {You skipped a letter.} other {You skipped # letters.}} Go on from the ball.",
   "lesson_added": "{count, plural, one {You typed one letter too many.} other {You typed # letters too many.}} Go on from the ball.",
-  "lesson_key": "{kind, select, letter {{key}} capital {capital {key}} digit {{key}} space {the space bar} enter {Enter} nothing {another key} other {the sign {key}}}",
+  "lesson_key": "{kind, select, letter {{key}} capital {capital {key}} digit {{key}} zero {{key}} elided {{key}} space {the space bar} enter {Enter} nothing {another key} other {the sign {key}}}",
   "lesson_sign": "{sign, select, comma {the comma} stop {the full stop} semicolon {the semicolon} colon {the colon} question {the question mark} exclamation {the exclamation mark} apostrophe {the apostrophe} quote {the quotation mark} hyphen {the hyphen} other {the sign {key}}}",
   "lesson_finger": "{finger, select, 0 {left little finger} 1 {left ring finger} 2 {left middle finger} 3 {left index finger} 6 {right index finger} 7 {right middle finger} 8 {right ring finger} 9 {right little finger} other {thumb}}",
   "lesson_way": "{way, select, rest {{finger}, home row} up1 {{finger}, one row up} up2 {{finger}, two rows up} down1 {{finger}, one row down} other {{finger}}}",
@@ -34,7 +34,7 @@
   "lesson_intro_challenge": "To win you need {needed} letters right out of 100.",
   "lesson_intro_hard": "With {needed} letters right out of 100 you win a pause.",
   "lesson_intro_repair": "Reach the end to save your days in a row.",
-  "lesson_intro_book": "Type a page of {title}.",
+  "lesson_intro_book": "{where}. If you leave, you go on from the same point.",
   "lesson_intro_book_odd": "Type a question mark in place of {odd}.",
   "lesson_intro_code": "Press Enter at the end of each line. The indentation is automatic.",
   "lesson_intro_rain": "Type the words before they touch the ground",
@@ -120,5 +120,12 @@
   "lesson_name_test": "Speed test",
   "lesson_name_pairs": "Pairs",
   "lesson_once_more": "Once more",
-  "lesson_to_free": "Back to Free"
+  "lesson_to_free": "Back to Free",
+  "lesson_end_page": "Page done!",
+  "lesson_end_chapter": "Chapter done!",
+  "lesson_end_book": "The end!",
+  "lesson_lead_book_over": "Choose how to go on.",
+  "lesson_pad": "{finger}, on the keypad",
+  "lesson_num_lock": "The keypad does not type digits. Press Num Lock.",
+  "lesson_intro_pad": "Middle finger on the 5, the key with the small bump. Between two numbers press Enter."
 }

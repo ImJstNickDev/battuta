@@ -367,6 +367,7 @@ describe("the end of a text", () => {
     const outcome = await app.finish(typed("skip:it.page", TEXT));
     expect(outcome).toMatchObject({ passed: true, over: true });
     expect(outcome.opened).toBeUndefined();
+    expect((await app.finish(typed("skip:it.page", TEXT))).over).toBe(false);
   });
 
   it("asks less of a challenge at every try, as the path says", async () => {

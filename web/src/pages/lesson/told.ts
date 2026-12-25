@@ -6,6 +6,7 @@ import { marksOf } from "../../learn/path";
 import { accuracyOf, type Score, type Settings, speedOf } from "../../model";
 import { m } from "../../paraglide/messages";
 import type { Outcome } from "../../state/app.svelte";
+import { shareOf } from "../path/book";
 import { named } from "../path/items";
 import type { Advice } from "./advice";
 import { isFree, type Next } from "./next";
@@ -90,19 +91,21 @@ export function titleOf(
       : m.lesson_end_missed_far();
   if (task.place.startsWith("repair:")) return m.lesson_end_repair();
   if (passed) return m.lesson_end_challenge();
+  const { now, after } = task.page ?? {};
+  if (after && after.share >= 1) return m.lesson_end_book();
+  if (now && after && after.chapter > now.chapter) return m.lesson_end_chapter();
   if (party) return m.lesson_end_party();
   if (five) return m.lesson_end_five();
-  // What somebody has chosen, or a page of a book, is no stop of the path.
-  return isFree(task.place) || task.place.startsWith("book:")
-    ? m.lesson_end_free()
-    : m.lesson_end();
+  if (task.page) return m.lesson_end_page();
+  // What somebody has chosen is no stop of the path.
+  return isFree(task.place) ? m.lesson_end_free() : m.lesson_end();
 }
 
 const LEVELS = { rain: m.free_level_rain, echo: m.free_level_echo, beat: m.free_level_beat };
 
 /** One sentence: the one that matters most. */
 export function leadOf(
-  { first, place, needed = 0, unit, stop, game }: Task,
+  { first, place, needed = 0, unit, stop, game, page }: Task,
   { run, passed, opened, over, streak }: Outcome,
   advice: Advice | undefined,
   { left, again, needed: now = needed }: Next,
@@ -117,6 +120,7 @@ export function leadOf(
   }
   if (over) return m.lesson_lead_over();
   if (opened) return m.lesson_lead_opened({ name: named(opened.names) });
+  if (page && page.after.share >= 1) return isFree(place) ? "" : m.lesson_lead_book_over();
   if (place.startsWith("repair:")) return m.lesson_lead_repair({ days: streak.days });
   if (place.startsWith("stop:") && !needed && left > 0 && accuracy < params.review.under)
     return m.lesson_lead_review();
@@ -135,5 +139,6 @@ export function leadOf(
   if (game === "text" && advice?.kind === "hurry")
     return m.lesson_advice_hurry({ count: advice.count });
   if (game === "text" && advice?.kind === "pauses") return m.lesson_advice_pauses();
+  if (page) return shareOf(page.after);
   return left > 0 && unit && stop ? m.lesson_lead_left({ left, name: named(unit.names) }) : "";
 }

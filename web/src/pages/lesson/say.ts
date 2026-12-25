@@ -1,6 +1,7 @@
 /** Keys and fingers in words: for the line under the text, and for whoever listens. */
 import { type Chord, chordsFor, describe, type Finger } from "../../learn/layouts";
 import type { Layout } from "../../learn/types";
+import { isDigit, padFinger } from "../../look/keypad";
 import { m } from "../../paraglide/messages";
 
 /** A screen reader may jump over a sign: those of every text have a name. */
@@ -21,6 +22,9 @@ const kindOf = (key: string) => {
   if (key === "\n") return "enter";
   if (/^\p{Lu}/u.test(key)) return "capital";
   if (/^\p{L}/u.test(key)) return "letter";
+  if (key === "0") return "zero";
+  // `l'otto`, but `il sette`.
+  if (key === "1" || key === "8") return "elided";
   return /^\p{Nd}/u.test(key) ? "digit" : key ? "sign" : "nothing";
 };
 
@@ -54,7 +58,12 @@ function wayTo(chord: Chord, { shape, system }: Layout): string {
 }
 
 /** What to type and how: `f: indice sinistro, riga centrale.` Nothing if this keyboard has no way. */
-export function directions(layout: Layout, key: string): string {
+export function directions(layout: Layout, key: string, pad = false): string {
+  if (pad && isDigit(key))
+    return m.lesson_next({
+      letter: nameOf(key),
+      how: m.lesson_pad({ finger: fingerName(padFinger(key)) }),
+    });
   const [first, second] = chordsFor(layout, key).map((chord) => wayTo(chord, layout));
   if (!first) return "";
   const how = second ? m.lesson_then({ first, second }) : first;

@@ -101,12 +101,27 @@ function decode(bytes: Uint8Array): string {
   return text;
 }
 
+/** `Capitolo 3`, `CHAPTER IV. The Rabbit`: a line with a word and its number. */
+const HEADING = /^ *(\p{L}+) +(?:\d{1,3}|[IVXLC]+)(?: *[-–—.:].{0,60})?$/gmu;
+
+/** A book in a plain file has chapters too. A word with one number alone is not enough. */
+function titled(text: string): string {
+  const words = Array.from(text.matchAll(HEADING), ([, word]) => word?.toLowerCase());
+  const chapter = words.find((word, at) => words.indexOf(word) < at);
+  return chapter === undefined
+    ? text
+    : text.replaceAll(HEADING, (line, word: string) =>
+        word.toLowerCase() === chapter ? `# ${line.trim()}` : line,
+      );
+}
+
 /** Books of Project Gutenberg carry their title, and a licence around the text. */
-export function readPlain(text: string): OwnText {
+export function readPlain(raw: string): OwnText {
+  const text = raw.replaceAll(/\r\n?/gu, "\n");
   const field = (name: string) =>
     new RegExp(`^${name}: *(.+)$`, "mu").exec(text.slice(0, 5000))?.[1]?.trim() ?? "";
   const book = /^\*\*\* ?START OF [^\n]*\n(.*?)^\*\*\* ?END OF /msu.exec(text)?.[1];
   return book === undefined
-    ? { title: "", author: "", text }
-    : { title: field("Title"), author: field("Author"), text: book.trim() };
+    ? { title: "", author: "", text: titled(text) }
+    : { title: field("Title"), author: field("Author"), text: titled(book.trim()) };
 }

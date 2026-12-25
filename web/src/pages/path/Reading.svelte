@@ -1,11 +1,14 @@
 <script lang="ts">
-  import { bookmarkOf, loadBook, progressOf } from "../../learn/books";
+  import { bookmarkOf, loadBook, PAGE, progressOf } from "../../learn/books";
+  import { usualOf } from "../../learn/path";
   import type { Branch, Course } from "../../learn/types";
   import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
+  import { chaptersOf, leadOf } from "./book";
+  import Contents from "./Contents.svelte";
   import Followed from "./Followed.svelte";
-  import { chaptersOf, named, shareOf } from "./items";
+  import { named } from "./items";
   import Scene from "./Scene.svelte";
   import ViewWord from "./ViewWord.svelte";
   import Week from "./Week.svelte";
@@ -18,22 +21,28 @@
 
   const { course, branch, book: id }: Props = $props();
 
+  const name = $derived(id.replace("/", "."));
   const mark = $derived(bookmarkOf(id, app.runs));
-  const place = $derived(`book:${id.replace("/", ".")}.${mark.paragraph}.${mark.character}`);
+  const place = $derived(`book:${name}.${mark.paragraph}.${mark.character}`);
+  const letters = $derived(usualOf(app.runs, course.language) * PAGE);
 </script>
 
 {#await loadBook(id, mark) then book}
-  {@const { share, chapter } = progressOf(book, mark)}
+  {@const now = progressOf(book, mark)}
   {#snippet told()}
+    {#if book.note && now.share === 0}<p>{named(book.note)}</p>{/if}
     <p class="words">
-      <span>{share < 1 ? m.path_book_by({ author: book.author.replace(/ \(.*/u, "") }) : m.path_book_done()}</span>
+      <span>{leadOf(book, mark)}</span>
+      <TextButton label={m.path_contents()} href="/book/{name}" />
       <TextButton label={m.path_branches()} href="/branches" />
       <ViewWord />
     </p>
     <Followed {course} />
     <Week streak={app.streak} />
   {/snippet}
-  <Scene title={named(branch.names)} {told} row={chaptersOf(book, chapter, m.path_book_behind({ share: shareOf(share) }), share < 1 ? place : undefined)} way={branch.id} unit={chapter + 1} />
+  {#if now.share < 1}
+    <Scene title={named(branch.names)} {told} row={chaptersOf(book, now, letters, place)} way={branch.id} unit={now.chapter + 1} />
+  {:else}<Contents params={{ id: name }} />{/if}
 {/await}
 
 <style>

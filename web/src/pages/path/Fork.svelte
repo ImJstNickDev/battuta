@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { inPercent } from "../../app/numbers";
   import Page from "../../app/Page.svelte";
   import { go } from "../../app/router.svelte";
   import { bookmarkOf, loadBook, progressOf } from "../../learn/books";
@@ -8,7 +9,7 @@
   import Upright from "../../look/Upright.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
-  import { named, shareOf } from "./items";
+  import { named } from "./items";
   import { familiesOf, followed } from "./place";
 
   const path = $derived(app.path);
@@ -26,7 +27,8 @@
       const book = await loadBook(branch.book, mark);
       const { share, chapter } = progressOf(book, mark);
       if (share >= 1) return m.path_book_done();
-      return m.path_book_where({ chapter: book.chapters[chapter]?.title.split(" - ")[0] ?? "", share: shareOf(share) });
+      const { chapterName } = await import("./book");
+      return m.path_book_where({ chapter: chapterName(book, chapter), share: inPercent(share) });
     }
     const own = branchPathOf(course, branch, app.runs, app.events);
     if (!own || own.finished) return m.path_branch_done();

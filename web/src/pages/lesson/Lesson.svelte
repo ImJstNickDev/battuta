@@ -82,6 +82,19 @@
     onnext();
   }
 
+  /** Esc once more, while what was typed is being kept, must not keep it twice. */
+  let left = false;
+  async function onleave(task: Task, written?: Written): Promise<void> {
+    if (left) return;
+    left = true;
+    try {
+      if (written) await app.finish({ place: task.place, language: task.language, ...written });
+      leave();
+    } catch (error) {
+      failed = error;
+    }
+  }
+
   function onnext(): void {
     if (!end) return;
     const { task, outcome, scenes, parts } = end;
@@ -125,7 +138,7 @@
       {@render waiting()}
     {:then ready}
       {#if ready}
-        <ready.Page {...ready.task} onfinish={(written) => finish(ready.task, written)} onleave={leave} />
+        <ready.Page {...ready.task} onfinish={(written) => finish(ready.task, written)} onleave={(written) => onleave(ready.task, written)} />
       {/if}
     {/await}
   {/key}

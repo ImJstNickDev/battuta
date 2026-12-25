@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { handOn } from "../../../learn/measure";
+  import { handNow } from "../../../state/numbers";
   import type { Layout } from "../../../learn/types";
   import Hands from "../../../look/Hands.svelte";
   import Upright from "../../../look/Upright.svelte";
@@ -15,7 +15,7 @@
   const paceOf = (one: Slowness | undefined) =>
     one ? Math.round(60_000 / (keys.times.pace * one.times)) : 0;
 
-  const hand = $derived(handOn(layout));
+  const hand = $derived(handNow(layout));
   const fingers = $derived(
     FINGERS.map((finger) => ({
       finger,

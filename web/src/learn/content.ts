@@ -129,6 +129,7 @@ export async function loadSources(language: string): Promise<ReadonlyMap<string,
 export interface BookList {
   readonly title: string;
   readonly author: string;
+  readonly note?: Names;
   readonly chapters: readonly {
     readonly title: string;
     /** How many paragraphs, and how many letters. */

@@ -400,6 +400,19 @@ test.describe("from one stop to the next", () => {
   });
 });
 
+test("the digits come from the keypad for whoever wants them there", async ({ page }) => {
+  await page.goto("/path/en.numbers.d456?as=finished");
+  await page.getByRole("button", { name: "Use the keypad" }).click();
+  await expect(page.getByRole("button", { name: "Use the top row" })).toBeVisible();
+  // The space bar begins at once: it does not press that word again.
+  await page.keyboard.press("Space");
+  await expect(field(page)).toBeFocused();
+  await expect(page.getByText(/^Middle finger on the 5/).last()).toBeVisible();
+  const [digit = "", then = ""] = (await page.locator("#text").textContent()) ?? "";
+  await page.keyboard.type(digit);
+  await expect(page.getByText(`${then}: `).filter({ hasText: "on the keypad" })).toBeAttached();
+});
+
 test("changes language and remembers it", async ({ page }) => {
   await page.goto("/type/stop:en.fj.1?as=nobody");
   await expect(field(page)).toBeFocused();

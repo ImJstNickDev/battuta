@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Event } from "../model";
+import { readBook } from "./books";
 import { firstOf, readFile, TextError, textsIn, type Trouble } from "./own";
 import { readZip } from "./zip";
 import { zipOf } from "./zip-fixture";
@@ -75,6 +76,22 @@ describe("plain files", () => {
       author: "Jane Austen",
       text: "Emma Woodhouse, handsome, clever, and rich.",
     });
+  });
+
+  it("finds the chapters by their numbers", async () => {
+    const { text } = await readFile(
+      file(
+        "CHAPTER I.  Down\nCHAPTER II.  Pool\n\nChapter I\n\nAlice 1\n\nChapter 2: Pool\n\nTears.",
+      ),
+    );
+    const { chapters } = readBook("text:a", "", text);
+    expect(chapters.map(({ title, paragraphs }) => [title, paragraphs])).toEqual([
+      ["Chapter I", ["Alice 1"]],
+      ["Chapter 2: Pool", ["Tears."]],
+    ]);
+    // One number says nothing, and a list is no book.
+    for (const plain of ["Chapter 1\n\nAlice.", "1. Milk\n2. Bread"])
+      expect((await readFile(file(plain))).text).toBe(plain);
   });
 
   it("says what is wrong with a file", async () => {

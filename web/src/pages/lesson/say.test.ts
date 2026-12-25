@@ -30,6 +30,8 @@ describe("what is said of a key", () => {
   it("tells the finger and the way from where it rests", () => {
     expect(directions(italian, "f")).toBe("f: indice sinistro, riga centrale.");
     expect(directions(italian, " ")).toBe("lo spazio: pollice.");
+    expect(directions(italian, "8", true)).toBe("l’8: medio destro, sul tastierino.");
+    expect(directions(italian, "0", true)).toBe("lo 0: pollice, sul tastierino.");
     expect(directions(italian, "t")).toBe(
       "t: indice sinistro, una riga sopra, un tasto più a destra.",
     );

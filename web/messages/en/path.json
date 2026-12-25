@@ -91,6 +91,15 @@
   "path_branch_go": "Start",
   "path_branch_on": "Go on",
   "path_book_where": "{chapter}, {share} of the book",
-  "path_book_by": "by {author}",
-  "path_book_behind": "{share} of the book"
+  "path_book_by": "By {author}.",
+  "path_chapter": "Part {number}",
+  "path_pages": "{pages, plural, one {one page left} other {# pages left}}",
+  "path_chapter_pages": "{chapter}, {pages}",
+  "path_book_after": "go on after “…{words}”",
+  "path_book_at": "You are at {share}.",
+  "path_contents": "Chapters",
+  "path_book_finished": "You are at the end.",
+  "path_pages_all": "{pages, plural, one {one page} other {# pages}}",
+  "path_with_pad": "Use the keypad",
+  "path_with_row": "Use the top row"
 }

@@ -33,7 +33,7 @@
     const branch = course.branches.find(({ id }) => id === open);
     if (branch?.book) return { path, branch, book: branch.book };
     const own = branch ? branchPathOf(course, branch, app.runs, app.events) : path;
-    if (!own || (finished && !asked && !branch)) return undefined;
+    if (!own || (finished && !asked && (!branch || own.finished))) return undefined;
     return { path: own, unit: asked?.unit ?? own.unit, among: branch?.units ?? course.units, branch };
   });
 </script>

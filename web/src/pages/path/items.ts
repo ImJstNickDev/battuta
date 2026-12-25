@@ -1,5 +1,4 @@
 /** What the steps and the keys of the road say. Both views show the same things. */
-import type { Book, Chapter } from "../../learn/books";
 import type { Names, PathState, Stop, StopKind, StopState, Unit } from "../../learn/types";
 import { m } from "../../paraglide/messages";
 import { getLocale } from "../../paraglide/runtime";
@@ -18,6 +17,8 @@ export interface Item {
   readonly extra: boolean;
   /** Where to type it, or nothing if it is closed. */
   readonly place?: string;
+  /** Some of it is behind: whoever types it goes on. */
+  readonly begun?: boolean;
 }
 
 /** What stands after the last item: the next unit, or the end. */
@@ -56,8 +57,10 @@ const HINTS: Partial<Record<StopKind, () => string>> = {
 };
 
 /** In the language of the interface. The texts to type have straight apostrophes, names do not. */
-export const named = (names: Names): string =>
-  (names[getLocale()] ?? names["en"] ?? "").replaceAll("'", "’");
+export const named = (names: Names): string => curved(names[getLocale()] ?? names["en"] ?? "");
+
+/** The apostrophe of print. In a text to type it stays as it is on the key. */
+export const curved = (text: string): string => text.replaceAll("'", "’");
 
 /** `2 minutes`, `30 seconds`, or `2 min` where there is little room. */
 export const lasting = (minutes: number, unitDisplay: "long" | "short" = "long"): string =>
@@ -66,10 +69,6 @@ export const lasting = (minutes: number, unitDisplay: "long" | "short" = "long")
     unit: minutes < 1 ? "second" : "minute",
     unitDisplay,
   }).format(minutes < 1 ? Math.round(60 * minutes) : minutes);
-
-/** `12%` */
-export const shareOf = (share: number): string =>
-  new Intl.NumberFormat(getLocale(), { style: "percent" }).format(Math.floor(100 * share) / 100);
 
 /** The short name of a day of the week, some days from a date. */
 export function weekday(day: string, days = 0, length: "short" | "long" = "short"): string {
@@ -110,38 +109,6 @@ export function rowOf(path: Pick<PathState, "stateOf" | "stopsOf">, unit: Unit, 
 /** The last item that is behind, when the ball is not there to say it. */
 export const behind = (items: readonly Item[]): number =>
   items.findLastIndex(({ state }) => state === "done");
-
-/** Chapters behind and ahead of the open one: a novel has more than a window can hold. */
-const [BEFORE, AFTER] = [3, 6];
-
-/** `Capitolo III - L'incrociatore` has a name and a title. */
-function chapterOf(
-  { title }: Chapter,
-  state: Item["state"],
-  more?: Pick<Item, "time" | "place">,
-): Item {
-  const [name = "", ...rest] = title.split(" - ");
-  const task = rest.join(" - ");
-  return { name, task, time: "", hint: "", state, extra: false, ...more };
-}
-
-/** The chapters of a book, around the one that is open. */
-export function chaptersOf(book: Book, chapter: number, time: string, place?: string): Row {
-  const first = Math.max(0, chapter - BEFORE);
-  const chapters = book.chapters.slice(first, chapter + AFTER);
-  const left = book.chapters.length - first - chapters.length;
-  return {
-    items: chapters.map((one, index) => {
-      if (place && first + index === chapter) return chapterOf(one, "now", { place, time });
-      return chapterOf(one, first + index > chapter ? "later" : "done");
-    }),
-    here: place ? chapter - first : -1,
-    prize:
-      left > 0
-        ? { name: m.path_chapters_left({ left }), hint: "" }
-        : { name: m.path_book_end(), hint: "" },
-  };
-}
 
 /** Letters of its longest line: a name is as large as they allow. A short one stays on one line. */
 export const widest = (name: string): number =>

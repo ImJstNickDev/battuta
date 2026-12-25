@@ -1,6 +1,6 @@
 <script lang="ts">
   import { isBlank } from "../../../engine/typing";
-  import { handOn } from "../../../learn/measure";
+  import { handNow } from "../../../state/numbers";
   import type { Layout } from "../../../learn/types";
   import Rows from "../../../look/Rows.svelte";
   import { type MistakeKind, type Mistakes, touching } from "../../../metrics/totals";
@@ -37,7 +37,7 @@
   };
 
   const SOME = 3;
-  const hand = $derived(handOn(layout));
+  const hand = $derived(handNow(layout));
   const kindOf = ({ kind, letter, key }: Example): MistakeKind =>
     kind === "key" && touching(hand(letter), hand(key)) ? "neighbour" : kind;
   const own = $derived(Map.groupBy(examples, kindOf));

@@ -8,10 +8,3 @@ const NAMES = {
 };
 
 export const nameOf = ({ amount, unit, of }: Test): string => NAMES[unit][of]({ amount });
-
-/** Never all of it before the last letter. */
-export const inPercent = (share: number): string =>
-  new Intl.NumberFormat(document.documentElement.lang, {
-    style: "percent",
-    maximumFractionDigits: 1,
-  }).format(Math.floor(1000 * share) / 1000);

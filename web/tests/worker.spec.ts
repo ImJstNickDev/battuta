@@ -85,6 +85,29 @@ test("a whole day without a network reaches the server", async ({ context, page,
   expect(runs.map(({ place }) => place)).toEqual(["stop:en.fj.1", "stop:en.fj.2", "stop:en.fj.3"]);
 });
 
+test("a book that somebody has begun is here to the last chapter", async ({ page, versions }) => {
+  await page.goto(versions.address);
+  await served(page);
+  await page.goto(`${versions.address}/book/en.alice`);
+  await goOn(page, /type\/book/u);
+  await expect(field(page)).toBeFocused();
+  // Its chapters are the only files named after a number.
+  const chapters = () =>
+    page.evaluate(async () => {
+      const names = await caches.keys();
+      const kept = await Promise.all(names.map(async (name) => (await caches.open(name)).keys()));
+      return new Set(kept.flat().flatMap(({ url }) => /\/assets\/(\d+)-/u.exec(url)?.[1] ?? []))
+        .size;
+    });
+  await expect.poll(chapters, { timeout: 15_000 }).toBe(12);
+
+  versions.down = true;
+  await page.goto(`${versions.address}/book/en.alice`);
+  await page.getByRole("radio", { name: "Alice’s Evidence" }).check();
+  await goOn(page, /type\/book/u);
+  await expect(field(page)).toBeFocused();
+});
+
 test("a page that was never opened says why it is not here", async ({ page, versions }) => {
   await page.goto(versions.address);
   await served(page);

@@ -12,7 +12,7 @@
   "lesson_slip_word": "Hai premuto {typed}, serviva {wanted}. La parola ricomincia.",
   "lesson_skipped": "{count, plural, one {Hai saltato una lettera.} other {Hai saltato # lettere.}} Continua da dove è la pallina.",
   "lesson_added": "{count, plural, one {Hai scritto una lettera in più.} other {Hai scritto # lettere in più.}} Continua da dove è la pallina.",
-  "lesson_key": "{kind, select, letter {la {key}} capital {la {key} maiuscola} digit {il {key}} space {lo spazio} enter {Invio} nothing {un altro tasto} other {il segno {key}}}",
+  "lesson_key": "{kind, select, letter {la {key}} capital {la {key} maiuscola} digit {il {key}} zero {lo {key}} elided {l’{key}} space {lo spazio} enter {Invio} nothing {un altro tasto} other {il segno {key}}}",
   "lesson_sign": "{sign, select, comma {la virgola} stop {il punto} semicolon {il punto e virgola} colon {i due punti} question {il punto di domanda} exclamation {il punto esclamativo} apostrophe {l’apostrofo} quote {le virgolette} hyphen {il trattino} other {il segno {key}}}",
   "lesson_finger": "{finger, select, 0 {mignolo sinistro} 1 {anulare sinistro} 2 {medio sinistro} 3 {indice sinistro} 6 {indice destro} 7 {medio destro} 8 {anulare destro} 9 {mignolo destro} other {pollice}}",
   "lesson_way": "{way, select, rest {{finger}, riga centrale} up1 {{finger}, una riga sopra} up2 {{finger}, due righe sopra} down1 {{finger}, una riga sotto} other {{finger}}}",
@@ -34,7 +34,7 @@
   "lesson_intro_challenge": "Per vincere servono {needed} lettere giuste su 100.",
   "lesson_intro_hard": "Con {needed} lettere giuste su 100 vinci una pausa.",
   "lesson_intro_repair": "Arriva in fondo per salvare i tuoi giorni di fila.",
-  "lesson_intro_book": "Scrivi una pagina di {title}.",
+  "lesson_intro_book": "{where}. Se esci, riparti dallo stesso punto.",
   "lesson_intro_book_odd": "Al posto di {odd} scrivi un punto di domanda.",
   "lesson_intro_code": "Premi Invio alla fine di ogni riga. I rientri sono automatici.",
   "lesson_intro_rain": "Scrivi le parole prima che tocchino terra.",
@@ -120,5 +120,12 @@
   "lesson_name_test": "Test di velocità",
   "lesson_name_pairs": "Coppie",
   "lesson_once_more": "Ancora",
-  "lesson_to_free": "Torna a Libero"
+  "lesson_to_free": "Torna a Libero",
+  "lesson_end_page": "Pagina finita!",
+  "lesson_end_chapter": "Fine capitolo!",
+  "lesson_end_book": "Fine!",
+  "lesson_lead_book_over": "Scegli come continuare.",
+  "lesson_pad": "{finger}, sul tastierino",
+  "lesson_num_lock": "Il tastierino non scrive le cifre. Premi Bloc Num.",
+  "lesson_intro_pad": "Dito medio sul 5, il tasto con la lineetta in rilievo. Tra un numero e l’altro premi Invio."
 }

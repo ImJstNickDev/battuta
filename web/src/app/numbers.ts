@@ -4,3 +4,9 @@ const format = new Intl.NumberFormat(getLocale());
 
 /** A whole number as people write it: 12.480 in Italian, 12,480 in English. */
 export const inFigures = (value: number): string => format.format(value);
+
+/** `12.3%`: in a long book one page is less than a hundredth. Nothing but the start is 0%. */
+export const inPercent = (share: number): string =>
+  new Intl.NumberFormat(getLocale(), { style: "percent", maximumFractionDigits: 1 }).format(
+    Math.max(Math.floor(1000 * share), Math.sign(share)) / 1000,
+  );

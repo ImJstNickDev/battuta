@@ -139,4 +139,6 @@ The AGPL-3.0 of the code does not cover this folder. Every file says where it co
 }
 ```
 
+A book stays as its author wrote it. One with words that nobody would use today has a `note` too, in every language of the interface: one plain sentence with the year, which its page shows before the first chapter. Nothing else in the app takes a text from such a book.
+
 What was written for Battuta is under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). [The research page on content](../docs/research/content.md) lists the sources that were checked, and those left out. The app shows all of them in its page about sources.

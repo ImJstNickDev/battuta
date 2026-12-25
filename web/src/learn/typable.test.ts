@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import accents from "../../../shared/vectors/accents.json";
 import { LAYOUTS, loadLayout } from "./content";
-import { fitted, madeOf, spelt, typable } from "./typable";
+import { fitted, madeOf, plain, spelt, typable } from "./typable";
 
 const letters = "abcdefghijklmnopqrstuvwxyz'èò,";
 const words = new Set(["che", "il", "I'm"]);
@@ -34,6 +34,12 @@ it("knows what each keyboard can type", async () => {
     expect(all).not.toContain("\n");
     if (id.startsWith("it-") || id === "us") expect(all.has("ò"), id).toBe(id !== "us");
   }
+});
+
+it("writes what no key has with the keys that everybody has", () => {
+  expect(plain("Ciao 😀. Ti amo ❤️!")).toBe("Ciao. Ti amo!");
+  expect(plain("½ litro, 2½ ore")).toBe("1/2 litro, 2 1/2 ore");
+  expect(plain("Łódź → Tromsø, œuvre, Straße, 3×4")).toBe("Lódź -> Tromso, oeuvre, Strasse, 3x4");
 });
 
 it("writes an accent as an apostrophe where the keyboard has none, as the server does", async () => {
