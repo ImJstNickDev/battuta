@@ -11,15 +11,19 @@ export class Slide {
   readonly #steps: () => readonly Step[];
   readonly #stage: () => Stage | undefined;
   readonly #shift: () => number;
+  readonly #still: () => boolean;
 
-  /** `shift` is where they stand by themselves, and `held` how much of the hand is still felt. */
+  /**
+   * `shift` is where they stand by themselves, `held` how much of the hand is still felt, and
+   * `still` whether the ball is where it has to be.
+   */
   constructor(
     steps: () => readonly Step[],
     stage: () => Stage | undefined,
     shift: () => number,
-    held = () => 1,
+    { held = () => 1, still = () => true }: { held?: () => number; still?: () => boolean } = {},
   ) {
-    [this.#steps, this.#stage, this.#shift] = [steps, stage, shift];
+    [this.#steps, this.#stage, this.#shift, this.#still] = [steps, stage, shift, still];
     const most = $derived.by(() => {
       const [last, room] = [steps().at(-1), stage()];
       return last && room ? Math.max(shift(), endOf(last, room)) : 0;
@@ -46,9 +50,10 @@ export class Slide {
         if (pointerType === "touch") this.#to(this.moved + finger - clientX);
         finger = clientX;
       }),
-      // A step that the keyboard reaches comes into the window.
+      // A step that the keyboard reaches comes into the window. Under a ball on its way the steps
+      // move by themselves, and what they need now is not what they need when it lands.
       on(element, "focusin", ({ target }) => {
-        if (!reached(target)) return;
+        if (!reached(target) || !this.#still()) return;
         const items = [...(element.querySelector("ol")?.children ?? [])];
         const step = this.#steps()[items.findIndex((one) => one.contains(target))];
         const stage = this.#stage();

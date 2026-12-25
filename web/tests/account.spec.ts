@@ -470,4 +470,16 @@ test.describe("on a phone", () => {
     await page.getByRole("button", { name: "Tap to sign in" }).tap();
     await signedIn(page, "Olga");
   });
+
+  test("the field of every question is in the window", async ({ page, installation }) => {
+    await page.goto(`${installation.address}/setup`);
+    // Only when the ball has landed there: the steps slide until then.
+    const there = page.locator("[aria-current=step]");
+    await page.getByRole("textbox", { name: "Token" }).fill(installation.token);
+    await page.keyboard.press("Enter");
+    await expect(there.getByRole("textbox", { name: "Name" })).toBeInViewport({ ratio: 1 });
+    await page.keyboard.type("Ada");
+    await page.keyboard.press("Enter");
+    await expect(there.getByLabel("Password", { exact: true })).toBeInViewport({ ratio: 1 });
+  });
 });

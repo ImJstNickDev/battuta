@@ -55,7 +55,7 @@
     return now + (next - now) * smooth;
   });
   /** The next jump brings back what somebody has moved by hand. */
-  const slide = new Slide(() => steps, () => stage, () => shift, () => 1 - smooth);
+  const slide = new Slide(() => steps, () => stage, () => shift, { held: () => 1 - smooth });
   const { moved } = $derived(slide);
 
   const tops = $derived(steps.map(topOf));

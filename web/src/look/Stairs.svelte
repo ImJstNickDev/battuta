@@ -67,7 +67,7 @@
     const [before, after] = [shiftOf(steps, place, stage), shiftOf(steps, next, stage)];
     return before + (after - before) * smooth;
   });
-  const slide = new Slide(() => steps, () => stage, () => shift);
+  const slide = new Slide(() => steps, () => stage, () => shift, { still: () => place === here });
   const { moved } = $derived(slide);
   const rise = $derived(RISE * (stage?.d ?? 1));
   /** The ball comes in from the left edge. */
