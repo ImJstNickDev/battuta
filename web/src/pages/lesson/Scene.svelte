@@ -1,0 +1,93 @@
+<script lang="ts">
+  import { toTitle } from "../../look/focus";
+  import SpaceBar from "../../look/SpaceBar.svelte";
+  import Stairs from "../../look/Stairs.svelte";
+  import TextButton from "../../look/TextButton.svelte";
+  import Upright from "../../look/Upright.svelte";
+  import { m } from "../../paraglide/messages";
+  import type { Scene } from "./scenes";
+
+  const { scene, onpress }: { scene: Scene; onpress: () => void } = $props();
+
+  const { ground, title, lead, behind, name, detail, ahead, link } = $derived(scene);
+  const here = $derived(behind.length);
+  const steps = $derived([...behind, "", ...ahead]);
+
+  $effect(toTitle);
+</script>
+
+<svelte:head><title>{title} - Battuta</title></svelte:head>
+
+<main class="battuta scene {ground}">
+  <div class="told">
+    <h1>{title}</h1>
+    <p>{lead}</p>
+    {#if link}<TextButton href={link.to} label={link.label} />{/if}
+  </div>
+  <div class="view">
+    <Stairs count={steps.length} {here} from={here - 1} need={300}>
+      {#snippet step(index, state)}
+        {#if index === here}
+          <!-- White only once the ball has struck it. -->
+          <div class="strike" class:soon={state !== "now"}>
+            <h2 style:--letters={Math.max(4, name.length)}><Upright text={name} /></h2>
+            <p><Upright text={detail} /></p>
+            <SpaceBar label={m.lesson_continue()} deaf={700} {onpress} />
+          </div>
+        {:else}<p class="name"><Upright text={steps[index] ?? ""} /></p>{/if}
+      {/snippet}
+    </Stairs>
+  </div>
+</main>
+
+<style>
+  .scene {
+    display: grid;
+    grid-template-rows: auto minmax(26rem, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    min-height: var(--height);
+  }
+
+  .told {
+    z-index: 1;
+    display: grid;
+    gap: calc(14 * var(--d));
+    justify-items: start;
+    margin: calc(44 * var(--d)) var(--margin) 0;
+    font-size: max(1.125rem, calc(26 * var(--d)));
+  }
+
+  .told p {
+    max-width: 30em;
+  }
+
+  h1 {
+    font-size: min(max(2.75rem, calc(104 * var(--d))), 12vw);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  h1:focus-visible {
+    outline: 0;
+  }
+
+  .view {
+    display: grid;
+    overflow: clip;
+    overflow-clip-margin: 4.5rem;
+    min-width: 0;
+  }
+
+  .soon {
+    visibility: hidden;
+  }
+
+  .name {
+    position: absolute;
+    inset: 0;
+    padding: calc(14 * var(--d)) 0 0 max(0.75rem, calc(18 * var(--d)));
+    font-size: max(1rem, calc(21 * var(--d)));
+    font-weight: 700;
+    line-height: 1.2;
+  }
+</style>

@@ -4,6 +4,15 @@ import { defineConfig, devices } from "@playwright/test";
 const external = process.env["BATTUTA_BASE_URL"];
 const local = "http://localhost:8431";
 
+/** The app during development: it can show the page of a lesson with any text. */
+const look = process.env["BATTUTA_LOOK_URL"] ?? "http://127.0.0.1:8434";
+process.env["BATTUTA_LOOK_URL"] = look;
+const development = {
+  command: `pnpm exec vite --port ${new URL(look).port}`,
+  url: look,
+  reuseExistingServer: true,
+};
+
 export default defineConfig({
   testDir: "tests",
   fullyParallel: true,
@@ -16,10 +25,11 @@ export default defineConfig({
     { name: "firefox", use: { ...devices["Desktop Firefox"] } },
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
-  ...(external
-    ? {}
-    : {
-        webServer: {
+  webServer: external
+    ? [development]
+    : [
+        development,
+        {
           command: "cargo run --locked --package battuta",
           cwd: "..",
           url: `${local}/api/health`,
@@ -30,5 +40,5 @@ export default defineConfig({
           },
           timeout: 180_000,
         },
-      }),
+      ],
 });

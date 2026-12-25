@@ -1,0 +1,136 @@
+/** What there is to type at a place, with everything that its page has to say. */
+import params from "../../../../shared/params.json";
+import { characters } from "../../engine/typing";
+import { loadLayout } from "../../learn/content";
+import { usualOf } from "../../learn/path";
+import type { Layout, Names, Stop, StopKind, Unit } from "../../learn/types";
+import { groundOf } from "../../look/stairs";
+import { partsOf } from "../../model";
+import { m } from "../../paraglide/messages";
+import { getLocale } from "../../paraglide/runtime";
+import { app } from "../../state/app.svelte";
+import { type Exercise, exerciseAt } from "../../state/exercise";
+import { named } from "../path/items";
+import type { TypingProps } from "./Typing.svelte";
+import { wayOf } from "./way";
+
+/** How it is typed. Most of the stops are only a text. */
+export type Game = "text" | "rain" | "echo" | "beat";
+
+export interface Task extends Omit<TypingProps, "onfinish" | "onleave"> {
+  readonly place: string;
+  readonly game: Game;
+  readonly layout: Layout;
+  /** Only for what belongs to the path. */
+  readonly unit?: Unit;
+  readonly stop?: Stop;
+  /** Letters right out of 100, for what can be missed. */
+  readonly needed?: number;
+  /** The first text of all. */
+  readonly first: boolean;
+  /** The last page of a book. */
+  readonly last: boolean;
+}
+
+/** What each kind of stop is called, and what there is to do, in one sentence. */
+const KINDS: Readonly<
+  Record<StopKind, readonly [name: () => string, intro: (inputs: { needed: number }) => string]>
+> = {
+  keys: [m.path_keys, m.lesson_intro_keys],
+  mix: [m.path_mix, m.lesson_intro_mix],
+  combos: [m.path_combos, m.lesson_intro_combos],
+  words: [m.path_words, m.lesson_intro_words],
+  sentences: [m.path_sentences, m.lesson_intro_sentences],
+  text: [m.path_text, m.lesson_intro_text],
+  review: [m.path_review, m.lesson_intro_review],
+  sprint: [m.path_sprint, m.lesson_intro_sprint],
+  rain: [m.path_rain, m.lesson_intro_rain],
+  echo: [m.path_echo, m.lesson_intro_echo],
+  beat: [m.path_beat, m.lesson_intro_beat],
+  challenge: [m.path_challenge, m.lesson_intro_challenge],
+  hard: [m.path_hard, m.lesson_intro_hard],
+};
+
+/** The challenge of a week is no stop of a path, and asks for as much as the others like it. */
+const HARD = params.hard.accuracy;
+
+/** Nothing when there is no such place, or when it is still closed. */
+export async function taskAt(asked: string): Promise<Task | undefined> {
+  const exercise = await exerciseAt(asked);
+  if (!exercise) return undefined;
+  const { place, language, text, unit, stop, fresh, seconds, page } = exercise;
+  const [kind = ""] = partsOf(place);
+  const course = await app.courseIn(language);
+  const way = unit && wayOf(course, unit);
+  const state = unit && way?.stopsOf(unit).find((one) => one.place === place)?.state;
+  const onPath = kind === "stop" || kind === "review" || (kind === "hard" && unit !== undefined);
+  if (onPath && (!state || state === "later")) return undefined;
+
+  const layout = await loadLayout(app.settings.layout);
+  const { lines, glue, notes = [] } = text;
+  // Measured with other letters, the text would jump when its own arrive.
+  if (glue === "\n") await (await import("../../look/typefaces")).bring("typeface.code");
+  const first = app.runs.length === 0 && place === `stop:${course.units[0]?.stops[0]?.id ?? ""}`;
+  const needed = stop?.needed ?? (kind === "hard" ? HARD : undefined);
+  const game =
+    stop?.kind === "rain" || stop?.kind === "echo" || stop?.kind === "beat" ? stop.kind : "text";
+  return {
+    place,
+    language,
+    layout,
+    lines,
+    glue,
+    game,
+    first,
+    last: page?.last ?? false,
+    ...(await wordsOf(exercise, first)),
+    // Nobody can fail the first text of all, nor a game by going on.
+    manner: first || game !== "text" ? "stop" : exercise.manner,
+    fresh: [...fresh].join(""),
+    known: new Set([...(unit?.known ?? []), ...characters(lines.join(glue))]),
+    usual: way?.usual ?? usualOf(app.runs, language),
+    notes: notes.map((note: Names) => (Object.keys(note).length > 0 ? named(note) : "")),
+    ground: groundOf(((unit ?? app.path?.unit)?.number ?? 1) - 1),
+    ...(seconds !== undefined && { seconds }),
+    ...(needed !== undefined && { needed }),
+    ...(unit && (onPath || kind === "skip") && { unit }),
+    ...(stop && { stop }),
+  };
+}
+
+/** Its name, and what there is to do. */
+async function wordsOf(
+  { place, text, stop, page, seconds }: Exercise,
+  first: boolean,
+): Promise<{ readonly name: string; readonly intro: string }> {
+  const [kind = "", folder = "", title = "", paragraph, character] = partsOf(place);
+  if (kind === "book") {
+    const mark = { paragraph: Number(paragraph), character: Number(character) };
+    const { loadBook } = await import("../../learn/books");
+    const { title: name } = await loadBook(`${folder}/${title}`, mark);
+    const odd = page?.odd ?? "";
+    const list = new Intl.ListFormat(getLocale()).format(characters(odd));
+    return {
+      name,
+      intro: odd ? m.lesson_intro_book_odd({ odd: list }) : m.lesson_intro_book({ title: name }),
+    };
+  }
+  if (kind === "repair") return { name: m.path_review(), intro: m.lesson_intro_repair() };
+  if (kind === "pairs") return { name: m.lesson_name_pairs(), intro: m.lesson_intro_pairs() };
+  if (kind === "test")
+    return {
+      name: m.lesson_name_test(),
+      intro: seconds ? m.lesson_intro_test() : m.lesson_intro_words(),
+    };
+  const [name, intro] = KINDS[stop?.kind ?? "hard"];
+  if (first) return { name: name(), intro: m.lesson_first() };
+  if (text.glue === "\n")
+    return {
+      name: kind === "code" ? m.lesson_name_code() : name(),
+      intro: stop?.needed
+        ? m.lesson_intro_challenge({ needed: stop.needed })
+        : m.lesson_intro_code(),
+    };
+  if (kind === "review") return { name: name(), intro: m.lesson_intro_review_added() };
+  return { name: name(), intro: intro({ needed: stop?.needed ?? HARD }) };
+}

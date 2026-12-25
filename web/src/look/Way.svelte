@@ -5,13 +5,15 @@
     /** With a time instead, it fills by the clock once it has `begun`. */
     seconds?: number;
     begun?: boolean;
+    /** The clock stands still. */
+    paused?: boolean;
   }
 
-  const { share = 0, seconds = 0, begun = false }: Props = $props();
+  const { share = 0, seconds = 0, begun = false, paused = false }: Props = $props();
 </script>
 
 <!-- How much of the stop is behind. -->
-<div class="bar" class:clock={seconds > 0 && begun} style:--time="{seconds}s" aria-hidden="true">
+<div class="bar" class:clock={seconds > 0 && begun} class:paused style:--time="{seconds}s" aria-hidden="true">
   <i style:transform="translateX({100 * share - 100}%)"></i>
 </div>
 
@@ -26,6 +28,10 @@
 
   .clock i {
     animation: pass var(--time) linear forwards;
+  }
+
+  .paused i {
+    animation-play-state: paused;
   }
 
   @keyframes pass {

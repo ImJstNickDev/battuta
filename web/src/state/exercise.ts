@@ -5,7 +5,7 @@
 import params from "../../../shared/params.json" with { type: "json" };
 import { replay } from "../engine/replay";
 import { characters, isBlank } from "../engine/typing";
-import { type Bookmark, bookmarkOf, loadBook, pageOf } from "../learn/books";
+import type { Bookmark } from "../learn/books";
 import { hasPart, LANGUAGES, loadLayout } from "../learn/content";
 import { AGAIN, GAMES, testAt, tempoOf } from "../learn/free";
 import { branchPathOf, findStop, pathOf, usualOf } from "../learn/path";
@@ -217,6 +217,8 @@ async function book(place: string): Promise<Made | undefined> {
   const [, folder = "", name = "", paragraph, character] = partsOf(place);
   const id = `${folder}/${name}`;
   if (!hasPart(`books/${id}`)) return undefined;
+  // Nobody meets a book before the end of the path.
+  const { bookmarkOf, loadBook, pageOf } = await import("../learn/books");
   const mark: Bookmark =
     paragraph === undefined
       ? bookmarkOf(id, app.runs)

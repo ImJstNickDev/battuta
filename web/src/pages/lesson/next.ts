@@ -1,0 +1,57 @@
+/** What comes after a text: the ball lands on it. */
+import { partsOf } from "../../model";
+import { m } from "../../paraglide/messages";
+import { app, type Outcome } from "../../state/app.svelte";
+import { named, rowOf } from "../path/items";
+import type { Task } from "./task";
+import { wayOf } from "./way";
+
+export interface Next {
+  readonly name: string;
+  readonly detail: string;
+  /** Where it is typed. Nothing for the path. */
+  readonly place?: string;
+  /** Stops still to do in the unit, its challenge too. */
+  readonly left: number;
+  /** It is the same text, to be tried again. */
+  readonly again?: boolean;
+}
+
+/** Not a part of the path: somebody has chosen it. */
+export const isFree = (place: string): boolean => /^(?:test|game|code|pairs|text):/u.test(place);
+
+const HOME: Pick<Next, "detail" | "left"> = { detail: "", left: 0 };
+
+export function nextOf(task: Task, { passed, opened }: Outcome): Next {
+  const { place, unit, stop, name, needed } = task;
+  const [kind = "", folder = "", title = ""] = partsOf(place);
+  // The page after this one, unless the book is over.
+  if (kind === "book" && !task.last)
+    return { ...HOME, name: m.lesson_next_page(), place: `book:${folder}.${title}` };
+  // Of what somebody has chosen there is always more.
+  if (isFree(place)) return { ...HOME, name: m.lesson_once_more(), detail: name, place };
+  const { path, course } = app;
+  const way = (unit && course && wayOf(course, unit)) ?? path;
+  const same = unit && way?.stopsOf(unit).find((one) => one.place === place);
+  // Unless a review has come before it: that one is next.
+  if (passed === false && same?.state !== "later") {
+    const detail = m.path_challenge_task({ needed: needed ?? 0 });
+    return { name, detail, place, left: 0, again: true };
+  }
+  if (opened)
+    return {
+      ...HOME,
+      name: named(opened.names),
+      detail: m.path_next_unit({ number: opened.number }),
+    };
+  if (!way || way.finished) return { ...HOME, name: m.path_name() };
+  const { items } = rowOf(way, way.unit, { name: "", hint: "" });
+  const now = items.find((item) => item.state === "now");
+  if (!now?.place) return { ...HOME, name: named(way.unit.names) };
+  // An old stop, done again, says nothing of the unit that is open.
+  const left =
+    stop && unit?.id === way.unit.id
+      ? items.filter(({ state, extra }) => state !== "done" && !extra).length
+      : 0;
+  return { name: now.name, detail: now.time, place: now.place, left };
+}

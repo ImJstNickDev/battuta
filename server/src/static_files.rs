@@ -62,13 +62,12 @@ impl Site {
 async fn serve(State(site): State<Site>, uri: Uri, headers: HeaderMap) -> Response {
     let path = uri.path();
     let asset = site.find(path).or_else(|| {
-        // Addresses without an extension belong to the app. A missing file must
-        // stay a 404: after an upgrade, an old tab asks for scripts that are
-        // gone, and HTML in their place would break it in confusing ways.
-        let page = !path
-            .rsplit('/')
-            .next()
-            .is_some_and(|name| name.contains('.'));
+        // Files stand at the root and below `/assets/`: any other address is a page
+        // of the app, such as `/type/stop:it.fj.3`. A missing file must stay a 404:
+        // after an upgrade, an old tab asks for scripts that are gone, and HTML in
+        // their place would break it in confusing ways.
+        let name = path.trim_start_matches('/');
+        let page = !name.starts_with("assets/") && (name.contains('/') || !name.contains('.'));
         page.then(|| site.find("/index.html")).flatten()
     });
     let Some(asset) = asset else {
@@ -251,7 +250,7 @@ mod tests {
 
     #[tokio::test]
     async fn app_addresses_get_the_page_and_missing_files_do_not() {
-        for path in ["/", "/progress", "/settings/keyboard"] {
+        for path in ["/", "/progress", "/type/stop:it.fj.3"] {
             let (status, headers, bytes) = request(path, &[]).await;
             assert_eq!(
                 (status, &bytes[..]),

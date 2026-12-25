@@ -298,10 +298,37 @@ describe("begin", () => {
   it("says what went wrong, and that the ball waits", () => {
     start({});
     press("ik");
-    expect(slips).toEqual([{ wanted: "l", typed: "k", next: " ", held: true }]);
+    expect(slips).toEqual([{ cell: 1, wanted: "l", typed: "k", next: " ", held: true }]);
+    // The hands do not wait for a hesitation.
+    expect(told.at(-1)).toBe("needs l");
     start({ manner: "flow" });
     press("ik");
-    expect(slips).toEqual([{ wanted: "l", typed: "k", next: " ", held: false }]);
+    expect(slips).toEqual([{ cell: 1, wanted: "l", typed: "k", next: " ", held: false }]);
+    expect(told).not.toContain("needs l");
+    start({ patience: Number.POSITIVE_INFINITY });
+    press("ik");
+    expect(told).not.toContain("needs l");
+  });
+
+  it("tells where the word began again", () => {
+    start({ manner: "word" });
+    press("il gax");
+    expect(slips).toEqual([{ cell: 5, wanted: "t", typed: "x", next: "t", held: false }]);
+    expect(told.findLast((line) => line.startsWith("@"))).toBe("@3");
+  });
+
+  it("tells how many letters were skipped or added when it puts the text right", () => {
+    const moved: number[] = [];
+    const onrealign = (letters: number) => moved.push(letters);
+    start({ manner: "flow", onrealign });
+    press("il gtto dorme");
+    expect(moved).toEqual([1]);
+    start({ manner: "flow", onrealign });
+    press("il gaxtto dorme");
+    expect(moved).toEqual([1, -1]);
+    start({ onrealign });
+    press("il gtatto dorme");
+    expect(moved).toEqual([1, -1]);
   });
 
   it("says every key, and which one ends a line", () => {
@@ -334,8 +361,8 @@ describe("begin", () => {
     press(" ");
     expect(told).toEqual(["@0"]);
     press("\nax");
-    expect(told).toEqual(["@0", "0=1", "@3", "begun", "3=1", "@4", "4=2"]);
-    expect(slips).toEqual([{ wanted: "\n", typed: "x", next: "b", held: true }]);
+    expect(told).toEqual(["@0", "0=1", "@3", "begun", "3=1", "@4", "4=2", "needs \n"]);
+    expect(slips).toEqual([{ cell: 4, wanted: "\n", typed: "x", next: "b", held: true }]);
     press("\nb");
     expect(told.filter((line) => line.includes("words"))).toEqual([
       "0 words, 0.88",

@@ -1,0 +1,52 @@
+import { readFileSync } from "node:fs";
+import { beforeAll, describe, expect, it } from "vitest";
+import type { Layout } from "../../learn/types";
+import { overwriteGetLocale } from "../../paraglide/runtime";
+import { directions, nameOf, spelled } from "./say";
+
+const layout = (id: string): Layout =>
+  JSON.parse(
+    readFileSync(new URL(`../../../../content/layouts/${id}.json`, import.meta.url), "utf8"),
+  );
+const italian = layout("it-linux");
+
+beforeAll(() => overwriteGetLocale(() => "it"));
+
+describe("what is said of a key", () => {
+  it("names it as in a sentence", () => {
+    expect(["s", "S", " ", "\n", "4", ",", "{", "è", ""].map(nameOf)).toEqual([
+      "la s",
+      "la S maiuscola",
+      "lo spazio",
+      "Invio",
+      "il 4",
+      "la virgola",
+      "il segno {",
+      "la è",
+      "un altro tasto",
+    ]);
+  });
+
+  it("tells the finger and the way from where it rests", () => {
+    expect(directions(italian, "f")).toBe("f: indice sinistro, dove riposa.");
+    expect(directions(italian, " ")).toBe("lo spazio: pollice.");
+    expect(directions(italian, "t")).toBe(
+      "t: indice sinistro, una fila sopra, un tasto più a destra.",
+    );
+    expect(directions(italian, "N")).toBe(
+      "la N maiuscola: tieni premuto Maiusc con il mignolo sinistro, indice destro, una fila sotto, un tasto più a sinistra.",
+    );
+    expect(directions(italian, "@")).toBe(
+      "il segno @: tieni premuto AltGr con il pollice destro, mignolo destro, dove riposa.",
+    );
+  });
+
+  it("says both presses of a dead key", () => {
+    expect(directions(layout("us-intl-windows"), "ò")).toMatch(/, poi .*anulare destro/u);
+    expect(directions(italian, "字")).toBe("");
+  });
+
+  it("spells what nobody can read", () => {
+    expect([spelled("fjf"), spelled("casa"), spelled("è")]).toEqual(["f j f", "casa", "è"]);
+  });
+});

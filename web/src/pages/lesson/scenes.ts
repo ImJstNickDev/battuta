@@ -1,0 +1,112 @@
+/** What there is to see after the end of a stop, one scene at a time. */
+import params from "../../../../shared/params.json";
+import { inFigures } from "../../app/numbers";
+import { levelName } from "../../app/levels";
+import type { Ground } from "../../app/Page.svelte";
+import { groundOf } from "../../look/stairs";
+import type { Settings } from "../../model";
+import { m } from "../../paraglide/messages";
+import type { Outcome } from "../../state/app.svelte";
+import type { Course, Unit } from "../../learn/types";
+import { named, weekday } from "../path/items";
+
+export interface Scene {
+  readonly ground: Ground;
+  readonly title: string;
+  readonly lead: string;
+  /** Steps behind, the white one where the ball lands, and those to come. */
+  readonly behind: readonly string[];
+  readonly name: string;
+  readonly detail: string;
+  readonly ahead: readonly string[];
+  /** Another way to go on. */
+  readonly link?: { readonly label: string; readonly to: string };
+}
+
+const NAMES = params.level.names.map(([, name]) => String(name));
+
+/**
+ * First what the typing has opened, then what the day has given, then what comes with the points.
+ * Whatever is missing here has not happened.
+ */
+export function scenesOf(
+  { before, after, streak, firstToday, opened, pause, won, run }: Outcome,
+  unit: Unit | undefined,
+  course: Course,
+  form: Settings["form"],
+): readonly Scene[] {
+  const scenes: Scene[] = [];
+
+  const section =
+    opened && opened.group !== unit?.group
+      ? course.sections.find(({ id }) => id === opened.group)
+      : undefined;
+  if (opened && section) {
+    const last = course.sections.find(({ id }) => id === unit?.group);
+    const { units } = section;
+    scenes.push({
+      ground: groundOf(opened.number - 1),
+      title: m.lesson_scene_section({ name: named(section.names) }),
+      lead: m.lesson_scene_section_more({ units: units.length }),
+      behind: last ? [named(last.names)] : [],
+      name: named(opened.names),
+      detail: m.path_next_unit({ number: opened.number }),
+      ahead: units.slice(1, 5).map(({ names }) => named(names)),
+    });
+  }
+
+  if (firstToday && streak.days > 0) {
+    const { days, longest } = streak;
+    const past = Math.min(3, days - 1);
+    const best = days > 3 && days === longest;
+    scenes.push({
+      ground: "sky",
+      title: m.lesson_scene_streak({ days }),
+      lead: best ? m.lesson_scene_streak_best() : m.lesson_scene_streak_more({ next: days + 1 }),
+      behind: Array.from({ length: past }, (_, index) => weekday(run.day, index - past)),
+      name: inFigures(days),
+      detail: m.lesson_scene_done({ count: days }),
+      ahead: [m.path_tomorrow(), weekday(run.day, 2), weekday(run.day, 3)],
+    });
+  }
+
+  if (pause) {
+    scenes.push({
+      ground: "mint",
+      title: m.lesson_scene_pause(),
+      lead: m.lesson_scene_pause_more(),
+      behind: [m.lesson_today()],
+      name: m.lesson_scene_pause_name({ count: streak.pauses }),
+      detail: m.lesson_scene_pause_aside({ most: params.streak.pauses }),
+      ahead: ["", "", ""],
+    });
+  }
+
+  if (after.name !== before.name) {
+    const at = NAMES.indexOf(after.name);
+    const name = levelName(after.name, form);
+    scenes.push({
+      ground: "lilac",
+      title: m.lesson_scene_level({ name }),
+      lead: m.lesson_scene_level_more({ level: after.number }),
+      behind: NAMES.slice(Math.max(0, at - 2), at).map((one) => levelName(one, form)),
+      name,
+      detail: m.lesson_scene_level_name({ level: after.number }),
+      ahead: NAMES.slice(at + 1, at + 4).map((one) => levelName(one, form)),
+    });
+  }
+
+  if (won.length > 0) {
+    scenes.push({
+      ground: "sun",
+      title: m.lesson_scene_prize({ count: won.length }),
+      lead: m.lesson_scene_prize_more(),
+      behind: [],
+      name: m.lesson_scene_prize_name({ count: won.length }),
+      detail: "",
+      ahead: ["", "", "", ""],
+      link: { label: m.lesson_scene_prize_see(), to: "/shop" },
+    });
+  }
+  return scenes;
+}

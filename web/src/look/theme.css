@@ -11,6 +11,8 @@
   --you-on-strike: #00606b;
   /* A letter taken wrong, on the ink. */
   --wrong: light-dark(#ff8f80, #ffc0b6);
+  /* And on the white, while the ball waits for the right one. */
+  --wrong-on-strike: #9c000a;
   /* atan(5 / 12), the slope of the columns of a keyboard. */
   --lean: 22.62deg;
 
@@ -151,6 +153,7 @@
     --done: CanvasText;
     --on-done: Canvas;
     --wrong: Canvas;
+    --wrong-on-strike: ButtonText;
 
     forced-color-adjust: none;
   }

@@ -1,0 +1,633 @@
+<script lang="ts" module>
+  import type { Deed } from "../../engine/typing";
+  import type { Typed } from "../../state/app.svelte";
+
+  /** What a game adds to a text. */
+  export interface Rules {
+    /** The ball stays on the letters, and does not jump over the words. */
+    readonly flat?: boolean;
+    /** The page is here, with the ball. What it gives back is called at the end. */
+    open?(ball: HTMLElement): () => void;
+    /** A key has typed something, and the ball is above the letter at `position`. */
+    press?(did: Deed["did"], position: number): void;
+    /** The first key press, and every time that the page stops or goes on. */
+    run?(going: boolean): void;
+  }
+
+  /** Everything but the place, which only the page knows. */
+  export type Written = Omit<Typed, "place">;
+
+  export interface TypingProps {
+    /** What is being done, for who listens. */
+    name: string;
+    /** Of the text. */
+    language: string;
+    ground: string;
+    lines: readonly string[];
+    glue?: Glue;
+    manner?: Manner;
+    layout: Layout;
+    /** Every character met so far: the keys of the others are not drawn. */
+    known: ReadonlySet<string>;
+    /** Letters that have just arrived: the hands show them at once. */
+    fresh?: string;
+    /** Letters a minute, as a rule. */
+    usual: number;
+    /** What to do, in one sentence, until the first letter. */
+    intro: string;
+    /** What each line is for. */
+    notes?: readonly string[];
+    /** It ends with its time, not with its text. */
+    seconds?: number;
+    onfinish: (written: Written) => void;
+    onleave: () => void;
+  }
+</script>
+
+<script lang="ts">
+  import { type Snippet, untrack } from "svelte";
+  import { begin, type Slip } from "../../engine/session";
+  import { characters, isBlank } from "../../engine/typing";
+  import type { Layout } from "../../learn/types";
+  import Hands from "../../look/Hands.svelte";
+  import Way from "../../look/Way.svelte";
+  import { worn } from "../../look/worn.svelte";
+  import type { Glue, Manner } from "../../model";
+  import { m } from "../../paraglide/messages";
+  import { app } from "../../state/app.svelte";
+  import { prepareSounds, soundKey } from "../../state/sounds";
+  import Count from "./Count.svelte";
+  import Lost from "./Lost.svelte";
+  import { directions, nameOf, spelled } from "./say";
+  import { Stay } from "./stay.svelte";
+  import { TextPage } from "./text";
+  import You from "./You.svelte";
+
+  interface Props extends TypingProps {
+    rules?: Rules;
+    /** In place of the words in a row: what the game counts. */
+    counter?: Snippet;
+    /** The text is typed from memory: neither the hands nor the voice may give it away. */
+    memory?: boolean;
+    /** And now it cannot be seen. */
+    veiled?: boolean;
+    /** What to say to who listens in place of the next letter. */
+    told?: string;
+  }
+
+  const {
+    name,
+    language,
+    ground,
+    lines,
+    glue = " ",
+    manner = "stop",
+    layout,
+    known,
+    fresh = "",
+    usual,
+    intro,
+    notes,
+    seconds = 0,
+    onfinish,
+    onleave,
+    rules,
+    counter,
+    memory = false,
+    veiled = false,
+    told,
+  }: Props = $props();
+
+  /** After so many wrong keys in a row, somebody is looking at their hands. */
+  const STUCK = 5;
+  /** Without a key for so long, there is time to listen. */
+  const PAUSE = 500;
+  const HOUR = 3_600_000;
+
+  const code = $derived(glue === "\n");
+  const helped = $derived(app.settings.hands !== "never");
+  const words = $derived({
+    space: m.hands_space(),
+    shift: m.hands_shift(),
+    altGr: m.hands_alt_gr({ system: layout.system }),
+    enter: m.hands_enter(),
+    backspace: m.hands_backspace(),
+    tab: m.hands_tab(),
+  });
+
+  let frame: HTMLElement;
+  let later: HTMLElement;
+  let lit: HTMLElement;
+  let typed: HTMLElement;
+  let gap: HTMLElement;
+  let jumps: SVGElement;
+  let ball = $state<HTMLElement>();
+
+  let wanted = $state<string>();
+  let row = $state(0);
+  let run = $state(0);
+  let share = $state(0);
+
+  const stay = new Stay(() => onleave());
+
+  // svelte-ignore state_referenced_locally
+  let note = $state(intro);
+  let noted = $state(true);
+  let spoken = $state("");
+
+  /** The words come after the letter has turned red: they take room, and a key press must not. */
+  function say(text: string): void {
+    noted = true;
+    requestAnimationFrame(() => setTimeout(() => (note = text)));
+  }
+
+  $effect(() => {
+    if (stay.leaving) spoken = m.lesson_leaving();
+  });
+
+  // Settings may change under the hands, from another device: the text does not start again.
+  $effect(() => untrack(() => ball && stay.field && play(stay.field, ball)));
+
+  function play(input: HTMLTextAreaElement, you: HTMLElement) {
+    const cells = characters(lines.join(glue));
+    const page = new TextPage(
+      { frame, later, lit, typed, ball: you, gap, jumps },
+      lines,
+      glue,
+      (line) => (row = line),
+      rules?.flat,
+    );
+    let position = 0;
+    /** The letter that the note is about: once it is behind, the note goes. */
+    let about = -1;
+    let stuck = 0;
+    let slipped = "";
+    let quiet: ReturnType<typeof setTimeout> | undefined;
+    let fading: ReturnType<typeof setTimeout> | undefined;
+
+    /** The mistake, the word that begins, and the letter with the way to it. */
+    const speak = () => {
+      const end = cells.findIndex((cell, at) => at > position && isBlank(cell));
+      const word = cells.slice(position, end < 0 ? cells.length : end).join("");
+      const starts = position === 0 || isBlank(cells[position - 1]);
+      const next = cells[position];
+      const hidden = memory && !slipped;
+      const text = [
+        slipped,
+        told ?? "",
+        starts && !hidden && word.length > 1 ? `${spelled(word)}.` : "",
+        next === undefined || hidden ? "" : directions(layout, next),
+      ].join(" ");
+      // The same words a second time would not be heard.
+      spoken = text === spoken ? `${text}\u00A0` : text;
+      slipped = "";
+    };
+    const listen = () => {
+      clearTimeout(quiet);
+      quiet = setTimeout(speak, PAUSE);
+    };
+
+    const slip = ({ cell, wanted: right, typed: key, held }: Slip) => {
+      const again = manner === "word" && !held;
+      if (!held && !again) return;
+      page.bump(cell);
+      about = cell;
+      stuck += 1;
+      const both = { typed: nameOf(key), wanted: nameOf(right) };
+      slipped = again ? m.lesson_slip_word(both) : m.lesson_slip(both);
+      say(stuck < STUCK || again ? slipped : m.lesson_slip_again(both));
+    };
+
+    void prepareSounds();
+    const pace = 60_000 / usual;
+    const session = begin(input, {
+      lines,
+      glue,
+      manner,
+      page: {
+        mark: (cell, mark) => page.mark(cell, mark),
+        moveCaret(cell) {
+          position = cell;
+          page.moveCaret(cell);
+        },
+        destroy: () => page.destroy(),
+      },
+      fresh: new Set(memory ? "" : fresh),
+      patience: memory
+        ? HOUR
+        : { always: 0, new: Math.max(900, 3 * pace), never: Number.POSITIVE_INFINITY }[
+            app.settings.hands
+          ],
+      onneed: (character) => (wanted = character),
+      onbegin() {
+        stay.begun = true;
+        noted = false;
+      },
+      onpress(did, key, ends) {
+        soundKey(key, did === "wrong" || did === "held", ends);
+        stay.leaving = false;
+        if (did === "right") stuck = 0;
+        if (about >= 0 && position > about) {
+          about = -1;
+          noted = false;
+        }
+        rules?.press?.(did, position);
+        listen();
+      },
+      onslip: slip,
+      onrealign(letters) {
+        const count = Math.abs(letters);
+        slipped = letters > 0 ? m.lesson_skipped({ count }) : m.lesson_added({ count });
+        say(slipped);
+        clearTimeout(fading);
+        fading = setTimeout(() => (noted = about >= 0), 4000);
+      },
+      onword(now, behind) {
+        run = now;
+        share = behind;
+      },
+      onfinish({ strokes, at }) {
+        stay.over = true;
+        clearTimeout(quiet);
+        onfinish({ lines, glue, manner, strokes, at });
+      },
+    });
+    ending = () => session.finish();
+    const close = rules?.open?.(you);
+    input.focus({ preventScroll: true });
+    listen();
+    return () => {
+      clearTimeout(quiet);
+      clearTimeout(fading);
+      close?.();
+      session.stop();
+    };
+  }
+
+  let ending: (() => void) | undefined;
+  /** Milliseconds left. The time stands still while nobody can type. */
+  // svelte-ignore state_referenced_locally
+  let left = 1000 * seconds;
+  $effect(() => {
+    if (!stay.going) return;
+    rules?.run?.(true);
+    const since = performance.now();
+    const clock = seconds > 0 ? setTimeout(() => ending?.(), left) : undefined;
+    return () => {
+      clearTimeout(clock);
+      left -= performance.now() - since;
+      rules?.run?.(false);
+    };
+  });
+</script>
+
+<svelte:head><title>{name} - Battuta</title></svelte:head>
+<svelte:window onkeydown={stay.onkeydown} onbeforeunload={stay.onbeforeunload} />
+
+<main class="battuta lesson {ground}" class:code class:unhelped={!helped}>
+  <header>
+    <button type="button" onclick={stay.leave}>{stay.label}</button>
+    <Way {share} {seconds} begun={stay.begun} paused={!stay.going} />
+    <div class="count" class:shown={counter !== undefined || run > 1}>
+      {#if counter}{@render counter()}{:else}<Count value={run} /><span>{m.lesson_in_a_row({ count: 2 })}</span>{/if}
+    </div>
+  </header>
+
+  <h1 class="unseen">{name}</h1>
+  <div
+    class="reading"
+    bind:this={frame}
+    style:--size={app.settings.size}
+    style:--face={code ? '"typeface.code", monospace' : `"${worn.typeface}", "Atkinson Next", sans-serif`}
+  >
+    <div class="rows" class:flat={rules?.flat} class:memory class:veiled lang={language} aria-hidden="true">
+      <div class="window next"><div class="sheet" bind:this={later}></div></div>
+      <div class="window light"><div class="sheet" bind:this={lit}></div></div>
+      <div class="window dark"><div class="sheet" bind:this={typed}></div></div>
+      <i class="gap" bind:this={gap}><b>{m.hands_enter()}</b></i>
+      <svg class="jumps" bind:this={jumps}></svg>
+      <You bind:ball />
+    </div>
+    {#if told === undefined}<p class="unseen" id="text" lang={language}>{lines.join(glue)}</p>{/if}
+    <textarea
+      aria-label={m.lesson_field()}
+      aria-describedby="intro text"
+      autocapitalize="off"
+      autocomplete="off"
+      autocorrect="off"
+      spellcheck="false"
+      bind:this={stay.field}
+      onblur={stay.onblur}
+      onfocus={stay.onfocus}
+    ></textarea>
+    <Lost shown={stay.lost} />
+  </div>
+
+  <p class="unseen" id="intro">{intro}</p>
+  <div class="notes" aria-hidden="true">
+    <p class:off={!noted || stay.leaving} class:strong={stay.begun}>{note}</p>
+    <p class:off={noted || stay.leaving}>{notes?.[row] ?? ""}</p>
+    <p class="strong" class:off={!stay.leaving}>{m.lesson_leaving()}</p>
+  </div>
+  <p class="unseen" role="status">{spoken}</p>
+  {#if helped}<div class="guide"><Hands {layout} {known} {wanted} {words} /></div>{/if}
+</main>
+
+<style>
+  .lesson {
+    display: grid;
+    grid-template-rows: auto auto auto minmax(15rem, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    min-height: var(--height);
+    padding: 0 var(--margin);
+  }
+
+  header {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, 40rem) minmax(max-content, 1fr);
+    gap: 2.5rem;
+    align-items: center;
+    min-height: 4.5rem;
+  }
+
+  header button {
+    justify-self: start;
+    text-decoration: underline 1px;
+    text-underline-offset: 0.25em;
+  }
+
+  header button:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .count {
+    display: flex;
+    gap: 0.625rem;
+    justify-content: end;
+    align-items: center;
+    visibility: hidden;
+    line-height: 1.15;
+  }
+
+  .count.shown {
+    visibility: visible;
+  }
+
+  .count :global(span) {
+    max-width: 8.5em;
+    text-wrap: balance;
+  }
+
+  .reading {
+    /* The longest line fits in the window, if its letters stay big enough to read. */
+    --type: clamp(
+      1.75rem,
+      min(calc(54 * var(--d) * var(--size)), calc((100vw - 2 * var(--margin) - 1rem) / var(--ems, 26))),
+      calc(4.5rem * var(--size))
+    );
+    --band: calc(1.9 * var(--type));
+    --row: calc(2.45 * var(--type));
+    --ball: calc(1.1 * var(--type));
+    /* Rows to come that are in sight. */
+    --ahead: 1;
+    --at: calc(2.3 * var(--type));
+    --tall: var(--band);
+
+    position: relative;
+    margin: 0 calc(-1 * var(--margin));
+    padding: var(--at) var(--margin) 0;
+    font-family: var(--face);
+    font-size: var(--type);
+    font-weight: 500;
+    font-kerning: none;
+    font-variant-ligatures: none;
+  }
+
+  /* Code is read by its shape: more of it at once, and smaller. */
+  .code .reading {
+    --type: clamp(
+      1.5rem,
+      min(calc(40 * var(--d) * var(--size)), calc((100vw - 2 * var(--margin) - 1rem) / var(--ems, 26))),
+      calc(3.25rem * var(--size))
+    );
+    --row: calc(2.2 * var(--type));
+    --ahead: 2;
+  }
+
+  .unhelped .reading {
+    --ahead: 3;
+  }
+
+  /* There is no room for the hands here. */
+  @media (max-width: 39rem) {
+    .reading {
+      --ahead: 3;
+    }
+  }
+
+  .rows {
+    position: relative;
+    height: calc(var(--band) / 2 + (var(--ahead) + 0.5) * var(--row));
+  }
+
+  /* The three windows look on the same text, and each one shows its part. */
+  .window {
+    position: absolute;
+    inset: 0;
+    line-height: var(--row);
+  }
+
+  .sheet {
+    position: relative;
+    margin-top: calc((var(--band) - var(--row)) / 2);
+    white-space: pre-wrap;
+    transition: transform 160ms ease-out;
+  }
+
+  .sheet :global(.away) {
+    visibility: hidden;
+  }
+
+  .next {
+    clip-path: inset(var(--band) -100vw 0);
+  }
+
+  .light,
+  .dark {
+    bottom: auto;
+    height: var(--band);
+    clip-path: inset(0 -100vw);
+  }
+
+  .light::before,
+  .dark::before {
+    position: absolute;
+    inset: 0 -100vw;
+    background: var(--strike);
+    content: "";
+  }
+
+  .light {
+    color: var(--on-strike);
+  }
+
+  .dark {
+    color: var(--on-done);
+  }
+
+  .dark::before {
+    background: var(--done);
+  }
+
+  /* On a phone the lines break, and no word stays alone. */
+  .sheet :global(p) {
+    text-wrap: balance;
+  }
+
+  .code .sheet :global(p) {
+    text-wrap: wrap;
+  }
+
+  /* The letter to type has the colour of the ball above it, and of its key. */
+  .light :global(.now) {
+    color: var(--you-on-strike);
+  }
+
+  .light :global(.wrong) {
+    color: var(--wrong-on-strike);
+  }
+
+  .dark :global(.wrong) {
+    color: var(--wrong);
+  }
+
+  /* A letter that slipped keeps its line, right or wrong as it is now. */
+  .sheet :global(:is(.wrong, .slipped)) {
+    text-decoration: underline 0.1em;
+    text-underline-offset: 0.2em;
+    text-decoration-skip-ink: none;
+  }
+
+  .dark :global(.slipped) {
+    text-decoration-color: var(--wrong);
+  }
+
+  /* From memory there is only what was typed, and the letter that was wrong. */
+  .memory .next .sheet,
+  .veiled .light .sheet,
+  .veiled .light :global(.now) {
+    color: transparent;
+  }
+
+  .veiled .light :global(.wrong) {
+    color: var(--wrong-on-strike);
+  }
+
+  /* Where the space goes, in the same colour. */
+  .gap {
+    position: absolute;
+    top: calc(1.26 * var(--type));
+    left: -0.2em;
+    width: 0.4em;
+    height: 0.12em;
+    visibility: hidden;
+    background: var(--you-on-strike);
+  }
+
+  .gap:global(.here) {
+    visibility: visible;
+  }
+
+  /* Enter has its name, as on the key. */
+  .gap b {
+    position: absolute;
+    bottom: 0.35em;
+    left: 0.1em;
+    visibility: hidden;
+    color: var(--you-on-strike);
+    font:
+      700 0.45em "Atkinson Next",
+      sans-serif;
+  }
+
+  .gap:global(.enter) b {
+    visibility: visible;
+  }
+
+  .jumps {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    overflow: visible;
+    fill: none;
+    stroke: var(--done);
+    stroke-width: calc(0.125 * var(--type));
+  }
+
+  .flat .jumps,
+  .jumps :global(g:not(.on)),
+  .jumps :global(.stumbled) {
+    visibility: hidden;
+  }
+
+  textarea {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    resize: none;
+  }
+
+  /* All the lines lie in the same place, and change without moving anything. */
+  .notes {
+    display: grid;
+    align-items: start;
+    min-height: 1.75rem;
+    margin: calc(10 * var(--d)) 0;
+    font-size: max(1.125rem, calc(22 * var(--d)));
+    line-height: 1.75rem;
+    text-align: center;
+  }
+
+  .notes p {
+    grid-area: 1 / 1;
+  }
+
+  .strong {
+    font-weight: 700;
+  }
+
+  .off {
+    visibility: hidden;
+  }
+
+  .guide {
+    position: relative;
+  }
+
+  @media (max-width: 860px) {
+    header {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 1rem;
+    }
+
+    .count {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sheet {
+      transition: none;
+    }
+
+    .jumps {
+      display: none;
+    }
+  }
+</style>

@@ -6,6 +6,8 @@ import type { Surface } from "./surface";
 import { characters, type Deed, isBlank, Typing } from "./typing";
 
 export interface Slip {
+  /** Where it was: the ball may be elsewhere by now, when the word starts again. */
+  readonly cell: number;
   readonly wanted: string;
   readonly typed: string;
   /** What has to be typed after it. */
@@ -41,6 +43,8 @@ export interface Session {
   /** Every key that typed something, the first one too. `ends`: a line is over with it. */
   onpress?(did: Deed["did"], key: string, ends: boolean): void;
   onslip?(slip: Slip): void;
+  /** Only in `flow`: the text was put right. How many letters were skipped, or added when below 0. */
+  onrealign?(letters: number): void;
   /** A word is done, or a mistake was made: words in a row without a mistake, and how much of the
    * text is behind, from 0 to 1. */
   onword?(run: number, share: number): void;
@@ -147,12 +151,20 @@ export function begin(
     if (slip) {
       const next = typing.after(deed.cell);
       session.onslip?.({
+        cell: deed.cell,
         wanted: cells[deed.cell] ?? "",
         typed: key,
         ...(next === undefined ? {} : { next }),
         held: deed.did === "held",
       });
     }
+    // Whoever waits for the right key is not left to look for it.
+    if (deed.did === "held" && deed.cell >= 0 && patience < Number.POSITIVE_INFINITY) {
+      clearTimeout(hesitation);
+      need(cells[deed.cell]);
+    }
+    const jumped = typing.position - before - 1;
+    if (deed.did === "right" && manner === "flow" && jumped !== 0) session.onrealign?.(jumped);
     words(slip);
     if (typing.finished) finish();
   };
