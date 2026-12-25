@@ -304,6 +304,34 @@ describe("people", () => {
     expect(app.runs).toEqual([]);
   });
 
+  it.each(["here", "in another tab"])(
+    "shows only the way in until the facts of whoever signs in %s have come",
+    async (where) => {
+      me = PERSON;
+      await keep(USER, old("a", 0));
+      await forget(USER);
+      me = { ...PERSON, id: USER + 1 };
+      const app = await open();
+      me = null;
+      page.dispatchEvent(new globalThis.Event("online"));
+      await expect.poll(() => app.gone?.me).toBeNull();
+
+      const seen: unknown[] = [];
+      const answer = server.answer.bind(server);
+      vi.spyOn(server, "answer").mockImplementation((request) => {
+        if (app.runs.length === 0) seen.push(app.gone?.me);
+        return answer(request);
+      });
+      me = PERSON;
+      if (where === "here") await app.change(info());
+      else page.dispatchEvent(new globalThis.Event("online"));
+      await expect.poll(() => app.runs).toHaveLength(1);
+      expect(seen).toContain(null);
+      expect(seen).not.toContain(undefined);
+      expect(app.gone).toBeUndefined();
+    },
+  );
+
   it("does not believe an answer that is older than a sign in", async () => {
     await open();
     const { promise, resolve } = Promise.withResolvers<void>();

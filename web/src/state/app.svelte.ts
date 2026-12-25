@@ -165,7 +165,8 @@ export class App {
   info = $state.raw<Info>();
   /**
    * The server has signed out whoever is here: its answer. They stay until they sign in again or
-   * play as a guest, so what they are typing goes to nobody else. The gate shows them only the way in.
+   * play as a guest, so what they are typing goes to nobody else. The gate shows them only the way
+   * in, until the facts of whoever takes it are here: nobody may see those of the one before.
    */
   gone = $state.raw<Info>();
   /** The server answered the last time that it was asked. */
@@ -472,7 +473,6 @@ export class App {
   async change(info: Info, erased = false): Promise<void> {
     this.#visits++;
     const { gone } = this;
-    this.gone = undefined;
     // Without a network, the next start must not find whoever has just gone away.
     rememberInfo(info);
     await this.#become(info, erased);
@@ -501,7 +501,7 @@ export class App {
   async #enter(info: Info | undefined): Promise<void> {
     const user = info?.me?.id ?? "guest";
     if (this.#store && user === this.#user) {
-      this.info = info;
+      [this.info, this.gone] = [info, undefined];
       return;
     }
     let store: Store | undefined;
@@ -540,7 +540,7 @@ export class App {
 
   #take(store: Store, info: Info | undefined, facts: Facts): void {
     this.#store = store;
-    this.info = info;
+    [this.info, this.gone] = [info, undefined];
     this.waiting = 0;
     this.#fill(facts);
   }
@@ -589,8 +589,10 @@ export class App {
     this.ahead = Math.round((Date.now() - info.now) / 86_400_000) || 0;
     // Somebody has come or gone in the meantime, and this answer may not know it.
     if (visits !== this.#visits) return this.#ask();
-    this.gone = !info.me && this.#user !== "guest" ? info : undefined;
-    if (this.gone) return;
+    if (!info.me && this.#user !== "guest") {
+      this.gone = info;
+      return;
+    }
     await this.#become(info);
     // What could not be downloaded without a network.
     await this.#prepare();

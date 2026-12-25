@@ -8,7 +8,7 @@
 
 <script lang="ts">
   import { untrack } from "svelte";
-  import { go, hold, renew } from "../../app/router.svelte";
+  import { go, here, hold, renew } from "../../app/router.svelte";
   import Wait from "../../app/Wait.svelte";
   import { isWeekly } from "../../game/hard";
   import { AGAIN } from "../../learn/free";
@@ -45,7 +45,10 @@
     if (isWeekly(place)) return "/rivals";
     return /^(?:test|game|code|pairs|text):/u.test(place) ? "/free" : "/";
   });
-  const leave = () => go(home, true);
+  function leave(): void {
+    // The buttons of the browser have already brought them somewhere else.
+    if (here().params["place"] === place) go(home, true);
+  }
 
   let end = $state.raw<End>();
   /** Scenes seen after the arrival. */
@@ -66,10 +69,15 @@
     return ready;
   }
 
+  /** Esc again, or together with the last letter, must not keep twice what is being kept. */
+  let keeping: Promise<Outcome> | undefined;
+  const keep = (task: Task, written: Written) =>
+    (keeping ??= app.finish({ place: task.place, ...written }));
+
   async function finish(task: Task, written: Written): Promise<void> {
     if (task.seconds && leftAlone(written.strokes, task.seconds)) return leave();
     try {
-      const outcome = await app.finish({ place: task.place, ...written });
+      const outcome = await keep(task, written);
       if (rival !== null) {
         leave();
         return;
@@ -106,13 +114,9 @@
     onnext();
   }
 
-  /** Esc once more, while what was typed is being kept, must not keep it twice. */
-  let left = false;
   async function onleave(task: Task, written?: Written): Promise<void> {
-    if (left) return;
-    left = true;
     try {
-      if (written) await app.finish({ place: task.place, ...written });
+      if (written) await keep(task, written);
       leave();
     } catch (error) {
       failed = error;
@@ -141,7 +145,7 @@
     // The stars stay until there is something to type. If it fails, the text says what went wrong.
     await hold(readyAt(place)).catch(() => {});
     if (!end) return;
-    [end, seen] = [undefined, 0];
+    [end, seen, keeping] = [undefined, 0, undefined];
     round += 1;
   }
 

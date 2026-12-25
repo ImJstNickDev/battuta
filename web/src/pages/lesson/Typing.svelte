@@ -61,6 +61,7 @@
 
 <script lang="ts">
   import { type Snippet, untrack } from "svelte";
+  import { here } from "../../app/router.svelte";
   import { cutShort } from "../../engine/cut";
   import { begin, type Slip } from "../../engine/session";
   import { characters, isBlank } from "../../engine/typing";
@@ -169,6 +170,11 @@
 
   /** What was typed so far, up to the last whole word. */
   let written: (() => Written | undefined) | undefined;
+  // The buttons of the browser take the page away without a word, and what was typed counts.
+  const { path } = here();
+  $effect(() => {
+    if (keeps && here().path !== path) untrack(stay.leave);
+  });
   /** Says how to go on, at the next pause. */
   let listen: (() => void) | undefined;
 
@@ -322,6 +328,8 @@
         afterFrame(() => ([run, share, speed] = [now, behind, fast]));
       },
       onfinish({ strokes, at }) {
+        // Esc was a moment before the last letter.
+        if (stay.over) return;
         stay.over = true;
         clearTimeout(quiet);
         onfinish({ ...chosen, lines, glue, manner, strokes, at });

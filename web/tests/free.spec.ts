@@ -103,6 +103,28 @@ test("a book of one's own keeps its place until it is removed", async ({ page })
   await expect(page.getByText("The lamp")).toHaveCount(0);
 });
 
+test("Esc together with the last letter: the text counts once", async ({ page }) => {
+  await page.goto("/free/text");
+  await page
+    .getByLabel("Or paste it here")
+    .fill("She went up with the lamp in her hand, and the whole town was dark.");
+  await page.getByRole("button", { name: "Add this text" }).click();
+  const ends = [
+    [".", "Escape"],
+    ["Escape", "."],
+  ];
+  for (const [round, keys] of ends.entries()) {
+    await page.getByRole("button", { name: "Press space to start" }).click();
+    await page.keyboard.type((await textOf(page)).slice(0, -1));
+    // Two fingers: the second one does not wait for the first.
+    await Promise.all(keys.map((key) => page.keyboard.press(key)));
+    await expect(page).toHaveURL("/free");
+    await page.goto("/settings/data");
+    await expect(title(page)).toHaveText(["One exercise saved", "2 exercises saved"][round] ?? "");
+    await page.goto("/free");
+  }
+});
+
 test("a text that is over begins again", async ({ page }) => {
   await page.goto("/free/text");
   await page.getByLabel("Or paste it here").fill("The whole town was dark.\n\nShe went up.");

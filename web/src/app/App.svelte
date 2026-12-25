@@ -47,12 +47,17 @@
 
   /** The page on the screen: it stays until the next one is here. */
   let shown = $state.raw<Shown>();
-  /** Its address, or that of the question to sign in. */
+  /** Its address, or that of the question to sign in. Nothing while another page has to come. */
   let last: string | undefined;
+  /** Whoever it is for, unless they are a guest. */
+  let whose: number | undefined;
+  const me = $derived(app.info?.me?.id);
   /** Whoever comes to a new computer is not new: what they have done may still be on its way. */
   const target = $derived(
-    admitted(here().path, app.info, app.whole && isNew(app.runs, app.events), app.gone !== undefined),
+    admitted(here().path, app.info, app.whole && isNew(app.runs, app.events), app.gone !== undefined) ?? "",
   );
+  /** Nobody loses what they are typing, whoever signs in or out meanwhile. */
+  const isTyped = () => here().path === last && /^\/(?:type|duel|race)\//u.test(last);
 
   /** What is typed there cannot be typed on the glass of a phone. The first key brings the page. */
   const mute = $derived(!keyboard.here && /^\/(?:type\/|ranks\/test$)/u.test(here().path));
@@ -78,13 +83,15 @@
   const arriving = $derived(app.arriving !== undefined);
   $effect(() => {
     if (!arriving) return undefined;
-    const timer = setTimeout(() => (shown = { arriving: true }), SOON);
+    const timer = setTimeout(() => {
+      if (!isTyped()) void show({ arriving: true });
+    }, SOON);
     return () => clearTimeout(timer);
   });
 
   /** What has to be here when the network is not depends on these. */
   const ahead = $derived(
-    [app.info?.me?.id, app.path?.unit.id, app.layout?.id, app.settings.branch[app.settings.language], app.online].join(" "),
+    [me, app.path?.unit.id, app.layout?.id, app.settings.branch[app.settings.language], app.online].join(" "),
   );
   $effect(() => {
     if (!app.ready) return undefined;
@@ -117,10 +124,13 @@
       go(target, true);
       return;
     }
-    // Nobody loses what they are typing: the question waits for the next page.
-    if (target === "/login" && path === last && /^\/(?:type|duel|race)\//u.test(path)) return;
+    // The question waits for the next page.
+    if (target === "/login" && isTyped()) return;
+    // A page that is here already stays, but what somebody was typing goes to nobody else.
+    if (target === last && (whose === me || !whose)) return;
+    [last, whose] = [undefined, me];
     let left = false;
-    untrack(() => void hold(open(target ?? "", () => left)));
+    untrack(() => void hold(open(target, () => left)));
     return () => (left = true);
   });
 
@@ -132,7 +142,7 @@
 
   function again(): void {
     const path = target;
-    void open(path ?? "", () => path !== target);
+    void open(path, () => path !== target);
   }
 
   /** Pages have parts of their own, which can be gone too. */
@@ -172,6 +182,10 @@
       return;
     }
     if ("wrong" in next && next.wrong === "failed" && app.online && readAgain()) return;
+    await show(next, path);
+  }
+
+  async function show(next: Shown, path?: string): Promise<void> {
     const first = !shown;
     // Every page has its own, and nobody should read the one of the page before.
     document.title = "Battuta";
@@ -198,19 +212,24 @@
   />
 {/snippet}
 
+<!-- Until the facts of somebody are here, the header would name whoever was here before. -->
+{#snippet aside()}{/snippet}
+
 <!-- Always there, whatever the page: who listens hears only what changes in a place that stays. -->
 <div class="unseen" aria-live="polite" aria-atomic="true">{isComing() ? m.app_wait() : theNews()}</div>
 
 {#if !shown}
   <Wait />
 {:else if "arriving" in shown}
-  <Page over ground="sky" title={m.app_arriving()} lead={m.app_arriving_more()}>
+  <!-- Once all of them are here, it waits for the next page. -->
+  {@const count = app.arriving ?? app.runs.length}
+  <Page over ground="sky" title={m.app_arriving()} lead={m.app_arriving_more()} {aside}>
     <Stairs count={6} here={0} tempo={60}>
       {#snippet step(index)}
         {#if index === 0}
           <div class="strike">
-            <h2 style:--letters="7"><Upright text={inFigures(app.arriving ?? 0)} /></h2>
-            <p><Upright text={m.app_arriving_runs({ count: app.arriving ?? 0 })} /></p>
+            <h2 style:--letters="7"><Upright text={inFigures(count)} /></h2>
+            <p><Upright text={m.app_arriving_runs({ count })} /></p>
           </div>
         {/if}
       {/snippet}

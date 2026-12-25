@@ -29,4 +29,16 @@ test("a book goes on from the word where somebody stopped", async ({ page }) => 
   await ready(page);
   const page2 = (await text(page).textContent()) ?? "";
   expect(page2.slice(0, 40)).toBe(page1.slice(cut + 1, cut + 41));
+
+  // The button of the browser keeps as much, and leads where it always does.
+  const again = page2.indexOf(" ", 100);
+  await page.keyboard.type(page2.slice(0, again + 3));
+  await page.goBack();
+  await expect(field(page)).toHaveCount(0);
+  await expect(page.getByText(page2.slice(again - 20, again))).toBeVisible();
+  await expect(page).toHaveURL("/book/en.alice");
+  await page.keyboard.press("Space");
+  await ready(page);
+  const page3 = (await text(page).textContent()) ?? "";
+  expect(page3.slice(0, 40)).toBe(page2.slice(again + 1, again + 41));
 });

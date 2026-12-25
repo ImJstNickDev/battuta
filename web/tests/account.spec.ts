@@ -199,6 +199,14 @@ async function join(page: Page, installation: Installation, who: string): Promis
   await page.keyboard.press("Enter");
 }
 
+/** The page asks the server who is there, as it does when the network is back. */
+async function askAgain(page: Page): Promise<void> {
+  const heard = page.waitForResponse("**/api/info");
+  await page.context().setOffline(true);
+  await page.context().setOffline(false);
+  await (await heard).finished();
+}
+
 /** Types a stop, and `change` happens on the server after its first letters. */
 async function playWhile(page: Page, address: string, change: () => Promise<void>): Promise<void> {
   await page.goto(`${address}/type/stop:en.fj.1`);
@@ -206,10 +214,7 @@ async function playWhile(page: Page, address: string, change: () => Promise<void
   const text = (await page.locator(".light .sheet").textContent()) ?? "";
   await page.keyboard.type(text.slice(0, 10));
   await change();
-  const heard = page.waitForResponse("**/api/info");
-  await page.context().setOffline(true);
-  await page.context().setOffline(false);
-  await (await heard).finished();
+  await askAgain(page);
   await page.keyboard.type(text.slice(10));
   await expect(page.getByRole("button", { name: "Press space" })).toBeVisible();
 }
@@ -282,6 +287,37 @@ test("signed out from elsewhere while typing: the exercise stays with its owner"
   await expect(page).toHaveURL(/\/type\/stop:en\.fj\.2$/u);
   await expect(page.locator(".light .now")).toBeVisible();
   await expect.poll(() => exercises(page)).toBe(1);
+});
+
+test("signed in again elsewhere while typing: the text goes on, for its owner only", async ({
+  page,
+  installation,
+}) => {
+  await installation.own();
+  for (const who of ["Ada", "Bea"]) await installation.person(who);
+  const { address } = installation;
+  const context = page.context();
+  const change = async (who: string) => {
+    await context.clearCookies();
+    await askAgain(page);
+    const data = { name: who, password: PASSWORD };
+    await context.request.post(`${address}/api/login`, { data });
+  };
+  await lookAround(page);
+  await page.goto(`${address}/login`);
+  await signIn(page, "Ada");
+  await signedIn(page, "Ada");
+  await playWhile(page, address, () => change("Ada"));
+  await expect.poll(() => exercises(page)).toBe(1);
+
+  await page.goto(`${address}/type/stop:en.fj.1`);
+  const first = page.locator(".light span").first();
+  await expect(first).toHaveClass(/\bnow\b/u);
+  await page.keyboard.type((await page.locator(".light .sheet").textContent())?.slice(0, 10) ?? "");
+  await expect(first).not.toHaveClass(/\bnow\b/u);
+  await change("Bea");
+  await askAgain(page);
+  await expect(first).toHaveClass(/\bnow\b/u);
 });
 
 test("the first questions are for each person, once", async ({ page, installation }) => {
