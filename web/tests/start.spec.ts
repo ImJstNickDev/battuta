@@ -59,7 +59,7 @@ test("from zero to the first key without a mouse", async ({ page }) => {
   // The key that chose F and J does not type into the text by itself.
   const text = (await page.locator("#text").textContent()) ?? "";
   await page.keyboard.type(text);
-  await expect(title(page)).toHaveText("Your first stop!");
+  await expect(title(page)).toHaveText("First stop!");
   // The questions are over.
   await page.goto("/");
   await expect(page.getByRole("navigation", { name: "Sections" })).toBeVisible();

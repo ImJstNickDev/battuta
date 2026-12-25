@@ -7,7 +7,7 @@ test("what was typed can be looked at again, key by key", async ({ page }) => {
   const text = (await page.locator("#text").textContent()) ?? "";
   // Two mistakes, the first one among the first letters.
   await page.keyboard.type(`${text.slice(0, 2)}q${text.slice(2, 12)}q${text.slice(12)}`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your first stop!");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("First stop!");
 
   await page.goto("/me");
   await expect(page.getByText("2 more runs on new texts, and we will know.")).toBeVisible();

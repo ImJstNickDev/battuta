@@ -297,10 +297,10 @@ async fn what_was_typed_before_does_not_come_in_a_test() {
     let ada = person(&app, "Ada", Role::User).await;
     let all = crate::content::reserve("it").expect("Italian");
     let (known, new) = all.split_at(all.len() - 80);
-    let known: Vec<_> = known.iter().map(|one| &*one.text).collect();
+    let known: Vec<_> = known.iter().map(|one| one.text).collect();
     // Of the last sentence of a run left halfway only the beginning was read.
     let typed = i64::try_from(known.join(" ").chars().count() + 10).expect("a few");
-    let lines = json!([&*known, &[&*new[0].text]].concat()).to_string();
+    let lines = json!([&*known, &[new[0].text]].concat()).to_string();
     app.db
         .write(move |change| {
             change.execute(
@@ -318,7 +318,7 @@ async fn what_was_typed_before_does_not_come_in_a_test() {
         .await
         .expect("a test");
     // Whoever says to have typed the rest in a lesson does not choose what is left.
-    let rest: Vec<_> = new[..70].iter().map(|one| &*one.text).collect();
+    let rest: Vec<_> = new[..70].iter().map(|one| one.text).collect();
     let body = json!({"lines": rest, "score": {"typed": 100_000}}).to_string();
     app.db
         .write(move |change| {
@@ -331,7 +331,7 @@ async fn what_was_typed_before_does_not_come_in_a_test() {
         .await
         .expect("a run");
     let text = text(&paper(&app, &ada).await);
-    let used = new.iter().filter(|one| text.contains(&*one.text));
+    let used = new.iter().filter(|one| text.contains(one.text));
     let letters: usize = used.map(|one| one.text.chars().count() + 1).sum();
     assert_eq!(letters, text.chars().count() + 1);
 }

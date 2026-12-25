@@ -10,6 +10,8 @@ const test = base.extend<{ versions: Versions }>({
     const data = { name: "Olga", password: PASSWORD };
     const answer = await context.request.post(`${versions.address}/api/login`, { data });
     expect(answer.ok()).toBe(true);
+    // The questions of the first visit have their own tests.
+    await context.addInitScript(() => sessionStorage.setItem("battuta:later", "1"));
     await use(versions);
     versions.close();
   },
@@ -126,7 +128,7 @@ test("a page left open finds the parts of the new version", async ({ page, versi
   versions.updated = true;
   // It was never opened, and by now the server has it under another name.
   await page.getByRole("link", { name: "Shop" }).click();
-  await expect(title(page)).toHaveText("Shop");
+  await expect(title(page)).toHaveText("You have 0 points");
   await expect(page).toHaveURL(/\/shop$/u);
 });
 

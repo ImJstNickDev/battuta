@@ -127,7 +127,7 @@ test("a text that is over begins again", async ({ page }) => {
   await expect(title(page)).toHaveText("The whole town was dark.");
   await page.getByRole("button", { name: "Press space to start" }).click();
   const all = await type(page);
-  await expect(title(page)).toHaveText(/./);
+  await expect(page.getByLabel("Type the text here")).toHaveCount(0);
   await page.goto("/free");
   await expect(page.getByText("You have typed all of it")).toBeVisible();
   await page.getByRole("button", { name: "Press space to start" }).click();
