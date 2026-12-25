@@ -63,4 +63,11 @@ Their texts, runs and points come out of the same functions as everybody's (`web
 
 [Conventional Commits](https://www.conventionalcommits.org), in English: `fix(server): ...`, `feat(web): ...`. One change per commit.
 
+## Releases
+
+1. Change `version` in `Cargo.toml`, run `cargo update --workspace`, and commit both files.
+2. Push a signed tag with the same number, such as `v1.2.3`. [release.yml](.github/workflows/release.yml) runs every check again, builds the images for amd64 and arm64, and creates the release.
+
+A number with a hyphen, such as `v1.2.3-rc.1`, is a candidate: the image tags `latest` and `1.2` stay where they are.
+
 By contributing you agree that your work is released under the [AGPL-3.0](LICENSE), or under the licence stated next to the file for anything in `content/`.

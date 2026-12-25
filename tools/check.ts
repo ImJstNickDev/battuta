@@ -46,7 +46,7 @@ const GROUPS: Record<string, Group> = {
   server: {
     lists: [
       [{ name: "rust format", command: "cargo fmt --all --check" }],
-      [{ name: "rust dependencies", command: "cargo-deny --log-level error check" }],
+      [{ name: "rust dependencies", command: "cargo-deny --locked --log-level error check" }],
       [
         {
           name: "clippy",
