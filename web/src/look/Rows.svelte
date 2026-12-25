@@ -17,11 +17,17 @@
   }
 
   const { label, items, key, row, action, mine, none = "" }: Props = $props();
+
+  /**
+   * Only a list as long as this one leaves out what is far away: its rows get their true height when
+   * they come near, and what is below them moves.
+   */
+  const LONG = 50;
 </script>
 
 {#if items.length > 0}
   <!-- Safari forgets that a list without marks is a list. -->
-  <ul role="list" aria-label={label}>
+  <ul role="list" aria-label={label} class:long={items.length >= LONG}>
     {#each items as item, index (key(item))}
       <li class:mine={mine?.(item)} aria-current={mine?.(item) || undefined}>
         <div class="row">{@render row(item, index)}</div>
@@ -38,7 +44,7 @@
   }
 
   li {
-    /* Room for the focus and for the corners that lean out: what is far away is not drawn. */
+    /* Room for the focus and for the corners that lean out: in a long list a row is cut at its edges. */
     --room: 2.5rem;
 
     position: relative;
@@ -49,6 +55,9 @@
     align-items: center;
     margin: 0 calc(-1 * var(--room));
     padding: 0.625rem var(--room);
+  }
+
+  .long > li {
     contain-intrinsic-size: auto 4.5rem;
     content-visibility: auto;
   }
