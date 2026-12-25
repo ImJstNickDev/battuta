@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # `next` collects the parts of the next release.
+    branches: [main, next]
   pull_request:
   # A release runs the same checks before it publishes anything.
   workflow_call:
@@ -12,7 +13,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/next' }}
 
 jobs:
   web:
@@ -41,6 +42,10 @@ jobs:
       - run: pnpm check server
 
   browsers:
+    strategy:
+      # What one engine finds wrong must not hide what the others would.
+      fail-fast: false
+      matrix: { browser: [chromium, firefox, webkit] }
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -51,9 +56,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: pnpm --filter @battuta/web exec playwright install --with-deps chromium firefox webkit
-      - run: pnpm e2e
+      - run: pnpm --filter @battuta/web exec playwright install --with-deps ${{ matrix.browser }}
+      - run: pnpm build
+      # Before the tests: they wait three minutes for the server to start, not to compile.
+      - run: cargo build --locked --package battuta
+      - run: pnpm --filter @battuta/web e2e --project ${{ matrix.browser }}
       - run: pnpm bench
+        if: matrix.browser == 'chromium'
 
   image:
     runs-on: ubuntu-24.04
