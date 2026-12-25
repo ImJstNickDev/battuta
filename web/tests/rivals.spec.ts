@@ -79,6 +79,15 @@ test("a challenge goes to somebody with a text, and comes back with who was fast
   await milo.getByRole("button", { name: "Press space to answer" }).waitFor();
   await milo.keyboard.press("Space");
   await milo.getByRole("button", { name: "Press space to start" }).waitFor();
+  // On a phone the longest name too stays on the one line of its lane.
+  await milo.setViewportSize({ width: 390, height: 844 });
+  const lines = await milo.locator(".track p", { hasText: "Rosa" }).evaluate((name) => {
+    const one = name.getBoundingClientRect().height;
+    name.textContent = "Maria Antonietta Rossi";
+    return name.getBoundingClientRect().height / one;
+  });
+  expect(lines).toBe(1);
+  await milo.setViewportSize({ width: 1280, height: 720 });
   await milo.keyboard.press("Space");
   await expect(field(milo)).toBeFocused();
   await byHand(milo, await textOf(milo));

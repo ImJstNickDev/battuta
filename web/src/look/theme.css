@@ -44,7 +44,8 @@
   letter-spacing: -0.03em;
 }
 
-.battuta :is(p, [aria-live]) {
+/* As light as a rule for `p` alone: whatever has to stay on one line can say so. */
+.battuta :is(p, :where([aria-live])) {
   text-wrap: pretty;
 }
 
