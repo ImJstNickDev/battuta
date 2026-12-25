@@ -226,10 +226,17 @@ async fn token(
     client: Client,
     Body(request): Body<TokenRequest>,
 ) -> Answer<Json<TokenInfo>> {
-    let (kind, name) = known(&app, &client, &[Kind::Invite, Kind::Reset], &request.token).await?;
+    let (kind, name) = known(
+        &app,
+        &client,
+        &[Kind::Invite, Kind::Reset, Kind::Setup],
+        &request.token,
+    )
+    .await?;
     let kind = match kind {
+        Kind::Setup => TokenKind::Setup,
+        Kind::Invite => TokenKind::Invite,
         Kind::Reset => TokenKind::Reset,
-        Kind::Invite | Kind::Setup => TokenKind::Invite,
     };
     Ok(Json(TokenInfo { kind, name }))
 }
@@ -373,7 +380,7 @@ pub fn reset_link(config: &Config, name: &str) -> Result<String, String> {
     Ok(tokens::address(&config.public_url, Kind::Reset, &secret))
 }
 
-/// What a link is for, and the name of the person whose password it changes.
+/// What a link is for, and a name: whose password it changes, or who invites.
 async fn known(
     app: &App,
     client: &Client,
@@ -390,9 +397,13 @@ async fn known(
                     continue;
                 };
                 let name = connection
-                    .query_row("SELECT name FROM user WHERE id = ?1", [token.user], |row| {
-                        row.get(0)
-                    })
+                    .query_row(
+                        "SELECT user.name FROM token
+                         JOIN user ON user.id = coalesce(token.user, token.created_by)
+                         WHERE token.id = ?1",
+                        [token.id],
+                        |row| row.get(0),
+                    )
                     .optional()?;
                 return Ok(Some((*kind, name)));
             }

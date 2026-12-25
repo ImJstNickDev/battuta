@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import Way from "../look/Way.svelte";
   import { m } from "../paraglide/messages";
   import { app } from "../state/app.svelte";
@@ -14,9 +15,11 @@
     here?: Section | undefined;
     /** The page is on its way. */
     waiting?: boolean;
+    /** In place of the sections, while there is still nowhere to go. */
+    aside?: Snippet | undefined;
   }
 
-  const { here, waiting = false }: Props = $props();
+  const { here, waiting = false, aside }: Props = $props();
 
   const SECTIONS = [
     { id: "path", href: "/", name: m.path_name },
@@ -28,7 +31,7 @@
 
   const me = $derived(app.info?.me);
   /** Before signing in there is nowhere to go. */
-  const open = $derived(app.ready && (!app.info || (!app.info.setup && (app.info.guests || me))));
+  const open = $derived(!aside && app.ready && (!app.info || (!app.info.setup && (app.info.guests || me))));
 
   const name = $derived.by(() => {
     const letters = [...(me?.name ?? m.me_name())];
@@ -56,6 +59,7 @@
 
 <header>
   <div class="name" class:waiting role="img" aria-label="Battuta">batt<span>u</span>ta</div>
+  {#if aside}<div class="aside">{@render aside()}</div>{/if}
   {#if open}
     <nav aria-label={m.app_sections()}>
       {#each SECTIONS as { id, href, name } (id)}{@render link(id, href, name())}{/each}
@@ -162,6 +166,10 @@
     .wider {
       display: none;
     }
+  }
+
+  .aside {
+    margin-left: auto;
   }
 
   .person {

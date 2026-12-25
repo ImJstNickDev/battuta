@@ -66,9 +66,9 @@ wire! {
 
     #[serde(rename_all = "lowercase")]
     #[derive(Copy, Eq)]
-    enum TokenKind { Invite, Reset }
+    enum TokenKind { Setup, Invite, Reset }
 
-    /// What a link is for. A reset link says whose password it changes.
+    /// What a link is for. The name says whose password it changes, or who invites.
     struct TokenInfo { pub kind: TokenKind, pub name: Option<String> }
     struct JoinRequest { pub token: String, pub name: String, pub password: String }
     struct ResetRequest { pub token: String, pub password: String }

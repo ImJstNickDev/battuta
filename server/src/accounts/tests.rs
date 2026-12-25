@@ -176,6 +176,8 @@ async fn the_first_start_creates_the_owner_once() {
     ] {
         refused(&post(&app, "/setup", "", body).await, 400, code);
     }
+    let asked = post(&app, "/token", "", json!({ "token": again })).await;
+    assert_eq!(asked.2, json!({ "kind": "setup", "name": null }));
     let reply = post(&app, "/setup", "", body(&again, "Olga", PASSWORD, "it")).await;
     let owner = cookie(&reply);
     assert_eq!(
@@ -342,6 +344,9 @@ async fn a_whole_class_signs_in_from_one_address() {
         let reply = post(&app, "/token", "", json!({ "token": token })).await;
         assert_eq!(reply.2, json!({ "kind": "invite", "name": null }));
     }
+    change(&app, "UPDATE token SET created_by = (SELECT id FROM user)").await;
+    let reply = post(&app, "/token", "", json!({ "token": token })).await;
+    assert_eq!(reply.2["name"], "Olga", "who invites");
     for _ in 0..8 {
         assert_eq!(login(&app, "Olga", PASSWORD).await.0, StatusCode::OK);
     }

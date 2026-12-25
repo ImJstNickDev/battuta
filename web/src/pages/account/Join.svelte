@@ -1,11 +1,27 @@
 <script lang="ts">
-  import type { PageProps } from "../../app/routes";
+  import { join } from "../../api/client";
   import { m } from "../../paraglide/messages";
+  import { app } from "../../state/app.svelte";
+  import Link from "./Link.svelte";
+  import Newcomer from "./Newcomer.svelte";
 
-  const { params }: PageProps = $props();
+  const me = app.info?.me;
 </script>
 
-<main class="battuta sky">
-  <h1>{m.account_name()}</h1>
-  <p>{JSON.stringify(params)}</p>
-</main>
+{#snippet told()}
+  {#if me}<p>{m.account_join_other({ name: me.name })}</p>{/if}
+{/snippet}
+
+<Link kind="invite">
+  {#snippet open(secret, by)}
+    <Newcomer
+      tab={m.account_join_name()}
+      questions={["name", "password"]}
+      title={by ? m.account_join_by({ name: by }) : m.account_join()}
+      lead={m.account_join_more({ host: location.host })}
+      {told}
+      {secret}
+      create={join}
+    />
+  {/snippet}
+</Link>

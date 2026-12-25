@@ -16,6 +16,8 @@
     name?: string;
     /** Two sentences at most. */
     lead?: string;
+    /** In place of the sections, while there is still nowhere to go. */
+    aside?: Snippet;
     /** What has to stand with the title, below the lead. */
     told?: Snippet;
     /** For steps and other drawings: the content fills the window, and the title lies over it. */
@@ -23,13 +25,23 @@
     children?: Snippet;
   }
 
-  const { ground, here, title, name = title, lead, told, over = false, children }: Props = $props();
+  const {
+    ground,
+    here,
+    title,
+    name = title,
+    lead,
+    aside,
+    told,
+    over = false,
+    children,
+  }: Props = $props();
 </script>
 
 <svelte:head><title>{name} - Battuta</title></svelte:head>
 
 <div class="battuta page {ground}" class:over>
-  <Header {here} />
+  <Header {here} {aside} />
   <main>
     <div class="told">
       <h1>{title}</h1>
@@ -60,6 +72,7 @@
     /* A long word, such as Amministrazione, stays whole on a phone. */
     font-size: max(2.25rem, min(calc(68 * var(--d)), 11vw));
     overflow-wrap: break-word;
+    text-wrap: balance;
   }
 
   .told > :global(p) {
@@ -91,19 +104,26 @@
     max-width: min(max(46rem, calc(780 * var(--d))), 100% - 2 * var(--margin));
   }
 
+  /* Shorter lines, all of the same length, stay further from the drawing. */
+  .over .told > :global(p) {
+    max-width: max(34rem, calc(700 * var(--d)));
+    text-wrap: balance;
+  }
+
   .over .content {
     grid-area: 1 / 1;
     padding: 0;
   }
 
   /* No room for the title beside the drawing. */
-  @media (max-width: 640px) {
+  @media (max-width: 640px), (max-height: 540px) {
     .over main {
-      grid-template-rows: auto minmax(22rem, 1fr);
+      grid-template-rows: auto 1fr;
     }
 
     .over .content {
       grid-row: 2;
+      min-height: 22rem;
     }
   }
 </style>

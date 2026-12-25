@@ -2,6 +2,6 @@
 import type { TokenKind } from "./TokenKind";
 
 /**
- * What a link is for. A reset link says whose password it changes.
+ * What a link is for. The name says whose password it changes, or who invites.
  */
 export type TokenInfo = { kind: TokenKind, name: string | null, };

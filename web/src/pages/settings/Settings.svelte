@@ -1,13 +1,20 @@
+<!-- A stand-in, to see the account until w/settings-ui is here. -->
 <script lang="ts">
-  import Header from "../../app/Header.svelte";
-  import type { PageProps } from "../../app/routes";
+  import Page from "../../app/Page.svelte";
   import { m } from "../../paraglide/messages";
-
-  const { params }: PageProps = $props();
+  import Account from "../account/Account.svelte";
 </script>
 
-<main class="battuta sky">
-  <Header here="settings" />
-  <h1>{m.settings_name()}</h1>
-  <p>{JSON.stringify(params)}</p>
-</main>
+<Page ground="lilac" here="settings" title={m.settings_name()}>
+  <section id="account"><Account /></section>
+</Page>
+
+<style>
+  section {
+    --label: max(1.75rem, calc(34 * var(--d)));
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3rem;
+  }
+</style>

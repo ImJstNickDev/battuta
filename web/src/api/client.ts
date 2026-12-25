@@ -21,6 +21,7 @@ import type { LoginRequest } from "./generated/LoginRequest";
 import type { Me } from "./generated/Me";
 import type { PasskeyAnswer } from "./generated/PasskeyAnswer";
 import type { PasskeyQuestion } from "./generated/PasskeyQuestion";
+import type { PasskeyRequest } from "./generated/PasskeyRequest";
 import type { PasskeyRow } from "./generated/PasskeyRow";
 import type { PasswordRequest } from "./generated/PasswordRequest";
 import type { Platform } from "./generated/Platform";
@@ -141,7 +142,8 @@ export const getSessions = () => ask<SessionRow[]>("GET", "/sessions");
 export const endSession = (id: string) => ask("DELETE", `/sessions/${at(id)}`);
 export const leave = (body: LeaveRequest) => ask("POST", "/leave", body);
 export const getPasskeys = () => ask<PasskeyRow[]>("GET", "/passkeys");
-export const askNewPasskey = () => ask<PasskeyQuestion>("POST", "/passkeys");
+export const askNewPasskey = (body: PasskeyRequest) =>
+  ask<PasskeyQuestion>("POST", "/passkeys", body);
 export const answerNewPasskey = (id: string, body: PasskeyAnswer) =>
   ask<PasskeyRow>("POST", `/passkeys/${at(id)}`, body);
 export const removePasskey = (id: string) => ask("DELETE", `/passkeys/${at(id)}`);

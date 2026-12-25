@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { type Snippet, tick } from "svelte";
   import { m } from "../paraglide/messages";
   import { toTitle } from "./focus";
   import TextButton from "./TextButton.svelte";
@@ -17,11 +17,22 @@
     yes: string;
     /** What stays as it is. */
     no?: string;
-    /** The question closes when it is over. If it fails, the question stays. */
+    /** The question closes when it is over. If it fails, or answers `false`, the question stays. */
     onyes: () => unknown;
+    /** What has to be written before: a field, which has the focus. */
+    children?: Snippet;
   }
 
-  const { label, about = "", question, more = "", yes, no = m.app_leave(), onyes }: Props = $props();
+  const {
+    label,
+    about = "",
+    question,
+    more = "",
+    yes,
+    no = m.app_leave(),
+    onyes,
+    children,
+  }: Props = $props();
 
   const id = $props.id();
   let open = $state(false);
@@ -33,7 +44,7 @@
   async function turn(to: boolean, beside?: HTMLElement | null): Promise<void> {
     open = to;
     await tick();
-    const button = place ? place.querySelector("button") : beside;
+    const button = place ? place.querySelector<HTMLElement>("input, button") : beside;
     if (button?.isConnected) button.focus();
     else toTitle();
   }
@@ -45,7 +56,7 @@
     const beside = after?.querySelector("button") ?? before?.querySelector("button");
     busy = true;
     try {
-      await onyes();
+      if ((await onyes()) === false) return;
       await turn(false, beside);
     } finally {
       busy = false;
@@ -53,6 +64,7 @@
   }
 
   function onkeydown(event: KeyboardEvent): void {
+    if (event.key === "Enter" && event.target instanceof HTMLInputElement) void agree();
     if (event.key !== "Escape" || busy) return;
     event.stopPropagation();
     void turn(false);
@@ -67,6 +79,7 @@
     <div role="group" aria-labelledby="{id}-question" aria-describedby={more ? `${id}-more` : undefined} {onkeydown}>
       <p class="question" id="{id}-question">{question}</p>
       {#if more}<p id="{id}-more">{more}</p>{/if}
+      {#if children}<div class="before">{@render children()}</div>{/if}
       <div class="answers">
         <button type="button" class="no" onclick={() => void turn(false)}><Upright text={no} /></button>
         <button type="button" aria-disabled={busy} onclick={agree}><Upright text={yes} /></button>
@@ -89,7 +102,12 @@
   }
 
   .question + p {
+    max-width: 46rem;
     margin-top: 0.375rem;
+  }
+
+  .before {
+    margin-top: 0.875rem;
   }
 
   .answers {

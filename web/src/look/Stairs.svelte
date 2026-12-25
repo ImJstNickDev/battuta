@@ -57,6 +57,8 @@
     const now = stairs(count, place, stage, need, tail, aside);
     return share > 0 ? mix(now, stairs(count, here, stage, need, tail, aside), smooth) : now;
   });
+  /** The wide step once the ball is on it: what is written there can have its place before. */
+  const goal = $derived(stage && stairs(count, here, stage, need, tail, aside)[here]);
   const shift = $derived.by(() => {
     if (!stage) return 0;
     const [now, next] = [shiftOf(steps, place, stage), shiftOf(steps, here, stage)];
@@ -127,7 +129,7 @@
 
 <div class="stairs" role="presentation" {onwheel} onpointerdown={({ clientX }) => (finger = clientX)} {onpointermove} {onfocusin} {@attach staged((room) => (stage = room))}>
   {#if stage}
-    <div class="strip" style:transform="translateX({-moved}px)" style:--narrow="{Math.min(...steps.map(({ width }) => width))}px">
+    <div class="strip" style:transform="translateX({-moved}px)" style:--narrow="{Math.min(...steps.map(({ width }) => width))}px" style:--wide="{goal?.width ?? 0}px" style:--tall="{goal?.height ?? 0}px">
       <svg class="jumps" aria-hidden="true">
         {#each tops as top, index (index)}
           {#if index !== aside && (index > 0 || behindFirst)}

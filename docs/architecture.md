@@ -204,7 +204,7 @@ Everything is below `/api`, JSON in and out, never cached. A wrong answer is `{"
 | `GET /info` | version, whether the owner still has to be created, settings of the installation, hidden sentences, who is signed in |
 | `POST /setup` | creates the owner, with the token printed in the log of the container |
 | `POST /login`, `POST /logout` | signing in, here and with `setup`, `join` and a passkey, sets the cookie and answers with the person |
-| `POST /token` | what an invite or a reset link is for, before it is used |
+| `POST /token` | what an invite, a reset link or the token of the first start is for, before it is used |
 | `POST /join`, `POST /reset` | uses an invite, or a reset link. A new password closes every session: sign in afterwards |
 | `POST /password`, `GET /sessions`, `DELETE /sessions/{id}`, `POST /leave` | own account; `leave` erases it |
 | `POST /passkeys/login`, `POST /passkeys/login/{id}` | sign in with a passkey: the question, then the answer, within five minutes. Their bytes travel as Base64 for addresses, and `not_found` means that this address cannot have passkeys |
@@ -265,7 +265,7 @@ The answer carries `runs` (without `keys`), `events`, `settings` and `exams` tha
 7. What is in `refused` (ids of runs and events, keys of settings) is not valid for the server. It leaves the outbox and stays in this browser only, so it does not enter `count` and `digest`. It is sent again after an `again`, and once at the start of every visit, because it may come from a clock that ran ahead.
 8. While `more` is true, or the outbox has something that was not sent in this round, the browser asks again at once.
 
-**What a guest did** goes to the account that is opened next in the same browser, and to no other: its name is written down before anything moves. An `erase` or a `reset` of the guest stays behind, or it would apply to the account as well. The settings of the guest travel with `at` 1, so they fill what is still empty and change nothing.
+**What a guest did** goes to the account that is opened next in the same browser, and to no other: its name is written down before anything moves. The page asks first whether it is theirs: a no erases it, and whoever goes away without an answer keeps it. An `erase` or a `reset` of the guest stays behind, or it would apply to the account as well. The settings of the guest travel with `at` 1, so they fill what is still empty and change nothing.
 
 **When the page goes away**, the facts of this visit that nobody has confirmed leave with one last request (`keepalive`), up to 60 KB. The rest waits for the next visit. Nobody reads that answer.
 

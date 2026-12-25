@@ -1,11 +1,174 @@
 <script lang="ts">
-  import type { PageProps } from "../../app/routes";
+  import { onMount, tick } from "svelte";
+  import { answerPasskeyLogin, askPasskeyLogin, login } from "../../api/client";
+  import type { PasskeyQuestion } from "../../api/generated/PasskeyQuestion";
+  import { toTitle } from "../../look/focus";
+  import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";
+  import { app } from "../../state/app.svelte";
+  import { Attempt } from "./attempt.svelte";
+  import Climb, { inside } from "./Climb.svelte";
+  import Command from "./Command.svelte";
+  import { door, enter } from "./enter.svelte";
+  import Entry from "./Entry.svelte";
+  import Guest from "./Guest.svelte";
+  import { answerWith, hasPasskeys, offersInside } from "./passkeys";
+  import { inShell } from "./rules";
+  import { typedBefore } from "./secret";
 
-  const { params }: PageProps = $props();
+  let name = $state(typedBefore().name ?? "");
+  let password = $state("");
+  let missing = $state<"name" | "password">();
+  let lost = $state(false);
+
+  const typed = new Attempt({ wrong_credentials: m.account_login_wrong });
+  const pressed = new Attempt({
+    wrong_credentials: m.account_passkey_wrong,
+    cancelled: m.account_passkey_cancelled,
+  });
+
+  async function onsubmit(): Promise<void> {
+    // The words of an error need the room that the command has taken.
+    lost = false;
+    missing = !name.trim() ? "name" : password ? undefined : "password";
+    if (!missing) await typed.run(async () => enter(await login({ name, password })));
+  }
+
+  /** Who listens hears the other words from their title. */
+  async function turn(): Promise<void> {
+    lost = !lost;
+    await tick();
+    toTitle();
+  }
+
+  function write(): void {
+    missing = undefined;
+    typed.forget();
+  }
+
+  /** Milliseconds: the server waits five minutes for an answer. */
+  const FRESH = 270_000;
+  /** Nothing where the installation, or the browser, cannot have passkeys. */
+  let question = $state.raw<PasskeyQuestion>();
+  let offer: AbortController | undefined;
+  let stale: ReturnType<typeof setTimeout> | undefined;
+
+  function withdraw(): void {
+    clearTimeout(stale);
+    offer?.abort();
+    offer = undefined;
+  }
+
+  /** Keeps a question ready, so that one press is enough, and lets the field offer it too. */
+  async function prepare(): Promise<void> {
+    withdraw();
+    const mine = new AbortController();
+    offer = mine;
+    try {
+      const asked = await askPasskeyLogin();
+      if (mine.signal.aborted) return;
+      question = asked;
+      stale = setTimeout(() => void prepare(), FRESH);
+      if (!(await offersInside())) return;
+      await answer(asked, await answerWith(asked, mine.signal));
+    } catch {
+      // Without a question there is no button, and nobody has asked for anything yet.
+    }
+  }
+
+  /** `quietly`: chosen inside the field, and the browser has the answer already. */
+  async function answer(asked: PasskeyQuestion, quietly?: object): Promise<void> {
+    const done = await pressed.run(async () => {
+      const credential = quietly ?? (await answerWith(asked));
+      await enter(await answerPasskeyLogin(asked.id, { name: null, credential }));
+    });
+    if (!done) void prepare();
+  }
+
+  function press(): void {
+    if (!question) return;
+    // The browser listens to one question at a time.
+    withdraw();
+    void answer(question);
+  }
+
+  onMount(() => {
+    if (hasPasskeys()) void prepare();
+    return withdraw;
+  });
+
+  /** The administrators can say how to reach them. */
+  const contact = $derived(app.info?.contact.trim().replace(/\.$/u, ""));
+  const whom = $derived(contact ? m.account_lost_contact({ contact }) : m.account_lost_more());
+  const inName = $derived(missing === "name" ? m.account_login_name_missing() : "");
+  const inPassword = $derived(missing === "password" ? m.account_login_password_missing() : "");
 </script>
 
-<main class="battuta sky">
-  <h1>{m.account_name()}</h1>
-  <p>{JSON.stringify(params)}</p>
-</main>
+{#snippet told()}
+  {#if lost}
+    <Command text="docker compose exec battuta /battuta reset-link {inShell(name.trim() || m.account_lost_name())}" />
+  {/if}
+  <div class="others">
+    {#if question && !lost}
+      <TextButton label={m.account_passkey_use()} onpress={press} />
+    {/if}
+    <TextButton label={lost ? m.account_lost_back() : m.account_lost()} onpress={() => void turn()} />
+  </div>
+  <p class="error" role="status">{pressed.shown}</p>
+{/snippet}
+
+{#if door.waiting}
+  <Guest />
+{:else}
+  <Climb
+    title={lost ? m.account_lost_title() : m.account_login()}
+    name={m.account_in()}
+    lead={lost ? whom : m.account_login_more()}
+    {told}
+    typed={{ name }}
+    steps={inside()}
+    here={0}
+    need={lost ? 325 : 385}
+    label={m.account_go()}
+    busy={typed.held || pressed.busy}
+    onsubmit={() => void onsubmit()}
+  >
+    <Entry
+      label={m.account_name()}
+      bind:value={name}
+      name="username"
+      autocomplete="username webauthn"
+      first
+      error={inName}
+      oninput={write}
+    />
+    <Entry
+      label={m.account_password()}
+      bind:value={password}
+      name="password"
+      autocomplete="current-password"
+      secret
+      error={inPassword || typed.said}
+      shown={inPassword || typed.shown}
+      oninput={write}
+    />
+  </Climb>
+{/if}
+
+<style>
+  .others {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.75rem;
+    margin-top: calc(10 * var(--d));
+    font-size: max(1.125rem, calc(23 * var(--d)));
+  }
+
+  .error {
+    font-weight: 700;
+  }
+
+  .error:empty {
+    display: none;
+  }
+</style>
