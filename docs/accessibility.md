@@ -13,6 +13,7 @@ In a browser, on the real pages, in light and dark: the path, a lesson and its e
 - Contrast on the pixels of the pages: all of them in the plain colours, the largest ones in every set of the shop. In a lesson several layers of text lie over each other and pixels say little: there `colours.test.ts` works it out from the colours.
 - A window of 320 by 256, which is a page enlarged four times. Letters, words and lines spaced as the guidelines ask. Forced colours. Less motion.
 - The path, a lesson, its end and the shop as people see them who do not see red, green or blue, or no colour at all.
+- With [axe-core](https://github.com/dequelabs/axe-core) 4.14, all its rules for WCAG 2.2 A and AA and for good practice, on 50 pages: light and dark, computer and phone. It found nothing. It cannot judge the contrast where layers lie over each other: the pixels above did.
 
 `web/tests/access.spec.ts` repeats a part of it at every change, and `colours.test.ts` checks every set of colours.
 
