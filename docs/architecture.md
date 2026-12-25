@@ -130,7 +130,24 @@ Everything is below `/api`, JSON in and out, never cached. A wrong answer is `{"
 | `GET /duels`, `POST /duels`, `GET /duels/{code}`, `POST /duels/{code}` | challenges at a distance |
 | `POST /races`, `GET /races/{code}` (WebSocket) | live races |
 | `GET /push`, `POST /push`, `DELETE /push` | reminders |
-| `/admin/users`, `/admin/invites`, `/admin/platform`, `/admin/hidden`, `/admin/backups`, `/admin/audit` | administration. No practice data ever passes here |
+| `GET /admin/users`, `PATCH /admin/users/{id}`, `DELETE /admin/users/{id}`, `POST /admin/users/{id}/reset` | people: role, suspension, the way out, a link for a new password |
+| `GET /admin/invites`, `POST /admin/invites`, `DELETE /admin/invites/{id}` | invites: list, new, revoke |
+| `GET /admin/platform`, `PATCH /admin/platform`, `POST /admin/hidden` | settings of the installation, sentences to hide |
+| `GET /admin/backups`, `POST /admin/backups`, `GET /admin/backups/{name}` | backups: list, make one now, download |
+| `GET /admin/audit?before={id}` | what administrators did, the latest first, fifty at a time |
+
+### Administration
+
+No answer below `/admin` holds anything that comes from practice, except the last day in which somebody opened the app.
+
+- Nobody changes the owner. Only the owner changes administrators, makes them, and invites them. So nobody can suspend or erase themselves here.
+- Suspending closes the sessions at once, and a change asks again who is there inside its own transaction: a request that was already on its way does not get through. Whoever is suspended, erased, or no longer an administrator also loses the links that they made. Whoever becomes an administrator loses the reset links that others made for them.
+- Only the owner downloads a backup: it holds everything about everybody.
+- Every action leaves a line in the audit, with names and never with secrets, in the same transaction. A command typed on the server signs with its own name, such as `battuta backup`.
+
+### Backups
+
+`server/src/backup.rs` makes every copy: at night, by hand, before a migration, before a restore. A copy gets its name only after it was read again, and [the guide](install.md#backups) says how long it stays. A restore writes the new database next to the old one and checks it; the rename to `battuta.db.restored` is the moment when it happens. Whoever opens the folder next, the command itself or a server after a power cut, removes the log of the old database and puts the new one in its place.
 
 ### Sync
 

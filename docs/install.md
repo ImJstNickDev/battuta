@@ -26,6 +26,28 @@ These have a default inside the image and rarely need a change:
 
 To change one of them, add it under `environment` in `compose.yml`: that file passes only `BATTUTA_URL` from `.env` to the container.
 
+## First start
+
+Whoever opens the address first must not become the owner by chance. So the server writes a secret token in its log, and asks for it before it creates the owner:
+
+```sh
+docker compose logs battuta
+```
+
+If it is no longer there, this prints it again:
+
+```sh
+docker compose exec battuta /battuta setup-token
+```
+
+Everybody else joins with an invite, made in the administration.
+
+Nobody can change the password of the owner from the administration. If you lose it, make a link from the command line. It works once, within 24 hours:
+
+```sh
+docker compose exec battuta /battuta reset-link <name>
+```
+
 ## Nginx Proxy Manager
 
 Add a proxy host with these values:
@@ -45,6 +67,52 @@ Everything is in one Docker volume, called `battuta-data` in `compose.yml`. To u
 
 Keep it on a local disk. SQLite can corrupt its file on network drives, so Battuta refuses to start on NFS and SMB.
 
+## Backups
+
+Battuta copies its database every night at three in the morning, UTC, into the folder `backup` of the volume. If it was off at that hour, it does so soon after the next start. Every copy is read again from beginning to end before it counts.
+
+| Copies | How long they stay |
+| --- | --- |
+| Of the night | One for each of the last seven days, and one for each of the last four weeks |
+| Made by hand, before an upgrade, before a restore | The last four of each kind, for at most four weeks |
+
+To make one now, press the button in the administration, or run:
+
+```sh
+docker compose exec battuta /battuta backup
+```
+
+**Keep a copy somewhere else too**: these are on the same disk as the database. The owner can download them from the administration. A script can do the same:
+
+```sh
+docker compose exec -T battuta /battuta backup - > battuta.db
+```
+
+A backup holds everything about everybody, except passwords and links, which are there only in a form that nobody can read back. Keep it as you would keep the database. Whoever erases their account leaves the copies too when these are gone, after about four weeks. A copy that you keep elsewhere is yours to delete.
+
+## Restore
+
+The server has to be stopped, so that nobody writes meanwhile.
+
+```sh
+docker compose stop
+docker compose run --rm battuta restore battuta-2026-12-25-030000-night.db
+docker compose up -d
+```
+
+The names are in the administration, and in the folder `backup`. For a file that is not there, such as one you downloaded, use this second line instead:
+
+```sh
+docker compose run --rm -T battuta restore - < battuta.db
+```
+
+- A file that is damaged, or not from Battuta, is refused, and nothing changes.
+- The database that was there before goes into `backup`, with a name that ends in `-restore.db`. If it was too damaged for a proper copy, it goes there as it is, and its name ends in `-damaged.db`.
+- If the power goes in the middle, the next start finds either the old database or the new one, whole.
+- What people typed after the copy was made comes back from their browsers, when they next open Battuta.
+- Links for a new password that were still open stop working: make new ones.
+- Whatever was closed after the copy was made is open again: people who were erased or suspended, administrators who no longer were, old passwords, invites, devices. Look at those pages after a restore.
+
 ## Upgrade
 
 Change `BATTUTA_VERSION`, then:
@@ -53,19 +121,13 @@ Change `BATTUTA_VERSION`, then:
 docker compose pull && docker compose up -d
 ```
 
-When a release changes the database, Battuta first writes a copy to `/data/backup`, named after the version it had, such as `before-upgrade-from-1.db`.
+When a release changes the database, Battuta first makes a backup, with a name that ends in `-upgrade.db`.
 
 ## Go back to an older release
 
-A release never opens a database made by a newer one. To go back, put that copy in its place: whatever was saved after the upgrade is lost. The image has no shell, so a second container does the work.
+A release never opens a database made by a newer one. To go back, restore the copy made before the upgrade: whatever was saved on the server after it is lost, except what the browsers still have.
 
-```sh
-docker compose stop
-docker run --rm --volumes-from "$(docker compose ps --all --quiet battuta)" alpine sh -c '
-  cd /data &&
-  cp backup/before-upgrade-from-1.db battuta.db &&
-  rm -f battuta.db-wal battuta.db-shm &&
-  chown 65532:65532 battuta.db'
-```
-
-Do not leave out the two files it removes: they hold the latest changes, and SQLite would write them over the copy. Then set the old `BATTUTA_VERSION` and run `docker compose up -d`.
+1. `docker compose stop`
+2. `docker compose run --rm battuta restore <name>`, with the name that ends in `-upgrade.db`. Do this before you change the version: older releases may not have this command.
+3. Set the old `BATTUTA_VERSION` in `.env`.
+4. `docker compose up -d`

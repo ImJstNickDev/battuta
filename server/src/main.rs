@@ -9,6 +9,7 @@ mod accounts;
 mod admin;
 mod api;
 mod app;
+mod backup;
 mod config;
 mod db;
 mod engine;
@@ -22,7 +23,16 @@ mod static_files;
 mod sync;
 mod wire;
 
-use std::{error::Error, future::Future, process::ExitCode, sync::Arc, time::Duration};
+use std::{
+    error::Error,
+    fs::File,
+    future::Future,
+    io::{IsTerminal as _, Read, Write},
+    path::Path,
+    process::ExitCode,
+    sync::Arc,
+    time::Duration,
+};
 
 use axum::{
     Router,
@@ -41,6 +51,12 @@ Usage: battuta [command]
 
   serve     start the server (default)
   health    exit with 0 when a running server answers
+  backup [-]
+            copy the database to its backup folder, or to the standard output;
+            the server can be running
+  restore <file>
+            put a backup in the place of the database, with the server stopped;
+            a name from the backup folder is enough, - reads the standard input
   version   print the version
 
 Settings are environment variables: BATTUTA_URL (required), BATTUTA_LISTEN,
@@ -54,6 +70,8 @@ fn main() -> ExitCode {
     match command.as_deref() {
         None | Some("serve") => serve_command(),
         Some("health") => health_command(),
+        Some("backup") => report(backup_command(std::env::args().nth(2).as_deref())),
+        Some("restore") => report(restore_command(std::env::args().nth(2).as_deref())),
         Some("version" | "--version" | "-V") => {
             println!("battuta {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -84,6 +102,64 @@ fn health_command() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// Says what came out of a command, or why nothing did.
+fn report(done: Result<String, Box<dyn Error>>) -> ExitCode {
+    match done {
+        Ok(text) => {
+            // Not on the standard output: a backup may be there.
+            eprintln!("{text}");
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!("battuta: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn backup_command(to: Option<&str>) -> Result<String, Box<dyn Error>> {
+    let data = config::data_from_env();
+    let mut out = std::io::stdout();
+    let out: Option<&mut dyn Write> = match to {
+        None => None,
+        Some("-") if out.is_terminal() => {
+            return Err("a backup is not text: send it to a file, with > battuta.db".into());
+        }
+        Some("-") => Some(&mut out),
+        Some(_) => return Err("backup takes nothing, or - for the standard output".into()),
+    };
+    Ok(match backup::command(&data, out)? {
+        Some(name) => format!("Made {}", data.join("backup").join(name).display()),
+        None => "Made and sent.".into(),
+    })
+}
+
+fn restore_command(from: Option<&str>) -> Result<String, Box<dyn Error>> {
+    let from = from.ok_or("say which file, or - for the standard input")?;
+    let data = config::data_from_env();
+    let (mut file, name): (Box<dyn Read>, _) = if from == "-" {
+        (Box::new(std::io::stdin()), "".into())
+    } else {
+        let shelved = data.join("backup").join(from);
+        let path = if shelved.exists() {
+            shelved
+        } else {
+            from.into()
+        };
+        let file = File::open(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+        let name = Path::new(from).file_name().unwrap_or_default();
+        (Box::new(file), name.to_string_lossy())
+    };
+    let aside = backup::restore(&data, &mut file, &name)?;
+    Ok(match aside {
+        Some(aside) => format!(
+            "Restored. What was there before is in {}",
+            data.join("backup").join(aside).display()
+        ),
+        None => "Restored.".into(),
+    })
 }
 
 fn serve_command() -> ExitCode {
@@ -132,6 +208,7 @@ async fn serve(config: Config, db: Db) -> Result<(), Box<dyn Error>> {
         });
     let mut stop = stop_signal()?;
     let mut stopping = stop.clone();
+    tokio::spawn(admin::every_night(db.clone()));
     tracing::info!(
         version = env!("CARGO_PKG_VERSION"),
         listen = %config.listen,

@@ -11,12 +11,18 @@ use std::{
 };
 
 use rusqlite::{Connection, OpenFlags, Transaction, TransactionBehavior};
-use tokio::sync::Semaphore;
+use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
-const FILE: &str = "battuta.db";
+use crate::{
+    app::now,
+    backup::{self, Shelf},
+    wire::{BackupKind, BackupRow, Backups},
+};
+
+pub const FILE: &str = "battuta.db";
 const READERS: usize = 4;
 /// "Batt" in ASCII: marks the file as ours.
-const APPLICATION_ID: i32 = 0x4261_7474;
+pub const APPLICATION_ID: i32 = 0x4261_7474;
 /// Applied in order, never edited after a release. `user_version` in the file
 /// counts how many have run.
 const MIGRATIONS: &[&str] = &[
@@ -32,6 +38,7 @@ pub struct Db {
 }
 
 struct Inner {
+    folder: PathBuf,
     path: PathBuf,
     /// Idle read connections, opened when first needed.
     readers: Mutex<Vec<Connection>>,
@@ -39,6 +46,10 @@ struct Inner {
     /// that may write can fold the `-wal` file back into the database.
     writer: Mutex<Connection>,
     permits: Arc<Semaphore>,
+    /// One backup at a time. The others wait here, and not on a thread that requests need.
+    backing: Arc<Semaphore>,
+    /// When the last backup failed. Nothing if it went well.
+    failed: Mutex<Option<i64>>,
     /// Keeps other servers out of the folder until the database is closed.
     _lock: fs::File,
 }
@@ -49,7 +60,12 @@ pub enum OpenError {
     NetworkDrive(PathBuf),
     InUse(PathBuf),
     NotOurs(PathBuf),
-    Newer { found: i64, known: usize },
+    /// With what `SQLite` found.
+    Damaged(String),
+    Newer {
+        found: i64,
+        known: usize,
+    },
     Sqlite(rusqlite::Error),
 }
 
@@ -74,6 +90,7 @@ impl fmt::Display for OpenError {
             Self::NotOurs(path) => {
                 write!(formatter, "{} is not a Battuta database", path.display())
             }
+            Self::Damaged(found) => write!(formatter, "the database is damaged: {found}"),
             Self::Newer { found, known } => write!(
                 formatter,
                 "the database is at version {found} but this release only knows {known}. \
@@ -105,6 +122,18 @@ impl fmt::Display for DbError {
 
 impl std::error::Error for DbError {}
 
+impl From<io::Error> for DbError {
+    fn from(error: io::Error) -> Self {
+        Self(error.to_string())
+    }
+}
+
+impl From<OpenError> for DbError {
+    fn from(error: OpenError) -> Self {
+        Self(error.to_string())
+    }
+}
+
 impl From<rusqlite::Error> for DbError {
     fn from(error: rusqlite::Error) -> Self {
         Self(error.to_string())
@@ -115,6 +144,7 @@ impl Db {
     /// Opens the database in `folder`, creating or upgrading it when needed.
     pub fn open(folder: &Path) -> Result<Self, OpenError> {
         let claimed = claim(folder)?;
+        backup::finish_restore(folder)?;
         let path = folder.join(FILE);
         let mut writer = connect(
             &path,
@@ -135,10 +165,13 @@ impl Db {
         migrate(&mut writer, MIGRATIONS, folder, &path)?;
         Ok(Self {
             inner: Arc::new(Inner {
+                folder: folder.to_owned(),
                 path,
                 readers: Mutex::new(Vec::new()),
                 writer: Mutex::new(writer),
                 permits: Arc::new(Semaphore::new(READERS)),
+                backing: Arc::new(Semaphore::new(1)),
+                failed: Mutex::new(None),
                 _lock: claimed,
             }),
         })
@@ -179,10 +212,7 @@ impl Db {
         T: Send + 'static,
         F: FnOnce(&Inner) -> Result<T, DbError> + Send + 'static,
     {
-        let permit = Arc::clone(&self.inner.permits)
-            .acquire_owned()
-            .await
-            .map_err(|error| DbError(error.to_string()))?;
+        let permit = permit(&self.inner.permits).await?;
         let inner = Arc::clone(&self.inner);
         blocking(move || {
             let _permit = permit;
@@ -210,9 +240,59 @@ impl Db {
         })
         .await
     }
+
+    /// Takes what was erased out of the write-ahead log too. While somebody still reads an older
+    /// state it does nothing: `every_night` tries again within the hour.
+    pub async fn forget_deleted(&self) -> Result<(), DbError> {
+        let inner = Arc::clone(&self.inner);
+        blocking(move || {
+            Ok(lock(&inner.writer).query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?)
+        })
+        .await
+    }
+
+    /// Makes a backup through a connection of its own: nobody waits for it, not even who writes.
+    pub async fn backup(&self, kind: BackupKind) -> Result<BackupRow, DbError> {
+        let turn = permit(&self.inner.backing).await?;
+        let inner = Arc::clone(&self.inner);
+        blocking(move || {
+            let _turn = turn;
+            let made = Shelf::open(&inner.folder).and_then(|shelf| {
+                let connection = connect(&inner.path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+                shelf.make(&connection, kind, now())
+            });
+            *lock(&inner.failed) = made.is_err().then(now);
+            Ok(made?)
+        })
+        .await
+    }
+
+    pub async fn backups(&self) -> Result<Backups, DbError> {
+        let inner = Arc::clone(&self.inner);
+        blocking(move || {
+            Ok(Backups {
+                rows: backup::list(&inner.folder)?,
+                failed_at: *lock(&inner.failed),
+            })
+        })
+        .await
+    }
+
+    /// Opens a backup to send it. Nothing if there is none with this name.
+    pub async fn open_backup(&self, name: String) -> Result<Option<fs::File>, DbError> {
+        let inner = Arc::clone(&self.inner);
+        blocking(move || Ok(backup::find(&inner.folder, &name)?)).await
+    }
 }
 
-async fn blocking<T, F>(work: F) -> Result<T, DbError>
+async fn permit(from: &Arc<Semaphore>) -> Result<OwnedSemaphorePermit, DbError> {
+    Arc::clone(from)
+        .acquire_owned()
+        .await
+        .map_err(|error| DbError(error.to_string()))
+}
+
+pub async fn blocking<T, F>(work: F) -> Result<T, DbError>
 where
     T: Send + 'static,
     F: FnOnce() -> Result<T, DbError> + Send + 'static,
@@ -228,7 +308,7 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn connect(path: &Path, mode: OpenFlags) -> rusqlite::Result<Connection> {
+pub fn connect(path: &Path, mode: OpenFlags) -> rusqlite::Result<Connection> {
     // The locks of `Db` already keep a connection on one thread at a time.
     let connection = Connection::open_with_flags(path, mode | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
     connection.busy_timeout(Duration::from_secs(5))?;
@@ -240,7 +320,7 @@ fn connect(path: &Path, mode: OpenFlags) -> rusqlite::Result<Connection> {
 
 /// Locks the folder and proves that it can be written to. Two servers on the
 /// same folder would both apply the same upgrades.
-fn claim(folder: &Path) -> Result<fs::File, OpenError> {
+pub fn claim(folder: &Path) -> Result<fs::File, OpenError> {
     let failed = |error| OpenError::Folder(folder.to_owned(), error);
     let lock = fs::create_dir_all(folder)
         .and_then(|()| fs::File::open(folder))
@@ -273,6 +353,17 @@ fn on_network_drive(_folder: &Path) -> bool {
     false
 }
 
+/// Refuses a database made by a newer release.
+pub fn known(version: i64) -> Result<(), OpenError> {
+    if usize::try_from(version).is_ok_and(|version| version <= MIGRATIONS.len()) {
+        return Ok(());
+    }
+    Err(OpenError::Newer {
+        found: version,
+        known: MIGRATIONS.len(),
+    })
+}
+
 fn migrate(
     connection: &mut Connection,
     migrations: &[&str],
@@ -294,11 +385,7 @@ fn migrate(
         });
     }
     if done > 0 && done < migrations.len() {
-        snapshot(
-            connection,
-            &folder.join("backup"),
-            &format!("before-upgrade-from-{done}.db"),
-        )?;
+        Shelf::open(folder)?.make(connection, BackupKind::Upgrade, now())?;
     }
     for (version, sql) in (1_i64..).zip(migrations).skip(done) {
         let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -309,22 +396,6 @@ fn migrate(
         tracing::info!(version, "database upgraded");
     }
     Ok(())
-}
-
-/// Writes a consistent copy next to the final name, then renames it, so a
-/// half-written file never looks like a backup.
-fn snapshot(connection: &Connection, folder: &Path, name: &str) -> Result<(), OpenError> {
-    let (target, partial) = (folder.join(name), folder.join(format!("{name}.partial")));
-    let failed = |error| OpenError::Folder(folder.to_owned(), error);
-    fs::create_dir_all(folder).map_err(failed)?;
-    if partial.exists() {
-        fs::remove_file(&partial).map_err(failed)?;
-    }
-    connection.execute("VACUUM INTO ?1", [partial.to_string_lossy()])?;
-    fs::File::open(&partial)
-        .and_then(|file| file.sync_all())
-        .and_then(|()| fs::rename(&partial, &target))
-        .map_err(failed)
 }
 
 #[cfg(test)]
@@ -472,12 +543,11 @@ mod tests {
 
         let old = i64::try_from(MIGRATIONS.len()).expect("small number");
         assert_eq!(version(&path), old + 1);
+        let copies = backup::list(folder.path()).expect("readable folder");
+        assert_eq!(copies.len(), 1);
+        assert_eq!(copies[0].kind, BackupKind::Upgrade);
         assert_eq!(
-            version(
-                &folder
-                    .path()
-                    .join(format!("backup/before-upgrade-from-{old}.db"))
-            ),
+            version(&folder.path().join("backup").join(&copies[0].name)),
             old
         );
     }

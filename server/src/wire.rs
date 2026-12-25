@@ -324,16 +324,36 @@ wire! {
     /// Hides a sentence, or shows it again.
     struct HiddenChange { pub language: String, pub code: String, pub hidden: bool }
 
+    /// Why a backup was made: at night, because somebody asked, before a new release changed the
+    /// database, or before another backup took its place.
+    #[serde(rename_all = "lowercase")]
+    #[derive(Copy, Eq)]
+    enum BackupKind { Night, Hand, Upgrade, Restore }
+
     struct BackupRow {
+        /// Also its address: `GET /admin/backups/{name}`.
         pub name: String,
+        pub kind: BackupKind,
         pub size: u64,
         pub at: i64,
     }
 
+    struct Backups {
+        /// The latest first.
+        pub rows: Vec<BackupRow>,
+        /// When the last attempt failed, or nothing if it went well. The log says why.
+        pub failed_at: Option<i64>,
+    }
+
     struct AuditRow {
+        /// The next page is `GET /admin/audit?before=` the last of these.
+        pub id: i64,
         pub at: i64,
+        /// A name, or the command that somebody typed on the server: `battuta backup`.
         pub actor: String,
+        /// One of `ACTIONS` in `server/src/admin/mod.rs`.
         pub action: String,
+        /// A name, a note, the new value of a setting: never a secret.
         pub subject: String,
     }
 

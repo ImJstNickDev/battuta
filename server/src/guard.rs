@@ -6,7 +6,7 @@ use axum::{
     middleware::Next,
     response::Response,
 };
-use rusqlite::OptionalExtension as _;
+use rusqlite::{Connection, OptionalExtension as _};
 
 use crate::{
     app::{App, now, sha256},
@@ -95,6 +95,27 @@ impl FromRequestParts<App> for Admin {
             return Err(ErrorCode::Forbidden.into());
         }
         Ok(Self(signed))
+    }
+}
+
+impl Admin {
+    /// Asks again, inside the transaction that changes something. A request can take its time to
+    /// send its body, or wait for others to write, and meanwhile the owner may have closed the door.
+    pub fn still(&self, connection: &Connection) -> rusqlite::Result<Result<(), ErrorCode>> {
+        let role: Option<Role> = connection
+            .query_row(
+                "SELECT user.role FROM session JOIN user ON user.id = session.user
+                 WHERE session.hash = ?1 AND user.suspended = 0",
+                [self.0.session],
+                |row| row.get(0),
+            )
+            .optional()?;
+        Ok(match role {
+            None => Err(ErrorCode::Unauthorized),
+            // The rules were read with the old role: whoever has a new one asks again.
+            Some(role) if role != self.0.role => Err(ErrorCode::Forbidden),
+            Some(_) => Ok(()),
+        })
     }
 }
 

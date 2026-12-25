@@ -45,9 +45,14 @@ impl Config {
         Ok(Self {
             public_url: public_url_from(&public_url.to_string_lossy())?,
             listen: listen_from_env()?,
-            data: setting("BATTUTA_DATA").map_or_else(|| DEFAULT_DATA.into(), PathBuf::from),
+            data: data_from_env(),
         })
     }
+}
+
+/// Also used by the commands that work on backups, which must not need the other settings.
+pub fn data_from_env() -> PathBuf {
+    setting("BATTUTA_DATA").map_or_else(|| DEFAULT_DATA.into(), PathBuf::from)
 }
 
 /// Also used by `battuta health`, which must not need the other settings.
