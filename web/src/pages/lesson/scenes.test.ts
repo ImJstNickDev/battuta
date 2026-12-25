@@ -1,0 +1,86 @@
+import { readFileSync } from "node:fs";
+import { beforeAll, describe, expect, it } from "vitest";
+import { ITEMS } from "../../game/shop";
+import type { Level } from "../../game/types";
+import { readCourse } from "../../learn/course";
+import type { Unit } from "../../learn/types";
+import type { Run } from "../../model";
+import { overwriteGetLocale } from "../../paraglide/runtime";
+import type { Outcome } from "../../state/app.svelte";
+import { PRIZES, scenesOf } from "./scenes";
+
+const course = readCourse(
+  JSON.parse(
+    readFileSync(new URL("../../../../content/languages/it/course.json", import.meta.url), "utf8"),
+  ),
+);
+const unit = (id: string): Unit => {
+  const found = course.units.find((one) => one.id === id);
+  if (!found) throw new Error(`no ${id}`);
+  return found;
+};
+const level = (number: number, name: string): Level => ({ number, name, missing: 5, share: 0.5 });
+
+const run: Run = {
+  id: "",
+  at: 0,
+  day: "2026-12-25",
+  place: "stop:it.fj.challenge",
+  language: "it",
+  layout: "it-linux",
+  lines: ["f"],
+  glue: " ",
+  manner: "stop",
+  score: { typed: 1, right: 1, kept: 1, time: 1, version: 1 },
+  grain: 1,
+};
+/** An end where nothing else has happened. */
+const PLAIN: Outcome = {
+  run,
+  points: 1,
+  before: level(20, "apprentice"),
+  after: level(20, "apprentice"),
+  streak: { days: 5, longest: 9, today: true, pauses: 2, week: [] },
+  firstToday: false,
+  usual: 60,
+  pause: false,
+  won: [],
+};
+const titles = (outcome: Partial<Outcome>, from = unit("it.fj")) =>
+  scenesOf({ ...PLAIN, ...outcome }, from, course, "neutral").map(({ title }) => title);
+
+beforeAll(() => overwriteGetLocale(() => "it"));
+
+describe("the scenes after a stop", () => {
+  it("are none on an ordinary stop, nor for a new level with the same name", () => {
+    expect(titles({ after: level(21, "apprentice") })).toEqual([]);
+  });
+
+  it("tell first what was opened, then the day, then what comes with the points", () => {
+    const opened = course.units.find(({ group }) => group !== course.units[0]?.group);
+    if (!opened) throw new Error("only one section");
+    const all = titles({
+      opened,
+      firstToday: true,
+      pause: true,
+      after: level(21, "copyist"),
+      won: ["party.fireworks"],
+    });
+    expect(all.map((title) => title.split(" ").slice(0, 3).join(" "))).toEqual([
+      "Si apre Riga",
+      "5 giorni di",
+      "Hai vinto una",
+      expect.stringMatching(/^Adesso sei/u),
+      "Hai vinto una",
+    ]);
+  });
+
+  it("leave the next unit of the same section to the step where the ball lands", () => {
+    expect(titles({ opened: unit("it.dk") })).toEqual([]);
+  });
+
+  it("know the name of everything that can only be won", () => {
+    const won = ITEMS.filter((item) => item.won).map(({ id }) => id);
+    expect(Object.keys(PRIZES).toSorted()).toEqual(won.toSorted());
+  });
+});

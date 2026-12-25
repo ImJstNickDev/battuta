@@ -1,4 +1,6 @@
 /** What comes after a text: the ball lands on it. */
+import { gamePlace, GAMES, levelOf } from "../../learn/free";
+import { ownPlace } from "../../learn/own";
 import { partsOf } from "../../model";
 import { m } from "../../paraglide/messages";
 import { app, type Outcome } from "../../state/app.svelte";
@@ -30,6 +32,15 @@ export function nextOf(task: Task, { passed, opened }: Outcome): Next {
   // The page after this one, unless the book is over.
   if (kind === "book" && !task.last)
     return { ...HOME, name: m.lesson_next_page(), place: `book:${folder}.${title}` };
+  if (kind === "text")
+    return task.last
+      ? { ...HOME, name: m.free_name() }
+      : { ...HOME, name: m.lesson_next_page(), detail: name, place: ownPlace(folder) };
+  const game = GAMES.find((one) => kind === "game" && one === folder);
+  if (game) {
+    const level = levelOf(game, app.runs, app.path?.usual ?? 0);
+    return { ...HOME, name: m.free_level({ level }), detail: name, place: gamePlace(game, level) };
+  }
   // Of what somebody has chosen there is always more.
   if (isFree(place)) return { ...HOME, name: m.lesson_once_more(), detail: name, place };
   const { path, course } = app;

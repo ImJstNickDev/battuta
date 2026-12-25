@@ -2,22 +2,9 @@ import "../src/engine/surface.css";
 import { begin } from "../src/engine/session";
 import { characters } from "../src/engine/typing";
 import { playKey, prepare } from "../src/look/sounds/player";
+import { sample } from "./samples";
 import { SURFACES } from "./surfaces";
 import { benchText } from "./text";
-
-/** Times of one key press, in milliseconds. */
-export interface Sample {
-  /** Our own work: from the first listener to the last. */
-  work: number;
-  /** From the key press to the end of the frame that shows it. */
-  painted: number;
-}
-
-declare global {
-  interface Window {
-    samples: Sample[];
-  }
-}
 
 const parameters = new URLSearchParams(location.search);
 const name = parameters.get("surface") ?? "spans";
@@ -26,24 +13,7 @@ const host = document.querySelector<HTMLElement>(".page");
 const field = document.querySelector("textarea");
 if (!Surface || !host || !field) throw new Error(`no surface called ${name}`);
 
-window.samples = [];
-let started = 0;
-// The capture phase on the window runs before every other listener, and the
-// bubble phase after all of them.
-window.addEventListener("keydown", () => (started = performance.now()), { capture: true });
-window.addEventListener("keydown", (event) => {
-  const work = performance.now() - started;
-  requestAnimationFrame(() => {
-    // Runs right after this frame is painted.
-    const { port1, port2 } = new MessageChannel();
-    port1.addEventListener("message", () => {
-      window.samples.push({ work, painted: performance.now() - event.timeStamp });
-      port1.close();
-    });
-    port1.start();
-    port2.postMessage(null);
-  });
-});
+sample();
 
 await document.fonts.ready;
 // The voice whose notes last longest: a key has to stay as quick with the sounds on.

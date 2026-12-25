@@ -1,13 +1,14 @@
 /** The words of the end of a text: a title, one sentence, and what each star was for. */
 import params from "../../../../shared/params.json";
 import { inFigures } from "../../app/numbers";
+import { levelIn, passed as wonGame, PASSED } from "../../learn/free";
 import { marksOf } from "../../learn/path";
 import { accuracyOf, type Score, type Settings, speedOf } from "../../model";
 import { m } from "../../paraglide/messages";
 import type { Outcome } from "../../state/app.svelte";
 import { named } from "../path/items";
 import type { Advice } from "./advice";
-import type { Next } from "./next";
+import { isFree, type Next } from "./next";
 import { nameOf } from "./say";
 import type { Game, Task } from "./task";
 
@@ -22,22 +23,30 @@ const inUnit = (letters: number, unit: Settings["unit"]) =>
 
 function fastOf(score: Score, usual: number, unit: Settings["unit"], game: Game, first: boolean) {
   const { words } = score;
+  // Enough for the star, and there is none: it has to say why.
+  const quick = words
+    ? 100 * words.taken >= params.stars.rain * words.all
+    : speedOf(score) >= usual;
+  const wrong =
+    quick && accuracyOf(score) < params.review.under
+      ? m.lesson_mark_fast_wrong({ needed: params.review.under })
+      : undefined;
   if (words && game !== "text")
     return {
       name: { rain: m.lesson_mark_rain, echo: m.lesson_mark_echo, beat: m.lesson_mark_beat }[
         game
       ](),
-      detail: m.lesson_mark_words_more({ kind: game, won: words.taken, all: words.all }),
+      detail: wrong ?? m.lesson_mark_words_more({ kind: game, won: words.taken, all: words.all }),
     };
   const speed = inUnit(speedOf(score), unit);
-  const quick = speedOf(score) >= usual;
-  let detail = first
-    ? m.lesson_mark_fast_first({ unit, speed })
-    : m.lesson_mark_fast_more({ unit, speed, usual: inUnit(usual, unit) });
-  // As fast as ever, and no star: it has to say why.
-  if (quick && accuracyOf(score) < params.review.under)
-    detail = m.lesson_mark_fast_wrong({ needed: params.review.under });
-  return { name: m.lesson_mark_fast(), detail };
+  return {
+    name: m.lesson_mark_fast(),
+    detail:
+      wrong ??
+      (first
+        ? m.lesson_mark_fast_first({ unit, speed })
+        : m.lesson_mark_fast_more({ unit, speed, usual: inUnit(usual, unit) })),
+  };
 }
 
 export function marksFor(
@@ -66,14 +75,31 @@ export function marksFor(
   ];
 }
 
-export function titleOf(task: Task, { passed }: Outcome, five: boolean, party = false): string {
+/** Letters out of 100 that may be missing for somebody to be almost there. */
+const NEARLY = 10;
+
+export function titleOf(
+  task: Task,
+  { passed, run }: Outcome,
+  five: boolean,
+  party = false,
+): string {
   if (task.first) return m.lesson_end_first();
-  if (passed === false) return m.lesson_end_missed();
+  if (passed === false)
+    return accuracyOf(run.score) + NEARLY >= (task.needed ?? 0)
+      ? m.lesson_end_missed()
+      : m.lesson_end_missed_far();
   if (task.place.startsWith("repair:")) return m.lesson_end_repair();
   if (passed) return m.lesson_end_challenge();
   if (party) return m.lesson_end_party();
-  return five ? m.lesson_end_five() : m.lesson_end();
+  if (five) return m.lesson_end_five();
+  // What somebody has chosen, or a page of a book, is no stop of the path.
+  return isFree(task.place) || task.place.startsWith("book:")
+    ? m.lesson_end_free()
+    : m.lesson_end();
 }
+
+const LEVELS = { rain: m.free_level_rain, echo: m.free_level_echo, beat: m.free_level_beat };
 
 /** One sentence: the one that matters most. */
 export function leadOf(
@@ -94,6 +120,11 @@ export function leadOf(
   if (place.startsWith("repair:")) return m.lesson_lead_repair({ days: streak.days });
   if (place.startsWith("stop:") && !needed && left > 0 && accuracy < params.review.under)
     return m.lesson_lead_review();
+  if (place.startsWith("game:") && game !== "text") {
+    const level = levelIn(run);
+    if (wonGame(run)) return m.free_level_won({ level });
+    return LEVELS[game]({ level: level + 1, needed: PASSED });
+  }
   // In a game the words come and go by themselves: its numbers say little of the hands.
   if (game === "text" && advice?.kind === "letter")
     return m.lesson_advice_letter({

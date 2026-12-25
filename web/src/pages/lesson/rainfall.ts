@@ -47,3 +47,40 @@ export class Rainfall {
     this.#piece = "";
   }
 }
+
+/** The strip of the sky where a word falls. All of them fall along the same slope. */
+export interface Lane {
+  readonly left: number;
+  readonly right: number;
+  /** Milliseconds before it starts, and until it lands from there. */
+  readonly wait: number;
+  readonly time: number;
+  /** Which of the places asked for it has. */
+  readonly turn: number;
+}
+
+/**
+ * Two words, one over the other, cannot be read. Where the strip of a new one is not free, it
+ * waits, and falls more slowly, so that it stays `near` behind the others: a share of the way down.
+ * Of all the places it takes the one where it lands first, and of equal ones the first.
+ */
+export function laneFor(
+  lefts: readonly number[],
+  { width, time, near }: { width: number; time: number; near: number },
+  others: readonly (Lane & { readonly passed: number })[],
+): Lane {
+  const lanes = lefts.map((left, turn): Lane => {
+    const right = left + width;
+    let [wait, slowest] = [0, time];
+    const met = others.filter((other) => left < other.right && other.left < right);
+    for (const other of met) wait = Math.max(wait, other.wait + near * other.time - other.passed);
+    for (const other of met) {
+      const landing = other.wait + other.time - other.passed;
+      slowest = Math.max(slowest, (landing - wait) / (1 - near));
+    }
+    return { left, right, wait, time: slowest, turn };
+  });
+  return lanes.reduce((best, lane) =>
+    lane.wait + lane.time < best.wait + best.time ? lane : best,
+  );
+}

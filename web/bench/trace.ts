@@ -3,7 +3,10 @@ export interface Counts {
   keys: number;
   /** Times the browser computed positions again. */
   layouts: number;
-  /** Elements whose style was computed again, per key press. */
+  /**
+   * Elements whose style was computed again, per key press, before its frame. What comes after is
+   * a movement that goes on by itself.
+   */
   elementsPerKey: number;
 }
 
@@ -26,9 +29,14 @@ export function countWork(trace: Buffer): Counts {
   const during = traceEvents.filter(
     (event) => event.pid === first.pid && event.tid === first.tid && event.ts >= first.ts,
   );
-  const styled = during
+  const styles = during
     .filter((event) => event.name === "UpdateLayoutTree")
-    .reduce((sum, event) => sum + (event.args.elementCount ?? 0), 0);
+    .toSorted((a, b) => a.ts - b.ts);
+  const styled = presses.reduce((sum, { ts }, index) => {
+    const next = styles.find((event) => event.ts > ts);
+    const own = next && next.ts < (presses[index + 1]?.ts ?? Infinity);
+    return sum + ((own && next.args.elementCount) || 0);
+  }, 0);
   return {
     keys: presses.length,
     layouts: during.filter((event) => event.name === "Layout").length,

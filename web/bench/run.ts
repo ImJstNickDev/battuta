@@ -1,7 +1,7 @@
 /**
  * Measures the path from the key press to the changed page.
  *
- *   pnpm bench              the gate: no layout, two elements, 1 ms of our own work
+ *   pnpm bench              the gate, on the page of a lesson: no layout, few elements, 1 ms of our own work
  *   pnpm bench surfaces     compares ways to draw the text, in every browser
  *
  * Counts come from Chromium traces and are exact. Times depend on the machine,
@@ -17,7 +17,7 @@ import {
 } from "@playwright/test";
 import { build, preview } from "vite";
 import { ItalianKeyboard } from "../tests/italian-keyboard.ts";
-import type { Sample } from "./main.ts";
+import type { Sample } from "./samples.ts";
 import type { SurfaceName } from "./surfaces.ts";
 import { benchText } from "./text.ts";
 import { type Counts, countWork } from "./trace.ts";
@@ -29,11 +29,15 @@ const WORK_LIMIT = 1;
 const ATTEMPTS = 3;
 /** One press in twenty is wrong: mistakes are drawn differently. */
 const MISTAKE_EVERY = 20;
+/** Elements whose style a key press may change on the page of a lesson. */
+const ELEMENTS_LIMIT = 24;
 
 interface Run {
   browser: string;
-  surface: SurfaceName;
+  surface: SurfaceName | "lesson";
   length: number;
+  /** Nothing wrong: a mistake brings a line of words, and after its frame that is a layout. */
+  clean?: boolean;
 }
 
 interface Result extends Run {
@@ -55,31 +59,48 @@ function* pauses(): Generator<number> {
   }
 }
 
-async function typeKeys(page: Page, press: (character: string) => Promise<void>, text: string) {
+/** After a wrong key comes the right one: in a lesson the ball waits for it. */
+function* keysOf(text: string, clean = false): Generator<string> {
+  let pressed = 0;
+  for (const character of text) {
+    if (!clean && pressed % MISTAKE_EVERY === MISTAKE_EVERY - 1) {
+      pressed += 1;
+      yield "x";
+    }
+    pressed += 1;
+    yield character;
+  }
+}
+
+async function typeKeys(page: Page, press: (key: string) => Promise<void>, keys: Iterable<string>) {
   const pause = pauses();
-  for (const [index, character] of Array.from(text).slice(0, KEYS).entries()) {
-    await press(index % MISTAKE_EVERY === MISTAKE_EVERY - 1 ? "x" : character);
+  let pressed = 0;
+  for (const key of keys) {
+    if (pressed === KEYS) return;
+    pressed += 1;
+    await press(key);
     await page.waitForTimeout(pause.next().value ?? 30);
   }
 }
 
 async function measure(browser: Browser, address: string, run: Run): Promise<Result> {
   const page = await browser.newPage();
-  await page.goto(`${address}?surface=${run.surface}&length=${run.length}`);
+  const file = run.surface === "lesson" ? "lesson.html" : "";
+  await page.goto(`${address}${file}?surface=${run.surface}&length=${run.length}`);
   await page.waitForSelector("body[data-ready]", { state: "attached", timeout: 5000 });
-  const text = benchText(run.length);
+  const keys = keysOf(benchText(run.length), run.clean);
   let counts: Counts | undefined;
   if (run.browser === "chromium") {
     const keyboard = await ItalianKeyboard.connect(page);
     await browser.startTracing(page, { categories: ["devtools.timeline"] });
-    await typeKeys(page, (character) => keyboard.press(character), text);
+    await typeKeys(page, (key) => keyboard.press(key), keys);
     counts = countWork(await browser.stopTracing());
   } else {
     // Other browsers only take keys of a US keyboard: accents become mistakes.
     await typeKeys(
       page,
       (key) => page.keyboard.press(/[\u0021-\u007E ]/u.test(key) ? key : "x"),
-      text,
+      keys,
     );
   }
   const samples = await page.evaluate(() => window.samples);
@@ -89,13 +110,14 @@ async function measure(browser: Browser, address: string, run: Run): Promise<Res
 
 function report(results: Result[]): void {
   console.table(
-    results.map(({ browser, surface, length, samples, counts }) => {
+    results.map(({ browser, surface, length, clean, samples, counts }) => {
       const work = samples.map((sample) => sample.work);
       const painted = samples.map((sample) => sample.painted);
       return {
         browser,
         surface,
         length,
+        ...(clean && { clean }),
         "work p50": ms(percentile(work, 0.5)),
         "work p95": ms(percentile(work, 0.95)),
         "painted p50": ms(percentile(painted, 0.5)),
@@ -107,16 +129,15 @@ function report(results: Result[]): void {
 }
 
 /** Compares the counts with fixed limits: what the engine wastes is also in `blank`. */
-function wasted(blank: Counts | undefined, spans: Counts | undefined): string[] {
-  if (blank?.keys !== KEYS || spans?.keys !== KEYS) {
+function wasted(blank: Counts | undefined, lesson: Counts | undefined): string[] {
+  if (blank?.keys !== KEYS || lesson?.keys !== KEYS) {
     return [`Expected ${KEYS} key presses in each trace.`];
   }
   const problems: string[] = [];
-  if (blank.layouts > 0 || spans.layouts > 0) problems.push("A key press must cause no layout.");
-  // One mark and one caret for each key, give or take the first and the last.
-  const drawn = spans.elementsPerKey - blank.elementsPerKey;
-  if (blank.elementsPerKey > 0.1 || drawn > 2) {
-    problems.push("A key press must restyle two elements at most: the letter and the caret.");
+  if (blank.layouts > 0 || lesson.layouts > 0) problems.push("A key press must cause no layout.");
+  const drawn = lesson.elementsPerKey - blank.elementsPerKey;
+  if (blank.elementsPerKey > 0.1 || drawn > ELEMENTS_LIMIT) {
+    problems.push(`A key press must restyle ${ELEMENTS_LIMIT} elements at most.`);
   }
   if (drawn < 1.5) problems.push("The keys did not reach the text.");
   return problems;
@@ -126,14 +147,15 @@ async function gate(address: string): Promise<string[]> {
   let work = Number.POSITIVE_INFINITY;
   for (let attempt = 0; attempt < ATTEMPTS && work > WORK_LIMIT; attempt++) {
     const results = await runAll(address, chromium, [
-      { surface: "blank", length: 300 },
-      { surface: "spans", length: 300 },
+      { surface: "blank", length: 300, clean: true },
+      { surface: "lesson", length: 300, clean: true },
+      { surface: "lesson", length: 300 },
     ]);
     report(results);
-    const [blank, spans] = results;
-    const problems = wasted(blank?.counts, spans?.counts);
+    const [blank, clean, lesson] = results;
+    const problems = wasted(blank?.counts, clean?.counts);
     if (problems.length > 0) return problems;
-    work = percentile(spans?.samples.map((sample) => sample.work) ?? [], 0.95);
+    work = percentile(lesson?.samples.map((sample) => sample.work) ?? [], 0.95);
   }
   return work > WORK_LIMIT
     ? [`Our own work must stay within ${WORK_LIMIT} ms at the 95th percentile.`]
@@ -158,7 +180,7 @@ if (!address) throw new Error("the bench server did not start");
 
 try {
   if (mode === "surfaces") {
-    const surfaces: SurfaceName[] = ["blank", "spans", "highlight", "canvas"];
+    const surfaces = ["blank", "spans", "highlight", "canvas", "lesson"] as const;
     const runs = [300, 1500].flatMap((length) => surfaces.map((surface) => ({ surface, length })));
     const types = [chromium, firefox, webkit].filter(
       (type) => only.length === 0 || only.includes(type.name()),

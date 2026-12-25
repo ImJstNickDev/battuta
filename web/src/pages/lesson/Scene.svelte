@@ -20,8 +20,8 @@
 
 <main class="battuta scene {ground}">
   <div class="told">
-    <h1>{title}</h1>
-    <p>{lead}</p>
+    <h1 aria-describedby="lead">{title}</h1>
+    <p id="lead">{lead}</p>
     {#if link}<TextButton href={link.to} label={link.label} />{/if}
   </div>
   <div class="view">
@@ -85,7 +85,8 @@
   .name {
     position: absolute;
     inset: 0;
-    padding: calc(14 * var(--d)) 0 0 max(0.75rem, calc(18 * var(--d)));
+    /* The lines follow the slope: at the end of one there is as much room as at its beginning. */
+    padding: calc(14 * var(--d)) max(0.5rem, calc(12 * var(--d))) 0 max(0.75rem, calc(18 * var(--d)));
     font-size: max(1rem, calc(21 * var(--d)));
     font-weight: 700;
     line-height: 1.2;

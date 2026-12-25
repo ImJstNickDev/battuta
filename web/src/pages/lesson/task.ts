@@ -2,6 +2,7 @@
 import params from "../../../../shared/params.json";
 import { characters } from "../../engine/typing";
 import { loadLayout } from "../../learn/content";
+import { kindAt } from "../../learn/free";
 import { usualOf } from "../../learn/path";
 import type { Layout, Names, Stop, StopKind, Unit } from "../../learn/types";
 import { groundOf } from "../../look/stairs";
@@ -87,10 +88,11 @@ export async function taskAt(asked: string): Promise<Task | undefined> {
     // Nobody can fail the first text of all, nor a game by going on.
     manner: first || game !== "text" ? "stop" : exercise.manner,
     fresh: [...fresh].join(""),
-    known: new Set([...(unit?.known ?? []), ...characters(lines.join(glue))]),
+    // The hands show all the keys of somebody, and not only those of a text.
+    known: new Set([...((unit ?? app.path?.unit)?.known ?? []), ...characters(lines.join(glue))]),
     usual: way?.usual ?? usualOf(app.runs, language),
     notes: notes.map((note: Names) => (Object.keys(note).length > 0 ? named(note) : "")),
-    ground: groundOf(((unit ?? app.path?.unit)?.number ?? 1) - 1),
+    ground: kindAt(place) ? "mint" : groundOf(((unit ?? app.path?.unit)?.number ?? 1) - 1),
     ...(seconds !== undefined && { seconds }),
     ...(needed !== undefined && { needed }),
     ...(unit && (onPath || kind === "skip") && { unit }),
@@ -104,10 +106,13 @@ async function wordsOf(
   first: boolean,
 ): Promise<{ readonly name: string; readonly intro: string }> {
   const [kind = "", folder = "", title = "", paragraph, character] = partsOf(place);
-  if (kind === "book") {
-    const mark = { paragraph: Number(paragraph), character: Number(character) };
-    const { loadBook } = await import("../../learn/books");
-    const { title: name } = await loadBook(`${folder}/${title}`, mark);
+  if (kind === "book" || kind === "text") {
+    let name = app.texts.find(({ id }) => id === folder)?.title ?? "";
+    if (kind === "book") {
+      const mark = { paragraph: Number(paragraph), character: Number(character) };
+      const { loadBook } = await import("../../learn/books");
+      name = (await loadBook(`${folder}/${title}`, mark)).title;
+    }
     const odd = page?.odd ?? "";
     const list = new Intl.ListFormat(getLocale()).format(characters(odd));
     return {

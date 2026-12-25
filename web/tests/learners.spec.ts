@@ -5,6 +5,8 @@ test.use({ baseURL: process.env["BATTUTA_LOOK_URL"] ?? "", locale: "it-IT" });
 
 /** Does the stops before the challenge that is next, or some, and tells the place of what is next. */
 async function goOn(page: Page, most = 99): Promise<string> {
+  // Without the questions of the first visit.
+  await page.addInitScript(() => sessionStorage.setItem("battuta:later", "1"));
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("F e J");
   return page.evaluate(async (left) => {

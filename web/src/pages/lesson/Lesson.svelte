@@ -2,6 +2,7 @@
   import { untrack } from "svelte";
   import { go } from "../../app/router.svelte";
   import type { PageProps } from "../../app/routes";
+  import { AGAIN } from "../../learn/free";
   import { m } from "../../paraglide/messages";
   import { app, type Outcome } from "../../state/app.svelte";
   import type { Advice } from "./advice";
@@ -25,6 +26,8 @@
     readonly outcome: Outcome;
     readonly advice: Advice | undefined;
     readonly scenes: readonly Scene[];
+    /** Only of a speed test: it has an end of its own. */
+    readonly test: ReturnType<Awaited<ReturnType<typeof theEnd>>["testIn"]>;
     readonly parts: Awaited<ReturnType<typeof theEnd>>;
   }
 
@@ -59,10 +62,24 @@
     try {
       const outcome = await app.finish({ place: task.place, language: task.language, ...written });
       const parts = await theEnd();
-      end = { task, outcome, parts, ...parts.whatToTell(task, outcome, written.strokes) };
+      end = {
+        task,
+        outcome,
+        parts,
+        test: parts.testIn(outcome, written.strokes),
+        ...parts.whatToTell(task, outcome, written.strokes),
+      };
     } catch (error) {
       failed = error;
     }
+  }
+
+  /** What somebody has chosen at the end, instead of what comes next. */
+  let chosen: string | undefined;
+  function another(same: boolean): void {
+    const base = place.replace(AGAIN, "");
+    chosen = same ? `${base}${AGAIN}` : base;
+    onnext();
   }
 
   function onnext(): void {
@@ -72,7 +89,8 @@
       seen += 1;
       return;
     }
-    const next = parts.nextOf(task, outcome).place;
+    const next = chosen ?? parts.nextOf(task, outcome).place;
+    chosen = undefined;
     // The place of a book is the same for every page, and so is that of a free text.
     if (next !== place) {
       go(next ? `/type/${next}` : home, true);
@@ -90,10 +108,13 @@
 <svelte:window {onkeydown} />
 
 {#if end}
-  {@const { parts, scenes, task, outcome, advice } = end}
+  {@const { parts, scenes, task, outcome, advice, test } = end}
   {@const scene = scenes[seen - 1]}
   {#key seen}
     {#if scene}<parts.Scene {scene} onpress={onnext} />
+    {:else if seen === 0 && test}
+      <!-- A challenge is made of the last text that was typed: the page of the rivals knows which. -->
+      <parts.TestEnd {...test} {outcome} onagain={another} onleave={leave} onchallenge={app.info?.me ? () => go("/rivals/duels") : undefined} />
     {:else if seen === 0}<parts.Arrival {task} {outcome} {advice} {onnext} onhome={leave} />{/if}
   {/key}
 {:else if app.course && app.layout}

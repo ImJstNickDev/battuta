@@ -170,6 +170,17 @@ export class TextPage implements Surface {
     this.#draw();
   }
 
+  /** Puts another ball above a letter. On another row than yours it is out of sight. */
+  follow(ball: HTMLElement, index: number): void {
+    const place = this.#places[Math.min(index, this.#places.length - 1)];
+    if (!place) return;
+    const here = place.row === this.#row;
+    // Where a row ends the other one begins: there the ball must not fly over the text.
+    ball.style.transitionDuration = here && ball.style.visibility !== "hidden" ? "" : "0s";
+    ball.style.visibility = here ? "" : "hidden";
+    ball.style.transform = `translateX(${place.middle}px)`;
+  }
+
   destroy(): void {
     this.#resize.disconnect();
     const { later, lit, typed, jumps } = this.#parts;
@@ -178,7 +189,7 @@ export class TextPage implements Surface {
 
   /** Reads every position at once, so that typing never has to ask for one. */
   #measure(): void {
-    const { lit, ball, jumps } = this.#parts;
+    const { frame, lit, ball, jumps } = this.#parts;
     this.#band = lit.parentElement?.clientHeight ?? 0;
     this.#rise = this.#flat || calm() ? 0 : ball.offsetHeight;
     this.#tops = [];
@@ -198,6 +209,7 @@ export class TextPage implements Surface {
       return path;
     });
     jumps.replaceChildren(...this.#arcs);
+    frame.style.setProperty("--rows", String(this.#tops.length));
     this.#turn(this.#places[this.#position]?.row ?? 0);
     this.#draw();
   }

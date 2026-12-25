@@ -1,8 +1,10 @@
 # Latency bench
 
-`pnpm bench` types 200 characters into the real typing engine and counts what the browser does for each one. CI runs it at every change. It fails when a key press causes a layout, changes the style of more than two elements (the letter and the caret), or takes more than 1 ms of our own code at the 95th percentile. A slow result is measured up to three times, because a busy machine is slow now and then and slow code always is.
+`pnpm bench` types 200 characters on the page of a lesson, the same component as in the app, with its hands, its counters and its sounds on, and counts what the browser does for each key. CI runs it at every change. It fails when a key press causes a layout, changes the style of more than 24 elements before its frame, or takes more than 1 ms of our own code at the 95th percentile. A slow result is measured up to three times, because a busy machine is slow now and then and slow code always is.
 
-Counts come from Chromium traces and are exact. Times depend on the machine, so they are only meaningful next to the `blank` row, which listens to the same keys and draws nothing. The styles are those of the app: the bench loads the same file.
+The counts come from a text without mistakes. After a mistake a line says in words what happened, and those words take room: they come after the frame that turns the letter red, so nobody waits for them. The times are those of a text where one press in twenty is wrong.
+
+Counts come from Chromium traces and are exact. Times depend on the machine, so they are only meaningful next to the `blank` row, which listens to the same keys and draws nothing. On 25 December 2026, on a machine that was busy with other work, a lesson took 0.29 ms at the median and 0.63 ms at the 95th percentile, `blank` 0.17 and 0.31.
 
 ## Why one element per letter
 

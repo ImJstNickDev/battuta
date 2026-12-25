@@ -8,7 +8,7 @@
   import { prepareSounds, soundKey } from "../../state/sounds";
   import Count from "./Count.svelte";
   import Lost from "./Lost.svelte";
-  import { Rainfall } from "./rainfall";
+  import { type Lane, laneFor, Rainfall } from "./rainfall";
   import { directions, nameOf, spelled } from "./say";
   import { Stay } from "./stay.svelte";
   import type { TypingProps } from "./Typing.svelte";
@@ -16,12 +16,13 @@
   const { name, language, ground, lines, layout, usual, intro, onfinish, onleave }: TypingProps = $props();
 
   const SECONDS = 60;
-  /** Where the words start, in hundredths of the free width. The order keeps neighbours apart. */
+  /** Where the words start, in hundredths of the free width. The order keeps apart those that follow each other. */
   const COLUMNS = [18, 70, 42, 92, 4, 56, 30, 82];
 
   interface Drop {
     readonly id: number;
     readonly word: string;
+    /** Where it lies, once it is lost. */
     readonly column: number;
     readonly time: number;
     readonly fate: "falling" | "taken" | "lost";
@@ -48,6 +49,8 @@
   let order = 0;
   /** The fall of every word in the air. */
   const landing = new Map<number, Animation>();
+  /** Which of the `COLUMNS` each of them has, with the place that it takes there. */
+  const lanes = new Map<number, Lane>();
   /** Keys meant for a word that has just touched the ground. */
   let deaf = 0;
 
@@ -64,17 +67,20 @@
     [target, typed, slipped] = [undefined, 0, false];
   }
 
-  function change(drop: Drop, fate: Drop["fate"], deep = drop.deep): void {
-    drops = [...drops.filter(({ id }) => id !== drop.id), { ...drop, fate, deep }];
+  function change(drop: Drop, fate: Drop["fate"]): void {
+    drops = [...drops.filter(({ id }) => id !== drop.id), { ...drop, fate }];
   }
 
   /** The ground holds two words in every place: then the older one leaves. */
   function sink(drop: Drop): void {
     if (target === drop.id) release();
-    const lying = drops.filter(({ fate, column }) => fate === "lost" && column === drop.column);
+    const column = (drop.id + (lanes.get(drop.id)?.turn ?? 0)) % COLUMNS.length;
+    const lying = drops.filter((other) => other.fate === "lost" && other.column === column);
     const [older, newer = older] = lying;
     if (lying.length > 1) drops = drops.filter(({ id }) => id !== older?.id);
-    change(drop, "lost", newer ? !newer.deep : drop.deep);
+    // Neighbours do not lie on the same row.
+    const deep = newer ? !newer.deep : COLUMNS.filter((other) => other < (COLUMNS[column] ?? 0)).length % 2 > 0;
+    change({ ...drop, column, deep }, "lost");
     lost += 1;
     pour();
   }
@@ -96,6 +102,22 @@
     }).onfinish = counting;
   }
 
+  /** How far a word has come: below zero it still waits for those before it, out of sight. */
+  const wayOf = (id: number) => Number(landing.get(id)?.currentTime) - (lanes.get(id)?.wait ?? 0);
+
+  /** Where a word has gone there is room for the one that was waiting behind it. */
+  function hurry(): void {
+    for (const [id, animation] of landing) {
+      const [lane, passed] = [lanes.get(id), wayOf(id)];
+      if (!lane || passed >= 0) continue;
+      const met = [...lanes].some(
+        ([other, { left, right }]) =>
+          other !== id && wayOf(other) > passed && left < lane.right && lane.left < right,
+      );
+      if (!met) animation.currentTime = lane.wait;
+    }
+  }
+
   /** The next word that cannot be mistaken for one already in the air. */
   function choose(): string {
     const waiting = [...lines.slice(order % lines.length), ...lines];
@@ -110,10 +132,7 @@
     const word = choose();
     const waiting = falling.reduce((sum, drop) => sum + drop.word.length, word.length);
     const time = Math.max(2400, (2.4 - share) * rain.rhythm * waiting);
-    const column = COLUMNS[order % COLUMNS.length] ?? 0;
-    // Neighbours do not lie on the same row.
-    const deep = COLUMNS.filter((other) => other < column).length % 2 > 0;
-    drops = [...drops, { id: order, word, column, time, fate: "falling", deep }];
+    drops = [...drops, { id: order, word, column: 0, time, fate: "falling", deep: false }];
     order += 1;
   }
 
@@ -123,14 +142,26 @@
       const drop = untrack(() => drops.find((one) => one.id === id));
       if (!drop) return;
       const height = sky.clientHeight;
-      const room = sky.clientWidth - element.offsetWidth - LEAN * height;
-      const left = (Math.max(0, room) * drop.column) / 100;
+      const wide = Math.max(0, sky.clientWidth - element.offsetWidth);
+      // Where the sky is narrow the words fall steeper, or they would leave it.
+      const across = Math.min(LEAN * height, wide / 2);
+      const others = [...landing].flatMap(([other, { currentTime }]) => {
+        const lane = lanes.get(other);
+        return lane ? [{ ...lane, passed: Number(currentTime) }] : [];
+      });
+      const lane = laneFor(
+        COLUMNS.map((_, turn) => ((wide - across) * (COLUMNS[(id + turn) % COLUMNS.length] ?? 0)) / 100),
+        { width: element.offsetWidth, time: drop.time, near: (1.5 * element.offsetHeight) / height },
+        others,
+      );
+      const { left, wait, time } = lane;
+      lanes.set(id, lane);
       const animation = element.animate(
         [
           { transform: `translate(${left}px, -100%)` },
-          { transform: `translate(${left + LEAN * height}px, ${height - element.offsetHeight}px)` },
+          { transform: `translate(${left + across}px, ${height - element.offsetHeight}px)` },
         ],
-        { duration: drop.time, fill: "forwards" },
+        { duration: time, delay: wait, fill: "both" },
       );
       animation.onfinish = () => {
         if (target === id) deaf = performance.now() + 500;
@@ -138,13 +169,14 @@
       };
       if (!untrack(() => stay.begun)) {
         // The first one hangs there, until somebody types its first letter.
-        animation.currentTime = 0.25 * drop.time;
+        animation.currentTime = 0.25 * time;
         animation.pause();
       }
       landing.set(id, animation);
       return () => {
         animation.cancel();
         landing.delete(id);
+        lanes.delete(id);
       };
     };
   }
@@ -154,7 +186,7 @@
     if (stay.over || time < deaf || key === " " || key === "\n") return;
     let drop = falling.find(({ id }) => id === target);
     if (!drop) {
-      drop = falling.find(({ word }) => word.startsWith(key));
+      drop = falling.find(({ id, word }) => word.startsWith(key) && wayOf(id) >= 0);
       // A letter that begins no word is meant for none.
       if (!drop) return;
       [target, typed] = [drop.id, 0];
@@ -173,8 +205,10 @@
     if (typed < drop.word.length) return;
     const { id } = drop;
     landing.get(id)?.pause();
+    lanes.delete(id);
     release();
     change(drop, "taken");
+    hurry();
     taken += 1;
     fly(id, sky.querySelector(`[data-drop="${id}"] > span`));
     pour();
@@ -303,7 +337,7 @@
     position: relative;
     z-index: 4;
     display: grid;
-    grid-template-columns: minmax(max-content, 1fr) minmax(0, 40rem) minmax(max-content, 1fr);
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, min(40rem, 44vw)) minmax(max-content, 1fr);
     gap: 2.5rem;
     align-items: center;
     min-height: 4.5rem;
@@ -479,8 +513,16 @@
       gap: 1rem;
     }
 
-    .count :global(span) {
+    /* The words taken fly to it, so the number says enough. */
+    .count > span:not(.number) {
       display: none;
+    }
+  }
+
+  /* Without colours of its own a word would have no edge. */
+  @media (forced-colors: active) {
+    .falling span::before {
+      border: 1px solid;
     }
   }
 

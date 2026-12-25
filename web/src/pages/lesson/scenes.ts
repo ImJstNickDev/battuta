@@ -23,6 +23,27 @@ export interface Scene {
   readonly link?: { readonly label: string; readonly to: string };
 }
 
+/** What can only be won. The shop knows the names of all the rest. */
+export const PRIZES: Readonly<Record<string, () => string>> = {
+  "ball.moon": m.shop_item_ball_moon,
+  "ball.sun": m.shop_item_ball_sun,
+  "ball.gold": m.shop_item_ball_gold,
+  "metronome.baton": m.shop_item_metronome_baton,
+  "colours.aurora": m.shop_item_colours_aurora,
+  "voice.bells": m.shop_item_voice_bells,
+  "voice.organ": m.shop_item_voice_organ,
+  "trail.footprints": m.shop_item_trail_footprints,
+  "trail.comet": m.shop_item_trail_comet,
+  "party.fireworks": m.shop_item_party_fireworks,
+  "typeface.calligraphy": m.shop_item_typeface_calligraphy,
+  "title.month": m.shop_item_title_month,
+  "title.year": m.shop_item_title_year,
+  "title.wind": m.shop_item_title_wind,
+  "plate.laurel": m.shop_item_plate_laurel,
+};
+const prizeName = (id: string) => PRIZES[id]?.() ?? "";
+const slotOf = (id: string) => id.split(".")[0] ?? "";
+
 const NAMES = params.level.names.map(([, name]) => String(name));
 
 /**
@@ -96,14 +117,15 @@ export function scenesOf(
     });
   }
 
-  if (won.length > 0) {
+  const [prize, ...others] = won;
+  if (prize) {
     scenes.push({
       ground: "sun",
       title: m.lesson_scene_prize({ count: won.length }),
-      lead: m.lesson_scene_prize_more(),
-      behind: [],
-      name: m.lesson_scene_prize_name({ count: won.length }),
-      detail: "",
+      lead: m.lesson_scene_prize_more({ count: won.length }),
+      behind: others.map(prizeName),
+      name: prizeName(prize),
+      detail: m.lesson_scene_prize_slot({ slot: slotOf(prize) }),
       ahead: ["", "", "", ""],
       link: { label: m.lesson_scene_prize_see(), to: "/shop" },
     });

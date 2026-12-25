@@ -1,4 +1,7 @@
 /** The end of a text: it comes while somebody types, because nobody needs it before. */
+import { replay } from "../../engine/replay";
+import { characters } from "../../engine/typing";
+import { testAt, usualIn, wrongIn } from "../../learn/free";
 import { marksOf } from "../../learn/path";
 import type { Stroke } from "../../model";
 import { soundEnd } from "../../state/sounds";
@@ -10,9 +13,19 @@ import type { Task } from "./task";
 export { default as Arrival } from "./Arrival.svelte";
 export { isFree, nextOf } from "./next";
 export { default as Scene } from "./Scene.svelte";
+export { default as TestEnd } from "../free/TestEnd.svelte";
 
 /** Milliseconds from here to the first star that the ball touches. */
 const FIRST_STAR = 560;
+/** What the end of a speed test tells, or nothing when it was something else. */
+export function testIn({ run }: Outcome, strokes: readonly Stroke[]) {
+  const test = testAt(run.place);
+  if (!test) return undefined;
+  const { slipped } = replay(run.lines.join(run.glue), run.manner, strokes, run.glue);
+  const wrong = wrongIn(characters(run.lines.join(run.glue)), slipped);
+  return { test, usual: usualIn(run, app.runs), wrong };
+}
+
 const READING = new Set(["words", "sentences", "text", "challenge", "hard"]);
 
 export function whatToTell(

@@ -35,10 +35,18 @@
     usual: number;
     /** What to do, in one sentence, until the first letter. */
     intro: string;
+    /** It says something that nobody knows yet: large, and never missed. */
+    first?: boolean;
     /** What each line is for. */
     notes?: readonly string[];
     /** It ends with its time, not with its text. */
     seconds?: number;
+    /** That time never stands still: the server measures it too. */
+    strict?: boolean;
+    /** Seconds before the keys do anything, for who starts together with others. */
+    wait?: number;
+    /** Somebody else on the same text: their look, and the letters that they have behind them. */
+    ghost?: { readonly look: string; readonly at: number };
     onfinish: (written: Written) => void;
     onleave: () => void;
   }
@@ -49,6 +57,7 @@
   import { begin, type Slip } from "../../engine/session";
   import { characters, isBlank } from "../../engine/typing";
   import type { Layout } from "../../learn/types";
+  import Disc from "../../look/Disc.svelte";
   import Hands from "../../look/Hands.svelte";
   import Way from "../../look/Way.svelte";
   import { worn } from "../../look/worn.svelte";
@@ -73,6 +82,8 @@
     veiled?: boolean;
     /** What to say to who listens in place of the next letter. */
     told?: string;
+    /** Between the header and the text. It must not move the text. */
+    above?: Snippet;
   }
 
   const {
@@ -87,8 +98,12 @@
     fresh = "",
     usual,
     intro,
+    first = false,
     notes,
     seconds = 0,
+    strict = false,
+    wait = 0,
+    ghost,
     onfinish,
     onleave,
     rules,
@@ -96,6 +111,7 @@
     memory = false,
     veiled = false,
     told,
+    above,
   }: Props = $props();
 
   /** After so many wrong keys in a row, somebody is looking at their hands. */
@@ -124,23 +140,39 @@
   let gap: HTMLElement;
   let jumps: SVGElement;
   let ball = $state<HTMLElement>();
+  let other = $state<HTMLElement>();
+  let page = $state.raw<TextPage>();
 
   let wanted = $state<string>();
   let row = $state(0);
   let run = $state(0);
   let share = $state(0);
 
-  const stay = new Stay(() => onleave());
+  // svelte-ignore state_referenced_locally
+  const stay = new Stay(() => onleave(), strict);
 
   // svelte-ignore state_referenced_locally
   let note = $state(intro);
   let noted = $state(true);
+  /** The note is about a mistake, and not about what to do. */
+  let urgent = $state(false);
   let spoken = $state("");
+  /** What the note is about to say. */
+  let saying = "";
 
-  /** The words come after the letter has turned red: they take room, and a key press must not. */
+  /** The letter first: whatever else a key press changes waits for the frame that shows it. */
+  const afterFrame = (change: () => void) => requestAnimationFrame(() => setTimeout(change));
+
   function say(text: string): void {
-    noted = true;
-    requestAnimationFrame(() => setTimeout(() => (note = text)));
+    saying = text;
+    // The words take room, too.
+    afterFrame(() => {
+      if (saying) [note, noted, urgent] = [saying, true, true];
+    });
+  }
+
+  function hush(): void {
+    [noted, saying] = [false, ""];
   }
 
   $effect(() => {
@@ -152,13 +184,14 @@
 
   function play(input: HTMLTextAreaElement, you: HTMLElement) {
     const cells = characters(lines.join(glue));
-    const page = new TextPage(
+    const sheet = new TextPage(
       { frame, later, lit, typed, ball: you, gap, jumps },
       lines,
       glue,
       (line) => (row = line),
       rules?.flat,
     );
+    page = sheet;
     let position = 0;
     /** The letter that the note is about: once it is behind, the note goes. */
     let about = -1;
@@ -192,7 +225,7 @@
     const slip = ({ cell, wanted: right, typed: key, held }: Slip) => {
       const again = manner === "word" && !held;
       if (!held && !again) return;
-      page.bump(cell);
+      sheet.bump(cell);
       about = cell;
       stuck += 1;
       const both = { typed: nameOf(key), wanted: nameOf(right) };
@@ -207,12 +240,12 @@
       glue,
       manner,
       page: {
-        mark: (cell, mark) => page.mark(cell, mark),
+        mark: (cell, mark) => sheet.mark(cell, mark),
         moveCaret(cell) {
           position = cell;
-          page.moveCaret(cell);
+          sheet.moveCaret(cell);
         },
-        destroy: () => page.destroy(),
+        destroy: () => sheet.destroy(),
       },
       fresh: new Set(memory ? "" : fresh),
       patience: memory
@@ -223,7 +256,7 @@
       onneed: (character) => (wanted = character),
       onbegin() {
         stay.begun = true;
-        noted = false;
+        hush();
       },
       onpress(did, key, ends) {
         soundKey(key, did === "wrong" || did === "held", ends);
@@ -231,7 +264,7 @@
         if (did === "right") stuck = 0;
         if (about >= 0 && position > about) {
           about = -1;
-          noted = false;
+          hush();
         }
         rules?.press?.(did, position);
         listen();
@@ -242,11 +275,10 @@
         slipped = letters > 0 ? m.lesson_skipped({ count }) : m.lesson_added({ count });
         say(slipped);
         clearTimeout(fading);
-        fading = setTimeout(() => (noted = about >= 0), 4000);
+        fading = setTimeout(() => about < 0 && hush(), 4000);
       },
       onword(now, behind) {
-        run = now;
-        share = behind;
+        afterFrame(() => ([run, share] = [now, behind]));
       },
       onfinish({ strokes, at }) {
         stay.over = true;
@@ -266,8 +298,29 @@
     };
   }
 
+  const early = (event: Event) => {
+    const leaves = event instanceof KeyboardEvent && (event.key === "Escape" || event.key === "Tab");
+    if (leaves) return;
+    event.stopPropagation();
+    event.preventDefault();
+  };
+  // The text can be read before the start, not typed: a key pressed too early is not a letter.
+  $effect(() => {
+    if (wait <= 0) return;
+    frame.addEventListener("keydown", early, true);
+    frame.addEventListener("beforeinput", early, true);
+    return () => {
+      frame.removeEventListener("keydown", early, true);
+      frame.removeEventListener("beforeinput", early, true);
+    };
+  });
+
+  $effect(() => {
+    if (ghost && other) page?.follow(other, ghost.at);
+  });
+
   let ending: (() => void) | undefined;
-  /** Milliseconds left. The time stands still while nobody can type. */
+  /** Milliseconds left. The time stands still while nobody can type, unless it is `strict`. */
   // svelte-ignore state_referenced_locally
   let left = 1000 * seconds;
   $effect(() => {
@@ -286,29 +339,32 @@
 <svelte:head><title>{name} - Battuta</title></svelte:head>
 <svelte:window onkeydown={stay.onkeydown} onbeforeunload={stay.onbeforeunload} />
 
-<main class="battuta lesson {ground}" class:code class:unhelped={!helped}>
+<main class="battuta lesson {ground}" class:code class:memory class:first class:unhelped={!helped} class:raced={above}>
   <header>
     <button type="button" onclick={stay.leave}>{stay.label}</button>
-    <Way {share} {seconds} begun={stay.begun} paused={!stay.going} />
+    {#if above}<span></span>{:else}<Way {share} {seconds} begun={stay.begun} paused={!stay.going} />{/if}
     <div class="count" class:shown={counter !== undefined || run > 1}>
       {#if counter}{@render counter()}{:else}<Count value={run} /><span>{m.lesson_in_a_row({ count: 2 })}</span>{/if}
     </div>
   </header>
 
   <h1 class="unseen">{name}</h1>
+  {@render above?.()}
   <div
     class="reading"
     bind:this={frame}
     style:--size={app.settings.size}
     style:--face={code ? '"typeface.code", monospace' : `"${face}", "Atkinson Next", sans-serif`}
   >
-    <div class="rows" class:flat={rules?.flat} class:memory class:veiled lang={language} aria-hidden="true">
+    <div class="rows" class:flat={rules?.flat} class:veiled lang={language} aria-hidden="true">
       <div class="window next"><div class="sheet" bind:this={later}></div></div>
       <div class="window light"><div class="sheet" bind:this={lit}></div></div>
       <div class="window dark"><div class="sheet" bind:this={typed}></div></div>
       <i class="gap" bind:this={gap}><b>{m.hands_enter()}</b></i>
       <svg class="jumps" bind:this={jumps}></svg>
+      {#if ghost}<i class="ghost" bind:this={other}><Disc look={ghost.look} /></i>{/if}
       <You bind:ball />
+      {#if wait > 0}<b class="wait">{wait}</b>{/if}
     </div>
     {#if told === undefined}<p class="unseen" id="text" lang={language}>{lines.join(glue)}</p>{/if}
     <textarea
@@ -327,7 +383,7 @@
 
   <p class="unseen" id="intro">{intro}</p>
   <div class="notes" aria-hidden="true">
-    <p class:off={!noted || stay.leaving} class:strong={stay.begun}>{note}</p>
+    <p class:off={!noted || stay.leaving} class:strong={urgent}>{note}</p>
     <p class:off={noted || stay.leaving}>{notes?.[row] ?? ""}</p>
     <p class="strong" class:off={!stay.leaving}>{m.lesson_leaving()}</p>
   </div>
@@ -344,9 +400,24 @@
     padding: 0 var(--margin);
   }
 
+  .raced {
+    grid-template-rows: auto auto auto auto minmax(0, 1fr);
+  }
+
+  .raced .guide {
+    container-type: size;
+  }
+
+  /* Half a pair of hands says nothing, and a page that scrolls would move the text. */
+  @container (max-height: 13rem) {
+    .raced .guide > :global(*) {
+      display: none;
+    }
+  }
+
   header {
     display: grid;
-    grid-template-columns: minmax(max-content, 1fr) minmax(0, 40rem) minmax(max-content, 1fr);
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, min(40rem, 44vw)) minmax(max-content, 1fr);
     gap: 2.5rem;
     align-items: center;
     min-height: 4.5rem;
@@ -387,13 +458,13 @@
       min(calc(54 * var(--d) * var(--size)), calc((100vw - 2 * var(--margin) - 1rem) / var(--ems, 26))),
       calc(4.5rem * var(--size))
     );
-    --band: calc(1.9 * var(--type));
+    --strip: calc(1.9 * var(--type));
     --row: calc(2.45 * var(--type));
     --ball: calc(1.1 * var(--type));
     /* Rows to come that are in sight. */
     --ahead: 1;
     --at: calc(2.3 * var(--type));
-    --tall: var(--band);
+    --tall: var(--strip);
 
     position: relative;
     margin: 0 calc(-1 * var(--margin));
@@ -427,9 +498,19 @@
     }
   }
 
+  /* One word at a time, and nothing to come. */
+  .memory .reading {
+    --type: clamp(
+      1.75rem,
+      min(calc(84 * var(--d) * var(--size)), calc((100vw - 2 * var(--margin) - 1rem) / var(--ems, 26))),
+      calc(6rem * var(--size))
+    );
+    --ahead: 0;
+  }
+
   .rows {
     position: relative;
-    height: calc(var(--band) / 2 + (var(--ahead) + 0.5) * var(--row));
+    height: calc(var(--strip) / 2 + (min(var(--ahead), var(--rows, 9) - 1) + 0.5) * var(--row));
   }
 
   /* The three windows look on the same text, and each one shows its part. */
@@ -441,7 +522,7 @@
 
   .sheet {
     position: relative;
-    margin-top: calc((var(--band) - var(--row)) / 2);
+    margin-top: calc((var(--strip) - var(--row)) / 2);
     white-space: pre-wrap;
     transition: transform 160ms ease-out;
   }
@@ -451,13 +532,13 @@
   }
 
   .next {
-    clip-path: inset(var(--band) -100vw 0);
+    clip-path: inset(var(--strip) -100vw 0);
   }
 
   .light,
   .dark {
     bottom: auto;
-    height: var(--band);
+    height: var(--strip);
     clip-path: inset(0 -100vw);
   }
 
@@ -556,6 +637,28 @@
     visibility: visible;
   }
 
+  /* Behind you, and smaller: the eyes stay on the letters. */
+  .ghost {
+    --you: var(--done);
+
+    position: absolute;
+    top: calc(-0.7 * var(--ball));
+    left: calc(-0.35 * var(--ball));
+    width: calc(0.7 * var(--ball));
+    transition: transform 260ms linear;
+    will-change: transform;
+  }
+
+  /* Next to the ball: where the first letter is. */
+  .wait {
+    position: absolute;
+    top: calc(-1.15 * var(--ball));
+    left: calc(1.1 * var(--ball));
+    font-size: calc(1.2 * var(--ball));
+    font-weight: 800;
+    line-height: 1;
+  }
+
   .jumps {
     position: absolute;
     top: 0;
@@ -600,6 +703,18 @@
     grid-area: 1 / 1;
   }
 
+  .first .notes {
+    font-size: max(1.25rem, calc(30 * var(--d)));
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .first .notes p {
+    justify-self: center;
+    max-width: 36em;
+    text-wrap: balance;
+  }
+
   .strong {
     font-weight: 700;
   }
@@ -610,6 +725,12 @@
 
   .guide {
     position: relative;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ghost {
+      transition: none;
+    }
   }
 
   @media (max-width: 860px) {

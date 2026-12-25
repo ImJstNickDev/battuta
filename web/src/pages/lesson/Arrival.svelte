@@ -50,6 +50,7 @@
     if (party) void import("../../look/Party.svelte").then((part) => (Party = part.default)).catch(() => {});
   });
   const title = $derived(titleOf(task, outcome, five, party));
+  const lead = $derived(leadOf(task, outcome, advice, next));
 
   let stage = $state.raw<Stage>();
   /** Jumps done, as a number that grows: 1.5 is half way from the first step to the next. */
@@ -118,9 +119,9 @@
 
 <main class="battuta arrival {missed ? task.ground : 'sun'}" class:landed>
   <div class="told">
-    <h1>{title}</h1>
-    <p>{leadOf(task, outcome, advice, next)}</p>
-    {#if points > 0}<p class="points" class:unseen={!small}>+{m.lesson_points({ count: points, points: inFigures(points) })}</p>{/if}
+    <h1 aria-describedby="lead points">{title}</h1>
+    {#if lead}<p id="lead">{lead}</p>{/if}
+    {#if points > 0}<p id="points" class="points" class:unseen={!small}>+{m.lesson_points({ count: points, points: inFigures(points) })}</p>{/if}
     {#if next.place}<TextButton label={isFree(task.place) ? m.lesson_to_free() : m.lesson_to_path()} onpress={onhome} />{/if}
   </div>
 

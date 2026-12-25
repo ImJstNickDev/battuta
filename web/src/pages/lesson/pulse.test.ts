@@ -12,7 +12,7 @@ function type(pulse: Pulse, letters: number, every: number, from = 0): number {
 describe("the beat", () => {
   it("goes a little slower than the hands do as a rule", () => {
     expect(new Pulse(120).period).toBe(675);
-    expect(new Pulse(5).period).toBe(1500);
+    expect(new Pulse(5).period).toBe(2400);
     expect(new Pulse(2000).period).toBe(260);
   });
 
@@ -23,6 +23,14 @@ describe("the beat", () => {
       type(pulse, 40, every);
       expect(Math.abs(pulse.period - every)).toBeLessThan(25);
       expect(type(pulse, 20, every, 40 * every)).toBe(20);
+    }
+  });
+
+  it("finds the tempo of somebody in the first letters, even when it is far from the usual one", () => {
+    for (const every of [420, 675, 1100, 2000]) {
+      const pulse = new Pulse(120);
+      pulse.begin(0);
+      expect(type(pulse, 50, every)).toBeGreaterThanOrEqual(46);
     }
   });
 

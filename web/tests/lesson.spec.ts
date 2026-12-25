@@ -56,7 +56,7 @@ test.describe("a mistake", () => {
     await open(page, { lines: "il gatto dorme" });
     await page.keyboard.type("il gs");
     await expect(waiting(page)).toHaveText("a");
-    await expect(note(page, "You pressed s, here goes a.")).toBeVisible();
+    await expect(note(page, "You pressed s, but a goes here.")).toBeVisible();
     // Nothing goes on, whatever comes.
     await page.keyboard.type("tto dorme");
     expect(await behind(page)).toBe(4);
@@ -244,10 +244,10 @@ test.describe("leaving", () => {
     await open(page, { lines: "il gatto dorme" });
     await page.keyboard.type("il");
     await page.keyboard.press("Escape");
-    await expect(note(page, "this stop does not count")).toBeVisible();
+    await expect(note(page, "what you typed does not count")).toBeVisible();
     // Whoever goes on typing has answered.
     await page.keyboard.type(" g");
-    await expect(note(page, "this stop does not count")).toBeHidden();
+    await expect(note(page, "what you typed does not count")).toBeHidden();
     expect(await behind(page)).toBe(4);
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
@@ -257,7 +257,7 @@ test.describe("leaving", () => {
 
 test("who listens hears the letter and the way to it, in the pauses only", async ({ page }) => {
   await open(page, { lines: "fjf jfj", layout: "it-windows" });
-  const status = page.getByRole("status");
+  const status = page.getByRole("main").getByRole("status");
   await expect(status).toHaveText("f j f. f: left index finger, where it rests.");
   await status.evaluate((element) => {
     const said: (string | null)[] = [];
@@ -268,7 +268,7 @@ test("who listens hears the letter and the way to it, in the pauses only", async
   await page.keyboard.type("fjf", { delay: 60 });
   await expect(status).toHaveText("the space bar: thumb.");
   await page.keyboard.type(" k");
-  await expect(status).toHaveText(/^You pressed k, here goes j\. .*j: right index finger/);
+  await expect(status).toHaveText(/^You pressed k, but j goes here\. .*j: right index finger/);
   const said = await page.evaluate(() => Reflect.get(globalThis, "said") as unknown);
   expect(said).toHaveLength(2);
 });
@@ -346,14 +346,14 @@ test.describe("from one stop to the next", () => {
     // The bar that opened the page, pressed twice.
     await page.keyboard.press("Space");
     await type(page);
-    await expect(title(page)).toHaveText("Your first stop!");
+    await expect(title(page)).toHaveText("First stop!");
     await expect(title(page)).toBeFocused();
     await page.keyboard.press("Space");
-    await expect(title(page)).toHaveText("Your first stop!");
+    await expect(title(page)).toHaveText("First stop!");
     // A key that somebody still holds is not an answer.
     await page.waitForTimeout(800);
     for (let press = 0; press < 5; press++) await page.keyboard.down("Space");
-    await expect(title(page)).toHaveText("Your first stop!");
+    await expect(title(page)).toHaveText("First stop!");
     await page.keyboard.up("Space");
     await expect(title(page)).toHaveText("The first day!");
     await page.waitForTimeout(800);
@@ -367,7 +367,7 @@ test.describe("from one stop to the next", () => {
     await page.goto("/type/stop:en.fj.1?as=nobody");
     await expect(field(page)).toBeFocused();
     await type(page);
-    await expect(title(page)).toHaveText("Your first stop!");
+    await expect(title(page)).toHaveText("First stop!");
     await page.waitForTimeout(800);
     await page.keyboard.press("Space");
     await expect(title(page)).toHaveText("The first day!");
@@ -386,12 +386,14 @@ test.describe("from one stop to the next", () => {
     await page.goto("/type/stop:en.fj.1?as=nobody");
     await expect(field(page)).toBeFocused();
     await type(page);
-    await expect(title(page)).toHaveText("Your first stop!");
+    await expect(title(page)).toHaveText("First stop!");
     await page.keyboard.press("Escape");
     await expect(page).toHaveURL("/");
   });
 
   test("a closed stop leads back to the path", async ({ page }) => {
+    // Whoever has never typed would find the questions of the first visit there.
+    await page.addInitScript(() => sessionStorage.setItem("battuta:later", "1"));
     await page.goto("/type/stop:en.fj.5?as=nobody");
     await expect(page).toHaveURL("/");
   });
