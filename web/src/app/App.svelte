@@ -57,7 +57,7 @@
     admitted(here().path, app.info, app.whole && isNew(app.runs, app.events), app.gone !== undefined) ?? "",
   );
   /** Nobody loses what they are typing, whoever signs in or out meanwhile. */
-  const isTyped = () => here().path === last && /^\/(?:type|duel|race)\//u.test(last);
+  const isTyping = () => here().path === last && /^\/(?:type|duel|race)\//u.test(last);
 
   /** What is typed there cannot be typed on the glass of a phone. The first key brings the page. */
   const mute = $derived(!keyboard.here && /^\/(?:type\/|ranks\/test$)/u.test(here().path));
@@ -84,7 +84,7 @@
   $effect(() => {
     if (!arriving) return undefined;
     const timer = setTimeout(() => {
-      if (!isTyped()) void show({ arriving: true });
+      if (!isTyping()) void show({ arriving: true });
     }, SOON);
     return () => clearTimeout(timer);
   });
@@ -125,7 +125,7 @@
       return;
     }
     // The question waits for the next page.
-    if (target === "/login" && isTyped()) return;
+    if (target === "/login" && isTyping()) return;
     // A page that is here already stays, but what somebody was typing goes to nobody else.
     if (target === last && (whose === me || !whose)) return;
     [last, whose] = [undefined, me];

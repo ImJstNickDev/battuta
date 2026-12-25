@@ -100,14 +100,19 @@ test("from the branches to a book and from page to page of it, nothing is ever e
   await page.getByRole("button", { name: "Alice’s Adventures in Wonderland" }).click();
   await expect(title(page)).toContainText("Alice");
   await page.keyboard.press("Space");
-  // The third page has the address of the second one.
-  for (const _ of [1, 2]) {
-    await page.keyboard.type(await textOf(page));
-    await expect(title(page)).toBeVisible();
+  // From the second page on, all of them have the same address.
+  const pages: string[] = [];
+  for (const _ of [1, 2, 3]) {
+    pages.push(await textOf(page));
+    await page.keyboard.type(pages.at(-1) ?? "");
+    // Until then the space bar would find the text that is over, and go nowhere.
+    await expect(field(page)).toHaveCount(0);
     await expect(async () => {
       await page.keyboard.press("Space");
       await expect(field(page)).toBeFocused({ timeout: 300 });
     }).toPass();
   }
   expect(await gaps(page)).toBe(0);
+  // And each of them counts, or it would come again.
+  expect(new Set([...pages, await textOf(page)]).size).toBe(4);
 });
