@@ -8,79 +8,31 @@ use icu_normalizer::DecomposingNormalizerBorrowed;
 
 use crate::sync::mark;
 
-#[derive(Clone)]
 pub struct Sentence {
-    pub text: Cow<'static, str>,
-    /// How the administrators call it: `codeOf` in `web/src/learn/sentences.ts`. Always the one of
-    /// the text in its file.
+    pub text: &'static str,
+    /// How the administrators call it: `codeOf` in `web/src/learn/sentences.ts`.
     pub code: String,
-    /// In small letters and without its full stop, as the first units show it.
-    pub folded: String,
-}
-
-impl Sentence {
-    fn new(text: Cow<'static, str>, code: String) -> Self {
-        let folded = text.trim_end_matches(['.', '!']).to_lowercase();
-        Self { text, code, folded }
-    }
-
-    /// As people write it on a keyboard, or nothing if that keyboard cannot type it.
-    pub fn on(
-        &'static self,
-        language: &str,
-        typable: &HashSet<char>,
-    ) -> Option<Cow<'static, Self>> {
-        if fits(&self.text, typable) {
-            return Some(Cow::Borrowed(self));
-        }
-        let text = spelt(&self.text, language, typable);
-        fits(&text, typable).then(|| Cow::Owned(Self::new(text.into(), self.code.clone())))
-    }
-}
-
-fn fits(text: &str, typable: &HashSet<char>) -> bool {
-    text.chars().all(|one| typable.contains(&one))
-}
-
-/// `perche'` for `perché` where the keyboard has no accents: `spelt` in
-/// `web/src/learn/typable.ts`, for a text that does not fit as it is.
-fn spelt(text: &str, language: &str, typable: &HashSet<char>) -> String {
-    let mut text = text.to_owned();
-    let mut accent = None;
-    for (_, sign, word) in MISSING.iter().filter(|(code, ..)| *code == language) {
-        if *sign == "accent" {
-            accent = Some(word);
-        } else if !fits(sign, typable) {
-            text = text.replace(sign, word);
-        }
-    }
-    let Some(mark) = accent else { return text };
-    let mut result = String::with_capacity(text.len());
-    let mut letters = text.chars().peekable();
-    while let Some(letter) = letters.next() {
-        let last = !letters.peek().is_some_and(|next| next.is_alphabetic());
-        let apart = DecomposingNormalizerBorrowed::new_nfd()
-            .normalize(letter.encode_utf8(&mut [0; 4]))
-            .into_owned();
-        let mut parts = apart.chars();
-        match (parts.next(), parts.next()) {
-            (Some(base), Some('\u{300}' | '\u{301}')) if last && !typable.contains(&letter) => {
-                result.push(base);
-                result.push_str(mark);
-            }
-            _ => result.push(letter),
-        }
-    }
-    result
+    /// Every keyboard can type it as it is.
+    pub plain: bool,
 }
 
 type Lists = Vec<(&'static str, Vec<Sentence>)>;
 
 static ALL: LazyLock<Lists> = LazyLock::new(|| read(SENTENCES));
 static KEPT: LazyLock<Lists> = LazyLock::new(|| read(RESERVE));
+static EVERYWHERE: LazyLock<HashSet<char>> = LazyLock::new(|| {
+    let typed: Vec<_> = KEYBOARDS.iter().filter_map(|(id, _)| typable(id)).collect();
+    let all = typed.iter().flatten().copied();
+    all.filter(|one| typed.iter().all(|keyboard| keyboard.contains(one)))
+        .collect()
+});
 
 fn read(lists: &'static [(&str, &str)]) -> Lists {
-    let sentence = |text: &'static str| Sentence::new(text.into(), code_of(text));
+    let sentence = |text: &'static str| Sentence {
+        text,
+        code: code_of(text),
+        plain: text.chars().all(|one| EVERYWHERE.contains(&one)),
+    };
     lists
         .iter()
         .map(|(language, texts)| (*language, texts.lines().map(sentence).collect()))
@@ -118,6 +70,72 @@ pub fn typable(layout: &str) -> Option<HashSet<char>> {
     Some(characters.chars().collect())
 }
 
+fn rules(language: &str) -> &'static [(&'static str, &'static str)] {
+    let known = MISSING.iter().find(|(code, _)| *code == language);
+    known.map_or(&[], |(_, rules)| rules)
+}
+
+/// The letter below a grave or an acute accent.
+fn below_accent(letter: char) -> Option<char> {
+    let letter = letter.to_string();
+    let apart = DecomposingNormalizerBorrowed::new_nfd().normalize(&letter);
+    let mut apart = apart.chars();
+    let base = apart.next()?;
+    matches!(apart.next()?, '\u{300}' | '\u{301}').then_some(base)
+}
+
+/// How people write a language on a keyboard that lacks some of its characters: `perché` becomes
+/// `perche'`. What has no rule stays as it is. `spelt` in `web/src/learn/typable.ts` does the same.
+pub fn spelt(text: &'static str, language: &str, keyboard: &HashSet<char>) -> Cow<'static, str> {
+    let rules = rules(language);
+    if rules.is_empty() || text.chars().all(|one| keyboard.contains(&one)) {
+        return text.into();
+    }
+    let mut whole = text.to_owned();
+    let mut mark = "";
+    for (sign, word) in rules {
+        if *sign == "accent" {
+            mark = word;
+        } else if !sign.chars().all(|one| keyboard.contains(&one)) {
+            whole = whole.replace(sign, word);
+        }
+    }
+    let mut written = String::with_capacity(whole.len());
+    let mut letters = whole.chars().peekable();
+    while let Some(letter) = letters.next() {
+        let ends = !letters.peek().is_some_and(|next| next.is_alphabetic());
+        let lacks = !mark.is_empty() && ends && !keyboard.contains(&letter);
+        if let Some(base) = lacks.then(|| below_accent(letter)).flatten() {
+            written.push(base);
+            written.push_str(mark);
+        } else {
+            written.push(letter);
+        }
+    }
+    written.into()
+}
+
+/// What is left of a text whatever keyboard it is written on: small letters, without accents and
+/// without the marks that take their place.
+pub fn bones(text: &str, language: &str) -> String {
+    let rules = rules(language);
+    let mark = rules.iter().find(|(sign, _)| *sign == "accent");
+    let mark = mark.map_or("", |(_, mark)| mark);
+    let mut bones = String::with_capacity(text.len());
+    for letter in text.chars() {
+        if letter.is_ascii() {
+            if !mark.contains(letter) {
+                bones.push(letter.to_ascii_lowercase());
+            }
+        } else if let Some((_, word)) = rules.iter().find(|(sign, _)| sign.starts_with(letter)) {
+            bones.push_str(word);
+        } else {
+            bones.extend(below_accent(letter).unwrap_or(letter).to_lowercase());
+        }
+    }
+    bones
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -130,6 +148,22 @@ mod tests {
         for example in examples {
             let text = example["text"].as_str().expect("a text");
             assert_eq!(example["code"], code_of(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_text_gives_way_to_the_keyboard_as_in_the_browser() {
+        let examples: Vec<serde_json::Value> =
+            serde_json::from_str(include_str!("../../shared/vectors/accents.json"))
+                .expect("valid examples");
+        for example in examples {
+            let of = |key: &str| example[key].as_str().map(|text| &*text.to_owned().leak());
+            let (text, language) = (of("text").expect("a text"), of("language").expect("one"));
+            let keyboard = typable(of("layout").expect("a layout")).expect("a keyboard");
+            let typed = spelt(text, language, &keyboard);
+            let whole = typed.chars().all(|one| keyboard.contains(&one));
+            assert_eq!(whole.then_some(&*typed), of("typed"), "{text}");
+            assert_eq!(bones(&typed, language), bones(text, language));
         }
     }
 
@@ -148,34 +182,11 @@ mod tests {
                 let typable = typable(layout).expect("a keyboard");
                 for Sentence { text, .. } in all.iter().chain(kept) {
                     assert!(!text.contains('\t') && text.len() >= 20, "{text}");
-                    assert!(fits(text, &typable), "{text}");
+                    assert!(text.chars().all(|one| typable.contains(&one)), "{text}");
                 }
             }
         }
         assert!(sentences("xx").is_none() && typable("xx").is_none());
-    }
-
-    #[test]
-    fn writes_what_a_keyboard_lacks_as_the_browser_does() {
-        let examples: Vec<serde_json::Value> =
-            serde_json::from_str(include_str!("../../shared/vectors/accents.json"))
-                .expect("valid examples");
-        for example in examples {
-            let field = |name: &str| example[name].as_str();
-            let (text, language) = (field("text").expect("a text"), field("language"));
-            let typable = typable(field("layout").expect("a layout")).expect("a keyboard");
-            let sentence: &'static Sentence = Box::leak(Box::new(Sentence::new(
-                text.to_owned().into(),
-                code_of(text),
-            )));
-            let written = sentence.on(language.expect("a language"), &typable);
-            assert_eq!(
-                written.as_ref().map(|one| &*one.text),
-                field("typed"),
-                "{example}"
-            );
-            assert!(written.is_none_or(|one| one.code == code_of(text)));
-        }
     }
 
     #[test]

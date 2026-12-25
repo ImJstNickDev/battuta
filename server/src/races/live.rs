@@ -153,11 +153,10 @@ impl Races {
         let keeper = Keeper {
             app: app.clone(),
             code: code.clone(),
-            language,
             deck: Deck::new(sentences),
             desk: desk.clone(),
             people: Arc::clone(&people),
-            room: Room::new(self.times, Instant::now()),
+            room: Room::new(language, self.times, Instant::now()),
         };
         let task = tokio::spawn(keeper.run(heard)).abort_handle();
         let door = Door {
@@ -331,7 +330,6 @@ impl Purse {
 struct Keeper {
     app: App,
     code: String,
-    language: String,
     deck: Deck,
     desk: mpsc::Sender<Heard>,
     people: Arc<AtomicUsize>,
@@ -413,7 +411,7 @@ impl Keeper {
 
     /// Sentences that this room has not seen, as long as there are any.
     async fn text(&mut self) -> Vec<String> {
-        let language = self.language.clone();
+        let language = self.room.language.clone();
         let hidden = self.app.db.read(move |connection| {
             connection
                 .prepare("SELECT code FROM hidden WHERE language = ?1")?

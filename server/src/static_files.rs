@@ -16,6 +16,10 @@ use miniz_oxide::inflate;
 const FOREVER: HeaderValue = HeaderValue::from_static("public, max-age=31536000, immutable");
 const REVALIDATE: HeaderValue = HeaderValue::from_static("no-cache");
 const NO_STORE: HeaderValue = HeaderValue::from_static("no-store");
+/// The service worker has a policy of its own: it asks for our files, and its reminders
+/// have a picture.
+const WORKER_POLICY: HeaderValue =
+    HeaderValue::from_static("default-src 'none'; connect-src 'self'; img-src 'self'");
 
 #[derive(Clone)]
 pub struct Site {
@@ -38,7 +42,8 @@ impl Site {
             "default-src 'none'; script-src 'self'{scripts}; style-src 'self'{styles}; \
              connect-src 'self'; font-src 'self'; img-src 'self' data:; manifest-src 'self'; \
              worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; \
-             require-trusted-types-for 'script'; trusted-types svelte-trusted-html"
+             require-trusted-types-for 'script'; \
+             trusted-types svelte-trusted-html battuta-book battuta-worker"
         );
         Self {
             assets,
@@ -113,6 +118,8 @@ async fn serve(State(site): State<Site>, uri: Uri, headers: HeaderMap) -> Respon
                 "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
             ),
         );
+    } else if asset.path == "/sw.js" {
+        out.insert(header::CONTENT_SECURITY_POLICY, WORKER_POLICY);
     }
     response
 }
@@ -183,6 +190,13 @@ mod tests {
             immutable: false,
             etag: "W/\"page\"",
             copies: &[(Some("br"), b"brotli page"), (None, b"page")],
+        },
+        Asset {
+            path: "/sw.js",
+            content_type: "text/javascript; charset=utf-8",
+            immutable: false,
+            etag: "W/\"worker\"",
+            copies: &[(None, b"worker")],
         },
     ];
 
@@ -260,6 +274,15 @@ mod tests {
             assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
             assert_eq!(headers[header::CACHE_CONTROL], NO_STORE);
         }
+    }
+
+    /// A worker that caches kept would hold back every new version.
+    #[tokio::test]
+    async fn the_worker_is_always_asked_for_again() {
+        let (_, headers, bytes) = request("/sw.js", &[]).await;
+        assert_eq!(bytes, b"worker");
+        assert_eq!(headers[header::CACHE_CONTROL], REVALIDATE);
+        assert_eq!(headers[header::CONTENT_SECURITY_POLICY], WORKER_POLICY);
     }
 
     #[tokio::test]

@@ -318,8 +318,9 @@ wire! {
     enum RaceTell {
         /// Everything: on arrival, whenever somebody comes or leaves, and when the first letter
         /// can be typed. The runners are those of the race; whoever came too late for it is not
-        /// among them. There are no lines before the count.
-        Room { me: u32, host: u32, state: RaceState, lines: Vec<String>, runners: Vec<Runner> },
+        /// among them. There are no lines before the count. The language is that of whoever made the
+        /// room: the others may be learning another one.
+        Room { me: u32, host: u32, state: RaceState, language: String, lines: Vec<String>, runners: Vec<Runner> },
         /// The race starts after these milliseconds.
         Count { wait: u32 },
         Move { id: u32, at: u32 },

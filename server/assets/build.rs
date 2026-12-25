@@ -77,8 +77,7 @@ fn main() {
         "pub static SENTENCES: &[(&str, &str)] = &{:?};\n\
          pub static RESERVE: &[(&str, &str)] = &{:?};\n\
          pub static KEYBOARDS: &[(&str, &str)] = &{:?};\n\
-         /// Language, what a keyboard may lack, and what people write instead.\n\
-         pub static MISSING: &[(&str, &str, &str)] = &{:?};",
+         pub static MISSING: &[(&str, &[(&str, &str)])] = &{};",
         sentences(&content, |kind| kind != "early" && kind != "exam"),
         sentences(&content, |kind| kind == "exam"),
         keyboards(&content),
@@ -130,18 +129,23 @@ fn sentences(content: &Path, wanted: fn(&str) -> bool) -> Vec<(String, String)> 
         .collect()
 }
 
-/// `missing` of each `language.json`.
-fn missing(content: &Path) -> Vec<(String, String, String)> {
-    let mut all = Vec::new();
-    for language in listed(&content.join("languages")) {
-        let bytes = fs::read(language.join("language.json")).expect("readable language");
-        let about: Value = serde_json::from_slice(&bytes).expect("a language in JSON");
-        for (sign, word) in about["missing"].as_object().into_iter().flatten() {
-            let word = word.as_str().expect("a word").to_owned();
-            all.push((stem(&language), sign.clone(), word));
-        }
-    }
-    all
+/// `missing` of each language, as it is written in Rust.
+fn missing(content: &Path) -> String {
+    let all: Vec<_> = listed(&content.join("languages"))
+        .iter()
+        .map(|folder| {
+            let bytes = fs::read(folder.join("language.json")).expect("readable language");
+            let language: Value = serde_json::from_slice(&bytes).expect("a language in JSON");
+            let missing = language["missing"].as_object();
+            let rules: Vec<_> = missing
+                .into_iter()
+                .flatten()
+                .map(|(sign, word)| (sign, word.as_str().expect("a text")))
+                .collect();
+            format!("({:?}, &{rules:?})", stem(folder))
+        })
+        .collect();
+    format!("[{}]", all.join(", "))
 }
 
 /// The characters that each keyboard can type, like `typable` in `web/src/learn/typable.ts`.

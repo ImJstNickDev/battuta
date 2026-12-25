@@ -23,7 +23,8 @@ use crate::{
 };
 
 const QUICK: Times = Times {
-    letters: 20,
+    // More than the judge lets through in one burst, or a cheat would have typed well.
+    letters: 34,
     count: Duration::from_millis(100),
     often: Duration::from_millis(100),
     back: Duration::from_millis(400),
@@ -121,6 +122,7 @@ struct Player {
 struct Seen {
     me: u32,
     host: u32,
+    language: String,
     lines: Vec<String>,
     runners: Vec<Runner>,
 }
@@ -156,6 +158,7 @@ impl Player {
                 me,
                 host,
                 state,
+                language,
                 lines,
                 runners,
             } = self.hear().await
@@ -163,6 +166,7 @@ impl Player {
                 let seen = Seen {
                     me,
                     host,
+                    language,
                     lines,
                     runners,
                 };
@@ -213,7 +217,7 @@ impl Player {
 
 /// Until such a run can have been typed.
 async fn typing() {
-    sleep(Duration::from_millis(1300)).await;
+    sleep(Duration::from_millis(2500)).await;
 }
 
 /// The whole text without mistakes, one letter every so many milliseconds.
@@ -249,6 +253,7 @@ async fn a_race_from_the_room_to_the_next_one() {
         .room_where(RaceState::Waiting, |seen| seen.runners.len() == 3)
         .await;
     assert_eq!(seen.me, seen.host);
+    assert_eq!(seen.language, "it");
     assert!(
         seen.lines.is_empty(),
         "the text is a secret until the start"
@@ -266,7 +271,7 @@ async fn a_race_from_the_room_to_the_next_one() {
     }
     let text = &texts[0];
     let letters = text.join(" ").chars().count();
-    assert!((19..=100).contains(&letters));
+    assert!((33..=110).contains(&letters));
 
     // Positions reach the others, a few at a time.
     for at in 1..=20 {

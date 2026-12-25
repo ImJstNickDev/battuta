@@ -10,6 +10,8 @@ use crate::{
 
 /// Different settings of one person.
 const SETTINGS: i64 = 500;
+/// Texts of one's own that one person keeps.
+pub(super) const TEXTS: i64 = 20;
 
 /// Stores what is new. True when something has to disappear from the disk too: also when it was
 /// erased before, because the first request may still be waiting for that.
@@ -31,15 +33,27 @@ pub(super) fn store(
     // First what erases: it holds for the facts that come with it as well.
     let (limits, events): (Vec<_>, Vec<_>) = std::mem::take(&mut batch.request.events)
         .into_iter()
-        .partition(|event| matches!(event.kind.as_str(), "erase" | "reset"));
-    for limit in &limits {
+        .zip(std::mem::take(&mut batch.texts))
+        .partition(|(event, _)| matches!(event.kind.as_str(), "erase" | "reset"));
+    for (limit, _) in &limits {
         if writer.event(limit)? {
             writer.erase(limit)?;
         }
     }
     let (no_keys, nothing) = bounds(change, user)?;
-    for event in events.iter().filter(|event| event.at >= nothing) {
-        writer.event(event)?;
+    for (event, text) in events.iter().filter(|(event, _)| event.at >= nothing) {
+        if event.kind == "text" && writer.is_dropped(event)? {
+            continue;
+        }
+        if let Some(text) = text
+            && !writer.text(event, text)?
+        {
+            batch.refused.push(event.id.clone());
+            continue;
+        }
+        if writer.event(event)? && event.kind == "drop" {
+            writer.drop_text(event)?;
+        }
     }
     let runs = std::mem::take(&mut batch.request.runs).into_iter();
     for (run, mut log) in runs.zip(std::mem::take(&mut batch.logs)) {
@@ -60,7 +74,7 @@ pub(super) fn store(
         ),
         (now, writer.clock, user),
     )?;
-    Ok(!limits.is_empty())
+    Ok(!limits.is_empty() || events.iter().any(|(event, _)| event.kind == "drop"))
 }
 
 /// The times before which a person has no key logs, and nothing at all.
@@ -170,6 +184,8 @@ impl Writer<'_> {
         } else {
             &[
                 "DELETE FROM run WHERE user = ?1 AND at < ?2",
+                "DELETE FROM text WHERE user = ?1
+                     AND id IN (SELECT id FROM event WHERE user = ?1 AND at < ?2)",
                 "DELETE FROM event WHERE user = ?1 AND at < ?2 AND kind NOT IN ('erase', 'reset')",
                 "DELETE FROM exam WHERE user = ?1 AND coalesce(at, given_at) < ?2",
                 "DELETE FROM duel WHERE (maker = ?1 OR rival = ?1) AND at < ?2",
@@ -178,6 +194,44 @@ impl Writer<'_> {
         for change in changes {
             self.change
                 .execute(change, (self.user, event.data["before"].as_i64()))?;
+        }
+        Ok(())
+    }
+
+    /// Whether this text is gone already, from another device: nothing brings it back.
+    fn is_dropped(&self, event: &EventRecord) -> rusqlite::Result<bool> {
+        self.change
+            .prepare_cached(
+                "SELECT EXISTS (SELECT 1 FROM event
+                 WHERE user = ?1 AND kind = 'drop' AND data ->> 'id' = ?2)",
+            )?
+            .query_row((self.user, event.data["id"].as_str()), |row| row.get(0))
+    }
+
+    /// Keeps the body of a text. False when there is no room for another one.
+    fn text(&self, event: &EventRecord, text: &[u8]) -> rusqlite::Result<bool> {
+        let kept = self
+            .change
+            .prepare_cached(
+                "INSERT INTO text (user, id, body) SELECT ?1, ?2, ?3
+                 WHERE (SELECT count(*) FROM text WHERE user = ?1 AND id != ?2) < ?4
+                 ON CONFLICT (user, id) DO UPDATE SET body = excluded.body",
+            )?
+            .execute((self.user, &event.id, text, TEXTS))?;
+        Ok(kept == 1)
+    }
+
+    /// Erases a text and its names. Their places are noted, or the browsers that have got as far
+    /// as there would have to begin again.
+    fn drop_text(&self, event: &EventRecord) -> rusqlite::Result<()> {
+        for change in [
+            "INSERT OR IGNORE INTO moved (user, seq) SELECT user, seq FROM event
+             WHERE user = ?1 AND kind = 'text' AND data ->> 'id' = ?2",
+            "DELETE FROM event WHERE user = ?1 AND kind = 'text' AND data ->> 'id' = ?2",
+            "DELETE FROM text WHERE user = ?1 AND id = ?2",
+        ] {
+            self.change
+                .execute(change, (self.user, event.data["id"].as_str()))?;
         }
         Ok(())
     }

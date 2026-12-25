@@ -107,6 +107,7 @@ struct Seat {
 }
 
 pub struct Room {
+    pub language: String,
     times: Times,
     state: RaceState,
     lines: Vec<String>,
@@ -130,8 +131,9 @@ pub struct Room {
 }
 
 impl Room {
-    pub fn new(times: Times, now: Instant) -> Self {
+    pub fn new(language: String, times: Times, now: Instant) -> Self {
         Self {
+            language,
             times,
             state: RaceState::Waiting,
             lines: Vec::new(),
@@ -551,6 +553,7 @@ impl Room {
             me: id,
             host: self.host,
             state: self.state,
+            language: self.language.clone(),
             lines: self.lines.clone(),
             runners,
         };
@@ -626,7 +629,7 @@ mod tests {
     impl Track {
         fn new(people: i64) -> Self {
             let now = Instant::now();
-            let mut room = Room::new(Times::default(), now);
+            let mut room = Room::new("it".to_owned(), Times::default(), now);
             let (mut seats, mut lines) = (Vec::new(), Vec::new());
             for user in 0..people {
                 let (line, told) = mpsc::channel(64);

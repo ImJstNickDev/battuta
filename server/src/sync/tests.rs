@@ -86,6 +86,14 @@ fn event_at(dice: &mut Dice, at: i64, kind: &str, data: &Value) -> Value {
     json!({"id": dice.id(at), "at": at, "day": day(at), "kind": kind, "data": data})
 }
 
+/// A text of one's own. Its first event has its name.
+fn text_at(dice: &mut Dice, at: i64, body: &str) -> Value {
+    let mut event = event_at(dice, at, "text", &json!({"title": "Il mio", "author": ""}));
+    event["data"]["id"] = event["id"].clone();
+    event["data"]["body"] = STANDARD.encode(compress_to_vec(body.as_bytes(), 6)).into();
+    event
+}
+
 fn request(cursor: &Value, runs: &[&Value], events: &[&Value], settings: &[&Value]) -> Value {
     json!({
         "user": 1, "cursor": cursor, "count": 0, "digest": 0,
@@ -122,6 +130,18 @@ fn at(fact: &Value) -> i64 {
     fact["at"].as_i64().expect("a time")
 }
 
+/// The texts that these events drop.
+fn dropped<'a>(events: impl Iterator<Item = &'a Value>) -> BTreeSet<String> {
+    let drops = events.filter(|event| event["kind"] == "drop");
+    drops
+        .map(|event| event["data"]["id"].as_str().expect("an id").to_owned())
+        .collect()
+}
+
+fn stays(event: &Value, dropped: &BTreeSet<String>) -> bool {
+    event["kind"] != "text" || !dropped.contains(event["data"]["id"].as_str().expect("an id"))
+}
+
 fn limits(event: &Value) -> bool {
     event["kind"] == "erase" || event["kind"] == "reset"
 }
@@ -142,6 +162,8 @@ impl Browser {
         self.exams.retain(|_, exam| at(exam) >= nothing);
         self.events
             .retain(|_, event| limits(event) || at(event) >= nothing);
+        let dropped = dropped(self.events.values());
+        self.events.retain(|_, event| stays(event, &dropped));
         for run in self.runs.values_mut().filter(|run| at(run) < no_keys) {
             run.as_object_mut().expect("a run").remove("keys");
         }
@@ -159,7 +181,27 @@ impl Browser {
     /// Something that a person does. What it was goes to `made`, if it has to last.
     fn act(&mut self, dice: &mut Dice, time: i64, made: &mut Vec<Value>) {
         let now = self.clock(time);
-        let fact = match dice.below(20) {
+        let mut texts = self.events.values();
+        let text = texts
+            .rfind(|event| event["data"]["body"].is_string())
+            .cloned();
+        let fact = match dice.below(24) {
+            20 | 21 => text_at(dice, now, "Una riga."),
+            22 => {
+                let Some(text) = text else { return };
+                let id = &text["id"];
+                event_at(
+                    dice,
+                    now,
+                    "text",
+                    &json!({"id": id, "title": "Un altro", "author": "Io"}),
+                )
+            }
+            23 => {
+                let Some(text) = text else { return };
+                // Never older than its text, or a reset between the two would bring that back.
+                event_at(dice, now.max(at(&text)), "drop", &json!({"id": text["id"]}))
+            }
             0..11 => run_at(dice, now),
             11..14 => event_at(dice, now, "buy", &json!({"item": "ball", "price": 100})),
             14..18 => {
@@ -383,7 +425,25 @@ async fn story(seed: u64) {
     let exams = count(&app, "SELECT count(*) FROM exam").await;
     assert_eq!(i64::try_from(fresh.exams.len()), Ok(exams), "story {seed}");
 
-    // Nothing was lost, and nothing came back from the dead.
+    nothing_lost(&app, &fresh, &made, seed).await;
+
+    // The last change of a setting reaches everybody, whatever the clocks say.
+    let known = fresh.settings.get("theme").map_or(0, at);
+    let at = (now() + browsers[1].skew).max(known + 1);
+    let setting = json!({"key": "theme", "value": "last", "at": at});
+    browsers[1].settings.insert("theme".into(), setting);
+    browsers[1].outbox.insert("theme".into());
+    for turn in [1, 0] {
+        browsers[turn].sync(&app, &cookie, None).await;
+        assert_eq!(
+            browsers[turn].settings["theme"]["value"], "last",
+            "story {seed}"
+        );
+    }
+}
+
+/// Nothing was lost, and nothing came back from the dead.
+async fn nothing_lost(app: &App, fresh: &Browser, made: &[Value], seed: u64) {
     let latest = |kind: &str| {
         let events = made.iter().filter(|fact| fact["kind"] == kind);
         events
@@ -391,16 +451,24 @@ async fn story(seed: u64) {
             .max()
             .unwrap_or(0)
     };
-    let last: BTreeSet<_> = made
-        .iter()
-        .filter(|fact| limits(fact) || at(fact) >= latest("reset"))
+    let left = || {
+        made.iter()
+            .filter(|fact| limits(fact) || at(fact) >= latest("reset"))
+    };
+    // The name of a text that is gone says nothing: a reset may take it or not.
+    let gone = dropped(made.iter());
+    let last: BTreeSet<_> = left()
+        .filter(|fact| stays(fact, &gone))
         .map(|fact| fact["id"].as_str().expect("an id"))
         .collect();
     let have: BTreeSet<_> = fresh
         .runs
         .keys()
-        .chain(fresh.events.keys())
         .map(String::as_str)
+        .chain(fresh.events.values().filter_map(|event| {
+            let id = event["id"].as_str().expect("an id");
+            stays(event, &gone).then_some(id)
+        }))
         .collect();
     assert_eq!(have, last, "story {seed}");
     let erased = latest("erase");
@@ -416,20 +484,8 @@ async fn story(seed: u64) {
         .await
         .expect("a number");
     assert_eq!(left, 0, "story {seed}");
-
-    // The last change of a setting reaches everybody, whatever the clocks say.
-    let known = fresh.settings.get("theme").map_or(0, at);
-    let at = (now() + browsers[1].skew).max(known + 1);
-    let setting = json!({"key": "theme", "value": "last", "at": at});
-    browsers[1].settings.insert("theme".into(), setting);
-    browsers[1].outbox.insert("theme".into());
-    for turn in [1, 0] {
-        browsers[turn].sync(&app, &cookie, None).await;
-        assert_eq!(
-            browsers[turn].settings["theme"]["value"], "last",
-            "story {seed}"
-        );
-    }
+    let orphans = "SELECT count(*) FROM text WHERE id NOT IN (SELECT id FROM event)";
+    assert_eq!(count(app, orphans).await, 0, "story {seed}");
 }
 
 /// The count and the digest that are kept are the ones of the runs that are there.
@@ -539,6 +595,30 @@ async fn a_key_log_can_arrive_after_its_run() {
     synced(&app, &cookie, request(&json!(0), &[&run], &[], &[])).await;
     let (_, _, keys) = ask(&app, Method::GET, &path, &cookie, None).await;
     assert_eq!(keys["keys"], run["keys"]);
+}
+
+/// Each of them has one thing that is not right.
+fn broken_texts(dice: &mut Dice) -> Vec<Value> {
+    let packed = |bytes: &[u8]| STANDARD.encode(compress_to_vec(bytes, 6));
+    let changes = [
+        json!({"body": "not deflate"}),
+        json!({"body": packed(&[0xff])}),
+        json!({"body": packed(&vec![b' '; (16 << 20) + 1])}),
+        json!({"body": STANDARD.encode([&compress_to_vec(b"Una riga.", 6)[..], b"."].concat())}),
+        json!({"title": ""}),
+        json!({"author": "a".repeat(500)}),
+        json!({"id": "one"}),
+        // Only the first event of a text has its body.
+        json!({"id": "019b5b7e-6a3c-7f1d-9a55-0c2f8e4b7d61"}),
+    ];
+    let broken = changes.iter().map(|change| {
+        let mut event = text_at(dice, now(), "Una riga.");
+        for (key, value) in change.as_object().expect("changes") {
+            event["data"][key] = value.clone();
+        }
+        event
+    });
+    broken.collect()
 }
 
 /// A new kind of place is easy to forget here, and what people type there would be thrown away.
@@ -672,8 +752,11 @@ async fn what_is_not_valid_is_refused_alone() {
             "cheer",
             &json!({"text": "a".repeat(5000)}),
         ),
+        event_at(&mut dice, now(), "drop", &json!({"id": 1})),
         event_at(&mut dice, now(), "cheer", &json!({"text": "a"})),
     ];
+    let events = [&broken_texts(&mut dice)[..], &events].concat();
+    let (sound, broken) = events.split_last().expect("events");
     let settings = [
         json!({"key": "size", "value": "a".repeat(70_000), "at": 1}),
         json!({"key": "a key", "value": 1, "at": 1}),
@@ -681,7 +764,7 @@ async fn what_is_not_valid_is_refused_alone() {
     ];
     let mut wrong: Vec<_> = runs[1..]
         .iter()
-        .chain(&events[..3])
+        .chain(broken)
         .map(|fact| &fact["id"])
         .collect();
     wrong.extend(settings[..2].iter().map(|setting| &setting["key"]));
@@ -693,7 +776,7 @@ async fn what_is_not_valid_is_refused_alone() {
     assert_eq!(reply["refused"], json!(wrong));
     assert_eq!(reply["runs"].as_array().map(Vec::len), Some(1));
     assert_eq!(reply["runs"][0]["id"], good["id"]);
-    assert_eq!(reply["events"], json!([events[3]]));
+    assert_eq!(reply["events"], json!([sound]));
     assert_eq!(reply["settings"], json!([settings[2]]));
 }
 
@@ -799,6 +882,24 @@ fn a_fact_without_an_end_is_not_opened() {
         let batch = Batch::read(body.as_bytes(), now()).expect("a request");
         assert_eq!(batch.refused.len(), refused, "{spaces}");
         assert_eq!(batch.request.events.len(), 1 - refused, "{spaces}");
+    }
+}
+
+/// A text can be as long as a book, and nothing else in its event can.
+#[test]
+fn only_a_text_makes_a_long_event() {
+    let mut dice = Dice(1);
+    let body: String = (0..3000).map(|_| dice.id(0)).collect();
+    let text = text_at(&mut dice, now(), &body);
+    assert!(text.to_string().len() > LONGEST_EVENT);
+    let mut list = text.clone();
+    list["data"]["body"] = json!(vec![0; LONGEST_EVENT]);
+    let mut title = text.clone();
+    title["data"]["title"] = "a".repeat(LONGEST_EVENT).into();
+    for (event, refused) in [(&text, 0), (&list, 1), (&title, 1)] {
+        let body = request(&json!(0), &[], &[event], &[]).to_string();
+        let batch = Batch::read(body.as_bytes(), now()).expect("a request");
+        assert_eq!(batch.refused.len(), refused);
     }
 }
 
@@ -936,6 +1037,61 @@ async fn what_is_erased_leaves_the_disk() {
     assert!(!on_disk(&folder, line));
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn a_text_stays_until_it_is_dropped() {
+    let (app, folder) = app();
+    let cookie = person(&app, "Ada", Role::User).await;
+    let mut dice = Dice(1);
+    // Too random to be compressed.
+    let body: String = (0..500).map(|_| dice.id(0)).collect();
+    let text = text_at(&mut dice, now(), &body);
+    let packed = STANDARD
+        .decode(text["data"]["body"].as_str().expect("a body"))
+        .expect("Base64");
+    let part = &packed[2000..2024];
+    let reply = synced(&app, &cookie, request(&json!(0), &[], &[&text], &[])).await;
+    assert_eq!(reply["events"], json!([text]));
+    assert!(on_disk(&folder, part));
+
+    // Another browser gets it as it was, and its new name.
+    let name = json!({"id": text["id"], "title": "Diario", "author": ""});
+    let name = event_at(&mut dice, now(), "text", &name);
+    let reply = synced(&app, &cookie, request(&json!(0), &[], &[&name], &[])).await;
+    assert_eq!(reply["events"], json!([text, name]));
+    let cursor = reply["cursor"].clone();
+
+    let drop = event_at(&mut dice, now(), "drop", &json!({"id": text["id"]}));
+    let reply = synced(&app, &cookie, request(&json!(0), &[], &[&drop], &[])).await;
+    assert_eq!(reply["events"], json!([drop]));
+    assert!(!on_disk(&folder, part));
+
+    // Who had got as far as the text goes on from there, and cannot bring it back.
+    let reply = synced(&app, &cookie, request(&cursor, &[], &[&text, &name], &[])).await;
+    assert_eq!(
+        (&reply["again"], &reply["events"], &reply["refused"]),
+        (&json!(false), &json!([drop]), &json!([]))
+    );
+    assert_eq!(count(&app, "SELECT count(*) FROM text").await, 0);
+}
+
+#[tokio::test]
+async fn there_is_an_end_to_new_texts() {
+    let (app, _folder) = app();
+    let cookie = person(&app, "Ada", Role::User).await;
+    let mut dice = Dice(1);
+    let texts: Vec<_> = (0..21)
+        .map(|_| text_at(&mut dice, now(), "Una riga."))
+        .collect();
+    let all: Vec<_> = texts.iter().collect();
+    let reply = synced(&app, &cookie, request(&json!(0), &[], &all, &[])).await;
+    assert_eq!(reply["refused"], json!([texts[20]["id"]]));
+    let drop = event_at(&mut dice, now(), "drop", &json!({"id": texts[0]["id"]}));
+    let facts = [&drop, &texts[20], &texts[1]];
+    let reply = synced(&app, &cookie, request(&json!(0), &[], &facts, &[])).await;
+    assert_eq!(reply["refused"], json!([]));
+    assert_eq!(count(&app, "SELECT count(*) FROM text").await, 20);
+}
+
 /// A challenge has the times of its maker, as the key log does.
 #[tokio::test]
 async fn erasing_the_timings_takes_the_ghost_too() {
@@ -1039,7 +1195,12 @@ async fn the_export_has_everything_of_one_person() {
     );
     let theme = json!({"key": "theme", "value": "dark", "at": 1000});
     let runs: Vec<_> = runs.iter().collect();
-    synced(&app, &cookie, request(&json!(0), &runs, &[&buy], &[&theme])).await;
+    let mut texts = [
+        text_at(&mut dice, now(), "Prima “riga”.\nSeconda."),
+        text_at(&mut dice, now(), "Un altro testo."),
+    ];
+    let events = [&buy, &texts[0], &texts[1]];
+    synced(&app, &cookie, request(&json!(0), &runs, &events, &[&theme])).await;
     let (status, headers, file) = ask(&app, Method::GET, "/api/export", &cookie, None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
@@ -1055,9 +1216,22 @@ async fn the_export_has_everything_of_one_person() {
         (&json!("Ada"), &json!(7))
     );
     assert_eq!(file["sessions"].as_array().map(Vec::len), Some(1));
+    let mut bodies = json!([
+        {"id": texts[0]["id"], "text": "Prima “riga”.\nSeconda."},
+        {"id": texts[1]["id"], "text": "Un altro testo."},
+    ]);
+    for text in &mut texts {
+        text["data"].as_object_mut().expect("data").remove("body");
+    }
+    let [one, other_one] = texts;
+    let mut events = json!([buy, one, other_one]);
+    for list in [&mut events, &mut bodies] {
+        let list = list.as_array_mut().expect("a list");
+        list.sort_by_key(|row| row["id"].as_str().map(str::to_owned));
+    }
     assert_eq!(
-        (&file["events"], &file["settings"]),
-        (&json!([buy]), &json!([theme]))
+        (&file["events"], &file["settings"], &file["texts"]),
+        (&events, &json!([theme]), &bodies)
     );
     let exported = file["runs"].as_array().expect("runs");
     assert_eq!(exported.len(), 7);
@@ -1074,5 +1248,7 @@ async fn the_export_has_everything_of_one_person() {
 
     // Nothing to give is still a good file.
     let (_, _, file) = ask(&app, Method::GET, "/api/export", &other, None).await;
-    assert_eq!((&file["runs"], &file["duels"]), (&json!([]), &json!([])));
+    for list in ["runs", "duels", "texts"] {
+        assert_eq!(file[list], json!([]));
+    }
 }

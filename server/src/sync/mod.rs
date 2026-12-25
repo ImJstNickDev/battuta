@@ -9,6 +9,7 @@ pub mod store;
 mod tests;
 
 use std::{
+    cell::Cell,
     fmt,
     time::{Duration, Instant},
 };
@@ -65,6 +66,8 @@ pub const AT_ONCE: usize = 8;
 /// of nothing takes twenty times its text.
 const LONGEST_RUN: usize = 3 << 20;
 const LONGEST_EVENT: usize = 32 << 10;
+/// The body of a text of one's own, which is a string: opened, it takes no more than it took.
+const LONGEST_BODY: usize = 3 << 20;
 const LONGEST_SETTING: usize = 512 << 10;
 /// Facts in one answer, and about how many bytes. The tests have to turn pages too.
 const PAGE: u32 = if cfg!(test) { 7 } else { 500 };
@@ -179,6 +182,8 @@ struct Batch {
     /// Its runs have lost their `keys`: they are in `logs`, one for each run.
     request: SyncRequest,
     logs: Vec<Log>,
+    /// The bodies that its events have lost, one for each event.
+    texts: Vec<Option<Vec<u8>>>,
     refused: Vec<String>,
 }
 
@@ -192,7 +197,7 @@ impl Batch {
         let start = Instant::now();
         let (runs, logs) = sift(
             &closed.runs,
-            LONGEST_RUN,
+            |fact| fact.len() <= LONGEST_RUN,
             &mut refused,
             |mut run: RunRecord| {
                 let keys = check::run(&run, now)?;
@@ -206,12 +211,31 @@ impl Batch {
         )
         .into_iter()
         .unzip();
-        let events = sift(&closed.events, LONGEST_EVENT, &mut refused, |event| {
-            check::event(&event, now).then_some(event)
-        });
-        let settings = sift(&closed.settings, LONGEST_SETTING, &mut refused, |setting| {
-            check::setting(&setting).then_some(setting)
-        });
+        // An honest browser never has more texts than a person can keep.
+        let opened = Cell::new(0);
+        let (events, texts) = sift(
+            &closed.events,
+            is_small_event,
+            &mut refused,
+            |mut event: EventRecord| {
+                if event.kind == "text" && event.data.get("body").is_some() {
+                    opened.set(opened.get() + 1);
+                    if opened.get() > store::TEXTS {
+                        return None;
+                    }
+                }
+                let text = check::event(&mut event, now)?;
+                Some((event, text))
+            },
+        )
+        .into_iter()
+        .unzip();
+        let settings = sift(
+            &closed.settings,
+            |fact| fact.len() <= LONGEST_SETTING,
+            &mut refused,
+            |setting| check::setting(&setting).then_some(setting),
+        );
         Ok(Self {
             request: SyncRequest {
                 user: closed.user,
@@ -223,16 +247,43 @@ impl Batch {
                 settings,
             },
             logs,
+            texts,
             refused,
         })
     }
 }
 
-/// Opens facts and keeps the ones that are `fit`, and not longer than `longest`. Of the others it
-/// notes the name.
+/// Whether an event may be opened. A long one is a text of one's own: then its body is a string,
+/// which is found without opening it.
+fn is_small_event(event: &str) -> bool {
+    #[derive(Deserialize)]
+    struct Text<'a> {
+        #[serde(borrow)]
+        data: Data<'a>,
+    }
+    #[derive(Deserialize)]
+    struct Data<'a> {
+        #[serde(borrow)]
+        body: &'a RawValue,
+    }
+    event.len() <= LONGEST_EVENT
+        || serde_json::from_str(event).is_ok_and(
+            |Text {
+                 data: Data { body },
+             }| {
+                let body = body.get();
+                body.starts_with('"')
+                    && body.len() <= LONGEST_BODY
+                    && event.len() - body.len() <= LONGEST_EVENT
+            },
+        )
+}
+
+/// Opens facts and keeps the ones that are `fit`, unless they are too long to be opened. Of the
+/// others it notes the name.
 fn sift<T: DeserializeOwned, U>(
     closed: &[&RawValue],
-    longest: usize,
+    is_small: impl Fn(&str) -> bool,
     refused: &mut Vec<String>,
     fit: impl Fn(T) -> Option<U>,
 ) -> Vec<U> {
@@ -248,7 +299,7 @@ fn sift<T: DeserializeOwned, U>(
     let mut kept = Vec::with_capacity(closed.len());
     for fact in closed {
         let open = || serde_json::from_str(fact.get()).ok().and_then(&fit);
-        match (fact.get().len() <= longest).then(open).flatten() {
+        match is_small(fact.get()).then(open).flatten() {
             Some(fact) => kept.push(fact),
             None => refused.extend(name(fact)),
         }
@@ -356,7 +407,20 @@ fn answer(change: &Transaction<'_>, user: i64, batch: Batch) -> rusqlite::Result
                 sum = sum.wrapping_sub(mark(&run.id));
                 reply.runs.push(run);
             }
-            "event" => reply.events.push(event_record(row)?),
+            "event" => {
+                let mut event = event_record(row)?;
+                if event.kind == "text" {
+                    let text: Option<Vec<u8>> = change
+                        .prepare_cached("SELECT body FROM text WHERE user = ?1 AND id = ?2")?
+                        .query_row((user, &event.id), |row| row.get(0))
+                        .optional()?;
+                    if let Some(text) = text {
+                        bytes += text.len();
+                        event.data["body"] = STANDARD.encode(text).into();
+                    }
+                }
+                reply.events.push(event);
+            }
             "setting" => reply.settings.push(SettingRecord {
                 key: row.get("id")?,
                 value: from_json(row, 8)?,

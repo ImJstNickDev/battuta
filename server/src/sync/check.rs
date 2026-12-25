@@ -21,6 +21,9 @@ const DAY: i64 = 24 * HOUR;
 const PAUSE: f64 = 366.0 * 86_400_000.0;
 /// Longest key log, once unpacked.
 const LOG: usize = 2 << 20;
+/// Longest text of one's own: packed, and once unpacked.
+const TEXT: usize = 2 << 20;
+const TEXT_OPEN: usize = 16 << 20;
 const PLACES: [&str; 15] = [
     "stop", "review", "skip", "hard", "repair", "book", "exam", "test", "text", "game", "duel",
     "race", "pairs", "code", "start",
@@ -91,18 +94,42 @@ pub fn run(run: &RunRecord, now: i64) -> Option<Option<Vec<u8>>> {
 
 /// The JSON of a key log, or nothing if it is broken or too long.
 pub fn unpack(packed: &[u8]) -> Option<Vec<u8>> {
-    let mut json = vec![0; LOG];
-    let flags = TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF;
-    let (status, read, written) = decompress(&mut Box::default(), packed, &mut json, 0, flags);
-    json.truncate(written);
-    // A browser does not open a log with something after its end.
-    (status == TINFLStatus::Done && read == packed.len()).then_some(json)
+    inflate(packed, LOG)
 }
 
-pub fn event(event: &EventRecord, now: i64) -> bool {
+/// The text of a person's own, or nothing if it is broken or too long.
+pub fn unpack_text(packed: &[u8]) -> Option<String> {
+    String::from_utf8(inflate(packed, TEXT_OPEN)?).ok()
+}
+
+fn inflate(packed: &[u8], most: usize) -> Option<Vec<u8>> {
+    let mut open = vec![0; most];
+    let flags = TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF;
+    let (status, read, written) = decompress(&mut Box::default(), packed, &mut open, 0, flags);
+    open.truncate(written);
+    // A browser does not open anything with something after its end.
+    (status == TINFLStatus::Done && read == packed.len()).then_some(open)
+}
+
+/// Whether an event may be stored: then also the body of a text, which leaves its event and stays
+/// compressed in the database.
+#[allow(
+    clippy::option_option,
+    reason = "a valid event without a body is not an invalid event"
+)]
+pub fn event(event: &mut EventRecord, now: i64) -> Option<Option<Vec<u8>>> {
+    let body = match event.kind.as_str() {
+        "text" => event.data.as_object_mut()?.remove("body"),
+        _ => None,
+    };
     let data = &event.data;
+    let title = |field: &str, least: usize| {
+        data[field]
+            .as_str()
+            .is_some_and(|text| (least..=480).contains(&text.len()))
+    };
     let text = |field: &str| data[field].as_str().is_some_and(name);
-    moment(&event.id, event.at, &event.day, now)
+    let fits = moment(&event.id, event.at, &event.day, now)
         && data.is_object()
         && data.to_string().len() <= 4 << 10
         && match event.kind.as_str() {
@@ -111,9 +138,24 @@ pub fn event(event: &EventRecord, now: i64) -> bool {
             "erase" | "reset" => data["before"]
                 .as_i64()
                 .is_some_and(|before| (0..=now + DAY).contains(&before)),
+            "text" => id(&data["id"]) && title("title", 1) && title("author", 0),
+            "drop" => id(&data["id"]),
             // The server has no use for the others: it only keeps them.
             other => name(other),
-        }
+        };
+    if !fits {
+        return None;
+    }
+    let Some(body) = body else {
+        return Some(None);
+    };
+    let packed = STANDARD.decode(body.as_str()?).ok()?;
+    let sound = data["id"] == event.id && packed.len() <= TEXT && unpack_text(&packed).is_some();
+    sound.then_some(Some(packed))
+}
+
+fn id(value: &serde_json::Value) -> bool {
+    value.as_str().is_some_and(|id| Uuid::try_parse(id).is_ok())
 }
 
 pub fn setting(setting: &SettingRecord) -> bool {

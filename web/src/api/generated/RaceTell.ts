@@ -5,4 +5,4 @@ import type { Runner } from "./Runner";
 /**
  * From a live race to the browser.
  */
-export type RaceTell = { "type": "room", me: number, host: number, state: RaceState, lines: Array<string>, runners: Array<Runner>, } | { "type": "count", wait: number, } | { "type": "move", id: number, at: number, } | { "type": "done", runner: Runner, } | { "type": "over", runners: Array<Runner>, };
+export type RaceTell = { "type": "room", me: number, host: number, state: RaceState, language: string, lines: Array<string>, runners: Array<Runner>, } | { "type": "count", wait: number, } | { "type": "move", id: number, at: number, } | { "type": "done", runner: Runner, } | { "type": "over", runners: Array<Runner>, };

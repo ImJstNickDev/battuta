@@ -24,6 +24,7 @@ How the parts of Battuta fit together. Read it before you change something that 
 | `web/src/app/` | the frame: addresses, header, page, who may open what | all of the above |
 | `web/src/pages/<area>/` | pages, one folder for each area, loaded when they are opened | all of the above |
 | `web/src/learners/` | only for tests: made-up people who live the whole course ([what they show](research/course.md)) | the pure parts |
+| `web/worker/` | the service worker, see [Offline](#offline) | nothing of the app |
 | `web/messages/<locale>/<area>.json` | the words of the interface, keys start with the area: `path_start` | |
 | `server/src/wire.rs` | every JSON shape of the API; `cargo test` writes the TypeScript ones | |
 | `server/src/engine/` | the same typing, replay and rules as in the browser, checked on the same examples | `wire` |
@@ -63,11 +64,14 @@ What somebody typed in one go. `web/src/model.ts` has the exact type.
 | `repair:2026-12-24` | the long exercise that saves the streak of that day |
 | `book:it.pinocchio.3.120` | a page of a book, from that paragraph and that character |
 | `exam:<id>` | an official test |
-| `test:60s`, `test:50w`, `text:<id>`, `game:rain` | speed tests, own texts, games on their own |
+| `test:60s`, `test:50w.sentences` | a speed test |
+| `test:60s.again` | the same text once more: it says nothing about the usual speed |
+| `text:<id>.3.120` | a page of a text of one's own, from that paragraph and that character |
+| `game:rain.7` | a game on its own, at that level |
 | `duel:<code>`, `race:<code>` | against somebody |
 | `pairs:it.ch-h%C3%A9` | pairs of letters that somebody wants to train, written as in an address |
 | `code:python` | code, apart from the branches |
-| `start:it` | the first test |
+| `start:it` | the first test, in one’s own way; `start:it.covered` without looking at the keys |
 
 ### Key log
 
@@ -89,7 +93,9 @@ An official test, a race or a challenge that is refused does not count. A run of
 
 ### Event
 
-`{id, at, day, kind, data}`, for the facts that are not typing: `buy` (`{item, price}`), `start` (`{language, unit}`, where the first test put somebody), `erase` (`{before}`, key logs older than that are gone), `reset` (`{before}`, everything older than that is gone).
+`{id, at, day, kind, data}`, for the facts that are not typing: `buy` (`{item, price}`), `start` (`{language, unit}`, where the first test put somebody), `erase` (`{before}`, key logs older than that are gone), `reset` (`{before}`, everything older than that is gone), `text` (`{id, title, author, body}`, a text that the person brought), `drop` (`{id}`, that text is gone).
+
+The first `text` event has the `id` of the text itself, and its `body`: packed like a key log, in UTF-8, one paragraph on each line, with `# title` before a chapter. Another one with the same `id` in its data, and no body, only gives new names. Bodies are large, so both sides keep them apart from the events, and the pages ask for one when somebody types it.
 
 ### Setting
 
@@ -144,7 +150,7 @@ A text comes out of `textFor` with the same words every time that course, stop, 
 
 **Code of a sentence.** Eight characters: FNV-1a on 32 bits of its UTF-8 bytes, as it is written in its file, then the final mix of MurmurHash3, in lower-case hexadecimal with its leading zeros. The browser and the server check it on `shared/vectors/codes.json`. The administrators hide a sentence by this code.
 
-**What a keyboard lacks.** In a language whose `language.json` has `missing`, a text is written as people write it on that keyboard. If the keyboard cannot type the whole text, each sign of `missing` that it lacks becomes its word: `€` is `euro`. Then each letter that it lacks, at the end of a word and with a grave or an acute accent, becomes the bare letter and the mark of `accent`: `perché è` is `perche' e'`. What still cannot be typed is left out. It goes for sentences, messages, numbers, tests and exams, never for lists of words or for books. The code of a sentence stays the one of its text as it is in the file. `web/src/learn/typable.ts` does it, and `server/src/content.rs` for the official tests; `shared/vectors/accents.json` has examples for both, with `null` for what is left out.
+**What a keyboard lacks.** In a language whose `language.json` has `missing`, a text is written as people write it on that keyboard. If the keyboard cannot type the whole text, each sign of `missing` that it lacks becomes its word: `€` is `euro`. Then each letter that it lacks, at the end of a word and with a grave or an acute accent, becomes the bare letter and the mark of `accent`: `perché è` is `perche' e'`. What still cannot be typed is left out. It goes for sentences, messages, numbers, tests and exams, never for lists of words or for books. The code of a sentence stays the one of its text as it is in the file. `web/src/learn/typable.ts` and `server/src/content.rs` do it, and `shared/vectors/accents.json` has examples, with `null` for what is left out. The text of a live race is the same for everybody: it has only sentences that every keyboard types as they are.
 
 **A page of a book** is whole sentences and ends with its chapter at the latest. The paragraphs of a book, joined with a space, are one long text: the next page starts after as many characters as the lines of the last run have, counted from its place. So whatever takes the place of a character has the same length: `È` becomes `E` on a keyboard without it.
 
@@ -179,6 +185,8 @@ The rank says how fast somebody writes. It comes only from official tests: two m
 2. The text is good for ten minutes and for one run. Asking for another one closes it. `passage` in the request changes nothing: the server knows where somebody stands.
 3. The browser types it in `flow`, stops after `seconds` from the first key, and sends the run to `POST /exams/{id}`, with the place `exam:<id>` and its key log. If the answer is lost, the same run gets the same answer again.
 4. The server types the log again. Speed is the letters right in the end over the whole two minutes, so whoever stops early gains nothing, and what comes after the end is left out. The season is the one of the `day` in the run, `at` is the clock of the server.
+
+In the browser the two minutes never stand still, not even when the window loses the focus. A test that is over waits in `localStorage` (`battuta-exam`) until the server has judged it: if the network is away the browser tries again every ten seconds, on any page and after a reload, for as long as the text is good. Whoever leaves halfway loses only that text.
 
 | Answer | When |
 | --- | --- |
@@ -285,8 +293,9 @@ The answer carries `runs` (without `keys`), `events`, `settings` and `exams` tha
 - `erase {before}` removes the key log of every run with `at < before`. The runs stay. On the server the ghosts of the challenges that the person made are emptied too: they are times of keys. A run that arrives later with an older `at` is stored without its key log.
 - `reset {before}` removes every run and exam with `at < before`, every event with `at < before` that is not itself an `erase` or a `reset`, and on the server also the duels. Settings stay. A fact with an older `at` that arrives later is dropped without a word, even if it is still in the outbox of a device that was off: that device empties its outbox when the `reset` reaches it.
 - The browser applies its own `erase` or `reset` when it makes it, and one from another device when it arrives. To erase everything, `before` is the time of the device or one millisecond after the latest `at` that it has, whichever is later.
+- `drop {id}` removes the `text` events with that `id` in their data, and the body. One that arrives later is dropped without a word. A new name and a `drop` are always later than what they change, whatever the clock says: or an old name would come back, and a `reset` between a text and its `drop` would take the `drop` alone.
 - `before` can be one day ahead of the clock of the server at most, like the `at` of runs and events. An `erase` or a `reset` that was refused is forgotten by the browser, or it would go on applying it alone; the runs come back by themselves, because count and digest no longer match.
-- The server answers, to a repeated request too, when the data is gone from the pages of its file and from the write-ahead log too. Backups made earlier still have it. If one is restored, the browsers that know the `erase` or the `reset` send it again after an `again`.
+- After an `erase`, a `reset` or a `drop`, the server answers, to a repeated request too, when the data is gone from the pages of its file and from the write-ahead log too. Backups made earlier still have it. If one is restored, the browsers that know the `erase` or the `reset` send it again after an `again`.
 
 **When `again` is true.** The server looks at two things:
 
@@ -297,13 +306,14 @@ Key logs that a backup lost come back only from the browser that has them, if it
 
 **Limits.** What stands in front of the server should let 2 MB through. If it takes less and answers 413, the browser sends less at once; after a failure it does so as well, for a slow network. The body is at most 8 MB, also after decompression, and may come with `Content-Encoding: deflate` (`CompressionStream("deflate")`). A request with more than 1000 facts is answered `too_large`. The server reads one request of a person at a time, and eight of all: whoever waits longer than three seconds is answered `too_many_requests`. A body has a minute to arrive. If the session is closed while a request is on its way, the answer is `unauthorized` and nothing is stored. A fact is refused by itself, and the others are stored, when
 
-- its text in the request is longer than 3 MB for a run, 512 KB for a setting and 32 KB for an event: it is not even opened;
+- its text in the request is longer than 3 MB for a run, 512 KB for a setting and 32 KB for an event, without the body of a text, which can take 3 MB: it is not even opened;
 - its `id` is not a lower-case UUID of version 7, or its `at` is not a whole number, or is more than a day ahead;
 - its `day` does not match its `at`: no more than 26 hours from noon UTC of that day;
 - the kind of its `place` is not in the table above, or a name (`place`, `language`, `layout`, key of a setting) is empty, longer than 120 characters or has something else than visible ASCII in it;
 - the text of a run is longer than 256 KB, or `score` has numbers that cannot be: `right` and `kept` are at most `typed`, `time` is a day at most;
 - `keys` is not Base64 with padding, does not decompress to at most 2 MB, has something after its end, or is not `{k, t, h}` with three lists of the same length, keys of 1 to 64 bytes and times from 0 to 366 days: a lesson can stay open over a holiday;
-- the `data` of an event is longer than 4 KB, or not what its kind asks for; a setting is longer than 64 KB, or is the 501st.
+- the `data` of an event is longer than 4 KB, without the body of a text, or not what its kind asks for; a setting is longer than 64 KB, or is the 501st;
+- the title or the author of a text is longer than 480 bytes; its body is longer than 2 MB packed or 16 MB unpacked, or is not UTF-8; or the person has 20 texts already, or the request brings more than that.
 
 An answer holds at most 500 facts, or about 1 MB. `GET /runs/{id}/keys` gives the key log of one run: `{"keys": "<Base64>"}`, or `{}` if there is none.
 
@@ -317,11 +327,11 @@ An answer holds at most 500 facts, or about 1 MB. `GET /runs/{id}/keys` gives th
   "person": {"name": "…", "role": "user", "created_at": …, "seen_day": "…", "runs": 1200},
   "sessions": […], "passkeys": […], "reminders": […],
   "settings": […], "events": […], "exams": […], "duels": […],
-  "runs": […]
+  "texts": [{"id": "…", "text": "…"}], "runs": […]
 }
 ```
 
-Settings, events and runs have the shape that they have in a sync. There are two differences in a run: `keys` is the key log itself, `{"k", "t", "h"}`, so that no tool is needed to read it, and `points` is what the server has worked out, or `null`. Exams and duels also have their texts. Secrets are left out: no password, no passkey, no address for reminders.
+Settings, events and runs have the shape that they have in a sync. The body of a text is not in its event but in `texts`, unpacked. There are two differences in a run: `keys` is the key log itself, `{"k", "t", "h"}`, so that no tool is needed to read it, and `points` is what the server has worked out, or `null`. Exams and duels also have their texts. Secrets are left out: no password, no passkey, no address for reminders.
 
 ### Challenges at a distance
 
@@ -336,7 +346,7 @@ A run that somebody has just typed becomes a text for somebody else. The server 
 
 ### Live races
 
-A room lives in memory only: its code is five letters to say aloud, without vowels and without those that look alike. Everybody hears `room` when they come in, and the others at most ten times a second; whoever made it comes in first and is the host. The host sends `start`, and everybody gets the text with `room` and then `count`. When the count is over, `room` says `running`: from then on positions travel, at most ten times a second. At the end each sends the run.
+A room lives in memory only: its code is five letters to say aloud, without vowels and without those that look alike. Everybody hears `room` when they come in, with the language of the race, and the others at most ten times a second; whoever made it comes in first and is the host. The host sends `start`, and everybody gets the text with `room` and then `count`. When the count is over, `room` says `running`: from then on positions travel, at most ten times a second. At the end each sends the run.
 
 - **Places come from the server.** It types the run again and measures the time from the start of the race until the run is here, whatever the run says. Who lost the connection in the meantime is believed as far as the times of the log go, or the network would have typed for them. The most letters a minute, right in the end, win: a masher who arrives first has few of them. A run that began before the text was there, that was not typed in `flow`, or that no hand has typed, gets no place.
 - A race is over when everybody has arrived or left, three minutes after the first arrival, or after ten minutes. Then the host can start another, with a text that the room has not seen.
@@ -359,6 +369,21 @@ Browsers do not tell a page why a WebSocket was refused, so the server opens it 
 ### Reminders
 
 The server knows no time zones: the browser works out the moments of the next 30 days, each with its local day, and sends them again at every visit, also from a browser without reminders of its own, with `null` as subscription. A person has one hour, on every browser that asked for reminders and is still signed in, up to the ten used last. A moment has to be in its day. At most one reminder a day goes out, none on a day that already has a run, and none more than an hour late or after midnight. It is an empty message, so the notification service learns nothing: the service worker writes the text. Until somebody asks for a reminder there is no key, and no request to anybody.
+
+## Offline
+
+`web/worker/` is the service worker. The page starts it three seconds after it has loaded, so that the first visit does not pay for it.
+
+- `worker/build.ts` writes `sw.js` after the build, with the list of all files and their sizes. The files that the first pages need, from [the budgets](../tools/budgets.json), are kept at once. The others are kept when they are used, or all together if the person asks for it.
+- Every file below `/assets/` has its hash in its name, so the page decides the version: parts of two versions never meet. The page is kept only together with all the files it needs.
+- The files of `looks/` keep their names, so the version of the worker is worked out from what they hold too, and a new one asks for them again.
+- A new worker takes over at once, but the page that is open stays as it is, with its own files. It takes the new version when it goes to another page (`renew` in `app/router.svelte.ts`), never in the middle of a stop. Files of the version before go when no other page is open.
+- When the server no longer has a file, the page loads itself again, from the server.
+- Answers of `/api` are never kept: the facts are in IndexedDB.
+
+A reminder reaches the worker without any text. The page leaves the words for it in the cache, in the language of the interface.
+
+The icons come from `node tools/icons.ts`.
 
 ## State
 

@@ -7,12 +7,14 @@ use axum::{
     http::header,
     response::{IntoResponse, Response},
 };
-use futures_util::{StreamExt as _, stream};
-use rusqlite::Connection;
+use futures_util::{Stream, StreamExt as _, stream};
+use rusqlite::{Connection, OptionalExtension as _};
+use serde_json::json;
 
-use super::check::unpack;
+use super::check::{unpack, unpack_text};
 use crate::{
     app::{App, DAY_OF, now},
+    db::{Db, DbError},
     error::Answer,
     guard::Signed,
 };
@@ -76,29 +78,42 @@ pub async fn export(State(app): State<App>, signed: Signed) -> Answer<Response> 
         .db
         .read(move |connection| head(connection, user))
         .await?;
-    let runs = stream::try_unfold(Some(String::new()), move |after| {
-        let db = app.db.clone();
-        async move {
-            let Some(after) = after else {
-                return Ok(None);
-            };
-            db.read(move |connection| runs(connection, user, &after))
-                .await
-                .map(Some)
-        }
-    });
+    let texts = pieces(app.db.clone(), user, texts);
+    let runs = pieces(app.db, user, runs);
     let disposition = format!("attachment; filename=\"battuta-{day}.json\"");
     Ok((
         [
             (header::CONTENT_TYPE, "application/json".to_owned()),
             (header::CONTENT_DISPOSITION, disposition),
         ],
-        Body::from_stream(stream::iter([Ok(head)]).chain(runs)),
+        Body::from_stream(stream::iter([Ok(head)]).chain(texts).chain(runs)),
     )
         .into_response())
 }
 
-/// The day, and everything that comes before the runs.
+/// Rows of a list, and the id to go on from, unless they are finished.
+type Piece = (String, Option<String>);
+
+/// A long list, piece after piece. `read` gives the rows after an id.
+fn pieces(
+    db: Db,
+    user: i64,
+    read: fn(&Connection, i64, &str) -> rusqlite::Result<Piece>,
+) -> impl Stream<Item = Result<String, DbError>> {
+    stream::try_unfold(Some(String::new()), move |after| {
+        let db = db.clone();
+        async move {
+            let Some(after) = after else {
+                return Ok(None);
+            };
+            db.read(move |connection| read(connection, user, &after))
+                .await
+                .map(Some)
+        }
+    })
+}
+
+/// The day, and everything that comes before the texts.
 fn head(connection: &Connection, user: i64) -> rusqlite::Result<(String, String)> {
     let at = now();
     let day = connection.query_row(&format!("SELECT {DAY_OF}"), [at], |row| row.get(0))?;
@@ -121,16 +136,28 @@ fn head(connection: &Connection, user: i64) -> rusqlite::Result<(String, String)
             .collect::<rusqlite::Result<Vec<String>>>()?;
         text.extend(["\"", name, "\": [\n", &rows.join(",\n"), "\n],\n"]);
     }
-    text += "\"runs\": [";
+    text += "\"texts\": [";
     Ok((day, text))
 }
 
-/// The runs after an id, and the id to go on from, unless they are finished.
-fn runs(
-    connection: &Connection,
-    user: i64,
-    after: &str,
-) -> rusqlite::Result<(String, Option<String>)> {
+/// One text of the person's own at a time: their titles are in `events`.
+fn texts(connection: &Connection, user: i64, after: &str) -> rusqlite::Result<Piece> {
+    let row: Option<(String, Vec<u8>)> = connection
+        .prepare_cached(
+            "SELECT id, body FROM text WHERE user = ?1 AND id > ?2 ORDER BY id LIMIT 1",
+        )?
+        .query_row((user, after), |row| Ok((row.get(0)?, row.get(1)?)))
+        .optional()?;
+    let Some((id, body)) = row else {
+        return Ok(("\n],\n\"runs\": [".to_owned(), None));
+    };
+    let text = json!({"id": id, "text": unpack_text(&body)});
+    let comma = if after.is_empty() { "" } else { "," };
+    Ok((format!("{comma}\n{text}"), Some(id)))
+}
+
+/// The runs after an id.
+fn runs(connection: &Connection, user: i64, after: &str) -> rusqlite::Result<Piece> {
     let mut statement = connection.prepare_cached(
         "SELECT id, keys, json_patch(json_object('id', id, 'at', at, 'day', day, 'place', place,
              'language', language, 'layout', layout, 'points', points), body)
