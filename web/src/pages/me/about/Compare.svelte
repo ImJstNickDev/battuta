@@ -26,5 +26,5 @@
   {found
     ? m.me_compare_told({ trained: change(found.trained), left: change(found.left) })
     : m.me_compare_how()}
-  <TextButton label={m.me_compare_change()} href="/settings/play" />
+  <TextButton label={m.me_compare_change()} href="/settings/play#compare" />
 </p>

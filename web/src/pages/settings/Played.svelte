@@ -33,6 +33,12 @@
     { value: "speed", label: m.settings_count_speed() },
     { value: "none", label: m.settings_count_none() },
   ] as const;
+
+  /** The page about the slow pairs leads here, and the question is far below the others. */
+  function asked(question: Element): void {
+    if (location.hash === "#compare")
+      requestAnimationFrame(() => question.scrollIntoView({ block: "center" }));
+  }
 </script>
 
 <div class="mistakes">
@@ -62,12 +68,14 @@
       value={settings.count}
       onchoose={keep("count")}
     />
-    <Toggle
-      label={m.settings_compare()}
-      help={m.settings_compare_help()}
-      value={settings.compare}
-      onchoose={keep("compare")}
-    />
+    <div {@attach asked}>
+      <Toggle
+        label={m.settings_compare()}
+        help={m.settings_compare_help()}
+        value={settings.compare}
+        onchoose={keep("compare")}
+      />
+    </div>
   </div>
   {#if app.layout}<Small layout={app.layout} help={settings.hands} size={settings.size} />{/if}
   <div class="sounds"><Sounds /></div>

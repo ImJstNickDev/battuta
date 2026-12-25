@@ -77,6 +77,12 @@ lookTest("a key opens its numbers, and the slow words can be trained at once", a
   await expect(page.getByRole("heading", { name: /^\d+ keys learned out of 47$/ })).toBeVisible();
   await expect(page.locator("main")).not.toHaveText(/NaN|undefined|Infinity/);
 
+  await subject("Slow pairs");
+  await page.getByRole("link", { name: "Change it in the settings" }).click();
+  // The question that it is about, and not the first of its page.
+  await expect(page.getByText("Do you want to know if the exercises work?")).toBeInViewport();
+  await page.goBack();
+
   await subject("Slow words");
   const said = await title(page).textContent();
   const [word = ""] = /(?<=: )\p{L}+/u.exec(said ?? "") ?? [];

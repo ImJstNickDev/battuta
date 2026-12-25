@@ -26,8 +26,11 @@
   };
 
   /** On a phone three of them stand side by side, or two when a word is too long for that. */
-  const leastOf = ({ units }: Section) =>
-    Math.max(...units.map(({ names }) => widest(named(names)))) > 11 ? 8.5 : 6.5;
+  function leastOf({ units }: Section): number {
+    const letters = Math.max(...units.map(({ names }) => widest(named(names))));
+    if (letters > 11) return 8.5;
+    return letters > 10 ? 7 : 6.5;
+  }
 
   /** The page opens where the ball is. */
   function seen(ball: HTMLElement): void {

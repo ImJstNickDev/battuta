@@ -232,7 +232,7 @@
     --d: clamp(0.72px, min(calc(var(--height) / 810), calc(100vw / 1300)), 1.6px);
     --pale: light-dark(var(--later), color-mix(in oklab, var(--strike), var(--later) 35%));
     /* What the white step says needs this height. The others go up as far as the title lets them. */
-    --low: calc(max(21.5rem, 440 * var(--d)) * (1 + 1.5 * var(--spaced)));
+    --low: calc(max(23rem, 440 * var(--d)) * (1 + 1.5 * var(--spaced)));
     --rise: clamp(
       0px,
       calc((var(--height) - var(--low) - 4.5rem - 234 * var(--d)) / 3),
