@@ -1,10 +1,10 @@
 <script lang="ts">
   import { inFigures, vowelIn } from "../../app/numbers";
+  import { region } from "../../app/region";
   import Ask from "../../look/Ask.svelte";
   import Field from "../../look/Field.svelte";
   import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";
-  import { getLocale } from "../../paraglide/runtime";
   import { app } from "../../state/app.svelte";
   import Part from "../account/Part.svelte";
   import { copyOf, touched, until } from "./data";
@@ -31,7 +31,7 @@
   let done = $state<"keys" | "everything">();
   const last = $derived(typeof day === "string" && day ? day : app.today);
   const named = $derived(
-    new Intl.DateTimeFormat(getLocale(), { dateStyle: "long" }).format(new Date(`${last}T12:00`)),
+    new Intl.DateTimeFormat(region, { dateStyle: "long" }).format(new Date(`${last}T12:00`)),
   );
   // Read again with every run: the time that has passed counts too.
   const count = $derived(touched(app.runs, app.events, until(last, Date.now())));

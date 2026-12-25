@@ -68,13 +68,13 @@ lookTest("a key opens its numbers, and the slow words can be trained at once", a
   await subject("Mistakes");
   await expect(page.getByText(/^A mistake costs you [\d.]+ seconds/)).toBeVisible();
   await subject("Practice time");
-  await expect(page.getByRole("heading", { name: /^\d+ keys learnt out of 47$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^\d+ keys learned out of 47$/ })).toBeVisible();
   await expect(page.locator("main")).not.toHaveText(/NaN|undefined|Infinity/);
 
   await subject("Slow words");
   const said = await title(page).textContent();
   const [word = ""] = /(?<=: )\p{L}+/u.exec(said ?? "") ?? [];
-  await page.getByRole("link", { name: "Practise it" }).first().click();
+  await page.getByRole("link", { name: "Practice it" }).first().click();
   await expect(page.locator("#text")).toHaveText(new RegExp(String.raw`\b${word}\b`, "iu"));
 });
 

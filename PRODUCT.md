@@ -14,7 +14,7 @@ People who want to type without looking at the keyboard, at any starting level:
 - **Fast, but looking at the keys.** They will be slower than before for weeks. They need to know it in advance, and they need two separate curves: the old way is the finish line, not the daily comparison.
 - **Already typing without looking.** They skip the letters and work on slow pairs, accents, digits and symbols.
 
-They practise at a computer with a physical keyboard, a few minutes a day. On a phone they only read their progress and change settings.
+They practice at a computer with a physical keyboard, a few minutes a day. On a phone they only read their progress and change settings.
 
 A second person matters: the administrator who installs Battuta on their own server for family, friends, a class or a small group. They invite people, and the administration never shows them how anyone performs. Whoever holds the server has its files, and an administrator who gives out a new password could use it first: that person is told.
 
@@ -46,7 +46,7 @@ A long path in the classic order, from F and J to whole pages, cut into stops of
 - Speed tests, own texts, games, one-to-one challenges, live races for up to eight people.
 - Four headline numbers: typical speed with its range, accuracy at the first strike, time lost per minute by cause, minutes of practice. Everything else is in the details.
 - Level, from 0 to 100: practice only. Names from Novice to Master (Novizio to Maestro). It counts all the points ever earned.
-- Points are also money: balls and metronomes, colours, key sounds, trails, celebrations, typefaces, titles, plates, pauses. Spending never lowers the level. Some looks can only be won. Nothing costs real money, ever.
+- Points are also money: balls and metronomes, colors, key sounds, trails, celebrations, typefaces, titles, plates, pauses. Spending never lowers the level. Some looks can only be won. Nothing costs real money, ever.
 - Rank, from Largo 1 up to Prestissimo: ability only, earned with official tests on unseen text. Seasons last a quarter of the year; three tests place everybody at the start of each. Inside a season it never goes down.
 - Streak: days in a row, and one stop is enough for a day. Pauses save a missed day; they are won with hard challenges, or bought. Without pauses, a long exercise the day after saves it: the effort counts, not the result. No lives, no guilt.
 - Reminders only for whoever switches them on, at the hour they choose. Sounds are off until somebody wants them.
@@ -80,8 +80,8 @@ The look is decided and written down in [DESIGN.md](DESIGN.md).
 ## Accessibility & Inclusion
 
 - WCAG 2.2 AA, with at least 7:1 for the text to type.
-- Meaning never depends on colour alone.
+- Meaning never depends on color alone.
 - People can say which fingers they use, and the course follows.
-- Everything works from the keyboard, with a screen reader, with reduced motion, in forced colours and at 400% zoom.
+- Everything works from the keyboard, with a screen reader, with reduced motion, in forced colors and at 400% zoom.
 - No more than five thick stripes side by side on more than a quarter of the screen, for photosensitive people.
 - Level names have masculine, feminine and neutral forms in Italian.

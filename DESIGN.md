@@ -8,7 +8,7 @@ A ball bounces along the words, as in karaoke, and climbs a flight of steps. The
 
 Two questions decide every change: **is it clearer? is it more of a game?** A change that answers only one of them is not finished.
 
-## One meaning for each colour
+## One meaning for each color
 
 | Token | Meaning | Where |
 | --- | --- | --- |
@@ -19,17 +19,17 @@ Two questions decide every change: **is it clearer? is it more of a game?** A ch
 | `.sun`, yellow | the end of a stop | that page only |
 | `--wrong`, red | a wrong letter | nothing else, ever |
 
-- The ground is a colour, never white, grey or black: `sky`, `pink`, `mint`, `lilac`, `lime`. On the path each unit has its own. Other pages keep one: velocity takes the unit's, challenges `pink`, free practice `mint`, shop `lime`, own progress `sky`, settings and account `lilac`, administration `sky`.
+- The ground is a color, never white, gray or black: `sky`, `pink`, `mint`, `lilac`, `lime`. On the path each unit has its own. Other pages keep one: velocity takes the unit's, challenges `pink`, free practice `mint`, shop `lime`, own progress `sky`, settings and account `lilac`, administration `sky`.
 - One white thing on a page, with one petrol button in it: the space bar presses it. If a page seems to need two, one of them is not for now.
 - Light and dark are both designed: every token has two values in `theme.css`.
-- The emblems of the ranks are the only thing with colours of its own, whatever set of colours somebody wears. Those colours appear nowhere else, and none of them is red.
+- The emblems of the ranks are the only thing with colors of its own, whatever set of colors somebody wears. Those colors appear nowhere else, and none of them is red.
 - Text has a contrast of 4.5 at least, the text to type 7.
 
-### Sets of colours
+### Sets of colors
 
 The shop sells other values for the same tokens, one file for each set in `web/src/look/colours/`; `plain.css` is what everybody has. A set is a place, taken from a picture of something real, and every token keeps its meaning: white stays white, you stay petrol, the end of a stop stays yellow. Nothing in it is red, in the dark either: a poppy is orange, a grapefruit pink.
 
-- Use the tokens, never a colour of your own: a page that does is right in all the sets. A colour between two of them is a `color-mix`.
+- Use the tokens, never a color of your own: a page that does is right in all the sets. A color between two of them is a `color-mix`.
 - `colours.test.ts` checks every set, light and dark: what has to be read, what has to be told apart, what must not be red, and the five grounds for people who do not see red or green.
 - `/look/colours`, during development, shows them all on small pages.
 - To show a set that is not worn, put `{@attach inColours("colours.frost")}` around a `.battuta` with its ground.
@@ -46,22 +46,22 @@ The shop sells other values for the same tokens, one file for each set in `web/s
 
 The emblem of a rank is a metronome, drawn with the slope of the steps. Three things say where somebody is, and none of them needs a legend:
 
-- **the outline is the rank**: a low wedge, then taller, on a base, then with one, two, three, four pairs of blades that become a crown. It is enough by itself, in one colour and 28 pixels wide;
-- **the colour is the rank too**, from cold to hot: slate, green, blue, indigo, violet, pink, orange. From Vivace on, some blades keep the colour of the rank before;
+- **the outline is the rank**: a low wedge, then taller, on a base, then with one, two, three, four pairs of blades that become a crown. It is enough by itself, in one color and 28 pixels wide;
+- **the color is the rank too**, from cold to hot: slate, green, blue, indigo, violet, pink, orange. From Vivace on, some blades keep the color of the rank before;
 - **the white blocks on the arm are the division**: one, two, three.
 
-Prestissimo has no divisions. It is white, wears the colours of the climb, and the ball stands at its top: you have arrived. The name of the rank stands next to its emblem.
+Prestissimo has no divisions. It is white, wears the colors of the climb, and the ball stands at its top: you have arrived. The name of the rank stands next to its emblem.
 
 The gaps between its parts have the ground of the page, and go on around it: on a step, or on a petrol row, nothing of it is lost. So it needs nothing from who uses it. A new division falls down the arm onto the others; a new rank is built from the ground up, and its arm swings once.
 
 ## Type
 
-Atkinson Hyperlegible Next, one file from 300 to 800, and a second one with the letters beyond Western Europe, only for whoever meets one. Body 500 at 1.25rem or more, titles 800 with tight spacing (`-0.03em`) and a line height of 1. Sizes grow with the window through `--d`, one design pixel, and never go under 1rem. Sentence case everywhere. No capitals for labels, no small grey text, no monospace except for code.
+Atkinson Hyperlegible Next, one file from 300 to 800, and a second one with the letters beyond Western Europe, only for whoever meets one. Body 500 at 1.25rem or more, titles 800 with tight spacing (`-0.03em`) and a line height of 1. Sizes grow with the window through `--d`, one design pixel, and never go under 1rem. Sentence case everywhere. No capitals for labels, no small gray text, no monospace except for code.
 
 ## Layout
 
 - A page fills the window. The header is 4.5rem high; the title stands top left, large, and says something (`31 parole al minuto`, not `Statistiche`); below it at most two sentences. Then the thing itself, as large as it can be.
-- Everything lines up on the left at `--margin`. Nothing is centred, except the one line under the text to type.
+- Everything lines up on the left at `--margin`. Nothing is centered, except the one line under the text to type.
 - No cards, no boxes around things, no columns of equal tiles, no lines between rows. Space separates, size orders.
 - Lists are rows with one large thing at the left and at most one action at the right.
 - It works from 320 to 2560 pixels, with a zoom of 400%, and in a low window (1280 by 640).
@@ -78,7 +78,7 @@ Atkinson Hyperlegible Next, one file from 300 to 800, and a second one with the 
 ## Motion
 
 - The ball jumps in a parabola (620 ms; 360 for a hop, and for each of many in a row) when something has moved forward, and beats with the tempo of the rank while it waits, four times. It squashes a little when it lands. The page stands still for 160 ms before a jump, no longer: `SEEN`, `JUMP` and `HOP` in `web/src/look/stairs.ts` are the only times to use.
-- Things change colour when the ball touches them, and a bar fills then too. A number that grows gives one pop (180 ms).
+- Things change color when the ball touches them, and a bar fills then too. A number that grows gives one pop (180 ms).
 - A step that grows uncovers words that are already as large as they will be: no letter changes size, or line, during a jump.
 - Before a race the ball lands once on each of the three numbers, and the last time on the first letter.
 - Nothing else moves by itself: no fades of whole sections, no parallax, no confetti. While somebody types nothing moves but the ball and the line.
@@ -112,7 +112,7 @@ People read them in the middle of a game. Few and plain, like the signs in a rai
 7. **Praise only what was measured**: `62 lettere giuste su 64`. No `Fantastico!`, no guilt, no urgency.
 8. **An error says what is wrong, then what to do.** It does not apologise.
 9. **One thing, one name**, everywhere. The same action has the same words.
-10. Italian is written first, English is written again and not translated. English is British and uses contractions: `can’t`, `doesn’t`. Neither assumes that somebody is a man or a woman. Apostrophes and quotes are curved (`’`, `“ ”`) in the interface, straight only in the texts to type.
+10. Italian is written first, English is written again and not translated. English is American, as in the texts to type, and uses contractions: `can’t`, `doesn’t`. Neither assumes that somebody is a man or a woman. Apostrophes and quotes are curved (`’`, `“ ”`) in the interface, straight only in the texts to type.
 
 | Not this | This |
 | --- | --- |
@@ -133,7 +133,7 @@ People read them in the middle of a game. Few and plain, like the signs in a rai
 | esercizio | exercise | anything that was typed, in the pages about progress |
 | test di velocità | speed test | the free one |
 | prova ufficiale | official test | the one that gives a rank |
-| punti, livello | points, level | how much somebody has practised |
+| punti, livello | points, level | how much somebody has practiced |
 | grado, stagione | rank, season | how quick somebody is, in a quarter of the year |
 | giorni di fila, pausa | days in a row, pause | never `serie` or `streak`; a pause saves a day |
 | pallina | ball | the person, in the game |
@@ -191,13 +191,13 @@ A field that is wrong gets a thick edge of ink and a sentence, never red. The fi
 
 ## Balls and metronomes of the shop
 
-One file for each, `web/public/looks/<id>.svg`, named after its id in the shop. `Disc` and `Metronome` take a part out of it with `use`, so that it wears the colours of the page and nobody downloads what nobody wears. `/look/balls` shows all of them.
+One file for each, `web/public/looks/<id>.svg`, named after its id in the shop. `Disc` and `Metronome` take a part out of it with `use`, so that it wears the colors of the page and nobody downloads what nobody wears. `/look/balls` shows all of them.
 
 - A ball is a disc of radius 50 around the middle, in the group `look`. A ring or a stalk may stick out by 15, the disc stays full.
 - A metronome is 84 wide and 108 tall and stands on the middle of its lower edge. The group `arm` swings on a point 20 above the ground, only the pendulum hangs from the top; the group `stand` does not move and is petrol: it is yours.
 - Two tones at least, and one of them in sight on each of the grounds, light, dark and yellow. Look at it at 24 pixels first.
 - The points at the end of a stop stand on a petrol band across the foot of the ball, never on the drawing.
-- One drawing for light and dark, with its colours as attributes: the server blocks styles written in a page, and Safari does not tell a file which theme the page has. In a metronome, a shape without a colour is ink, and `currentColor` is your petrol.
+- One drawing for light and dark, with its colors as attributes: the server blocks styles written in a page, and Safari does not tell a file which theme the page has. In a metronome, a shape without a color is ink, and `currentColor` is your petrol.
 
 ## Typefaces, titles and plates of the shop
 
@@ -205,11 +205,11 @@ One file for each, `web/public/looks/<id>.svg`, named after its id in the shop. 
 
 - **Typefaces** are for the text to type, and five of them for the large titles too (`web/src/look/typefaces.ts`). `fonts/build.py` cuts them: every character of the Latin languages that its source has, l, I and 1 that differ, a zero with a mark, the same height and the same line as the first typeface, so that a lesson does not change its shape. The id in the shop is the name of the family. `wear` brings the one that is worn before a page opens, `bring` any other one to try on; text is measured only after that. Neither keeps a page waiting for more than a second and a half: then it has the usual letters until the next one.
 - **Titles** are the names of the shop itself, two to five words. None says whether it is a woman or a man.
-- **Plates** are files, `web/public/looks/<id>.svg`: a piece of 120 by 60 in the group `look` that repeats itself. They have no colours of their own but `--band`, `--mark`, `--light`, `--warm` and `--cool` of `Plate`, which stay so close to the ground that a name keeps a contrast of 4.5 on each. The row of oneself is petrol on every plate. The band leans, so what has to look round, as the polka dots, leans back.
+- **Plates** are files, `web/public/looks/<id>.svg`: a piece of 120 by 60 in the group `look` that repeats itself. They have no colors of their own but `--band`, `--mark`, `--light`, `--warm` and `--cool` of `Plate`, which stay so close to the ground that a name keeps a contrast of 4.5 on each. The row of oneself is petrol on every plate. The band leans, so what has to look round, as the polka dots, leans back.
 
 ## The shop
 
-A flight of steps for each kind of thing, with one thing on each step: the higher it stands, the more it costs. What can only be won, or comes back with its season, stands at the top. Colours mean what they always do: ink is what you own, the soft tones are still to come.
+A flight of steps for each kind of thing, with one thing on each step: the higher it stands, the more it costs. What can only be won, or comes back with its season, stands at the top. Colors mean what they always do: ink is what you own, the soft tones are still to come.
 
 - The ball jumps onto a step to try the thing on, bought or not, and the whole page wears it with everything else that is being tried. `tried`, beside `worn`, holds these looks: the settings hear of a thing only when somebody wears it, and leaving the shop puts everything back.
 - On the white step stands a line that can be typed, as in a lesson, with the ball, the typeface and the sound that are being tried. Titles and plates are seen there on the name of the person. While somebody types the line, the space bar is a letter and buys nothing.
@@ -221,11 +221,11 @@ A flight of steps for each kind of thing, with one thing on each step: the highe
 
 ## What we never do
 
-It would look like every other generated page: cards with rounded corners, soft shadows, gradients, glass, pills, outlined buttons, capital labels above titles, dots between words, arrows after links, tiny grey captions, rows of icon plus bold word plus line of text, dashboards of tiles, badges, coloured left borders, toasts, skeletons that shimmer.
+It would look like every other generated page: cards with rounded corners, soft shadows, gradients, glass, pills, outlined buttons, capital labels above titles, dots between words, arrows after links, tiny gray captions, rows of icon plus bold word plus line of text, dashboards of tiles, badges, colored left borders, toasts, skeletons that shimmer.
 
 ## Checks before a page is finished
 
-1. Look at it, as pictures: 1440 by 900 and 390 by 844, light and dark; then 1280 by 640, and forced colours.
+1. Look at it, as pictures: 1440 by 900 and 390 by 844, light and dark; then 1280 by 640, and forced colors.
 2. Look at the hard cases: nothing yet, one thing, too many things, long names, the longest translation, offline.
 3. Use it with the keyboard alone, and with a screen reader in mind: names, order, what is said when something changes.
 4. Show the picture to somebody who does not know the page and ask what they see and what they would press.

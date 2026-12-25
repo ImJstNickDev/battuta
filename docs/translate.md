@@ -51,7 +51,7 @@ Everything stands in `content/languages/<code>/`. [content/README.md](../content
    - The section after the rows is called `<code>.words`. Challenges ask for more from there on.
    - Teach the letters that only foreign words have too, as Italian does with J, K, W, X and Y: the branches about code need them.
    - A branch about code is the same in every language: copy it, and change its ids and its names. It needs `/`, `%` and `$` too: teach them with the prices, as English does.
-6. **Words and sentences.** Write them, or take them from a source whose licence allows it. Anything that is not ours has a `<file>.licence.json`, as every book has, and the page about sources shows it. [What was checked for Italian and English](research/content.md) tells you where to look.
+6. **Words and sentences.** Write them, or take them from a source whose license allows it. Anything that is not ours has a `<file>.licence.json`, as every book has, and the page about sources shows it. [What was checked for Italian and English](research/content.md) tells you where to look.
 7. **Look at the numbers** that the check prints: for each section the words and the sentences of the poorest unit, then every problem with its line. `not taught yet: D ¿` names the characters that keep texts away from a unit: teach them earlier, or write some texts without them.
 8. **Type it.** Choose the language in the settings of `pnpm dev`, and open these addresses: `/` for the first lesson, `/?as=twentieth` for the middle of the path, `/?as=finished` for the branches, `/type/test:60s` for words of any kind.
 

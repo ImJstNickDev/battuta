@@ -1,5 +1,6 @@
 /** How this page writes numbers, days and lengths of time. */
 import { vowelIn } from "../../app/numbers";
+import { region } from "../../app/region";
 import { daysBetween } from "../../game/calendar";
 import { figureOf, LETTERS_IN_A_WORD } from "../../model";
 import { m } from "../../paraglide/messages";
@@ -8,10 +9,10 @@ import { app } from "../../state/app.svelte";
 
 const locale = getLocale();
 // A day has no time zone: it was the day of whoever typed.
-const short = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
-const long = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" });
-const full = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" });
-const clock = new Intl.DateTimeFormat(locale, { timeStyle: "short" });
+const short = new Intl.DateTimeFormat(region, { day: "numeric", month: "short", timeZone: "UTC" });
+const long = new Intl.DateTimeFormat(region, { day: "numeric", month: "long", timeZone: "UTC" });
+const full = new Intl.DateTimeFormat(region, { dateStyle: "long", timeZone: "UTC" });
+const clock = new Intl.DateTimeFormat(region, { timeStyle: "short" });
 const all = new Intl.ListFormat(locale);
 
 export const count = (value: number, digits = 0): string =>

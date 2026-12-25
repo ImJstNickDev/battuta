@@ -13,7 +13,7 @@ Battuta teaches you to type without looking at the keyboard, as a game: a ball b
 
 - **The path**: 70 units, from F and J to whole texts, in stops of one to three minutes. If you already know a unit, win its challenge to skip it.
 - **The branches after it**: typing, code in nine languages, whole books, office, numbers, tongue twisters, the terminal, names and places.
-- **Points and a shop**: balls, metronomes, colours, sounds and typefaces, bought with the points of your exercises. There is nothing to pay.
+- **Points and a shop**: balls, metronomes, colors, sounds and typefaces, bought with the points of your exercises. There is nothing to pay.
 - **Official tests**: two minutes on a text that you have never typed. They give you a rank, from Largo to Prestissimo, and a new season begins every three months.
 - **The others on your server**: one-to-one challenges, live races for up to eight people, and leaderboards for whoever joins them.
 - **Practice**: speed tests, three games, code, and texts of your own.
@@ -65,8 +65,8 @@ You need a small server with Docker, a domain, and a reverse proxy with HTTPS, s
 
 The server is written in Rust with SQLite, the app in TypeScript with Svelte.
 
-## Licence
+## License
 
-The code is under the [AGPL-3.0](LICENSE): if you change Battuta and let others use it over a network, share your changes with them. Words, sentences and books keep the licences of their sources, written next to each file in `content/`.
+The code is under the [AGPL-3.0](LICENSE): if you change Battuta and let others use it over a network, share your changes with them. Words, sentences and books keep the licenses of their sources, written next to each file in `content/`.
 
 Battuta starts from ideas of two projects: [keyflow](https://github.com/Dinoopdas/keyflow) and [touch-typing-tutor](https://github.com/khangtu22/touch-typing-tutor). It contains no code from either.

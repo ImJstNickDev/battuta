@@ -8,7 +8,7 @@ Everything a person types or presses: words, sentences, code, books and keyboard
 | `languages/<code>/course.json` | the path: sections and units |
 | `languages/<code>/words.tsv` | words with their frequency, the most frequent first |
 | `languages/<code>/early.tsv` | real words, frequent or not, for the first units, when few letters are known |
-| `languages/<code>/alone.tsv` | short words that can stand alone, or before a full stop |
+| `languages/<code>/alone.tsv` | short words that can stand alone, or before a period |
 | `languages/<code>/names.tsv` | people and places that everybody knows |
 | `languages/<code>/numbers.tsv` | short phrases with places for numbers |
 | `languages/<code>/sentences/*.tsv` | sentences, one file for each kind |
@@ -26,11 +26,11 @@ Everything a person types or presses: words, sentences, code, books and keyboard
 - Only characters that all the keyboards of that language can type. Straight `'` and `"`, a plain `-`, three dots instead of `…`.
 - The same goes for capitals: Italian has no `È`, because its keyboard of Windows cannot type it.
 - Nothing vulgar, violent, sexual or discriminating, no politics, no brands, no living people.
-- Our own words, or a source whose licence allows it. Never a list whose origin is unknown.
+- Our own words, or a source whose license allows it. Never a list whose origin is unknown.
 
 ## Formats
 
-**`words.tsv`** has two columns, separated by a tab: the word, and how many times it appears in a million words. The number is the geometric mean of two frequencies, the one in books and the one in everyday sentences: books alone put the words of law and science before `ciao` and `gatto`. Then the list was read and corrected by hand. **`early.tsv`** has only the word, and is where words with a hyphen, a slash or an apostrophe go. With few letters there are few words: a word that nobody recognises stays out, even if the list becomes short.
+**`words.tsv`** has two columns, separated by a tab: the word, and how many times it appears in a million words. The number is the geometric mean of two frequencies, the one in books and the one in everyday sentences: books alone put the words of law and science before `ciao` and `gatto`. Then the list was read and corrected by hand. **`early.tsv`** has only the word, and is where words with a hyphen, a slash or an apostrophe go. With few letters there are few words: a word that nobody recognizes stays out, even if the list becomes short.
 
 **`alone.tsv`** has the words that the units about marks put before `.`, `?` or `;`, and inside quotes and brackets: `ciao`, `domani`, `dove`, never `del` or `la`. A hundred are enough, and at least twenty must be there with the letters known when the first mark is taught. **`names.tsv`** has one name in each line, for `words:names`: first names, cities, countries, the ones that people type every day. Both can be left out: the app then takes frequent short words, and the names that it finds in the sentences.
 
@@ -44,7 +44,7 @@ The list of words is in small letters. Words that always have a capital, such as
 
 **`numbers.tsv`** has a kind and a phrase: `any`, `dates` or `prices`, a tab, then `il treno delle {6-22}:{10-59}`. The app puts a number between those two in each place, made only of digits already met, with as many digits as the first one at least: `{00-59}` can give `07`. No false facts and no sums: any number must do.
 
-**`sentences/<kind>.tsv`** has the sentence, written as in a book, with its capital and its full stop. Facts have a second column, the address of the page that proves them. Between 20 and 80 characters. A kind can have several files, such as `facts-sky.tsv`. The path uses the same sentence without capitals and full stops until they have been taught, so a sentence that also reads well that way can be used earlier.
+**`sentences/<kind>.tsv`** has the sentence, written as in a book, with its capital and its period. Facts have a second column, the address of the page that proves them. Between 20 and 80 characters. A kind can have several files, such as `facts-sky.tsv`. The path uses the same sentence without capitals and periods until they have been taught, so a sentence that also reads well that way can be used earlier.
 
 | Kind | What it is |
 | --- | --- |
@@ -54,7 +54,7 @@ The list of words is in small letters. Words that always have a capital, such as
 | `facts` | small true facts, checked on a source: "Il polpo ha tre cuori." |
 | `marks` | sentences for the marks that the others rarely have: `;`, `()`, `-`, `"` |
 | `possessives` | only in English: "My sister's bike is leaning against the baker's window." |
-| `early` | any of these, written with the letters of the first rows only, without capitals and full stops: only the commas that it cannot do without, and no questions |
+| `early` | any of these, written with the letters of the first rows only, without capitals and periods: only the commas that it cannot do without, and no questions |
 | `exam` | the reserve of the official tests: everyday sentences, all about equally hard. Nothing else may use them, so that nobody has met them before a test. At least 170, for three tests without a sentence twice; a language with none uses all the others |
 
 **`branches/<id>.txt`**, **`code/<id>.txt`** and **`books/<code>/<id>.txt`** are lists of records. A record starts with a line `# title` and goes on until the next one. In `branches` and `books` every other line is a paragraph, and empty lines do not count. In `code` lines are kept as they are, with spaces and never tabs.
@@ -130,7 +130,7 @@ A `reason` is one useful fact in at most eight words, for a unit or a branch who
 
 **A sentence is known by its text**: the app hides one, or counts it, by [a short code](../docs/architecture.md#content) made from the text itself. Changing a sentence makes a new one.
 
-## Licences
+## Licenses
 
 The AGPL-3.0 of the code does not cover this folder. Every file says where it comes from in a file with the same name plus `.licence.json`; a folder can hold one `licence.json` for all the files that have none of their own. A file made from two sources has one more, such as `words.tsv.tatoeba.licence.json`.
 

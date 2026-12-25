@@ -76,4 +76,4 @@ A translation of the interface, a language to type and a keyboard need no code: 
 
 A number with a hyphen, such as `v1.2.3-rc.1`, is a candidate: the image tags `latest` and `1.2` stay where they are.
 
-By contributing you agree that your work is released under the [AGPL-3.0](LICENSE), or under the licence stated next to the file for anything in `content/`.
+By contributing you agree that your work is released under the [AGPL-3.0](LICENSE), or under the license stated next to the file for anything in `content/`.

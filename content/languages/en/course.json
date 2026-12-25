@@ -323,7 +323,7 @@
           "id": "en.rolls",
           "kind": "drill",
           "names": {
-            "en": "Neighbouring keys",
+            "en": "Neighboring keys",
             "it": "Tasti vicini"
           },
           "drill": ["as", "sa", "ds", "df", "jk", "kl", "l;"],
@@ -528,7 +528,7 @@
           "id": "en.x",
           "kind": "keys",
           "names": {
-            "en": "X and the full stop",
+            "en": "X and the period",
             "it": "X e il punto"
           },
           "keys": ["x", "."]
@@ -910,7 +910,7 @@
           "id": "en.stop-comma",
           "kind": "marks",
           "names": {
-            "en": "Full stop and comma",
+            "en": "Period and comma",
             "it": "Il punto e la virgola"
           },
           "keys": [".", ","],
@@ -952,7 +952,7 @@
           "id": "en.brackets",
           "kind": "marks",
           "names": {
-            "en": "Brackets",
+            "en": "Parentheses",
             "it": "Parentesi"
           },
           "keys": ["(", ")"],
@@ -2542,7 +2542,7 @@
           "id": "en.code.css.colors",
           "kind": "texts",
           "names": {
-            "en": "Colours and gradients",
+            "en": "Colors and gradients",
             "it": "Colori e sfumature"
           },
           "keys": ["="],
@@ -2847,7 +2847,7 @@
           "id": "en.office.apartment-notes",
           "kind": "texts",
           "names": {
-            "en": "Notes to the neighbours",
+            "en": "Notes to the neighbors",
             "it": "Vita di condominio"
           },
           "source": "file:languages/en/branches/office.txt#56-66"

@@ -118,7 +118,7 @@ How `flow` puts the place right, in `web/src/engine/typing.ts`:
 - At every wrong press it looks for a place, up to three letters ahead or back, and further while the ball waits, where the last three characters typed agree with the text. Among several, the one that needs the fewest mistakes wins, then the nearest.
 - While the ball waits, three characters are weak proof: rubbish finds them somewhere by chance. They move the ball ahead only when more was typed than is missing. Twelve in a row are believed up to 200 letters ahead, so whoever skips a line, or types without looking, is always found again.
 - A space does not have to wait for three characters: it goes to the nearest end of a word. It jumps over missing letters only when more of the word was typed than is missing.
-- Then all the presses of the doubt are read again with the fewest mistakes possible. A letter skipped, added, or swapped with its neighbour is one mistake, and the letters after it are innocent. A skipped letter stays wrong; the one that met a character too many is right in the end.
+- Then all the presses of the doubt are read again with the fewest mistakes possible. A letter skipped, added, or swapped with its neighbor is one mistake, and the letters after it are innocent. A skipped letter stays wrong; the one that met a character too many is right in the end.
 - Backspace stops at the last place put right. It also forgives the letters that were only out of place, once they are erased.
 - Near the end there are no three letters left to wait for: the last letter ends the text even when the one before it was skipped.
 

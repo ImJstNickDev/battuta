@@ -10,19 +10,19 @@ In a browser, on the real pages, in light and dark: the path, a lesson and its e
 
 - Only with the keyboard, writing down where the focus goes and whether it can be seen. The main line was also walked in Firefox and WebKit.
 - The names, roles, headings and landmarks of every page, and every sentence said while it is used.
-- Contrast on the pixels of the pages: all of them in the plain colours, the largest ones in every set of the shop. In a lesson several layers of text lie over each other and pixels say little: there `colours.test.ts` works it out from the colours.
-- A window of 320 by 256, which is a page enlarged four times. Letters, words and lines spaced as the guidelines ask. Forced colours. Less motion.
-- The path, a lesson, its end and the shop as people see them who do not see red, green or blue, or no colour at all.
+- Contrast on the pixels of the pages: all of them in the plain colors, the largest ones in every set of the shop. In a lesson several layers of text lie over each other and pixels say little: there `colours.test.ts` works it out from the colors.
+- A window of 320 by 256, which is a page enlarged four times. Letters, words and lines spaced as the guidelines ask. Forced colors. Less motion.
+- The path, a lesson, its end and the shop as people see them who do not see red, green or blue, or no color at all.
 - With [axe-core](https://github.com/dequelabs/axe-core) 4.14, all its rules for WCAG 2.2 A and AA and for good practice, on 50 pages: light and dark, computer and phone. It found nothing. It cannot judge the contrast where layers lie over each other: the pixels above did.
 
-`web/tests/access.spec.ts` repeats a part of it at every change, and `colours.test.ts` checks every set of colours.
+`web/tests/access.spec.ts` repeats a part of it at every change, and `colours.test.ts` checks every set of colors.
 
 ## How it works
 
 - **Keyboard.** Everything that can be pressed is reached with Tab. Arrows are a shorter way in the shop, never the only one. Space presses the one big button of the page, unless the focus is on something that uses it. In a lesson Tab goes on, as everywhere, and Esc pressed twice leaves.
 - **A lesson, listened to.** When a line begins the whole line is said, then the key to press and its finger. Groups that are not words are spelled. After that something is said only after a pause of half a second: what was pressed by mistake, what goes there. The same mistake twice is said twice, and a word that comes back in the echo is said again. In a race a voice says when to begin.
 - **A new page** puts the focus on its title. At the end of a stop the title carries points, stars and what comes next.
-- **Colour** never says anything alone. A mistake has a line under the letter and a sentence, a day has its name and state, a star that is missing says so.
+- **Color** never says anything alone. A mistake has a line under the letter and a sentence, a day has its name and state, a star that is missing says so.
 - **A step taller than the window** shows its top, where its name is, when the keyboard reaches it.
 - **Spaced letters.** The drawings measure how much room the person puts between letters, and make place for it.
 
@@ -32,7 +32,7 @@ In a browser, on the real pages, in light and dark: the path, a lesson and its e
 | --- | --- |
 | 1.1.1, 1.3.1, 1.3.2 | Drawings that say something have a name, the others are hidden. Headings, lists, groups and landmarks are real ones |
 | 1.3.4, 1.3.5 | Any orientation. Fields for name and password say what they are to the browser |
-| 1.4.1 | Checked for the three kinds of colour blindness, and without colour, on the pages named above |
+| 1.4.1 | Checked for the three kinds of color blindness, and without color, on the pages named above |
 | 1.4.2 | Sounds are short, and off until somebody turns them on |
 | 1.4.3, 1.4.11 | Text is at 4.5 or more, the text to type at 7. Two things stand out less. A wrong letter already typed is at 3 in the dark, and is always 24 pixels or more. The fill of the steps and of the bars, which goes down to 1.3 against the ground: what it means is also written, or told by shape or place |
 | 1.4.4, 1.4.10, 1.4.12 | Checked at 320 by 256 and with spaced text. At that size some numbers inside the charts go away: they are written below |

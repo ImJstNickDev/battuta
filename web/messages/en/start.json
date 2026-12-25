@@ -51,7 +51,7 @@
   "start_eyes_both": "{words} words a minute, {covered} without looking",
   "start_eyes_one": "{words} words a minute, looking at the keys",
   "start_eyes_more": "You’ll type more slowly for a few weeks, maybe at less than half your speed.",
-  "start_slips_more": "Practise the letters two at a time. Win a challenge to skip the ones you know.",
+  "start_slips_more": "Practice the letters two at a time. Win a challenge to skip the ones you know.",
   "start_skip": "{words} words a minute, without looking",
   "start_skip_more": "You can skip the letters.",
   "start_ready": "{who, select, both {Put your index fingers on F and J} right {Put your index finger on F, little finger on J} left {Put your little finger on F, index finger on J} other {Find the F and J keys}}",

@@ -1,9 +1,9 @@
 /** Numbers and days as the pages of the challenges say them. */
 import { ApiError } from "../../api/client";
 import type { Person } from "../../api/generated/Person";
+import { region } from "../../app/region";
 import { figureOf } from "../../model";
 import { m } from "../../paraglide/messages";
-import { getLocale } from "../../paraglide/runtime";
 import { app } from "../../state/app.svelte";
 
 /** Lanes of a live race, as the server knows them. */
@@ -25,13 +25,13 @@ export function myself(): Person {
   return { name: app.info?.me?.name ?? "", ball, colours, title, plate };
 }
 
-const long = new Intl.DateTimeFormat(getLocale(), {
+const long = new Intl.DateTimeFormat(region, {
   weekday: "long",
   day: "numeric",
   month: "long",
   timeZone: "UTC",
 });
-const short = new Intl.DateTimeFormat(getLocale(), { day: "numeric", month: "long" });
+const short = new Intl.DateTimeFormat(region, { day: "numeric", month: "long" });
 
 /** A day such as `2026-12-28`. */
 export const dayName = (day: string): string => long.format(new Date(day));

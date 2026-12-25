@@ -121,7 +121,7 @@ test("pages that were never opened are here, or say why they are not", async ({
   versions.down = true;
   await page.getByRole("link", { name: "Shop" }).click();
   await expect(title(page)).toHaveText("You have 0 points");
-  await page.getByRole("button", { name: "Colours" }).click();
+  await page.getByRole("button", { name: "Colors" }).click();
   const ground = () =>
     page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
   const plain = await ground();

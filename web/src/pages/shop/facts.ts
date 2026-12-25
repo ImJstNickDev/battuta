@@ -1,12 +1,12 @@
 /** What the shop says about a thing, in sentences and in two words. */
 import params from "../../../../shared/params.json" with { type: "json" };
 import { inFigures } from "../../app/numbers";
+import { region } from "../../app/region";
 import { seasonOf } from "../../game/calendar";
 import type { Item, Slot } from "../../game/types";
 import { keyboard } from "../../look/keyboard.svelte";
 import type { Run, Settings } from "../../model";
 import { m } from "../../paraglide/messages";
-import { getLocale } from "../../paraglide/runtime";
 import type { Good, Person } from "./goods";
 import { paceTo } from "./pace";
 
@@ -20,7 +20,7 @@ type Way = NonNullable<Item["won"]>;
 const rankName = (rank: number) => params.ranks[rank]?.name ?? "";
 
 const date = (day: string, options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat(getLocale(), { ...options, timeZone: "UTC" }).format(new Date(day));
+  new Intl.DateTimeFormat(region, { ...options, timeZone: "UTC" }).format(new Date(day));
 
 /** The name of a month, from 1. */
 const monthName = (month: number) =>

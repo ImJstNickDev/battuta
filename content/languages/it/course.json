@@ -323,7 +323,7 @@
           "id": "it.rolls",
           "kind": "drill",
           "names": {
-            "en": "Neighbouring keys",
+            "en": "Neighboring keys",
             "it": "Tasti vicini"
           },
           "drill": ["as", "sd", "df", "jk", "kl", "lò"],
@@ -531,7 +531,7 @@
           "id": "it.x",
           "kind": "keys",
           "names": {
-            "en": "X and the full stop",
+            "en": "X and the period",
             "it": "X e il punto"
           },
           "keys": ["x", "."],
@@ -910,7 +910,7 @@
           "id": "it.stop-comma",
           "kind": "marks",
           "names": {
-            "en": "Full stop and comma",
+            "en": "Period and comma",
             "it": "Il punto e la virgola"
           },
           "keys": [".", ","],
@@ -952,7 +952,7 @@
           "id": "it.brackets",
           "kind": "marks",
           "names": {
-            "en": "Brackets",
+            "en": "Parentheses",
             "it": "Parentesi"
           },
           "keys": ["(", ")"],
@@ -2542,7 +2542,7 @@
           "id": "it.code.css.colors",
           "kind": "texts",
           "names": {
-            "en": "Colours and gradients",
+            "en": "Colors and gradients",
             "it": "Colori e sfumature"
           },
           "keys": ["="],
@@ -2908,7 +2908,7 @@
           "id": "it.office.neighbours",
           "kind": "texts",
           "names": {
-            "en": "The neighbours",
+            "en": "The neighbors",
             "it": "Vicini di casa"
           },
           "source": "file:languages/it/branches/office.txt#78-88"

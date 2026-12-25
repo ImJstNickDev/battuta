@@ -86,7 +86,7 @@ test("the line can be typed, and its spaces buy nothing", async ({ page }) => {
 test("colours are tried on the whole page, and nothing keeps them", async ({ page }) => {
   const ground = () =>
     page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
-  await open(page, "Colours");
+  await open(page, "Colors");
   const before = await ground();
   await page.keyboard.press("ArrowRight");
   await expect.poll(ground).not.toBe(before);

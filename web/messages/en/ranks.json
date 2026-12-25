@@ -3,8 +3,8 @@
   "ranks_speed": "{unit, select, letters {{speed, plural, one {# letter a minute} other {# letters a minute}}} other {{speed, plural, one {# word a minute} other {# words a minute}}}}",
   "ranks_unit": "{unit, select, letters {letters a minute} other {words a minute}}",
   "ranks_new": "How fast do you type?",
-  "ranks_season_of": "{quarter, select, 1 {winter {year}} 2 {spring {year}} 3 {summer {year}} other {autumn {year}}}",
-  "ranks_season": "{quarter, select, 1 {Winter season {year}.} 2 {Spring season {year}.} 3 {Summer season {year}.} other {Autumn season {year}.}} {days, plural, =0 {It ends today.} one {It ends tomorrow.} other {It ends in # days.}}",
+  "ranks_season_of": "{quarter, select, 1 {winter {year}} 2 {spring {year}} 3 {summer {year}} other {fall {year}}}",
+  "ranks_season": "{quarter, select, 1 {Winter season {year}.} 2 {Spring season {year}.} 3 {Summer season {year}.} other {Fall season {year}.}} {days, plural, =0 {It ends today.} one {It ends tomorrow.} other {It ends in # days.}}",
   "ranks_past": "Your ranks in past seasons",
   "ranks_pair": "In {language}, {layout} keyboard.",
   "ranks_change": "Change",
@@ -52,6 +52,6 @@
   "ranks_asking": "The server is choosing the text",
   "ranks_refused": "This test doesn’t count",
   "ranks_closed_more": "You opened another test.",
-  "ranks_refused_more": "The server didn’t recognise the text.",
-  "ranks_lost": "{reason, select, late {Your last test reached the server too late and doesn’t count.} closed {Your last test doesn’t count. You opened another one.} other {Your last test doesn’t count. The server didn’t recognise the text.}}"
+  "ranks_refused_more": "The server didn’t recognize the text.",
+  "ranks_lost": "{reason, select, late {Your last test reached the server too late and doesn’t count.} closed {Your last test doesn’t count. You opened another one.} other {Your last test doesn’t count. The server didn’t recognize the text.}}"
 }

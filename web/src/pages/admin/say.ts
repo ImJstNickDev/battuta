@@ -1,4 +1,5 @@
 /** Days, times and names, as people say them. */
+import { region } from "../../app/region";
 import { m } from "../../paraglide/messages";
 import { getLocale } from "../../paraglide/runtime";
 
@@ -6,9 +7,9 @@ const DAY = 24 * 60 * 60 * 1000;
 
 const locale = getLocale();
 const near = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
-const thisYear = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" });
-const anyYear = new Intl.DateTimeFormat(locale, { dateStyle: "long" });
-const clock = new Intl.DateTimeFormat(locale, { timeStyle: "short" });
+const thisYear = new Intl.DateTimeFormat(region, { day: "numeric", month: "long" });
+const anyYear = new Intl.DateTimeFormat(region, { dateStyle: "long" });
+const clock = new Intl.DateTimeFormat(region, { timeStyle: "short" });
 const list = new Intl.ListFormat(locale);
 const sizes = [
   ["megabyte", 1e6],

@@ -15,7 +15,7 @@ The gate wears the ball with the most lines in its drawing, and the typeface of 
 There are three common ways to draw a text while someone types it:
 
 - **spans**: one element per letter, whose class changes;
-- **highlight**: one text node, coloured through the CSS Custom Highlight API;
+- **highlight**: one text node, colored through the CSS Custom Highlight API;
 - **canvas**: everything drawn by hand.
 
 The rule we set before measuring: keep spans, the simplest and the most accessible, unless another way is at least 1 ms faster at the 95th percentile in every browser. The code of the comparison is in version 0.9.0, among the files of the bench.

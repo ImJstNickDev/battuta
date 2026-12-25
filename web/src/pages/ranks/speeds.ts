@@ -1,5 +1,6 @@
 /** The speeds that the page of the ranks shows, and how it writes them. */
 import params from "../../../../shared/params.json";
+import { region } from "../../app/region";
 import { placeOf } from "../../game/ranks";
 import type { RankState } from "../../game/types";
 import { sortIn } from "../../learn/measure";
@@ -7,7 +8,6 @@ import type { Course } from "../../learn/types";
 import { comparableOf, typicalOf } from "../../metrics/progress";
 import { type Exam, figureOf, type Run, type Settings } from "../../model";
 import { m } from "../../paraglide/messages";
-import { getLocale } from "../../paraglide/runtime";
 
 const { exam: rules } = params;
 
@@ -70,4 +70,4 @@ export const rulesOf = (): string =>
 
 /** Until when a test can be handed in: Unix time in milliseconds. */
 export const hourOf = (until: number): string =>
-  new Date(until).toLocaleTimeString(getLocale(), { timeStyle: "short" });
+  new Date(until).toLocaleTimeString(region, { timeStyle: "short" });
