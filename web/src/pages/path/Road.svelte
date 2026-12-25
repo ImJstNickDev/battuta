@@ -144,7 +144,7 @@
           style:height="{height}px"
         >
           {#if !item}
-            <PrizeName {prize} {width} {height} size={38} enough={0.115 * width} />
+            <PrizeName {prize} {width} {height} size={38} enough={0.115 * width} d={stage.d} />
           {:else if state === "now"}<Strike {item} />
           {:else}<Sign {item} done={state === "done"} />{/if}
         </li>

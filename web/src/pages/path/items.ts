@@ -159,12 +159,34 @@ export function widestOfTwo(name: string): number {
 
 /** Parts of its size: how wide a letter is, how much further right each line begins, its height. */
 const [LETTER, SHIFT, LINE] = [0.6, 0.46, 1.1];
-/** The size of what is written below a name, in pixels. */
-const HINT = 19;
+/** In design pixels: the size of what is written below a name, and where it begins without one. */
+const [HINT, BEGIN] = [19, 37];
+/** Nothing is written smaller than this, in pixels. */
+const SMALLEST = 16;
+
+/** The part of a box that is in sight, and one design pixel, in pixels. */
+interface Room {
+  readonly width: number;
+  readonly height: number;
+  /** A larger name needs no more lines. */
+  readonly enough: number;
+  readonly d: number;
+}
+
+/**
+ * How the end of a row is written, and whether its hint is whole below the name. A guess, on the
+ * large side.
+ */
+export function written({ name, hint }: Prize, { width, height, enough, d }: Room) {
+  const fit = fitted(name, width - Math.max(38 * d + 8, 0.25 * width), 0.7 * height, enough);
+  const begin = BEGIN * d + SHIFT * fit.size * fit.lines.length;
+  const wide = 0.5 * Math.max(SMALLEST, HINT * d) * (roomOf(hint) + 1);
+  return { ...fit, whole: begin + wide <= width };
+}
 
 /**
  * The lines on which a name can be written largest in a leaning box, and that size, in pixels.
- * It never needs more than `enough`, and one more line has to be worth it.
+ * It never needs more than `enough`, and one more line has to be worth it, or to make it whole.
  */
 export function fitted(name: string, width: number, height: number, enough: number) {
   let best = { lines: [name], size: 0 };
@@ -176,17 +198,12 @@ export function fitted(name: string, width: number, height: number, enough: numb
       if (lines.length > 0 && longer.length <= most) lines[lines.length - 1] = longer;
       else lines.push(word);
     }
-    const wide = Math.max(...lines.map(({ length }, index) => LETTER * length + SHIFT * index));
+    const wide = Math.max(...lines.map((line, index) => LETTER * roomOf(line) + SHIFT * index));
     const size = Math.min(width / wide, height / (LINE * lines.length), enough);
-    const more = lines.length > best.lines.length ? 1.25 : 1;
+    const more = lines.length > best.lines.length && best.size >= SMALLEST ? 1.25 : 1;
     if (size > more * best.size) best = { lines, size };
   }
   return best;
-}
-
-/** Whether a line below that name stays inside the same width. A guess, on the large side. */
-export function fitsBelow(hint: string, name: ReturnType<typeof fitted>, width: number): boolean {
-  return SHIFT * name.size * name.lines.length + 0.5 * HINT * hint.length <= width;
 }
 
 /** What the steps and the road are given. */

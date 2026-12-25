@@ -29,8 +29,8 @@
     tail?: number;
     /** How wide the others can be: a few steps fill the window too. */
     widest?: number;
-    /** `seen` is how much of the step is in the window, at its top. */
-    step: Snippet<[index: number, state: "done" | "now" | "later", seen: number]>;
+    /** `seen` is how much of the step is in the window, at its top, and `d` is a design pixel. */
+    step: Snippet<[index: number, state: "done" | "now" | "later", seen: number, d: number]>;
   }
 
   const {
@@ -143,7 +143,7 @@
             aria-current={state === "now" ? "step" : undefined}
             style:left="{left}px"
             style:width="{width}px"
-            style:height="{height}px">{@render step(index, state, Math.min(width, stage.width - left + LEAN * height + moved))}</li
+            style:height="{height}px">{@render step(index, state, Math.min(width, stage.width - left + LEAN * height + moved), stage.d)}</li
           >
         {/each}
       </ol>

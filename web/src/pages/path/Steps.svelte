@@ -22,10 +22,10 @@
   behindFirst={entered}
   need={330}
 >
-  {#snippet step(index, state, seen)}
+  {#snippet step(index, state, seen, d)}
     {@const item = items[index]}
     {#if !item}
-      <PrizeName {prize} width={seen} height={320} size={44} enough={0.24 * seen} />
+      <PrizeName {prize} width={seen} height={320} size={44} enough={0.24 * seen} {d} />
     {:else if state === "now"}
       <Strike {item} />
     {:else}

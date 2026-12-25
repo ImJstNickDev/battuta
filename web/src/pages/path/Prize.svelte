@@ -1,6 +1,6 @@
 <script lang="ts">
   import Upright from "../../look/Upright.svelte";
-  import { fitsBelow, fitted, type Prize } from "./items";
+  import { type Prize, written } from "./items";
 
   interface Props {
     prize: Prize;
@@ -11,20 +11,21 @@
     size: number;
     /** The same in pixels, more or less: a larger name needs no more lines. */
     enough: number;
+    /** One design pixel. */
+    d: number;
   }
 
-  const { prize, width, height, size, enough }: Props = $props();
+  const { prize, size, ...room }: Props = $props();
 
-  /** What is left beside the name, and below it, where the hint stands. */
-  const name = $derived(fitted(prize.name, width - Math.max(28, 0.25 * width), 0.7 * height, enough));
+  const name = $derived(written(prize, room));
 </script>
 
 <!-- What stands at the end of the row: it is read whole, or it waits until its step is in sight. -->
-<div class:cut={width < 128}>
+<div class:cut={room.width < 128}>
   <p class="name" style:font-size="max(1rem, min({size} * var(--d), {name.size}px / (1 + 1.8 * var(--spaced))))">
     {#each name.lines as line, index (index)}{index > 0 ? " " : ""}<span><Upright text={line} /></span>{/each}
   </p>
-  <p class:cut={!fitsBelow(prize.hint, name, width - 28)}><Upright text={prize.hint} /></p>
+  <p class:cut={!name.whole}><Upright text={prize.hint} /></p>
 </div>
 
 <style>

@@ -3,7 +3,6 @@ import type { Course, StopState, Unit } from "../../learn/types";
 import { overwriteGetLocale } from "../../paraglide/runtime";
 import {
   afterPath,
-  fitsBelow,
   fitted,
   lasting,
   named,
@@ -13,12 +12,14 @@ import {
   starsIn,
   weekday,
   widestOfTwo,
+  written,
 } from "./items";
 
 overwriteGetLocale(() => "it");
 
-const below = (hint: string, name: string, width: number) =>
-  fitsBelow(hint, fitted(name, width - 14, 224, 0.24 * (width + 28)), width);
+/** What the last step says when that much of it is in the window. `d` is a design pixel. */
+const last = (name: string, hint: string, seen: number, d: number) =>
+  written({ name, hint }, { width: seen, height: 320, enough: 0.24 * seen, d });
 
 const PRIZE = { name: "D e K", hint: "" };
 const stop = (id: string, state: StopState["state"], more: Partial<StopState> = {}): StopState => ({
@@ -97,12 +98,17 @@ describe("the name at the end of a row", () => {
     expect(fitted("Dita vicine", 170, 300, 50).lines).toEqual(["Dita", "vicine"]);
     expect(fitted("Dita vicine", 300, 40, 50).lines).toEqual(["Dita vicine"]);
     expect(fitted("Punteggiatura", 50, 300, 50).lines).toEqual(["Punteggiatura"]);
+    // It could not be smaller: with a line less, the first one would be cut.
+    expect(fitted("Sentences with apostrophes", 103, 224, 33).lines).toHaveLength(3);
   });
 
   it("has room below for a short line, not for one that would leave the window", () => {
-    expect(below("unità 6", "Trattini", 140)).toBe(true);
-    expect(below("Punteggiatura", "Il punto e la virgola", 140)).toBe(false);
-    expect(below("Punteggiatura", "Il punto e la virgola", 300)).toBe(true);
+    expect(last("Trattini", "unità 6", 168, 1).whole).toBe(true);
+    expect(last("Il punto e la virgola", "Punteggiatura", 168, 1).whole).toBe(false);
+    expect(last("Il punto e la virgola", "Punteggiatura", 328, 1).whole).toBe(true);
+    // Both left a window of 1440 pixels by some letters.
+    expect(last("Il punto e la virgola", "Punteggiatura", 215, 1.11).whole).toBe(false);
+    expect(last("R e U", "Riga sopra", 138, 1.11).whole).toBe(false);
   });
 
   it("leaves no word out, and stays inside its box", () => {
