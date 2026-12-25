@@ -386,16 +386,17 @@ describe("places", () => {
   });
 });
 
-it("is quick with 5,000 runs", { retry: 3 }, () => {
+it("is quick with 5,000 runs", () => {
   const places = COURSE.units.flatMap(({ stops }) => stops.map(({ id }) => `stop:${id}`));
   const runs = Array.from({ length: 5000 }, (_, index) =>
     run(places[index % places.length] ?? "", { speed: 80 + (index % 90) }),
   );
-  // The quickest of many: the machine may be busy with something else.
+  // The quickest of many, and a limit ten times above it: the machine may be busy with something
+  // else. What has to be caught is work that grows with the square of the runs.
   const times = Array.from({ length: 30 }, () => {
     const before = performance.now();
     pathOf(COURSE, runs, []);
     return performance.now() - before;
   });
-  expect(Math.min(...times)).toBeLessThan(5);
+  expect(Math.min(...times)).toBeLessThan(25);
 });
