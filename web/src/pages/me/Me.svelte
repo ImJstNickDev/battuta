@@ -10,6 +10,7 @@
   import { app } from "../../state/app.svelte";
   import { hands } from "../path/hands.svelte";
   import { adviceIn } from "./advice";
+  import { handsIn } from "./fingers";
   import Columns from "./Columns.svelte";
   import Fact from "./Fact.svelte";
   import { chosenNow } from "./filter.svelte";
@@ -28,7 +29,7 @@
   const title = $derived(usual ? speedWords(usual.speed) : m.me_name());
   const lead = $derived(speeds ? trendIn(speeds) : m.app_wait());
 
-  const advice = $derived(adviceIn(keys, chosenNow().language));
+  const advice = $derived(adviceIn(keys, chosenNow().language, handsIn(app.layout)));
   const letters = $derived(oneIn(runs));
   const days = $derived(columnsOf(runs, app.today));
   /** Three pieces are enough here, and each has room for its name. */

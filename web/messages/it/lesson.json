@@ -15,14 +15,13 @@
   "lesson_added": "{count, plural, one {Hai scritto una lettera in più.} other {Hai scritto # lettere in più.}} Continua da dove è la pallina.",
   "lesson_key": "{kind, select, letter {la {key}} capital {la {key} maiuscola} digit {il {key}} zero {lo {key}} elided {l’{key}} space {lo spazio} enter {Invio} nothing {un altro tasto} other {il segno {key}}}",
   "lesson_sign": "{sign, select, comma {la virgola} stop {il punto} semicolon {il punto e virgola} colon {i due punti} question {il punto di domanda} exclamation {il punto esclamativo} apostrophe {l’apostrofo} quote {le virgolette} hyphen {il trattino} other {il segno {key}}}",
-  "lesson_finger": "{finger, select, 0 {mignolo sinistro} 1 {anulare sinistro} 2 {medio sinistro} 3 {indice sinistro} 6 {indice destro} 7 {medio destro} 8 {anulare destro} 9 {mignolo destro} other {pollice}}",
+  "lesson_finger": "{finger, select, 0 {mignolo sinistro} 1 {anulare sinistro} 2 {medio sinistro} 3 {indice sinistro} 4 {pollice sinistro} 5 {pollice destro} 6 {indice destro} 7 {medio destro} 8 {anulare destro} 9 {mignolo destro} other {pollice}}",
   "lesson_way": "{way, select, rest {{finger}, riga centrale} up1 {{finger}, una riga sopra} up2 {{finger}, due righe sopra} down1 {{finger}, una riga sotto} other {{finger}}}",
   "lesson_across": "{side, select, right {{count, plural, one {un tasto più a destra} other {# tasti più a destra}}} other {{count, plural, one {un tasto più a sinistra} other {# tasti più a sinistra}}}}",
-  "lesson_hold": "tieni premuto {key} con il {finger}",
-  "lesson_thumb_right": "pollice destro",
+  "lesson_hold": "tieni premuto {key} con {vowel, select, yes {l’} other {il }}{finger}",
   "lesson_then": "{first}, poi {second}",
   "lesson_next": "{letter}: {how}.",
-  "lesson_first": "Metti gli indici su F e J, i tasti con la lineetta in rilievo. Guarda solo lo schermo.",
+  "lesson_first": "{who, select, both {Metti gli indici su F e J, i tasti con la lineetta in rilievo.} right {Metti l’indice su F e il mignolo su J, i tasti con la lineetta in rilievo.} left {Metti il mignolo su F e l’indice su J, i tasti con la lineetta in rilievo.} other {Trova F e J, i tasti con la lineetta in rilievo.}} Guarda solo lo schermo.",
   "lesson_intro_keys": "Scrivi i tasti nuovi senza guardare la tastiera.",
   "lesson_intro_mix": "Scrivi i tasti nuovi insieme a quelli che conosci.",
   "lesson_intro_combos": "Premi ogni gruppo di tasti senza fermarti.",
@@ -135,5 +134,5 @@
   "lesson_lead_book_over": "Scegli come continuare.",
   "lesson_pad": "{finger}, sul tastierino",
   "lesson_num_lock": "Il tastierino non scrive le cifre. Premi Bloc Num.",
-  "lesson_intro_pad": "Dito medio sul 5, il tasto con la lineetta in rilievo. Tra un numero e l’altro premi Invio."
+  "lesson_intro_pad": "{finger, select, middle {Dito medio sul 5, il tasto con la lineetta in rilievo.} other {Il 5 ha una lineetta in rilievo.}} Tra un numero e l’altro premi Invio."
 }

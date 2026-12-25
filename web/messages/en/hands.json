@@ -4,5 +4,8 @@
   "hands_alt_gr": "{system, select, mac {Option} other {AltGr}}",
   "hands_enter": "Enter",
   "hands_backspace": "Backspace",
-  "hands_tab": "Tab"
+  "hands_tab": "Tab",
+  "hands_fingers": "Which fingers do you use?",
+  "hands_fingers_help": "Leave only the fingers that you use.",
+  "hands_fingers_sticky": "Switch on “Sticky Keys” in the settings of your computer. Then press Shift first, and the letter after it."
 }

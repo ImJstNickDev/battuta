@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Layout } from "../../learn/types";
 import { overwriteGetLocale } from "../../paraglide/runtime";
-import { directions, nameOf, spelled } from "./say";
+import { directions, nameOf, oneByOne, spelled } from "./say";
 
 const layout = (id: string): Layout =>
   JSON.parse(
@@ -50,6 +50,25 @@ describe("what is said of a key", () => {
   it("says both presses of a dead key", () => {
     expect(directions(layout("us-intl-windows"), "ò")).toMatch(/, poi .*anulare destro/u);
     expect(directions(italian, "字")).toBe("");
+  });
+
+  it("says what one hand has to press before", () => {
+    const right = { ...italian, out: [0, 1, 2, 3] };
+    expect(directions(right, "s")).toBe("s: indice destro, 2 tasti più a sinistra.");
+    expect(directions(right, "N")).toBe(
+      "la N maiuscola: Maiusc, poi anulare destro, una riga sotto.",
+    );
+    expect(["n", "N", "?", ";", "@", "È"].map((key) => oneByOne(right, key))).toEqual([
+      "",
+      "Maiusc, poi N",
+      "Maiusc, poi l’apostrofo",
+      "Maiusc, poi la virgola",
+      "AltGr, poi Ò",
+      "AltGr, poi Ù, poi Maiusc, poi E",
+    ]);
+    // With two hands somebody holds it.
+    expect(oneByOne({ ...italian, out: [1] }, "N")).toBe("");
+    expect(directions({ ...italian, out: [0] }, "N")).toContain("con l’anulare sinistro");
   });
 
   it("spells what nobody can read", () => {

@@ -1,5 +1,12 @@
 /** Keys and fingers in words: for the line under the text, and for whoever listens. */
-import { type Chord, chordsFor, describe, type Finger } from "../../learn/layouts";
+import {
+  type Chord,
+  chordsFor,
+  describe,
+  type Finger,
+  isThumb,
+  type Modifier,
+} from "../../learn/layouts";
 import type { Layout } from "../../learn/types";
 import { isDigit, padFinger } from "../../look/keypad";
 import { m } from "../../paraglide/messages";
@@ -37,24 +44,50 @@ export function nameOf(key: string): string {
 }
 
 const fingerName = (finger: Finger) => m.lesson_finger({ finger: String(finger) });
+/** Either thumb is good for the space bar. */
+const strikerName = (finger: Finger) =>
+  isThumb(finger) ? m.lesson_finger({ finger: "any" }) : fingerName(finger);
+
+const modifierName = (key: Modifier, system: Layout["system"]) =>
+  key === "shift" ? m.hands_shift() : m.hands_alt_gr({ system });
+
+const inTurn = (names: readonly string[]) =>
+  names.reduce((first, second) => m.lesson_then({ first, second }));
 
 /** `indice sinistro, una riga sopra, un tasto più a destra` */
-function wayTo(chord: Chord, { shape, system }: Layout): string {
-  const { finger, across, up, hold, rest } = describe(chord, shape);
+function wayTo(chord: Chord, layout: Layout): string {
+  const { finger, across, up, hold, before, rest } = describe(layout, chord);
   const still = across === 0 && up === 0 && rest !== "Space";
   const way = still ? "rest" : up > 0 ? `up${up}` : up < 0 ? `down${-up}` : "";
-  return [
-    ...hold.map(({ key, finger: other }) =>
-      m.lesson_hold({
-        key: key === "shift" ? m.hands_shift() : m.hands_alt_gr({ system }),
-        finger: other === 5 ? m.lesson_thumb_right() : fingerName(other),
-      }),
-    ),
-    m.lesson_way({ way, finger: fingerName(finger) }),
+  const how = [
+    ...hold.map(({ key, finger: other }) => {
+      const name = fingerName(other);
+      const vowel = /^[aeiou]/u.test(name) ? "yes" : "no";
+      return m.lesson_hold({ key: modifierName(key, layout.system), finger: name, vowel });
+    }),
+    m.lesson_way({ way, finger: strikerName(finger) }),
     ...(across === 0
       ? []
       : [m.lesson_across({ side: across > 0 ? "right" : "left", count: Math.abs(across) })]),
   ].join(", ");
+  return inTurn([...before.map((key) => modifierName(key, layout.system)), how]);
+}
+
+/** `Maiusc, poi A`: only for what nobody is left to hold down meanwhile. */
+export function oneByOne(layout: Layout, character: string): string {
+  const chords = chordsFor(layout, character);
+  if (chords.every((chord) => describe(layout, chord).before.length === 0)) return "";
+  return inTurn(
+    chords.flatMap((chord) => {
+      const value = layout.keys[chord.code]?.[0];
+      const key = typeof value === "string" ? value : (value?.dead ?? "");
+      const names: string[] = describe(layout, chord).before.map((one) =>
+        modifierName(one, layout.system),
+      );
+      // A comma at the end of a sentence would not be seen.
+      return names.concat(kindOf(key) === "sign" ? nameOf(key) : key.toUpperCase());
+    }),
+  );
 }
 
 /** What to type and how: `f: indice sinistro, riga centrale.` Nothing if this keyboard has no way. */
@@ -62,7 +95,7 @@ export function directions(layout: Layout, key: string, pad = false): string {
   if (pad && isDigit(key))
     return m.lesson_next({
       letter: nameOf(key),
-      how: m.lesson_pad({ finger: fingerName(padFinger(key)) }),
+      how: m.lesson_pad({ finger: strikerName(padFinger(layout, key)) }),
     });
   const [first, second] = chordsFor(layout, key).map((chord) => wayTo(chord, layout));
   if (!first) return "";

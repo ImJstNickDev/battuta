@@ -48,34 +48,99 @@ const ANSI: Readonly<Record<string, Place>> = {
 export const placeOf = (code: string, shape: Layout["shape"]): Place | undefined =>
   (shape === "ansi" ? ANSI[code] : undefined) ?? PLACES.get(code);
 
-/** The keys where the fingers rest, from the left little finger. The thumbs share the last one. */
-export const REST: readonly string[] = [
-  "KeyA",
-  "KeyS",
-  "KeyD",
-  "KeyF",
-  "Space",
-  "Space",
-  "KeyJ",
-  "KeyK",
-  "KeyL",
-  "Semicolon",
-];
+export const FINGERS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const satisfies readonly Finger[];
+export const handOf = (finger: number): "left" | "right" => (finger < 5 ? "left" : "right");
+export const isThumb = (finger: number): boolean => finger === 4 || finger === 5;
 
-const FINGERS: readonly Finger[] = [0, 1, 2, 3, 3, 6, 6, 7, 8, 9];
+/** The fingers of each hand without its thumb. The first ones take over the keys of the others. */
+const LEFT: readonly Finger[] = [3, 2, 1, 0];
+const RIGHT: readonly Finger[] = [6, 7, 8, 9];
 
-/** An index finger has two lanes, a little finger everything outside. */
-export function fingerOf(code: string): Finger {
-  const place = PLACES.get(code);
-  if (!place) return 9;
-  if (place.row === 4) return 5;
-  return place.lane < 0 ? 0 : (FINGERS[place.lane] ?? 9);
+/** Who has the lanes from the first: an index finger has two, a little finger everything outside. */
+const LANES: readonly Finger[] = [0, 1, 2, 3, 3, 6, 6, 7, 8, 9];
+/** The keys where the fingers rest, from the left little finger. The thumbs share one. */
+export const REST: readonly string[] =
+  "KeyA KeyS KeyD KeyF Space Space KeyJ KeyK KeyL Semicolon".split(" ");
+/** One hand alone rests here, and its outer fingers have everything beyond. */
+const MIDDLE = "KeyF KeyG KeyH KeyJ".split(" ");
+
+/** Who strikes what, for the fingers that somebody uses. */
+export interface Grip {
+  /** The fingers in use, from the left. A thumb is one of them only beside a finger of its hand. */
+  readonly fingers: readonly Finger[];
+  /** The hand that does everything, when the other has no fingers in use. */
+  readonly alone: "left" | "right" | undefined;
+  /** The key where each finger rests. */
+  readonly rest: ReadonlyMap<Finger, string>;
+  /** The finger of each lane of the four upper rows. */
+  readonly at: (lane: number) => Finger;
 }
 
-export const handOf = (finger: Finger): "left" | "right" => (finger < 5 ? "left" : "right");
+function gripFor(out: readonly number[]): Grip {
+  const [left, right] = [LEFT, RIGHT].map((hand) => hand.filter((finger) => !out.includes(finger)));
+  const alone = right?.length === 0 ? "left" : left?.length === 0 ? "right" : undefined;
+  const fingers = FINGERS.filter(
+    (finger) => !out.includes(finger) && (!alone || handOf(finger) === alone),
+  );
+  const first = alone === "left" ? 0 : 6;
+  const usual = (lane: number): number => {
+    if (alone) return first + Math.min(Math.max(lane - 3, 0), 3);
+    return lane < 0 ? 0 : (LANES[lane] ?? 9);
+  };
+  const home = (finger: Finger) =>
+    (alone && !isThumb(finger) ? MIDDLE[finger - first] : REST[finger]) ?? "Space";
+  return {
+    fingers,
+    alone,
+    rest: new Map(fingers.map((finger) => [finger, home(finger)])),
+    at(lane) {
+      const finger = usual(lane);
+      // Between two that are as near, the first is the one closer to the index.
+      const near = (one: Finger) => Math.abs(one - finger);
+      return (
+        (handOf(finger) === "left" ? left : right)?.reduce((best, one) =>
+          near(one) < near(best) ? one : best,
+        ) ?? 6
+      );
+    },
+  };
+}
 
-/** The little finger of the hand that does not strike the key. */
-const shiftFor = (finger: Finger): Finger => (finger < 5 ? 9 : 0);
+const TEN = gripFor([]);
+const grips = new WeakMap<readonly number[], Grip>();
+
+export function gripOn({ out }: Pick<Layout, "out">): Grip {
+  if (!out?.length) return TEN;
+  let grip = grips.get(out);
+  if (!grip) grips.set(out, (grip = gripFor(out)));
+  return grip;
+}
+
+/** Whose fingers rest on F and J, the keys with a ridge: where everybody begins. */
+export function whoIsOnRidges(layout: Pick<Layout, "out">): "both" | "left" | "right" | "other" {
+  const { rest } = gripOn(layout);
+  const [f, j] = ["KeyF", "KeyJ"].map((key) => [...rest].find(([, home]) => home === key)?.[0]);
+  if (f === undefined || j === undefined) return "other";
+  return handOf(f) === handOf(j) ? handOf(f) : "both";
+}
+
+/** The space bar is for a thumb, or for an index finger. */
+const SPACE: readonly Finger[] = [5, 4, 6, 3, 7, 2, 8, 1, 9, 0];
+/** AltGr is below the right middle finger. The other thumb is not long enough. */
+const ALT_GR: readonly Finger[] = [5, 7, 6, 8, 9, 4, 3, 2, 1, 0];
+
+/** The hand of two that would strike a key: for one hand alone, a side of the keyboard. */
+export const sideOf = (code: string): "left" | "right" =>
+  handOf(TEN.at(PLACES.get(code)?.lane ?? 9));
+
+/** The finger that strikes a key. */
+export function fingerOf(layout: Pick<Layout, "out">, code: string): Finger {
+  const { at, fingers } = gripOn(layout);
+  const { row, lane } = PLACES.get(code) ?? { row: 0, lane: 9 };
+  if (row < 4) return at(lane);
+  const order = code === "AltRight" ? ALT_GR : SPACE;
+  return order.find((finger) => fingers.includes(finger)) ?? 5;
+}
 
 /** How a press is made, as data: the pages say it in words. */
 export interface Gesture {
@@ -89,15 +154,34 @@ export interface Gesture {
   readonly up: number;
   /** The key where the finger rests. */
   readonly rest: string;
-  /** What to hold down before, and with which finger. */
-  readonly hold: readonly { readonly key: "shift" | "altGr"; readonly finger: Finger }[];
+  /** What to hold down meanwhile, and with which finger. */
+  readonly hold: readonly { readonly key: Modifier; readonly finger: Finger }[];
+  /** What nobody is left to hold down: it is pressed before, and the computer remembers it. */
+  readonly before: readonly Modifier[];
 }
 
-export function describe({ code, shift, altGr }: Chord, shape: Layout["shape"] = "iso"): Gesture {
-  const finger = fingerOf(code);
-  const rest = REST[finger] ?? "Space";
+export type Modifier = "shift" | "altGr";
+
+export function describe(layout: Pick<Layout, "shape" | "out">, chord: Chord): Gesture {
+  const { code, shift, altGr } = chord;
+  const { shape } = layout;
+  const { at, alone, fingers, rest: homes } = gripOn(layout);
+  const finger = fingerOf(layout, code);
+  // Whoever strikes the space bar was on it, or just above.
+  const rest = code === "Space" ? code : (homes.get(finger) ?? "Space");
   const place = placeOf(code, shape) ?? { row: 4, lane: 5 };
   const from = placeOf(rest, shape) ?? place;
+  // The little finger of the hand that does not strike the key, or whoever has its keys.
+  const shifting = at(finger < 5 ? 12 : -2);
+  const holding = ALT_GR.find(
+    (one) => one > 4 && fingers.includes(one) && one !== finger && !(shift && one === shifting),
+  );
+  const hold: Gesture["hold"][number][] = [];
+  const before: Modifier[] = [];
+  const need = (key: Modifier, by: Finger | undefined) =>
+    alone || by === undefined ? before.push(key) : hold.push({ key, finger: by });
+  if (shift) need("shift", shifting);
+  if (altGr) need("altGr", holding);
   return {
     code,
     finger,
@@ -106,18 +190,28 @@ export function describe({ code, shift, altGr }: Chord, shape: Layout["shape"] =
     across: place.lane - from.lane,
     up: from.row - place.row,
     rest,
-    hold: [
-      ...(shift ? [{ key: "shift", finger: shiftFor(finger) } as const] : []),
-      ...(altGr ? [{ key: "altGr", finger: 5 } as const] : []),
-    ],
+    hold,
+    before,
   };
 }
 
+/**
+ * One press after the other: what cannot be held down comes first, on a press of its own. It is the
+ * Shift at the side of the key: a hand alone would go from one end of the keyboard to the other.
+ */
+export function pressesOf(layout: Pick<Layout, "shape" | "out">, chord: Chord): readonly Chord[] {
+  const shift = sideOf(chord.code) === "left" ? "ShiftLeft" : "ShiftRight";
+  return [
+    ...describe(layout, chord).before.map((key) => plain(key === "shift" ? shift : "AltRight")),
+    chord,
+  ];
+}
+
 /** Fewer presses first, then fewer keys to hold, then the shorter reach: two rows move the hand. */
-function effortOf(chords: readonly Chord[], shape: Layout["shape"]): number {
+function effortOf(chords: readonly Chord[], layout: Layout): number {
   return chords.reduce((sum, chord) => {
-    const { hold, across, up } = describe(chord, shape);
-    return sum + 1000 + 100 * hold.length + Math.abs(across) + up * up;
+    const { hold, before, across, up } = describe(layout, chord);
+    return sum + 1000 + 100 * (hold.length + before.length) + Math.abs(across) + up * up;
   }, 0);
 }
 
@@ -126,7 +220,8 @@ type Ways = ReadonlyMap<string, readonly Chord[]>;
 const plain = (code: string): Chord => ({ code, shift: false, altGr: false });
 
 /** The best way to every character of a keyboard. */
-function waysOf({ keys, dead, shape }: Layout): Ways {
+function waysOf(layout: Layout): Ways {
+  const { keys, dead } = layout;
   const ways = new Map([
     [" ", [plain("Space")]],
     ["\n", [plain("Enter")]],
@@ -136,7 +231,7 @@ function waysOf({ keys, dead, shape }: Layout): Ways {
   const marks = new Map<string, Chord[]>();
   const offer = (to: Map<string, Chord[]>, character: string, chords: Chord[]) => {
     const best = to.get(character);
-    if (!best || effortOf(chords, shape) < effortOf(best, shape)) to.set(character, chords);
+    if (!best || effortOf(chords, layout) < effortOf(best, layout)) to.set(character, chords);
   };
   for (const [code, values] of Object.entries(keys)) {
     values.forEach((value, level) => {

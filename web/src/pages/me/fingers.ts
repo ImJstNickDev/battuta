@@ -1,10 +1,23 @@
 /** The names of the fingers, from the left little finger, 0, to the right one, 9. */
 import params from "../../../../shared/params.json" with { type: "json" };
+import { type Finger, gripOn, isThumb } from "../../learn/layouts";
+import type { Layout } from "../../learn/types";
 import type { FingerTime } from "../../metrics/times";
 import { m } from "../../paraglide/messages";
 
-/** Without the thumbs: they only have the space bar. */
-export const FINGERS = [0, 1, 2, 3, 6, 7, 8, 9] as const;
+/** The fingers in use, without the thumbs: they only have the space bar. */
+export const strikersOn = (layout: Pick<Layout, "out">): readonly Finger[] =>
+  gripOn(layout).fingers.filter((finger) => !isThumb(finger));
+
+/** What the advice has to know about the hands of somebody. */
+export const handsIn = (layout: Pick<Layout, "out"> | undefined) => {
+  const { alone, fingers } = gripOn(layout ?? {});
+  return {
+    hands: alone ? "one" : "two",
+    thumb: fingers.some(isThumb) ? "yes" : "no",
+  } as const;
+};
+export type HandsInUse = ReturnType<typeof handsIn>;
 
 const SURE = params.metrics.pair.sure;
 

@@ -1,8 +1,12 @@
 <script lang="ts">
-  import { type Curve, draw, FOOT, PARTING, restOf, SIDES, turn, write } from "./hands";
-  import { isDigit, padFinger, padPlace, padReach, underneath } from "./keypad";
+  import { isThumb } from "../learn/layouts";
+  import type { Layout } from "../learn/types";
+  import { type Curve, draw, FOOT, PARTING, turn, write } from "./hands";
+  import { isDigit, PAD_KEYS, padFinger, padOf, underneath } from "./keypad";
 
   interface Props {
+    /** It knows which fingers somebody uses. */
+    layout: Pick<Layout, "out">;
     /** Every character met so far: the digits that are not there yet are not drawn. */
     known: ReadonlySet<string>;
     /** What to type now: a digit, or a space, which Enter gives too. */
@@ -11,15 +15,14 @@
     enter: string;
   }
 
-  const { known, wanted, enter }: Props = $props();
+  const { layout, known, wanted, enter }: Props = $props();
   const id = $props.id();
 
-  const KEYS = [..."0123456789", "\n"] as const;
-  const { palm, partings } = SIDES[1];
+  const pad = $derived(padOf(layout));
   const press = $derived(isDigit(wanted) ? wanted : wanted === undefined ? undefined : "\n");
-  const moving = $derived(press === undefined ? undefined : padFinger(press));
-
-  const hidden = $derived(underneath(press ?? ""));
+  const moving = $derived(press === undefined ? undefined : padFinger(layout, press));
+  const moved = $derived(press === undefined ? 0 : pad.move(press));
+  const hidden = $derived(press === undefined ? "" : underneath(pad, press));
 </script>
 
 {#snippet nail(curve: Curve)}
@@ -33,19 +36,14 @@
 <!-- The size of the other drawing, so that the hand stays the same when they change places. -->
 <div><svg viewBox="-405 -102 1100 {FOOT + 102}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
   <defs>
-    <mask id="{id}-hand" maskUnits="userSpaceOnUse" x="-500" y="-120" width="1000" height="520">
-      <path fill="#fff" d="M-500-120H500V400H-500z" />
-      {#each partings as { x, r } (x)}<circle cx={x} cy={PARTING} {r} />{/each}
-    </mask>
     <!-- A finger leaves the palm along a straight line. -->
     <clipPath id="{id}-front"><path d="M-700-500H700V{PARTING + 8}H-700z" /></clipPath>
   </defs>
-  <path class="cap" class:wanted={press === "0"} d="M-46 106H132V166H-46z" />
-  <path class="cap" class:wanted={press === "\n"} d="M208 38H322V166H208z" />
-  <g class="hand">
-    <path class="palm" d={palm} mask="url(#{id}-hand)" />
-    {#each [5, 6, 7, 8, 9] as const as finger (finger)}
-      {@const curve = finger === 5 ? padReach("0") : restOf(finger)}
+  <path class="cap" class:wanted={press === "0"} transform="translate({pad.by})" d="M-46 106H132V166H-46z" />
+  <path class="cap" class:wanted={press === "\n"} transform="translate({pad.by})" d="M208 38H322V166H208z" />
+  <g class="hand" transform="translate({moved})">
+    <path class="palm" d={pad.hand.palm} />
+    {#each pad.resting as [finger, curve] (finger)}
       {#if finger !== moving}
         <path d={draw(curve)} />
         {@render nail(curve)}
@@ -53,16 +51,16 @@
     {/each}
   </g>
   {#if press !== undefined}
-    {@const curve = padReach(press)}
-    <g class="striking">
-      <path clip-path={moving === 5 ? undefined : `url(#${id}-front)`} d={draw(curve)} />
+    {@const curve = pad.reach(press)}
+    <g class="striking" transform="translate({moved})">
+      <path clip-path={moving !== undefined && isThumb(moving) ? undefined : `url(#${id}-front)`} d={draw(curve)} />
       {@render nail(curve)}
     </g>
   {/if}
-  {#each KEYS as key (key)}
-    {@const [x, y] = padPlace(key)}
+  {#each PAD_KEYS as key (key)}
+    {@const [x, y] = pad.place(key)}
     {#if key === "\n"}
-      <text class="word" class:struck={press === key} x="294" y="108">{enter}</text>
+      <text class="word" class:struck={press === key} x={294 + pad.by} y="108">{enter}</text>
     {:else if (known.has(key) || key === press) && !hidden.includes(key)}
       <text class:struck={press === key} {x} y={y + 9}>{key}</text>
       {#if key === "5"}<path class="ridge" class:struck={press === key} d="M{x - 8} {y + 17}h16" />{/if}

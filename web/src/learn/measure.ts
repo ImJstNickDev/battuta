@@ -21,7 +21,7 @@ export function handOn(layout: Layout, onPad = false): Hand {
           ? []
           : chordsFor(layout, character).flatMap(({ code, shift, altGr }) => {
               const place = placeOf(code, layout.shape);
-              return place ? [{ finger: fingerOf(code), ...place, shift, altGr }] : [];
+              return place ? [{ finger: fingerOf(layout, code), ...place, shift, altGr }] : [];
             });
       known.set(character, reaches);
     }

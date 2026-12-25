@@ -2,10 +2,11 @@
 import params from "../../../../shared/params.json";
 import { characters } from "../../engine/typing";
 import { hardOfSection, hardOfWeek } from "../../game/hard";
-import { loadLayout } from "../../learn/content";
 import { kindAt } from "../../learn/free";
+import { whoIsOnRidges } from "../../learn/layouts";
 import { usualOf } from "../../learn/path";
 import type { Layout, Names, Stop, StopKind, Unit } from "../../learn/types";
+import { padFinger } from "../../look/keypad";
 import { groundOf } from "../../look/stairs";
 import { partsOf } from "../../model";
 import { m } from "../../paraglide/messages";
@@ -68,7 +69,7 @@ export async function taskAt(asked: string): Promise<Task | undefined> {
   const onPath = kind === "stop" || kind === "review" || (kind === "hard" && unit !== undefined);
   if (onPath && (!state || state === "later")) return undefined;
 
-  const layout = await loadLayout(app.settings.layout);
+  const layout = await app.keyboard();
   const { lines, glue, notes = [] } = text;
   // Measured with other letters, the text would jump when its own arrive.
   if (glue === "\n") await (await import("../../look/typefaces")).bring("typeface.code");
@@ -86,7 +87,7 @@ export async function taskAt(asked: string): Promise<Task | undefined> {
     first,
     ...(page && { page }),
     keeps: page !== undefined,
-    ...(await wordsOf(exercise, first)),
+    ...(await wordsOf(exercise, layout, first)),
     // Nobody can fail the first text of all, nor a game by going on.
     manner: first || game !== "text" ? "stop" : exercise.manner,
     fresh: [...fresh].join(""),
@@ -118,6 +119,7 @@ function hardWords(place: string, stop: Stop | undefined): string {
 /** Its name, and what there is to do. */
 async function wordsOf(
   { place, text, stop, page, seconds }: Exercise,
+  layout: Layout,
   first: boolean,
 ): Promise<{ readonly name: string; readonly intro: string }> {
   const [kind = "", folder = ""] = partsOf(place);
@@ -147,8 +149,12 @@ async function wordsOf(
     app.settings.digits === "keypad" &&
     /^[\d\s]+$/u.test(text.lines.join(" "))
   )
-    return { name: name(), intro: m.lesson_intro_pad() };
-  if (first) return { name: name(), intro: m.lesson_first() };
+    return {
+      name: name(),
+      // The middle finger of either hand.
+      intro: m.lesson_intro_pad({ finger: padFinger(layout, "5") % 5 === 2 ? "middle" : "other" }),
+    };
+  if (first) return { name: name(), intro: m.lesson_first({ who: whoIsOnRidges(layout) }) };
   if (text.glue === "\n")
     return {
       name: kind === "code" ? codeName(folder) : name(),

@@ -291,7 +291,7 @@ export class App {
     this.settings = { ...this.settings, [key]: value };
     this.#changes++;
     const kept = this.#kept.set(key, value);
-    if (key === "language" || key === "layout") void this.#prepare();
+    if (key === "language" || key === "layout" || key === "fingers") void this.#prepare();
     if (key === "locale") void kept.then(() => speak(this.settings.locale));
   }
 
@@ -372,9 +372,9 @@ export class App {
 
   /** The course of a language on the keyboard in use: `course`, when it is that one. */
   courseIn(language: string): Promise<Course> {
-    const { layout } = this.settings;
-    return keepIn(courses, `${language} ${layout}`, async () => {
-      const [course, keyboard] = await Promise.all([loadCourse(language), loadLayout(layout)]);
+    const { layout, fingers } = this.settings;
+    return keepIn(courses, `${language} ${layout} ${fingers.join()}`, async () => {
+      const [course, keyboard] = await Promise.all([loadCourse(language), this.keyboard()]);
       return courseFor(course, keyboard);
     });
   }
@@ -590,13 +590,23 @@ export class App {
     if (this.ready) void this.#ask();
   }
 
+  /** A keyboard under the fingers of this person: the one in use, as a rule. */
+  keyboard(id = this.settings.layout): Promise<Layout> {
+    return loadLayout(id, this.settings.fingers);
+  }
+
   /** The course and the keyboard of the settings. The old ones stay until these are here. */
   async #prepare(): Promise<void> {
-    const { language, layout } = this.settings;
-    if (this.course?.language === language && this.layout?.id === layout) return;
+    const { language, layout, fingers } = this.settings;
     try {
-      const [course, keyboard] = await Promise.all([this.courseIn(language), loadLayout(layout)]);
-      if (language !== this.settings.language || layout !== this.settings.layout) return;
+      const [course, keyboard] = await Promise.all([this.courseIn(language), this.keyboard()]);
+      const now = this.settings;
+      if (
+        language !== now.language ||
+        layout !== now.layout ||
+        fingers.join() !== now.fingers.join()
+      )
+        return;
       this.layout = keyboard;
       this.course = course;
     } catch (error) {

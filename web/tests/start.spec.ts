@@ -171,3 +171,46 @@ test.describe("on a phone", () => {
     await expect(page.getByRole("navigation", { name: "Sections" })).toBeVisible();
   });
 });
+
+test("whoever has one hand sees that hand type, and both when they change their mind", async ({
+  page,
+}) => {
+  await page.keyboard.press("Space");
+  await sayKeyboard(page);
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Space");
+  await page.getByRole("button", { name: "I don’t use all my fingers" }).click();
+  const finger = (name: string) => page.getByRole("checkbox", { name });
+  await expect(finger("left little finger")).toBeFocused();
+  for (let left = 0; left < 4; left++) {
+    await page.keyboard.press("Space");
+    await page.keyboard.press("Tab");
+  }
+  await expect(finger("left thumb")).not.toBeChecked();
+  await expect(page.getByText("Switch on “Sticky Keys”")).toBeVisible();
+  await expect(title(page)).toHaveText("Put your index finger on F, little finger on J");
+  await page.keyboard.press("f");
+  await expect(title(page)).toHaveText("Now press J");
+  await page.keyboard.press("j");
+
+  /** As far as the first J that comes after an F. */
+  const typeToJ = async () => {
+    await expect(page.getByLabel("Type the text here")).toBeFocused();
+    const text = (await page.locator("#text").textContent()) ?? "";
+    await page.keyboard.type(text.slice(0, text.indexOf("fj") + 1));
+  };
+  const next = (words: RegExp) => page.getByRole("status").filter({ hasText: words });
+  await typeToJ();
+  await expect(next(/j: right little finger/u)).toBeAttached();
+  await expect(page.locator('.hand.in [data-off="!9"].in')).toBeAttached();
+  await expect(page.locator(".hand.in")).toHaveCount(1);
+
+  await page.goto("/settings/play");
+  for (const name of ["index", "middle", "ring", "little"])
+    await finger(`left ${name} finger`).check();
+  await expect(page.getByText("Switch on “Sticky Keys”")).toBeHidden();
+  await page.goBack();
+  await typeToJ();
+  await expect(next(/j: right index finger/u)).toBeAttached();
+  await expect(page.locator(".hand.in")).toHaveCount(2);
+});

@@ -4,5 +4,8 @@
   "hands_alt_gr": "{system, select, mac {Opzione} other {AltGr}}",
   "hands_enter": "Invio",
   "hands_backspace": "Backspace",
-  "hands_tab": "Tab"
+  "hands_tab": "Tab",
+  "hands_fingers": "Quali dita usi?",
+  "hands_fingers_help": "Lascia solo le dita che usi.",
+  "hands_fingers_sticky": "Attiva {system, select, windows {“Tasti permanenti”} linux {“Tasti singoli” o “Tasti permanenti”} other {“Tasti singoli”}} nelle impostazioni del computer. Così premi prima Maiusc e poi la lettera."
 }

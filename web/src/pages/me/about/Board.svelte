@@ -5,6 +5,7 @@
   import { m } from "../../../paraglide/messages";
   import { type BoardKey, boardOf, byTimeLost, slowestKeys } from "../board";
   import type { Keys } from "../facts";
+  import { handsIn } from "../fingers";
   import { SAME } from "../heads";
   import { count, keyName } from "../say";
 
@@ -63,12 +64,18 @@
     buttons?.[board.indexOf(next)]?.focus();
   }
 
+  const inUse = $derived(handsIn(layout));
   const handOf = (hand: number) => keys.times.hands.find((one) => one.hand === hand);
   const rowOf = (row: number) => keys.times.rows.find((one) => one.row === row);
   const sides = $derived(
     [
-      { name: m.me_hand_left(), time: handOf(0) },
-      { name: m.me_hand_right(), time: handOf(1) },
+      // One hand alone has nothing to be compared with.
+      ...(inUse.hands === "one"
+        ? []
+        : [
+            { name: m.me_hand_left(), time: handOf(0) },
+            { name: m.me_hand_right(), time: handOf(1) },
+          ]),
       { name: m.me_sign_digits(), time: keys.specials.digits },
       { name: m.me_row_top(), time: rowOf(1) },
       { name: m.me_row_home(), time: rowOf(2) },
@@ -160,8 +167,8 @@
 {/if}
 
 <section class="sides">
-  <h2>{m.me_sides()}</h2>
-  <Rows label={m.me_sides()} items={sides} key={(side) => side.name}>
+  <h2>{m.me_sides(inUse)}</h2>
+  <Rows label={m.me_sides(inUse)} items={sides} key={(side) => side.name}>
     {#snippet row({ name: side, times })}
       <h3>{side}</h3>
       {#if times}

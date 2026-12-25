@@ -1,5 +1,5 @@
 /** Groups of letters that are no words, for when no word can be written yet. */
-import { chordsFor, fingerOf } from "./layouts";
+import { chordsFor, fingerOf, sideOf } from "./layouts";
 import { type Dice, forever, pick, shuffled } from "./random";
 import type { Layout } from "./types";
 
@@ -15,11 +15,24 @@ export function fingersOn(layout: Layout): (character: string) => number {
     let finger = fingers.get(character);
     if (finger === undefined) {
       const chord = chordsFor(layout, character).at(-1);
-      finger = chord ? fingerOf(chord.code) : 4;
+      finger = chord ? fingerOf(layout, chord.code) : 4;
       fingers.set(character, finger);
     }
     return finger;
   };
+}
+
+/** The hands take turns, and whoever has one goes from side to side. */
+export const handsOn =
+  (layout: Layout): HandOf =>
+  (character) => {
+    const chord = chordsFor(layout, character).at(-1);
+    return chord ? sideOf(chord.code) : "left";
+  };
+
+export function oneHanded(word: string, handOf: HandOf): boolean {
+  const hand = handOf(word.charAt(0));
+  return Array.from(word).every((letter) => handOf(letter) === hand);
 }
 
 /** Pairs of groups that answer each other, of two keys, or of three. */

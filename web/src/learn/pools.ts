@@ -13,7 +13,7 @@ import {
   loadSentences,
   loadText,
 } from "./content";
-import { fingersOn } from "./groups";
+import { fingersOn, handsOn, oneHanded } from "./groups";
 import { type Dice, pick, shuffled } from "./random";
 import { type TextRecord, recordsOf } from "./records";
 import { codeOf } from "./sentences";
@@ -188,12 +188,14 @@ async function wordsOf(reader: Reader, source: string): Promise<Pool> {
     const frequent = can.filter((word) => word.length > 2).slice(0, MANY);
     return { main: frequent.map(capital).filter((word) => madeOf(word, allowed)), rest: frequent };
   }
-  if (source === "same-finger" || source === "one-hand") {
+  if (source === "one-hand") {
+    const handOf = handsOn(layout);
+    return some((word) => word.length > 3 && oneHanded(word, handOf));
+  }
+  if (source === "same-finger") {
     const fingerOn = fingersOn(layout);
     return some((word) => {
       const fingers = Array.from(word, fingerOn);
-      if (source === "one-hand")
-        return word.length > 3 && fingers.every((finger) => finger < 5 === (fingers[0] ?? 0) < 5);
       return fingers.some(
         (finger, index) => finger === fingers[index - 1] && word[index] !== word[index - 1],
       );

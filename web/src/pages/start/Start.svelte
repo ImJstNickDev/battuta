@@ -40,7 +40,7 @@
   /** Until somebody chooses, the settings hold what the browser suggests. */
   const { language } = $derived(app.settings);
   const layouts = Promise.all(
-    layoutsLike(app.settings.layout, LAYOUTS, systemOf()).map(loadLayout),
+    layoutsLike(app.settings.layout, LAYOUTS, systemOf()).map((id) => loadLayout(id)),
   );
   let failed = $state.raw<unknown>();
   // What shows the pages says it, and how to go on.

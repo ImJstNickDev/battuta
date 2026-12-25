@@ -5,7 +5,7 @@
 import params from "../../../shared/params.json" with { type: "json" };
 import { weekOf } from "../game/calendar";
 import type { Book, Bookmark, Progress } from "../learn/books";
-import { hasPart, LANGUAGES, loadLayout } from "../learn/content";
+import { hasPart, LANGUAGES } from "../learn/content";
 import { AGAIN, GAMES, testAt, tempoOf } from "../learn/free";
 import { pairsMissed } from "../learn/missed";
 import { ownPlace } from "../learn/own";
@@ -78,7 +78,7 @@ const MAKERS: Readonly<Record<string, Maker>> = {
             language,
             place.slice(-8),
             hiddenIn(language),
-            await loadLayout(app.settings.layout),
+            await app.keyboard(),
           ),
           minutes: params.hard.minutes,
         }
@@ -185,7 +185,7 @@ const pathIn = (course: Course): PathState =>
 async function requestFor(place: string, language: string): Promise<Omit<TextRequest, "stop">> {
   const [course, layout, slow] = await Promise.all([
     app.courseIn(language),
-    loadLayout(app.settings.layout),
+    app.keyboard(),
     slowPairs(),
   ]);
   const path = pathIn(course);
@@ -292,7 +292,7 @@ async function pageAt(
   language: string,
 ): Promise<Made> {
   const { PAGE, pageOf, progressOf } = await import("../learn/books");
-  const layout = await loadLayout(app.settings.layout);
+  const layout = await app.keyboard();
   const letters = usualOf(app.runs, language) * PAGE;
   const { from, next, odd, ...text } = pageOf(opened, mark, letters, layout);
   return {
@@ -323,7 +323,7 @@ async function test(place: string, language: string): Promise<Made | undefined> 
       ? { lines: last.lines, glue: " ", fresh: "" }
       : await textForTest({
           language,
-          layout: await loadLayout(app.settings.layout),
+          layout: await app.keyboard(),
           length: unit === "s" ? { seconds: amount } : { words: amount },
           of,
           seed: timesAt(base),

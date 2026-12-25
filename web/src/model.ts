@@ -123,6 +123,8 @@ export interface Settings {
   theme: "auto" | "light" | "dark";
   /** Size of the text to type, from the default one. */
   size: number;
+  /** The fingers that are not used, from the left little finger, 0, to the right one, 9. */
+  fingers: readonly number[];
   /** When the hands show the finger to use. */
   hands: "always" | "new" | "never";
   /** What is counted while somebody types: words right in a row, their speed, or nothing. */
@@ -168,6 +170,7 @@ export const DEFAULTS: Settings = {
   manner: "stop",
   theme: "auto",
   size: 1,
+  fingers: [],
   hands: "new",
   count: "row",
   motion: "auto",

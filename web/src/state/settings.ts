@@ -2,6 +2,7 @@
 import { ITEMS } from "../game/shop";
 import type { Slot } from "../game/types";
 import { LANGUAGES, LAYOUTS } from "../learn/content";
+import { FINGERS, isThumb } from "../learn/layouts";
 import { DEFAULTS, type Settings } from "../model";
 import { isLocale } from "../paraglide/runtime";
 
@@ -16,6 +17,8 @@ const isFlag = oneOf(true, false);
 const isText = (value: unknown): value is string => typeof value === "string";
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isFinger = oneOf(...FINGERS);
 
 /** What everybody has, or a thing of the shop that this version can draw. */
 const worn =
@@ -35,6 +38,11 @@ const CHECKS: { readonly [Key in keyof Settings]: Check<Settings[Key]> } = {
   theme: oneOf("auto", "light", "dark"),
   size: (value): value is number =>
     typeof value === "number" && value >= SMALLEST && value <= LARGEST,
+  fingers: (value): value is readonly number[] =>
+    Array.isArray(value) &&
+    value.every(isFinger) &&
+    // Somebody has to strike the keys, and a thumb cannot.
+    FINGERS.some((finger) => !isThumb(finger) && !value.includes(finger)),
   hands: oneOf("always", "new", "never"),
   count: oneOf("row", "speed", "none"),
   motion: oneOf("auto", "less"),

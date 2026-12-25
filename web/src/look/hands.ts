@@ -1,5 +1,16 @@
 /** Two hands on a keyboard: where everything stands. `Hands.svelte` draws it. */
-import { type Chord, chordsFor, describe, type Finger, placeOf, REST } from "../learn/layouts";
+import {
+  type Chord,
+  chordsFor,
+  describe,
+  type Finger,
+  type Grip,
+  gripOn,
+  isThumb,
+  placeOf,
+  pressesOf,
+  REST,
+} from "../learn/layouts";
 import type { KeyValue, Layout } from "../learn/types";
 import { LEAN, type Point } from "./stairs";
 
@@ -9,7 +20,7 @@ export type Words = Readonly<
 >;
 
 /** From a key to the next one, and the row where the hands rest. */
-const U = 68;
+export const U = 68;
 const HOME = 2;
 const at = (lane: number, row: number): Point => [
   (lane - 5.5 + (row - HOME) * LEAN) * U,
@@ -43,7 +54,7 @@ export function across([a, b, c, d]: Curve, y: number): number {
 }
 
 /** Whether the middle of a letter is so near to a finger that its edge would cut it. */
-function covers(curve: Curve, [x, y]: Point): boolean {
+export function covers(curve: Curve, [x, y]: Point): boolean {
   const [a, b, c, d] = curve;
   for (let t = 0; t <= 1; t += 1 / 32) {
     const [px, py] = [cubic(a[0], b[0], c[0], d[0], t), cubic(a[1], b[1], c[1], d[1], t)];
@@ -56,20 +67,18 @@ function covers(curve: Curve, [x, y]: Point): boolean {
 export const turn = ([, , [bx, by], [x, y]]: Curve) =>
   Math.round((Math.atan2(x - bx, by - y) * 180) / Math.PI);
 
-/** Where each finger leaves the drawing, and where it rests. */
-const FINGERS: readonly (readonly [foot: number, tip: Point])[] = [
-  [-334, at(0, HOME)],
-  [-278, at(1, HOME)],
-  [-222, at(2, HOME)],
-  [-166, at(3, HOME)],
-  [-112, [-74, 156]],
-  [36, [-7, 156]],
-  [86, at(6, HOME)],
-  [142, at(7, HOME)],
-  [198, at(8, HOME)],
-  [254, at(9, HOME)],
+/** The height where the space bar is struck. */
+const BAR = 156;
+/** Where each finger of two hands leaves the drawing, and where it rests. */
+const FEET = [-334, -278, -222, -166, -112, 36, 86, 142, 198, 254] as const;
+const TIPS: readonly Point[] = [
+  ...[0, 1, 2, 3].map((lane) => at(lane, HOME)),
+  [-74, BAR],
+  [-7, BAR],
+  ...[6, 7, 8, 9].map((lane) => at(lane, HOME)),
 ];
-const isThumb = (finger: number) => finger === 4 || finger === 5;
+/** How far a hand moves to rest in the middle, when it is alone, and where its thumb goes. */
+const ALONE = { left: { by: 180, thumb: 75 }, right: { by: -204, thumb: -200 } } as const;
 
 const thumbOf = (foot: number, [x, y]: Point): Curve => [
   [foot, 340],
@@ -77,25 +86,19 @@ const thumbOf = (foot: number, [x, y]: Point): Curve => [
   [x + (foot - x) * 0.48, y + 50],
   [x, y],
 ];
-/** The fingers of a hand that rests. */
-const RESTING: readonly Curve[] = FINGERS.map(([foot, [x, y]], finger) =>
-  isThumb(finger)
-    ? thumbOf(foot, [x, y])
-    : [
-        [foot, FOOT + 100],
-        [foot, 196],
-        [x + (foot - x) * 0.3, y + 150],
-        [x, y],
-      ],
-);
-export const restOf = (finger: Finger): Curve => RESTING[finger] ?? thumbOf(0, [0, 0]);
-const tipOf = (finger: Finger): Point => restOf(finger)[3];
-const knuckleOf = (finger: Finger) => across(restOf(finger), PARTING);
+const fingerAt = (foot: number, [x, y]: Point): Curve => [
+  [foot, FOOT + 100],
+  [foot, 196],
+  [x + (foot - x) * 0.3, y + 150],
+  [x, y],
+];
+export const tipOf = (rest: Curve): Point => rest[3];
+export const knuckleOf = (rest: Curve) => across(rest, PARTING);
 
 /** It leaves for another key, but its knuckle stays where it is. */
-export function reach(finger: Finger, [x, y]: Point): Curve {
-  if (isThumb(finger)) return thumbOf(restOf(finger)[0][0], [x, y]);
-  const [knuckle, base] = [knuckleOf(finger), PARTING + 14];
+export function reach(finger: Finger, rest: Curve, [x, y]: Point): Curve {
+  if (isThumb(finger)) return thumbOf(rest[0][0], [x, y]);
+  const [knuckle, base] = [knuckleOf(rest), PARTING + 14];
   // One bend, at half its length: a finger has no bones for two.
   const bend: Point = [knuckle + (x - knuckle) * 0.36, (base + y) / 2];
   return [
@@ -106,31 +109,81 @@ export function reach(finger: Finger, [x, y]: Point): Curve {
   ];
 }
 
-/** The palm goes up to where the fingers part, and between them it has a round edge. */
-const WEBS = ["C-162 296-146 312-116 318", "C84 296 66 312 40 318"] as const;
-const sideOf = (side: 0 | 1) => {
-  const fingers = side === 0 ? ([0, 1, 2, 3] as const) : ([6, 7, 8, 9] as const);
-  const thumb: Finger = side === 0 ? 4 : 5;
-  const places = fingers.map(knuckleOf);
-  const [outer, inner] = side === 0 ? [places[0], places[3]] : [places[3], places[0]];
-  return {
-    fingers,
-    thumb,
-    palm: `M${outer} 360V${PARTING}H${inner}V266${WEBS[side]}V360z`,
-    partings: places.slice(1).map((place, index) => {
-      const before = places[index] ?? 0;
-      return { x: (before + place) / 2, r: (place - before - THICK) / 2 };
-    }),
+/** A hand that rests, with the fingers that somebody uses. */
+export interface Side {
+  readonly side: 0 | 1;
+  readonly fingers: ReadonlyMap<Finger, Curve>;
+  readonly thumb: Finger | undefined;
+  readonly palm: string;
+}
+
+/** Between the thumb and the palm there is a round edge too. */
+const webOf = (side: 0 | 1, by: number) =>
+  side === 0
+    ? `C${by - 162} 296 ${by - 146} 312 ${by - 116} 318`
+    : `C${by + 84} 296 ${by + 66} 312 ${by + 40} 318`;
+
+function sideOf(side: 0 | 1, { fingers: used, alone }: Pick<Grip, "fingers" | "alone">): Side {
+  const middle = alone && ALONE[alone];
+  const by = middle?.by ?? 0;
+  const curveOf = (finger: Finger): Curve => {
+    const foot = FEET[finger] + by;
+    const [x, y] = tipAtHome(finger);
+    if (isThumb(finger)) return thumbOf(foot, [middle?.thumb ?? x, y]);
+    return fingerAt(foot, [middle ? x + (side === 0 ? 3 : -3) * U : x, y]);
   };
-};
-export const SIDES = [sideOf(0), sideOf(1)] as const;
+  const own = used.filter((finger) => finger < 5 === (side === 0));
+  const thumb = own.find(isThumb);
+  // From the little finger to the index.
+  const all = side === 0 ? ([0, 1, 2, 3] as const) : ([9, 8, 7, 6] as const);
+  const [outer, , , inner] = all.map((finger) => knuckleOf(curveOf(finger)));
+  const places = all.flatMap((one) => (own.includes(one) ? knuckleOf(curveOf(one)) : []));
+  const [start, end] = [places[0] ?? outer, places.at(-1) ?? inner];
+  // Two fingers part with a round edge.
+  const partings = places.slice(1).map((place, index) => {
+    const before = places[index] ?? place;
+    const half = (Math.abs(place - before) - THICK) / 2;
+    const way = Math.sign(place - before);
+    const [from, to] = [before + (way * THICK) / 2, place - (way * THICK) / 2];
+    return `H${from}A${half} ${Math.min(half, 12)} 0 0 ${way > 0 ? 0 : 1} ${to} ${PARTING}`;
+  });
+  return {
+    side,
+    fingers: new Map(own.map((finger) => [finger, curveOf(finger)])),
+    thumb,
+    // As wide as with all the fingers, and round where the outer ones are not there.
+    palm: [
+      `M${outer} 360`,
+      start === outer ? `V${PARTING}` : `V262Q${outer} 196 ${start} ${PARTING}`,
+      ...partings,
+      end === inner ? `H${inner}V266` : `H${end}Q${inner} 196 ${inner} 266`,
+      thumb === undefined ? "" : webOf(side, by),
+      "V360z",
+    ].join(""),
+  };
+}
+
+/** The hands of whoever has this grip: one, or both. */
+export const sidesOf = (grip: Grip): readonly Side[] =>
+  ([0, 1] as const)
+    .filter((side) => !grip.alone || (grip.alone === "left") === (side === 0))
+    .map((side) => sideOf(side, grip));
+
+/** The hands that have these fingers, each at its own side even when it is alone. */
+export const handsAtHome = (fingers: readonly Finger[]): readonly Side[] =>
+  ([0, 1] as const)
+    .filter((side) => fingers.some((finger) => finger < 5 === (side === 0)))
+    .map((side) => sideOf(side, { fingers, alone: undefined }));
+
+/** Where a finger of two hands rests. */
+export const tipAtHome = (finger: Finger): Point => TIPS[finger] ?? [0, 0];
 
 /** A wide key: a flat shape that leans like its columns. */
 export interface Cap {
   readonly code: string;
   readonly word: keyof Words;
   readonly path: string;
-  /** Where its finger goes, and where its word stands beside the finger. */
+  /** Where a finger goes, and where its word stands beside the finger. */
   readonly press: Point;
   readonly label: Point;
 }
@@ -183,8 +236,8 @@ export const written = (value: KeyValue | undefined): string => {
 /** A finger on its way to a key, in full colour. */
 export interface Striking {
   readonly id: string;
+  readonly finger: Finger;
   readonly curve: Curve;
-  readonly thumb: boolean;
   /** How far its hand has moved. */
   readonly pose: Point;
   readonly ridge: boolean;
@@ -193,6 +246,8 @@ export interface Striking {
 }
 
 export interface Drawing {
+  /** The hands with the fingers that are used: one, or both. */
+  readonly sides: readonly Side[];
   /** The upper edge: rows that nobody needs yet have no room. */
   readonly top: number;
   readonly caps: readonly Cap[];
@@ -206,10 +261,10 @@ export interface Drawing {
   }[];
   readonly hands: readonly {
     readonly id: string;
-    readonly side: 0 | 1;
+    readonly side: Side;
     readonly pose: Point;
     /** The thumb that rests: it stays on the space bar when its hand goes up. */
-    readonly thumb: Curve;
+    readonly thumb: Curve | undefined;
   }[];
   readonly striking: readonly Striking[];
   /**
@@ -234,33 +289,53 @@ const beyond = (distance: number, alone: number, share: number) =>
 
 interface Target {
   readonly finger: Finger;
+  /** Where the finger rests. */
+  readonly rest: Curve;
   readonly code: string;
   readonly place: Point;
 }
 
 /** How far a hand moves for what its fingers have to reach. */
-function poseOf(targets: readonly Target[]): Point {
+function poseOf(targets: readonly Target[], alone: boolean): Point {
   let [x, y] = [0, 0];
-  const thumb = targets.some(({ code }) => code === "AltRight");
-  for (const { finger, place } of targets) {
+  // AltGr is far from the thumb: the hand goes there, as much as the finger that strikes allows.
+  const thumb = targets.find(({ finger, code }) => isThumb(finger) && code === "AltRight");
+  // Another finger that holds it is bent already: the hand cannot go up, or it would hide it.
+  const bent = !thumb && targets.length > 1;
+  for (const { finger, rest, code, place } of targets) {
     if (isThumb(finger)) continue;
-    const [dx, dy] = minus(place, tipOf(finger));
-    // Never towards the other hand: the thumbs are there.
-    x = dx < 0 === finger < 5 ? beyond(dx, 100, 1) : 0;
-    y = beyond(dy, U + 6, 0.6);
-    // AltGr is far from the thumb: the hand goes there, as much as the finger that strikes allows.
+    const [dx, dy] = minus(place, tipOf(rest));
+    if (code === "AltRight") {
+      // Another finger strikes, and this one bends. Alone, it goes there with its hand.
+      if (targets.length === 1) x = place[0] - knuckleOf(rest);
+      continue;
+    }
+    // An index finger never goes towards the other hand: the thumbs are there.
+    const outwards = dx < 0 === finger < 5;
+    const free = alone || outwards || (finger !== 3 && finger !== 6);
+    // On its way to the row below, a finger of a hand in the middle would lie over the thumb.
+    x = free ? beyond(dx, alone && dy > 0 ? 35 : 100, 1) : 0;
+    y = bent ? 0 : beyond(dy, U + 6, 0.6);
     if (thumb) x = Math.max(x, Math.min(Math.max(15, dx), 70));
   }
-  if (thumb && targets.length === 1) x = 70;
+  if (thumb && targets.length === 1) x = thumb.place[0] - tipOf(thumb.rest)[0] - 75;
   // The same pose for reaches that are almost the same.
   return [Math.round(x / 15) * 15, Math.round(y / 15) * 15];
 }
 
+/** Where a finger presses the space bar: a thumb is on it already, another finger bends. */
+const barFor = (finger: Finger, rest: Curve): Point =>
+  isThumb(finger) ? tipOf(rest) : [Math.min(Math.max(knuckleOf(rest), -200), 70), BAR];
+
 /** Everything that these characters may need, drawn beforehand. */
 export function drawingOf(layout: Layout, characters: Iterable<string>): Drawing {
   const { keys, shape } = layout;
+  const grip = gripOn(layout);
+  const sides = sidesOf(grip);
   const chords = new Map<string, Chord>();
-  const add = (chord: Chord) => chords.set(keyOf(chord), chord);
+  const add = (chord: Chord) => {
+    for (const press of pressesOf(layout, chord)) chords.set(keyOf(press), press);
+  };
   const labels = new Map<string, string>();
   const needed = new Set(["Space"]);
   const value = (code: string, level: number) => written(keys[code]?.[level]);
@@ -301,33 +376,48 @@ export function drawingOf(layout: Layout, characters: Iterable<string>): Drawing
   const striking = new Map<string, Striking>();
   const scene = (chord?: Chord): ReadonlySet<string> => {
     const shown = new Set<string>();
-    const targets: Target[] = [];
+    const struck: { finger: Finger; code: string }[] = [];
     if (chord) {
-      const { finger, hold } = describe(chord, shape);
-      targets.push({ finger, code: chord.code, place: middleOf(chord.code) });
+      const { finger, hold } = describe(layout, chord);
+      struck.push({ finger, code: chord.code });
       for (const held of hold) {
         const code =
           held.key === "altGr" ? "AltRight" : held.finger < 5 ? "ShiftLeft" : "ShiftRight";
-        targets.push({ finger: held.finger, code, place: middleOf(code) });
+        struck.push({ finger: held.finger, code });
       }
     }
-    for (const side of [0, 1] as const) {
-      const own = targets.filter(({ finger }) => finger < 5 === (side === 0));
-      const pose = poseOf(own);
-      const id = `${side}@${write(pose)}`;
-      const { thumb } = SIDES[side];
-      const [x, y] = tipOf(thumb);
-      hands.set(id, { id, side, pose, thumb: reach(thumb, [x, y - pose[1]]) });
+    for (const side of sides) {
+      const own = struck.flatMap(({ finger, code }): Target[] => {
+        const rest = side.fingers.get(finger);
+        if (!rest) return [];
+        const place = code === "Space" ? barFor(finger, rest) : middleOf(code);
+        return [{ finger, rest, code, place }];
+      });
+      const pose = poseOf(own, grip.alone !== undefined);
+      const id = `${side.side}@${write(pose)}`;
+      const { thumb } = side;
+      const resting = thumb && side.fingers.get(thumb);
+      if (resting) {
+        const [x, y] = tipOf(resting);
+        // Nor does it meet the other thumb.
+        const inwards = !grip.alone && pose[0] > 0 === (side.side === 0) ? pose[0] : 0;
+        hands.set(id, {
+          id,
+          side,
+          pose,
+          thumb: reach(thumb, resting, [x - inwards, y - pose[1]]),
+        });
+      } else hands.set(id, { id, side, pose, thumb: undefined });
       shown.add(id);
-      for (const { finger, code, place } of own) {
-        const curve = reach(finger, minus(place, pose));
+      for (const { finger, rest, code, place } of own) {
+        const curve = reach(finger, rest, minus(place, pose));
         const strikes = code === chord?.code && keys[code] !== undefined;
         const levels = strikes ? (chord.altGr ? [2, 3] : [0, 1]) : [];
         const way = `${code}@${write(pose)}${strikes && chord.altGr ? "+" : ""}`;
         striking.set(way, {
           id: way,
+          finger,
           curve,
-          thumb: isThumb(finger),
           pose,
           ridge: RIDGES.has(code),
           labels: levels.map((level) => ({ id: `${way}:${level % 2}`, text: value(code, level) })),
@@ -335,7 +425,7 @@ export function drawingOf(layout: Layout, characters: Iterable<string>): Drawing
         shown.add(way).add(`!${finger}`).add(code);
         if (strikes) shown.add(`${way}:${chord.shift ? 1 : 0}`).add(`-${code}`);
         // The thumb gets to AltGr below the letters.
-        if (finger === 5) continue;
+        if (isThumb(finger)) continue;
         for (const letter of letters)
           if (covers(curve, minus(letter.place, pose))) shown.add(`-${letter.code}`);
         for (const wide of caps)
@@ -353,6 +443,7 @@ export function drawingOf(layout: Layout, characters: Iterable<string>): Drawing
 
   const rows = [HOME, ...Array.from(needed, (code) => placeOf(code, shape)?.row ?? HOME)];
   return {
+    sides,
     top: (Math.min(...rows) - HOME) * U - 34,
     caps,
     needed,

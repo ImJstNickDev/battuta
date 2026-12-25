@@ -67,3 +67,18 @@ test("a key opens its numbers, and the slow words can be trained at once", async
   await page.getByRole("link", { name: "Practise it" }).first().click();
   await expect(page.locator("#text")).toHaveText(new RegExp(String.raw`\b${word}\b`, "iu"));
 });
+
+test("whoever has one hand sees the numbers of that hand only", async ({ page }) => {
+  await page.goto(`${process.env["BATTUTA_LOOK_URL"]}/settings/play?as=twentieth`);
+  for (const name of ["little", "ring", "middle", "index"])
+    await page.getByRole("checkbox", { name: `left ${name} finger` }).uncheck();
+  // Read again, the page would have forgotten the choice.
+  await page.locator('header a[href="/me"]').click();
+  const subject = (name: string) => page.getByRole("link", { name, exact: true }).last().click();
+  await subject("Keys");
+  await expect(page.getByRole("heading", { name: "Rows", exact: true })).toBeVisible();
+  await expect(page.getByText("Left hand", { exact: true })).toBeHidden();
+  await subject("Fingers");
+  await expect(page.getByRole("group", { name: "Fingers" }).getByRole("button")).toHaveCount(4);
+  await expect(page.locator(".hand.in")).toHaveCount(1);
+});

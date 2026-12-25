@@ -153,17 +153,28 @@ describe("textFor", () => {
   });
 
   it.each([
-    ["it", "it-windows"],
-    ["en", "us"],
+    ["it", "it-windows", []],
+    ["en", "us", []],
+    // Without a ring finger, with one hand, with one finger.
+    ["it", "it-windows", [1]],
+    ["it", "it-windows", [0, 1, 2, 3]],
+    ["en", "us", [6, 7, 8, 9]],
+    ["en", "us", [0, 1, 2, 4, 5, 6, 7, 8, 9]],
   ])(
-    "keeps them in the course that people take: %s",
-    async (language, keyboard) => {
-      const own = await loadLayout(keyboard);
+    "keeps them in the course that people take: %s, %s, without %j",
+    async (language, keyboard, out) => {
+      const own = await loadLayout(keyboard, out);
       const real = courseFor(await loadCourse(language), own);
-      const units = [...real.units, ...real.branches.flatMap((branch) => branch.units)];
+      const everything = [...real.units, ...real.branches.flatMap((branch) => branch.units)];
+      // The other texts do not ask who strikes what.
+      const units = out.length
+        ? everything.filter(
+            ({ kind, source = "" }) => kind === "drill" || /finger|hand/u.test(source),
+          )
+        : everything;
       const broken: string[] = [];
-      for (const all of everyRequest({ ...real, units }, 1)) {
-        const request = { ...all, course: real, layout: own };
+      for (const asked of everyRequest({ ...real, units }, 1)) {
+        const request = { ...asked, course: real, layout: own };
         broken.push(...brokenBy(request, await textFor(request)));
       }
       expect(broken).toEqual([]);

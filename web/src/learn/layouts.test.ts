@@ -10,6 +10,7 @@ import {
   layoutLike,
   infoOf,
   placeOf,
+  pressesOf,
 } from "./layouts";
 import type { Layout } from "./types";
 
@@ -123,12 +124,18 @@ group("chordsFor", () => {
   });
 });
 
-const fingers = (codes: string) => codes.split(" ").map(fingerOf).join("");
+const fingers = (codes: string, out: readonly number[] = []) =>
+  codes
+    .split(" ")
+    .map((code) => fingerOf({ out }, code))
+    .join("");
 
-const at = (code: string) => describe({ code, shift: true, altGr: true }).hold;
+const gesture = (code: string, out: readonly number[] = [], shape: Layout["shape"] = "iso") =>
+  describe({ out, shape }, { code, shift: true, altGr: true });
+const at = (code: string) => gesture(code).hold;
 
-const way = (code: string, shape?: Layout["shape"]) => {
-  const { across, up, rest } = describe({ code, shift: false, altGr: false }, shape);
+const way = (code: string, shape?: Layout["shape"], out?: readonly number[]) => {
+  const { across, up, rest } = gesture(code, out, shape);
   return [across, up, rest];
 };
 
@@ -159,6 +166,87 @@ group("fingers", () => {
     expect(way("Backslash")).toEqual([2, 0, "Semicolon"]);
     expect(way("Backslash", "ansi")).toEqual([3, 1, "Semicolon"]);
     expect(way("Space")).toEqual([0, 0, "Space"]);
+  });
+});
+
+const ROW = "KeyA KeyS KeyD KeyF KeyG KeyH KeyJ KeyK KeyL Semicolon";
+const LEFT = [0, 1, 2, 3];
+const RIGHT = [6, 7, 8, 9];
+
+/** The keys to press for a capital, one after the other. */
+const presses = (key: string, out: readonly number[]) =>
+  pressesOf({ shape: "iso", out }, { code: key, shift: true, altGr: false }).map(
+    ({ code }) => code,
+  );
+
+group("fingers that are not used", () => {
+  it.each([
+    [0, "1123366789"],
+    [1, "0223366789"],
+    [2, "0133366789"],
+    [3, "0122266789"],
+    [4, "0123366789"],
+    [5, "0123366789"],
+    [6, "0123377789"],
+    [7, "0123366689"],
+    [8, "0123366779"],
+    [9, "0123366788"],
+  ])("gives the keys of %i to the nearest one of its hand", (finger, row) => {
+    expect(fingers(ROW, [finger])).toBe(row);
+  });
+
+  it("goes on to the next one when two are missing", () => {
+    expect(fingers(ROW, [2, 3])).toBe("0111166789");
+    expect(fingers(ROW, [0, 9])).toBe("1123366788");
+    expect(fingers(ROW, [0, 1, 2])).toBe("3333366789");
+    expect(fingers("ShiftLeft Tab Enter Backspace", [0, 9])).toBe("1188");
+  });
+
+  it("strikes the space bar with the thumb that is left, or with an index finger", () => {
+    expect(fingers("Space", [5])).toBe("4");
+    expect(fingers("Space", [4])).toBe("5");
+    expect(fingers("Space", [4, 5])).toBe("6");
+    expect(fingers("Space", [4, 5, 6])).toBe("3");
+    expect(way("Space", "iso", [4, 5])).toEqual([0, 0, "Space"]);
+  });
+
+  it("finds somebody else for Shift and AltGr", () => {
+    expect(gesture("KeyA", [9]).hold[0]).toEqual({ key: "shift", finger: 8 });
+    expect(gesture("KeyP", [0, 1]).hold[0]).toEqual({ key: "shift", finger: 2 });
+    // The finger that strikes cannot hold a key as well.
+    expect(gesture("Semicolon", [5]).hold[1]).toEqual({ key: "altGr", finger: 7 });
+    expect(gesture("KeyI", [5]).hold[1]).toEqual({ key: "altGr", finger: 6 });
+    const { hold, before } = gesture("KeyP", [5, 6, 7, 8]);
+    expect([hold, before]).toEqual([[{ key: "shift", finger: 0 }], ["altGr"]]);
+  });
+
+  it("puts one hand in the middle, with everything on it", () => {
+    expect(fingers(ROW, LEFT)).toBe("6666789999");
+    expect(fingers(ROW, RIGHT)).toBe("0000123333");
+    // A thumb without its hand is not there.
+    expect(fingers("Space AltRight ShiftLeft ShiftRight", LEFT)).toBe("5569");
+    expect(fingers("Space AltRight ShiftLeft ShiftRight", RIGHT)).toBe("4403");
+    expect(fingers("Space", [...LEFT, 5])).toBe("6");
+    expect(fingers(ROW, [...LEFT, 7])).toBe("6666689999");
+    for (const [code, home] of [
+      ["KeyF", "KeyF"],
+      ["KeyJ", "KeyJ"],
+      ["KeyQ", "KeyF"],
+      ["KeyP", "KeyJ"],
+    ] as const) {
+      expect(gesture(code, LEFT).rest).toBe(home);
+      expect(gesture(code, RIGHT).rest).toBe(home);
+    }
+  });
+
+  it("presses before what one hand cannot hold", () => {
+    expect(gesture("KeyA", LEFT)).toMatchObject({ hold: [], before: ["shift", "altGr"] });
+    expect(presses("KeyA", [])).toEqual(["KeyA"]);
+    // The Shift that is nearer: the hand does not cross the keyboard twice for each capital.
+    for (const out of [LEFT, RIGHT]) {
+      expect(presses("KeyA", out)).toEqual(["ShiftLeft", "KeyA"]);
+      expect(presses("KeyP", out)).toEqual(["ShiftRight", "KeyP"]);
+    }
   });
 });
 

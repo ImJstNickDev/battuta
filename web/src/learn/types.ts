@@ -55,6 +55,8 @@ export interface Unit {
   readonly without?: Names;
   /** One sentence about what it is for, if its name does not say it. */
   readonly reason?: Names;
+  /** Its names and its reason for whoever types with one hand. `courseFor` uses them. */
+  readonly alone?: { readonly names: Names; readonly reason?: Names };
   /** The characters that it teaches, as they are typed. */
   readonly keys: readonly string[];
   /** Every character met so far, the new ones too. The space is always there, and not in it. */
@@ -152,4 +154,6 @@ export interface Layout {
   readonly keys: Readonly<Record<string, readonly KeyValue[]>>;
   /** What a dead key gives together with the next one. */
   readonly dead: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** The fingers that this person does not use, as in the settings. No file has it. */
+  readonly out?: readonly number[];
 }

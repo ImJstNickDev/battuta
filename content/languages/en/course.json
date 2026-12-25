@@ -256,8 +256,8 @@
             "it": "A e ;"
           },
           "reason": {
-            "en": "You type them with your little fingers.",
-            "it": "Si scrivono con i mignoli."
+            "en": "They are next to S and L.",
+            "it": "Sono accanto a S e L."
           },
           "keys": ["a", ";"],
           "stops": [
@@ -279,6 +279,12 @@
             "en": "One hand at a time",
             "it": "Una mano alla volta"
           },
+          "alone": {
+            "names": {
+              "en": "Half a row at a time",
+              "it": "Mezza riga alla volta"
+            }
+          },
           "drill": ["asdf", "jkl;", "fdsa", ";lkj"],
           "stops": [
             ["combos", 2],
@@ -299,8 +305,8 @@
             "it": "G e H"
           },
           "reason": {
-            "en": "You type them with your index fingers.",
-            "it": "Si scrivono con gli indici."
+            "en": "They are between F and J.",
+            "it": "Sono tra F e J."
           },
           "keys": ["g", "h"],
           "stops": [
@@ -319,8 +325,8 @@
           "id": "en.rolls",
           "kind": "drill",
           "names": {
-            "en": "Neighbouring fingers",
-            "it": "Dita vicine"
+            "en": "Neighbouring keys",
+            "it": "Tasti vicini"
           },
           "drill": ["as", "sd", "df", "jk", "kl", "l;"],
           "stops": [
@@ -341,6 +347,12 @@
           "names": {
             "en": "One hand, then the other",
             "it": "Una mano, poi l'altra"
+          },
+          "alone": {
+            "names": {
+              "en": "One side, then the other",
+              "it": "Un lato, poi l'altro"
+            }
           },
           "drill": ["fj", "dk", "sl", "a;", "djfk", "skdl", "alsk"],
           "stops": [
@@ -439,6 +451,12 @@
           "names": {
             "en": "Top row, one hand at a time",
             "it": "Riga sopra, una mano alla volta"
+          },
+          "alone": {
+            "names": {
+              "en": "Top row, one half at a time",
+              "it": "Riga sopra, una metà alla volta"
+            }
           },
           "drill": ["qwer", "uiop", "rewq", "poiu"]
         },
@@ -553,6 +571,12 @@
           "names": {
             "en": "Bottom row, one hand at a time",
             "it": "Riga sotto, una mano alla volta"
+          },
+          "alone": {
+            "names": {
+              "en": "Bottom row, one half at a time",
+              "it": "Riga sotto, una metà alla volta"
+            }
           },
           "drill": ["zxcv", "nm,.", "vcxz", ".,mn"]
         },
@@ -682,6 +706,12 @@
             "en": "One-handed words",
             "it": "Parole con una mano sola"
           },
+          "alone": {
+            "names": {
+              "en": "Words on one side only",
+              "it": "Parole da un lato solo"
+            }
+          },
           "source": "words:one-hand",
           "recipe": "words-rain"
         },
@@ -803,6 +833,16 @@
             "en": "Hold Shift with your left hand.",
             "it": "Tieni premuto Maiusc con la mano sinistra."
           },
+          "alone": {
+            "names": {
+              "en": "Capitals on the right",
+              "it": "Maiuscole a destra"
+            },
+            "reason": {
+              "en": "Press Shift first, then the letter.",
+              "it": "Premi prima Maiusc, poi la lettera."
+            }
+          },
           "keys": ["J", "K", "L", "U", "I", "O", "P", "Y", "H", "N", "M"],
           "source": "words:capitals"
         },
@@ -816,6 +856,16 @@
           "reason": {
             "en": "Hold Shift with your right hand.",
             "it": "Tieni premuto Maiusc con la mano destra."
+          },
+          "alone": {
+            "names": {
+              "en": "Capitals on the left",
+              "it": "Maiuscole a sinistra"
+            },
+            "reason": {
+              "en": "Press Shift first, then the letter.",
+              "it": "Premi prima Maiusc, poi la lettera."
+            }
           },
           "keys": ["F", "D", "S", "A", "G", "R", "E", "W", "Q", "T", "V", "C", "X", "Z", "B"],
           "source": "words:capitals",
@@ -952,8 +1002,8 @@
             "it": "4 e 7"
           },
           "reason": {
-            "en": "Your index fingers go up two rows.",
-            "it": "Gli indici salgono di due righe."
+            "en": "They are two rows above F and J.",
+            "it": "Sono due righe sopra F e J."
           },
           "keys": ["4", "7"],
           "source": "digits:47"
@@ -1354,6 +1404,12 @@
           "names": {
             "en": "One hand at a time",
             "it": "Una mano alla volta"
+          },
+          "alone": {
+            "names": {
+              "en": "One side at a time",
+              "it": "Un lato alla volta"
+            }
           },
           "source": "words:one-hand",
           "recipe": "words-rain"

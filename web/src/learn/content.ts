@@ -54,8 +54,15 @@ export const hasPart = (name: string): boolean => name in parts;
 export const loadCourse = (language: string): Promise<Course> =>
   keep(`languages/${language}/course`, (file: CourseFile) => readCourse(file));
 
-export const loadLayout = (id: string): Promise<Layout> =>
-  keep(`layouts/${id}`, (layout: Layout) => layout);
+const loadKeys = (id: string) => keep(`layouts/${id}`, (layout: Layout) => layout);
+
+const gripped = new Map<string, Promise<Layout>>();
+
+/** A keyboard, for whoever does not use the fingers that are `out`: the same one every time. */
+export const loadLayout = (id: string, out: readonly number[] = []): Promise<Layout> =>
+  out.length === 0
+    ? loadKeys(id)
+    : keepIn(gripped, `${id} ${out.join("")}`, async () => ({ ...(await loadKeys(id)), out }));
 
 /** A file of `content/`, by its path without the ending, as text. */
 export const loadText = (name: string): Promise<string> => keep(name, String);

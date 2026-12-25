@@ -119,7 +119,7 @@ The section named `<code>.words` is the first after the rows of the keys. Its ch
 | `file:code/rust.txt#1-15` | those records of a file of this folder |
 | `own` | words and sentences dense with the pairs that slow this person down |
 
-A unit can have a second name, `without`, for the keyboards that lack some characters that it is about.
+A unit can have a second name, `without`, for the keyboards that lack some characters that it is about. Whoever types with one hand sees the names, and the reason, of `alone`: a unit about one hand is about one side of the keyboard for them.
 
 A `reason` is one useful fact in at most eight words, for a unit or a branch whose name does not say enough. Branches that belong together share a `family`, such as all the programming languages. A branch that is a whole book has `book` instead of units: it is read page after page, from where the person stopped.
 

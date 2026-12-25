@@ -15,14 +15,13 @@
   "lesson_added": "{count, plural, one {You typed one letter too many.} other {You typed # letters too many.}} Continue from the ball.",
   "lesson_key": "{kind, select, letter {{key}} capital {capital {key}} digit {{key}} zero {{key}} elided {{key}} space {the space bar} enter {Enter} nothing {another key} other {the symbol {key}}}",
   "lesson_sign": "{sign, select, comma {the comma} stop {the full stop} semicolon {the semicolon} colon {the colon} question {the question mark} exclamation {the exclamation mark} apostrophe {the apostrophe} quote {the quotation mark} hyphen {the hyphen} other {the symbol {key}}}",
-  "lesson_finger": "{finger, select, 0 {left little finger} 1 {left ring finger} 2 {left middle finger} 3 {left index finger} 6 {right index finger} 7 {right middle finger} 8 {right ring finger} 9 {right little finger} other {thumb}}",
+  "lesson_finger": "{finger, select, 0 {left little finger} 1 {left ring finger} 2 {left middle finger} 3 {left index finger} 4 {left thumb} 5 {right thumb} 6 {right index finger} 7 {right middle finger} 8 {right ring finger} 9 {right little finger} other {thumb}}",
   "lesson_way": "{way, select, rest {{finger}, home row} up1 {{finger}, one row up} up2 {{finger}, two rows up} down1 {{finger}, one row down} other {{finger}}}",
   "lesson_across": "{side, select, right {{count, plural, one {one key to the right} other {# keys to the right}}} other {{count, plural, one {one key to the left} other {# keys to the left}}}}",
   "lesson_hold": "hold {key} with the {finger}",
-  "lesson_thumb_right": "right thumb",
   "lesson_then": "{first}, then {second}",
   "lesson_next": "{letter}: {how}.",
-  "lesson_first": "Put your index fingers on F and J, the keys with a small bump. Keep your eyes on the screen.",
+  "lesson_first": "{who, select, both {Put your index fingers on F and J, the keys with a small bump.} right {Put your index finger on F and your little finger on J, the keys with a small bump.} left {Put your little finger on F and your index finger on J, the keys with a small bump.} other {Find F and J, the keys with a small bump.}} Keep your eyes on the screen.",
   "lesson_intro_keys": "Type the new keys without looking at the keyboard.",
   "lesson_intro_mix": "Type the new keys together with ones you know.",
   "lesson_intro_combos": "Press each group of keys without stopping.",
@@ -135,5 +134,5 @@
   "lesson_lead_book_over": "Choose how to continue.",
   "lesson_pad": "{finger}, on the keypad",
   "lesson_num_lock": "The keypad isn’t typing digits. Press Num Lock.",
-  "lesson_intro_pad": "Middle finger on 5, the key with the small bump. Press Enter between numbers."
+  "lesson_intro_pad": "{finger, select, middle {Middle finger on 5, the key with the small bump.} other {The 5 has a small bump.}} Press Enter between numbers."
 }

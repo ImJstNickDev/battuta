@@ -1,6 +1,6 @@
-/** The path on the keyboard that somebody has, whatever language they type. */
+/** The path on the keyboard, and with the hands, that somebody has, whatever language they type. */
 import { assemble, firstLate } from "./course";
-import { canType } from "./layouts";
+import { canType, gripOn } from "./layouts";
 import type { Course, Layout, Names, Unit } from "./types";
 
 /**
@@ -21,7 +21,14 @@ export function courseFor(course: Course, layout: Layout): Course {
   const late = course.sections.findIndex(({ id }) => id === firstLate(course));
   const rows = new Set(course.sections.slice(0, late).map(({ id }) => id));
 
-  const units = course.units.flatMap((unit): Unit[] => {
+  const { alone } = gripOn(layout);
+  const called = (unit: Unit): Unit => {
+    if (!alone || !unit.alone) return unit;
+    const { reason: _, ...rest } = unit;
+    return { ...rest, ...unit.alone };
+  };
+
+  const units = course.units.map(called).flatMap((unit): Unit[] => {
     const inRows = rows.has(unit.group);
     const wanted = inRows ? unit.keys.map(swap) : unit.keys;
     const keys = wanted.filter((key) => canType(layout, key));
@@ -45,7 +52,13 @@ export function courseFor(course: Course, layout: Layout): Course {
   for (const { id } of course.units.toReversed())
     if (left.has(id)) next = id;
     else instead[id] = next;
-  return assemble({ ...course, units, ...(left.size < course.units.length && { instead }) });
+  const branches = course.branches.map((one) => ({ ...one, units: one.units.map(called) }));
+  return assemble({
+    ...course,
+    units,
+    branches,
+    ...(left.size < course.units.length && { instead }),
+  });
 }
 
 /** "A e ;", in every language of the interface. */

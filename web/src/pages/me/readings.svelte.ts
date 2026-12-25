@@ -1,6 +1,6 @@
 /** Reads the runs in question and their keys, and says when it has finished. */
 import params from "../../../../shared/params.json" with { type: "json" };
-import { loadCommon, loadLayout } from "../../learn/content";
+import { loadCommon } from "../../learn/content";
 import { sortIn } from "../../learn/measure";
 import type { Course, Layout } from "../../learn/types";
 import type { Numbers, Sort } from "../../metrics/run";
@@ -40,7 +40,7 @@ export function readings(chosen: () => Chosen, period: () => number) {
 
   const { language, layout: keyboard, kind } = $derived(chosen());
   $effect(() =>
-    take(Promise.all([app.courseIn(language), loadLayout(keyboard)]), (loaded) => {
+    take(Promise.all([app.courseIn(language), app.keyboard(keyboard)]), (loaded) => {
       [course, layout] = loaded;
     }),
   );

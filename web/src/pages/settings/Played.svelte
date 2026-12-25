@@ -1,5 +1,6 @@
 <script lang="ts">
   import Choice from "../../look/Choice.svelte";
+  import Fingers from "../../look/Fingers.svelte";
   import type { Manner } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
@@ -46,6 +47,7 @@
 </div>
 <div class="with">
   <div class="stack">
+    <Fingers out={settings.fingers} onchoose={keep("fingers")} />
     <Choice
       label={m.settings_hands()}
       options={HANDS}

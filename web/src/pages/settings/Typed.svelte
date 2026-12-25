@@ -74,7 +74,7 @@
   }
 
   async function tell(presses: readonly Pressed[]): Promise<void> {
-    const layouts = await Promise.all([...ours].map(loadLayout));
+    const layouts = await Promise.all(Array.from(ours, (id) => loadLayout(id)));
     const known = layoutOf(presses, layouts);
     pressed = undefined;
     found = known

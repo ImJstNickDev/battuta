@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Attachment } from "svelte/attachments";
-  import { chordsFor } from "../learn/layouts";
+  import { chordsFor, isThumb, pressesOf } from "../learn/layouts";
   import type { Layout } from "../learn/types";
   import {
     type Curve,
@@ -10,8 +10,6 @@
     IDLE,
     keyOf,
     PARTING,
-    restOf,
-    SIDES,
     turn,
     type Words,
     write,
@@ -32,19 +30,30 @@
   const { layout, known, wanted, words }: Props = $props();
   const id = $props.id();
 
-  const presses = $derived(wanted === undefined ? [] : chordsFor(layout, wanted));
+  const presses = $derived(
+    wanted === undefined
+      ? []
+      : chordsFor(layout, wanted).flatMap((chord) => pressesOf(layout, chord)),
+  );
   const base = $derived(drawingOf(layout, known));
   const foreign = $derived(presses.some((press) => !base.scenes.has(keyOf(press))));
   const drawing = $derived(foreign ? drawingOf(layout, [...known, wanted ?? ""]) : base);
 
-  /** Which press comes now: the second one, once a dead key is down. A new character starts again. */
+  /**
+   * Which press comes now: the next one, once a dead key is down, or what nobody can hold down. A
+   * new character starts again.
+   */
   let step = $derived.by(() => {
     void wanted;
     return 0;
   });
-  function follow({ key, code }: KeyboardEvent) {
-    if (/^(?:Shift|Alt|AltGraph|CapsLock)$/u.test(key)) return;
-    step = key === "Dead" && code === presses[0]?.code ? 1 : 0;
+  function follow({ key, code, repeat }: KeyboardEvent) {
+    if (repeat) return;
+    // Either Shift is as good as the other.
+    const same = press && press.code.replace(/^Shift.*/u, "Shift") === code.replace(/^Shift.*/u, "Shift");
+    const modifier = /^(?:Shift|Alt|AltGraph|CapsLock)$/u.test(key);
+    if (same && (modifier || key === "Dead") && step < presses.length - 1) step += 1;
+    else if (!modifier) step = 0;
   }
   const press = $derived(presses[step] ?? presses[0]);
 
@@ -81,12 +90,6 @@
     {@attach stage}
   >
     <defs>
-      {#each SIDES as { partings }, side (side)}
-        <mask id="{id}-{side}" maskUnits="userSpaceOnUse" x="-500" y="-120" width="1000" height="520">
-          <path fill="#fff" d="M-500-120H500V400H-500z" />
-          {#each partings as { x, r } (x)}<circle cx={x} cy={PARTING} {r} />{/each}
-        </mask>
-      {/each}
       <!-- A finger leaves the palm along a straight line. -->
       <clipPath id="{id}-backs"><path d="M-700 {PARTING + 8}H700V500H-700z" /></clipPath>
       <clipPath id="{id}-fronts"><path d="M-700-500H700V{PARTING + 8}H-700z" /></clipPath>
@@ -97,20 +100,23 @@
       <path class="cap wanted" data-on={code} d={path} />
     {/each}
 
-    {#each drawing.hands as { id: hand, side, pose, thumb: resting } (hand)}
-      {@const { fingers, thumb, palm } = SIDES[side]}
+    {#each drawing.hands as { id: hand, side: { fingers, thumb, palm }, pose, thumb: resting } (hand)}
       <g class="hand" data-on={hand} transform="translate({write(pose)})">
-        <path class="palm" d={palm} mask="url(#{id}-{side})" />
-        <g data-off="!{thumb}">
-          <path d={draw(resting)} />
-          {@render nail(resting)}
-        </g>
-        {#each fingers as finger (finger)}
-          <path clip-path="url(#{id}-backs)" d={draw(restOf(finger))} />
-          <g data-off="!{finger}">
-            <path d={draw(restOf(finger))} />
-            {@render nail(restOf(finger))}
+        <path class="palm" d={palm} />
+        {#if resting}
+          <g data-off="!{thumb}">
+            <path d={draw(resting)} />
+            {@render nail(resting)}
           </g>
+        {/if}
+        {#each fingers as [finger, curve] (finger)}
+          {#if finger !== thumb}
+            <path clip-path="url(#{id}-backs)" d={draw(curve)} />
+            <g data-off="!{finger}">
+              <path d={draw(curve)} />
+              {@render nail(curve)}
+            </g>
+          {/if}
         {/each}
       </g>
     {/each}
@@ -131,11 +137,11 @@
       <text class="word struck" data-on={code} {x} y={y + 7}>{words[word]}</text>
     {/each}
 
-    {#each drawing.striking as { id: way, curve, pose, thumb, ridge, labels } (way)}
+    {#each drawing.striking as { id: way, finger, curve, pose, ridge, labels } (way)}
       {@const [x, y] = [curve[3][0] + pose[0], curve[3][1] + pose[1]]}
       <g class="striking" data-on={way}>
         <g transform="translate({write(pose)})">
-          <path clip-path={thumb ? undefined : `url(#${id}-fronts)`} d={draw(curve)} />
+          <path clip-path={isThumb(finger) ? undefined : `url(#${id}-fronts)`} d={draw(curve)} />
           {@render nail(curve)}
         </g>
         {#if ridge}<path class="ridge" d="M{x - 8} {y + 17}h16" />{/if}

@@ -2,7 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type CourseFile, firstLate, readCourse } from "../web/src/learn/course.ts";
-import { canType, chordsFor, fingerOf } from "../web/src/learn/layouts.ts";
+import { canType, chordsFor, fingerOf, sideOf } from "../web/src/learn/layouts.ts";
 import type { Course, Layout, Names, Section, Unit } from "../web/src/learn/types.ts";
 
 const ROOT = process.env.BATTUTA_CONTENT ?? "content";
@@ -17,6 +17,14 @@ const STEPS = new Set(
 const ENOUGH = { words: 20, sentences: 20 };
 /** Records that a keyboard can lack in a unit: Italian Windows has no backtick. */
 const MOST_MISSING = 5;
+/** Fingers that somebody may not use: every one of them, no thumbs, a whole hand, all but one. */
+const WITHOUT: readonly (readonly number[])[] = [
+  ...Array.from({ length: 10 }, (_, finger) => [finger]),
+  [4, 5],
+  [0, 1, 2, 3],
+  [6, 7, 8, 9],
+  [0, 1, 2, 6, 7, 8, 9],
+];
 /** Three official tests in a row, without a sentence that comes twice. */
 const RESERVE = 170;
 
@@ -81,10 +89,9 @@ function stockOf(code: string): Stock {
   };
 }
 
-function fingerOn(layout: Layout, letter: string): number {
-  const chord = chordsFor(layout, letter).at(-1);
-  return chord ? fingerOf(chord.code) : 4;
-}
+const keyOf = (layout: Layout, letter: string) => chordsFor(layout, letter).at(-1)?.code ?? "Space";
+const fingerOn = (layout: Layout, letter: string) => fingerOf(layout, keyOf(layout, letter));
+const sideOn = (layout: Layout, letter: string) => sideOf(keyOf(layout, letter));
 
 /** The words that a source gives, or nothing when it is written wrongly. */
 function wordsFrom(
@@ -104,8 +111,7 @@ function wordsFrom(
     doubles: (word) => /(.)\1/u.test(word),
     capitals: (word) => word.length > 2,
     "one-hand": (word) =>
-      word.length > 3 &&
-      new Set(Array.from(word, (letter) => fingerOn(layout, letter) < 5)).size === 1,
+      word.length > 3 && new Set(Array.from(word, (letter) => sideOn(layout, letter))).size === 1,
     "same-finger": (word) =>
       Array.from(word).some(
         (letter, index) =>
@@ -189,12 +195,25 @@ export function checkCourse(path: string): { problems: string[]; report: string 
   const given = new Map<string, number[]>();
 
   const checkUnit = (unit: Unit, place: number | undefined): void => {
-    const { id, names, without, reason, keys, drill, source = "words:early", stops, kind } = unit;
+    const {
+      id,
+      names,
+      without,
+      reason,
+      alone,
+      keys,
+      drill,
+      source = "words:early",
+      stops,
+      kind,
+    } = unit;
     const known = new Set([...unit.known, " ", "\n"]);
     checkId(id);
     checkNames(id, names);
     if (without) checkNames(`${id}, without`, without);
     if (reason) checkNames(`${id}, reason`, reason);
+    if (alone) checkNames(`${id}, alone`, alone.names);
+    if (alone?.reason) checkNames(`${id}, alone, reason`, alone.reason);
 
     const kinds = stops.map((stop) => stop.kind).filter((one) => one !== "hard");
     if (kinds.length < 7 || kinds.length > 11) complain(id, `${kinds.length} stops`);
@@ -237,6 +256,13 @@ export function checkCourse(path: string): { problems: string[]; report: string 
       const found = wordsFrom(detail, stock, usual);
       if (!found) return complain(id, `unknown source: ${source}`);
       words = found;
+      // Another finger strikes some of the keys, and the words are others.
+      if (detail === "same-finger")
+        for (const out of WITHOUT) {
+          const own = wordsFrom(detail, stock, { ...usual, out }) ?? [];
+          if (own.filter(can).length < ENOUGH.words)
+            complain(id, `not enough words without the fingers ${out.join(", ")}`);
+        }
     } else if (type === "sentences") {
       const from = detail === "all" ? [...stock.sentences.keys()] : detail.split(",");
       const texts = from.map((one) => stock.sentences.get(one));

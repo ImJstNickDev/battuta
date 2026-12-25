@@ -73,7 +73,7 @@
   import { prepareSounds, soundKey } from "../../state/sounds";
   import Count from "./Count.svelte";
   import Lost from "./Lost.svelte";
-  import { directions, nameOf, spelled } from "./say";
+  import { directions, nameOf, oneByOne, spelled } from "./say";
   import { Stay } from "./stay.svelte";
   import { TextPage } from "./text";
   import You from "./You.svelte";
@@ -275,7 +275,13 @@
         : { always: 0, new: Math.max(900, 3 * pace), never: Number.POSITIVE_INFINITY }[
             app.settings.hands
           ],
-      onneed: (character) => (wanted = character),
+      onneed(character) {
+        wanted = character;
+        const how = character && stay.begun && !pad && oneByOne(layout, character);
+        if (!how || urgent && noted) return;
+        about = position;
+        say(how);
+      },
       onbegin() {
         stay.begun = true;
         hush();
@@ -434,7 +440,7 @@
     <!-- Both are always there: a key must not draw a whole keyboard. -->
     <div class="guide">
       <div class:off={pad}><Hands {layout} {known} wanted={pad ? undefined : wanted} {words} /></div>
-      {#if onPad}<div class:off={!pad}><Keypad {known} wanted={pad ? wanted : undefined} enter={words.enter} /></div>{/if}
+      {#if onPad}<div class:off={!pad}><Keypad {layout} {known} wanted={pad ? wanted : undefined} enter={words.enter} /></div>{/if}
     </div>
   {/if}
 </main>

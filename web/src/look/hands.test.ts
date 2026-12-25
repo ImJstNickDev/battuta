@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { chordsFor, type Finger, fingerOf } from "../learn/layouts";
+import { chordsFor, isThumb, pressesOf } from "../learn/layouts";
 import type { Layout } from "../learn/types";
-import { across, type Curve, drawingOf, IDLE, keyOf, PARTING, restOf, SIDES, THICK } from "./hands";
+import { across, type Curve, drawingOf, IDLE, keyOf, PARTING, THICK } from "./hands";
 
 const FOLDER = new URL("../../../content/layouts/", import.meta.url);
 const layouts = readdirSync(FOLDER)
@@ -15,20 +15,39 @@ const italian = layouts.find(({ id }) => id === "it-windows")!;
 
 /** The fingers of each hand in a scene, from the left, thumbs apart. */
 function handsIn(drawing: ReturnType<typeof drawingOf>, scene: ReadonlySet<string>): Curve[][] {
-  return SIDES.map(({ fingers }) => {
-    const on = (code: string) => fingers.some((finger) => finger === fingerOf(code));
-    return fingers.map((finger: Finger) => {
-      if (!scene.has(`!${finger}`)) return restOf(finger);
-      const moving = drawing.striking.filter(
-        ({ id }) => scene.has(id) && on(id.split("@")[0] ?? "") && !id.startsWith("AltRight"),
-      );
-      expect(moving).toHaveLength(1);
-      return moving[0]!.curve;
-    });
-  });
+  return drawing.sides.map(({ fingers }) =>
+    Array.from(fingers)
+      .filter(([finger]) => !isThumb(finger))
+      .map(([finger, rest]) => {
+        if (!scene.has(`!${finger}`)) return rest;
+        const moving = drawing.striking.filter((one) => scene.has(one.id) && one.finger === finger);
+        expect(moving).toHaveLength(1);
+        return moving[0]!.curve;
+      }),
+  );
 }
 
-describe.each(layouts)("$id", (layout) => {
+const LEFT = [0, 1, 2, 3];
+const RIGHT = [6, 7, 8, 9];
+const ONES = Array.from({ length: 10 }, (_, finger) => [finger]);
+const SOME = [[4, 5], [0, 1], [2, 3], [1, 2], [6, 7], [8, 9], [0, 9], [3, 6], LEFT, RIGHT];
+const FEW = [
+  [...LEFT, 5],
+  [...LEFT, 8],
+  [...RIGHT, 0],
+  [...RIGHT, 3, 4],
+  [0, 1, 2, 6, 7, 8],
+];
+/** Every keyboard, and the Italian one without some of the fingers. */
+const cases = [
+  ...layouts.map((layout) => ({ name: layout.id, layout })),
+  ...[...ONES, ...SOME, ...FEW].map((out) => ({
+    name: `without ${out.join()}`,
+    layout: { ...italian, out },
+  })),
+];
+
+describe.each(cases)("$name", ({ layout }) => {
   const drawing = drawingOf(layout, EVERYTHING);
   const typed = EVERYTHING.filter((character) => chordsFor(layout, character).length > 0);
 
@@ -45,12 +64,56 @@ describe.each(layouts)("$id", (layout) => {
         }
   });
 
-  it("shows one hand at each side, and the character that has to be typed", () => {
+  it("keeps the thumb of a hand in the middle clear of its fingers", () => {
+    if (drawing.sides.length > 1) return;
+    for (const [key, scene] of drawing.scenes)
+      for (const { id, side, thumb } of drawing.hands) {
+        if (!thumb || !scene.has(id) || scene.has(`!${side.thumb}`)) continue;
+        for (const finger of handsIn(drawing, scene)[0] ?? [])
+          for (let y = PARTING; y >= Math.max(thumb[3][1], finger[3][1]); y -= 5)
+            expect(
+              Math.abs(across(finger, y) - across(thumb, y)),
+              `${key} at ${y}`,
+            ).toBeGreaterThan(THICK * 0.65);
+      }
+  });
+
+  it("keeps the two hands apart", () => {
+    if (drawing.sides.length < 2) return;
+    for (const [key, scene] of drawing.scenes) {
+      const poses = drawing.sides.map(
+        (side) => drawing.hands.find((hand) => hand.side === side && scene.has(hand.id))!.pose,
+      );
+      const [left = [], right = []] = handsIn(drawing, scene).map((fingers, side) =>
+        fingers.map((curve) => ({ curve, pose: poses[side]! })),
+      );
+      for (const one of left)
+        for (const two of right) {
+          const top = Math.max(one.curve[3][1] + one.pose[1], two.curve[3][1] + two.pose[1]);
+          const x = ({ curve, pose }: typeof one, y: number) =>
+            across(curve, y - pose[1]) + pose[0];
+          for (let y = PARTING; y >= top; y -= 10)
+            expect(x(two, y) - x(one, y), `${key} at ${y}`).toBeGreaterThan(THICK);
+        }
+    }
+  });
+
+  it("keeps whole the finger that bends to hold a key", () => {
+    for (const [key, scene] of drawing.scenes)
+      for (const { id, finger, curve } of drawing.striking)
+        if (scene.has(id) && id.startsWith("AltRight") && !isThumb(finger))
+          expect(curve[3][1], key).toBeLessThan(PARTING - 11);
+  });
+
+  it("shows each hand once, and the character that has to be typed", () => {
     for (const character of typed)
       for (const chord of chordsFor(layout, character)) {
         const scene = drawing.scenes.get(keyOf(chord));
         const hands = drawing.hands.filter(({ id }) => scene?.has(id));
-        expect(hands.map(({ side }) => side).toSorted((a, b) => a - b)).toEqual([0, 1]);
+        expect(hands).toHaveLength(drawing.sides.length);
+        expect(new Set(hands.map(({ side }) => side))).toEqual(new Set(drawing.sides));
+        for (const press of pressesOf(layout, chord))
+          expect(drawing.scenes.get(keyOf(press))).toContain(press.code);
         const letters = drawing.striking.flatMap(({ labels }) => labels);
         const seen = letters.filter(({ id }) => scene?.has(id)).map(({ text }) => text);
         const value = layout.keys[chord.code]?.[(chord.altGr ? 2 : 0) + (chord.shift ? 1 : 0)];
@@ -80,8 +143,10 @@ const codes = (known: string) => {
 
 describe("drawingOf", () => {
   it("leaves the resting thumbs on the space bar, wherever their hand goes", () => {
-    for (const { thumb, pose } of drawingOf(italian, EVERYTHING).hands)
-      expect(thumb[3][1] + pose[1]).toBe(restOf(4)[3][1]);
+    for (const { side, thumb, pose } of drawingOf(italian, EVERYTHING).hands)
+      expect((thumb?.[3][1] ?? 0) + pose[1]).toBe(
+        side.fingers.get(side.side === 0 ? 4 : 5)?.[3][1],
+      );
   });
 
   it("starts with the keys where the fingers rest, and adds what is met", () => {

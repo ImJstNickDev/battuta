@@ -1,8 +1,12 @@
 <script lang="ts">
+  import { tick } from "svelte";
+  import { whoIsOnRidges } from "../../learn/layouts";
+  import Fingers from "../../look/Fingers.svelte";
   import Hands from "../../look/Hands.svelte";
   import TextButton from "../../look/TextButton.svelte";
   import type { Layout } from "../../learn/types";
   import { m } from "../../paraglide/messages";
+  import { app } from "../../state/app.svelte";
   import Question from "./Question.svelte";
   import Sitting from "./Sitting.svelte";
 
@@ -22,13 +26,23 @@
   });
 
   let struck = $state(0);
+  /** Somebody does not use all the fingers: the question takes the place of the drawing. */
+  let asked = $state(app.settings.fingers.length > 0);
+  let you: HTMLElement;
+
+  /** The link goes away: the focus goes to the first finger. */
+  async function ask(): Promise<void> {
+    asked = true;
+    await tick();
+    you.querySelector("input")?.focus();
+  }
   let note = $state("");
 
   function onkeydown(event: KeyboardEvent): void {
     const { key, repeat, ctrlKey, altKey, metaKey } = event;
     const wanted = HOME[struck];
     if (repeat || ctrlKey || altKey || metaKey || key.length > 1 || !wanted) return;
-    if (event.target instanceof Element && event.target.closest("button, a") && key === " ") return;
+    if (event.target instanceof Element && event.target.closest("button, a, input") && key === " ") return;
     event.preventDefault();
     if (key.toLowerCase() !== wanted) {
       note = m.start_ready_wrong({ key: wanted.toUpperCase() });
@@ -42,15 +56,22 @@
 
 <svelte:window {onkeydown} />
 
-<Question title={struck === 0 ? m.start_ready() : m.start_ready_next()} lead={m.start_ready_more()} {note}>
+<Question title={struck === 0 ? m.start_ready({ who: whoIsOnRidges(layout) }) : m.start_ready_next()} lead={m.start_ready_more()} {note}>
   {#snippet more()}
     <p class="ways">
       <TextButton label={m.start_ready_go()} onpress={ondone} />
+      {#if !asked}
+        <TextButton label={m.start_ready_fingers()} onpress={() => void ask()} />
+      {/if}
       <TextButton label={m.start_line_back()} onpress={onback} />
     </p>
   {/snippet}
   <div class="scene">
-    <div class="you"><Sitting /></div>
+    <div class="you" class:asked bind:this={you}>
+      {#if asked}
+        <Fingers out={app.settings.fingers} onchoose={(out) => app.set("fingers", out)} />
+      {:else}<Sitting />{/if}
+    </div>
     <div class="hands"><Hands {layout} {known} wanted={HOME[struck]} {words} /></div>
   </div>
 </Question>
@@ -79,6 +100,12 @@
     top: 0;
     right: calc(1.5 * var(--margin));
     width: min(38vw, calc(440 * var(--d)));
+  }
+
+  /* Its words begin after those of the title. */
+  .asked {
+    right: var(--margin);
+    width: min(38vw, calc(400 * var(--d)));
   }
 
   /* The title reaches it there: it moves down, as far as the hands let it. */
@@ -124,6 +151,10 @@
 
     .you {
       margin: 0 var(--margin) 0 7.5rem;
+    }
+
+    .asked {
+      margin-left: var(--margin);
     }
 
     .hands {

@@ -8,6 +8,7 @@
   import { hands } from "../path/hands.svelte";
   import Board from "./about/Board.svelte";
   import Fingers from "./about/Fingers.svelte";
+  import { handsIn } from "./fingers";
   import Language from "./about/Language.svelte";
   import Minute from "./about/Minute.svelte";
   import Mistakes from "./about/Mistakes.svelte";
@@ -49,7 +50,7 @@
     {#if subject === "speed" && speeds}<Speed {speeds} raw={read.raw} {texts} />
     {:else if subject === "mistakes" && keys && layout}
       <Mistakes mistakes={keys.mistakes} cost={keys.cost} {runs} {layout} />
-    {:else if subject === "minute" && keys?.minute}<Minute minute={keys.minute} />
+    {:else if subject === "minute" && keys?.minute}<Minute minute={keys.minute} hands={handsIn(layout)} />
     {:else if subject === "practice"}
       <Practice {runs} {layout} />
     {:else if subject === "keys" && keys && layout}<Board {keys} {layout} />

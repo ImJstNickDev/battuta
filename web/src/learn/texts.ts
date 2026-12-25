@@ -1,7 +1,16 @@
 /** Makes the text of a stop. The same request always gives the same text. */
 import { streak } from "../../../shared/params.json";
 import { APART, loadCommon, loadSentences } from "./content";
-import { blend, fingersOn, type HandOf, movementsIn, rhythm, scramble } from "./groups";
+import {
+  blend,
+  fingersOn,
+  type HandOf,
+  handsOn,
+  oneHanded,
+  movementsIn,
+  rhythm,
+  scramble,
+} from "./groups";
 import {
   CLOSED,
   compose,
@@ -123,7 +132,7 @@ function kitchenFor(request: TextRequest): Kitchen {
     seed,
     letters: Math.min(Math.max(usual * stop.minutes, FEWEST), LONGEST_TEXT),
     fingerOn,
-    handOf: (character) => (fingerOn(character) < 5 ? "left" : "right"),
+    handOf: handsOn(layout),
     alphabet: Array.from(allowed).filter(isLetter),
   };
 }
@@ -324,11 +333,6 @@ async function combos(kitchen: Kitchen): Promise<Recipe> {
     return (dice) => rhythm(dice, alphabet.length > 0 ? alphabet : unit.keys, handOf);
   return (dice) => braid(dice, [0.35, forever(dice, movements)], [0.65, forever(dice, real)]);
 }
-
-const oneHanded = (word: string, handOf: HandOf) => {
-  const hand = handOf(word.charAt(0));
-  return Array.from(word).every((letter) => handOf(letter) === hand);
-};
 
 /** Groups all of the same length: real words, as soon as there are enough of them. */
 async function beat(kitchen: Kitchen): Promise<Recipe> {

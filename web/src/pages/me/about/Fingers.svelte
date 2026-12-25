@@ -6,7 +6,7 @@
   import type { Slowness } from "../../../metrics/times";
   import { m } from "../../../paraglide/messages";
   import type { Keys } from "../facts";
-  import { fingerName, FINGERS, shortFinger, slowestOf } from "../fingers";
+  import { fingerName, shortFinger, slowestOf, strikersOn } from "../fingers";
   import { count } from "../say";
 
   const { keys, layout }: { keys: Keys; layout: Layout } = $props();
@@ -16,8 +16,9 @@
     one ? Math.round(60_000 / (keys.times.pace * one.times)) : 0;
 
   const hand = $derived(handNow(layout));
+  const strikers = $derived(strikersOn(layout));
   const fingers = $derived(
-    FINGERS.map((finger) => ({
+    strikers.map((finger) => ({
       finger,
       pace: paceOf(keys.times.fingers.find((one) => one.finger === finger)),
     })),
@@ -25,7 +26,7 @@
   const most = $derived(Math.max(1, ...fingers.map(({ pace }) => pace)));
 
   let chosen = $state<number>();
-  const finger = $derived(chosen ?? slowestOf(keys.times.fingers)?.finger ?? FINGERS[0]);
+  const finger = $derived(chosen ?? slowestOf(keys.times.fingers)?.finger ?? strikers[0] ?? 6);
   /** Its letters, the slowest first, and then the ones that are too early to tell. */
   const letters = $derived(
     [...keys.byLetter]
@@ -51,12 +52,13 @@
   const known = $derived(new Set(keys.byLetter.keys()));
 </script>
 
-<div class="fingers" role="group" aria-label={m.me_fingers()}>
-  {#each fingers as { finger: id, pace } (id)}
+<div class="fingers" role="group" aria-label={m.me_fingers()} style:--count={fingers.length}>
+  {#each fingers as { finger: id, pace }, index (id)}
     <button
       type="button"
       class:on={id === finger}
       class:early={pace === 0}
+      class:parted={index > 0 && id > 5 && (strikers[index - 1] ?? 9) < 5}
       aria-pressed={id === finger}
       style:--height={pace / most}
       onclick={() => ([chosen, letter] = [id, undefined])}
@@ -103,21 +105,21 @@
   .fingers {
     --tall: max(12rem, calc(230 * var(--d)));
 
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) 1.5rem repeat(4, minmax(0, 1fr));
+    display: flex;
     gap: 5px;
     align-items: end;
-    max-width: 68rem;
+    max-width: calc(8.5rem * var(--count));
     height: calc(var(--tall) + 2rem);
     padding-left: calc(var(--tall) * 5 / 12);
   }
 
   /* The hands part here. */
-  .fingers button:nth-child(5) {
-    grid-column: 6;
+  .fingers .parted {
+    margin-left: calc(1.5rem + 5px);
   }
 
   .fingers button {
+    flex: 1 1 0;
     min-width: 0;
     height: max(4rem, calc(var(--height) * var(--tall)));
     background: var(--later);
@@ -200,8 +202,11 @@
     .fingers {
       --tall: 9rem;
 
-      grid-template-columns: repeat(4, minmax(0, 1fr)) 0.75rem repeat(4, minmax(0, 1fr));
       gap: 3px;
+    }
+
+    .fingers .parted {
+      margin-left: calc(0.75rem + 3px);
     }
 
     .fingers b {

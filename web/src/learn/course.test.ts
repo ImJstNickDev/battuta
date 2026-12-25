@@ -94,6 +94,19 @@ describe("courseFor", () => {
     expect(english.units).toHaveLength(ENGLISH.units.length);
   });
 
+  it("calls the units about hands otherwise for whoever has one", () => {
+    const keyboard = read("layouts/it-windows.json");
+    const own = courseFor(ITALIAN, { ...keyboard, out: [0, 1, 2, 3] });
+    const capitals = find(own, "it.right-capitals");
+    expect(capitals.names["it"]).toBe("Maiuscole a destra");
+    expect(capitals.reason?.["it"]).toBe("Premi prima Maiusc, poi la lettera.");
+    expect(find(own, "it.typing.hands").names["it"]).toBe("Un lato alla volta");
+    const name = /\b(?:mano|mani|gli indici|mignoli)\b/iu;
+    for (const { id, names, reason } of [...own.units, ...own.branches.flatMap((b) => b.units)])
+      expect(`${names["it"]} ${reason?.["it"]}`, id).not.toMatch(name);
+    expect(courseFor(ITALIAN, { ...keyboard, out: [1] })).toEqual(ITALIAN);
+  });
+
   it("asks nobody for a letter that the keyboard does not have", () => {
     const bare = on(ITALIAN, "us");
     const left = ITALIAN.units.filter(({ id }) => !bare.units.some((unit) => unit.id === id));

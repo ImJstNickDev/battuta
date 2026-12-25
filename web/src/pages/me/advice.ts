@@ -2,6 +2,7 @@
 import type { AdviceKind } from "../../metrics/advice";
 import { m } from "../../paraglide/messages";
 import type { Keys } from "./facts";
+import type { HandsInUse } from "./fingers";
 import { trainingOf } from "./places";
 import { count, list } from "./say";
 
@@ -16,7 +17,10 @@ export interface Step {
 const WORDS: Readonly<
   Record<
     Exclude<AdviceKind, "pairs" | "letters">,
-    readonly [title: () => string, more: (amount: { amount: string }) => string]
+    readonly [
+      title: (hands: HandsInUse) => string,
+      more: (about: HandsInUse & { amount: string }) => string,
+    ]
   >
 > = {
   mistakes: [m.me_advice_mistakes, m.me_advice_mistakes_more],
@@ -30,14 +34,14 @@ const WORDS: Readonly<
 
 const MOST = 3;
 
-export function adviceIn(keys: Keys | undefined, language: string): Step {
+export function adviceIn(keys: Keys | undefined, language: string, hands: HandsInUse): Step {
   const onPath = { action: m.me_path_go(), href: "/" };
   const advice = keys?.advice;
   if (!keys || !advice) return { title: m.me_path_title(), action: m.me_path_on(), href: "/" };
   const { what, on, amount } = advice;
   if (what !== "pairs" && what !== "letters") {
     const [title, more] = WORDS[what];
-    return { title: title(), more: more({ amount: count(amount, 1) }), ...onPath };
+    return { title: title(hands), more: more({ ...hands, amount: count(amount, 1) }), ...onPath };
   }
   // A letter that is slow everywhere is practised after the ones that it follows most badly.
   const pairs =

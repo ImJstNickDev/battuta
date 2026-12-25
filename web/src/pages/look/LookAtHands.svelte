@@ -7,7 +7,7 @@
 
   /**
    * Only in development: the hands on every keyboard. The address keeps what is chosen, such as
-   * `/look/hands?layout=it-mac&known=fj&wanted=f&ground=mint`.
+   * `/look/hands?layout=it-mac&known=fj&wanted=f&ground=mint&out=1,2`.
    */
   const LAYOUTS = Object.values(
     import.meta.glob<Layout>(
@@ -27,7 +27,12 @@
   let wanted = $state(asked.get("wanted") ?? "");
   let ground = $state(asked.get("ground") ?? "pink");
 
-  const layout = $derived(LAYOUTS.find((one) => one.id === id) ?? LAYOUTS[0]);
+  let out = $state(asked.get("out") ?? "");
+
+  const layout = $derived.by((): Layout | undefined => {
+    const found = LAYOUTS.find((one) => one.id === id) ?? LAYOUTS[0];
+    return found && { ...found, out: out.split(",").filter(Boolean).map(Number) };
+  });
   const met = $derived(new Set(known));
   const words = $derived({
     space: m.hands_space(),
@@ -38,7 +43,7 @@
     tab: m.hands_tab(),
   });
   $effect(() =>
-    history.replaceState(null, "", `?${new URLSearchParams({ layout: id, known, wanted, ground })}`),
+    history.replaceState(null, "", `?${new URLSearchParams({ layout: id, known, wanted, ground, out })}`),
   );
 </script>
 
@@ -53,13 +58,14 @@
       </select>
       <label>Known <input size="40" bind:value={known} /></label>
       <label>Wanted <input size="3" bind:value={wanted} /></label>
+      <label>Not used <input size="12" bind:value={out} /></label>
       <button type="button" onclick={() => (wanted = "\n")}>Enter</button>
       <button type="button" onclick={() => (wanted = "\b")}>Backspace</button>
       <button type="button" onclick={() => (wanted = "\t")}>Tab</button>
       <output>
         {#if !wanted}Nothing to type{:else if !canType(layout, wanted)}Not on this keyboard{/if}
         {#each chordsFor(layout, wanted) as chord (chord)}
-          {JSON.stringify(describe(chord, layout.shape))}
+          {JSON.stringify(describe(layout, chord))}
         {/each}
       </output>
     </form>

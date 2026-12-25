@@ -2,12 +2,13 @@
   import { m } from "../../../paraglide/messages";
   import type { Cause } from "../../../metrics/run";
   import type { Minute } from "../facts";
+  import type { HandsInUse } from "../fingers";
   import { NAMES, type Subject } from "../heads";
 
-  const { minute }: { minute: Minute } = $props();
+  const { minute, hands }: { minute: Minute; hands: HandsInUse } = $props();
 
   /** Each cause, with what to do about it or the subject that tells more. */
-  const WORDS: Readonly<Record<Cause, { name: () => string; more?: () => string; about?: Subject }>> =
+  const WORDS: Readonly<Record<Cause, { name: () => string; more?: (hands: HandsInUse) => string; about?: Subject }>> =
     {
       mistakes: { name: m.me_cause_mistakes, about: "mistakes" },
       letters: { name: m.me_cause_slow, about: "pairs" },
@@ -40,7 +41,7 @@
       <i aria-hidden="true"></i>
       <div>
         <h2><b>{m.me_seconds_whole({ count: seconds })}</b> {name()}</h2>
-        {#if more}<p>{more()}</p>{/if}
+        {#if more}<p>{more(hands)}</p>{/if}
         {#if about}<p><a href="/me/about/{about}">{NAMES[about]()}</a></p>{/if}
       </div>
     </li>
