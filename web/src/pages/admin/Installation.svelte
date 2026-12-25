@@ -104,6 +104,7 @@
       <p role="status">{saved && contact.trim() === platform.contact ? m.admin_contact_saved() : ""}</p>
     </form>
   {/if}
+  <p>{m.admin_address({ address: location.origin })}</p>
   <p>{m.admin_version({ version: app.info?.version ?? "" })}</p>
 </Frame>
 

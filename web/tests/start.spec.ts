@@ -1,10 +1,11 @@
 import { type Page, expect, test } from "@playwright/test";
-import { ItalianKeyboard } from "./italian-keyboard.ts";
+import { ItalianKeyboard, sayNoKeyboard } from "./italian-keyboard.ts";
 
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 
 /** A guest who opens the app for the first time. */
 test.beforeEach(async ({ page }) => {
+  await sayNoKeyboard(page);
   await page.route("**/api/info", (route) =>
     route.fulfill({
       json: {
@@ -145,6 +146,33 @@ test("corrects a keyboard that is not the one of the computer", async ({ page, b
   await keyboard.type("òàù");
   await expect(title(page)).toHaveText("Do your keys say ò, à, and ù?");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText("Italian");
+});
+
+test("asks nobody to press three keys where the browser says which keyboard it is", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const keys = new Map([
+      ["Semicolon", "ò"],
+      ["Quote", "à"],
+      ["Backslash", "ù"],
+    ]);
+    const getLayoutMap = async () => keys;
+    Object.defineProperty(navigator, "keyboard", { value: { getLayoutMap } });
+  });
+  await page.reload();
+  await expect(title(page)).toHaveText("Which language do you want to type in?");
+  await page.keyboard.press("Space");
+  await expect(title(page)).toHaveText("Do your keys say ò, à, and ù?");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("Italian");
+  await page.getByRole("button", { name: "Go back" }).click();
+  await expect(title(page)).toHaveText("Which language do you want to type in?");
+  await page.keyboard.press("Space");
+  // The computer can be wrong: then the keys decide.
+  await page.getByRole("button", { name: "No, they say something else" }).click();
+  await sayKeyboard(page);
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("button", { name: "Change US" })).toBeVisible();
 });
 
 test("shows every keyboard to whoever has one that we do not know", async ({ page }) => {

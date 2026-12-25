@@ -66,6 +66,17 @@ test("one press hides a sentence, one press brings it back", async ({ page }) =>
   ]);
 });
 
+test("a story of the branches is hidden whole", async ({ page }) => {
+  const sent = await open(page, "/admin/sentences");
+  await page.getByRole("radio", { name: "Long texts" }).check();
+  const story = page.getByRole("button", { name: /^Dear Upstairs.*Kind regards/su });
+  await story.focus();
+  await page.keyboard.press("Space");
+  await expect(title(page)).toContainText("1 hidden");
+  await expect(story).toBeFocused();
+  expect(sent).toMatchObject([{ language: "en", hidden: true }]);
+});
+
 test("a backup that failed is the first thing that the page says", async ({ page }) => {
   await open(page, "/admin/backups");
   await expect(title(page)).toHaveText("The last backup failed");

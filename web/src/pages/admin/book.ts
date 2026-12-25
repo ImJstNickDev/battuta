@@ -1,4 +1,4 @@
-/** The sentences of a language, as an administrator reads them. */
+/** The sentences and the texts of a language, as an administrator reads them. */
 import type { Sentence } from "../../learn/content";
 import { codeOf } from "../../learn/sentences";
 

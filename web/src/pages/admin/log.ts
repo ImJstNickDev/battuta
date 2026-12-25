@@ -39,6 +39,10 @@ export const ACTIONS: Readonly<Record<string, Say>> = {
 /** Their words do not hold the subject: it stands after them, when there is one. */
 const APART = /^(?:invite_|sentence_|backup_|contact$)/u;
 
+/** A letter and a story are known by their first words. */
+export const beginningOf = (text: string): string =>
+  text.length > 100 ? `${/^.{0,80}(?=\s)/su.exec(text)?.[0].replaceAll("\n", " ")}…` : text;
+
 /** The language and the code of a sentence that somebody has hidden or brought back. */
 export function sentenceIn({ action, subject }: AuditRow): readonly [string, string] | undefined {
   if (!action.startsWith("sentence_")) return undefined;

@@ -300,11 +300,11 @@ test("the first questions are for each person, once", async ({ page, installatio
   await page.goto(address);
   await expect(title(page)).toHaveText("Which language do you want to type in?");
   await page.getByRole("button", { name: "No, Italian" }).click();
-  await expect(title(page)).toHaveText("Press the key to the right of the L");
+  await expect(title(page)).toHaveText(/Press the key|Do your keys/u);
 
   // The invite comes halfway: the answers come along.
   await join(page, installation, "Ada");
-  await expect(title(page)).toHaveText("Press the key to the right of the L");
+  await expect(title(page)).toHaveText(/Press the key|Do your keys/u);
   await page.goto(`${address}/settings/account`);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("link", { name: "Ada" })).toHaveCount(0);

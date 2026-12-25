@@ -429,6 +429,28 @@ describe("textFor", () => {
     }
   });
 
+  it("leaves out what is hidden: a sentence from its list, and a letter whole", async () => {
+    const story = wants("file:languages/it/branches/long.txt#1-5");
+    const all = async (address: string, away: readonly string[] = []) => {
+      const unit = { ...story, source: `file:${address}` };
+      const hidden = new Set(away.map(codeOf));
+      return (await inTurn(12, (seed) => make(unit, "text", { seed, hidden }))).join(" ");
+    };
+    const places = "languages/it/branches/names.txt#1-1";
+    const cities = (await recordsAt(places)).records[0]?.lines ?? [];
+    expect(await all(places)).toContain(cities[1]);
+    const left = await all(places, cities.slice(1, 2));
+    expect(left).not.toContain(cities[1]);
+    expect(left).toContain(cities[2]);
+
+    const office = "languages/it/branches/office.txt#1-4";
+    const [first] = (await recordsAt(office)).records;
+    const letter = first?.lines ?? [];
+    expect(await all(office)).toContain(letter[1]);
+    const others = await all(office, [letter.join("\n")]);
+    expect(letter.filter((line) => line.length > 20 && others.includes(line))).toEqual([]);
+  });
+
   it("goes on with a letter where somebody has left it, down to the signature", async () => {
     const address = "languages/it/branches/office.txt#1-11";
     const { records } = await recordsAt(address);

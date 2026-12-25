@@ -16,6 +16,7 @@ interface Language {
   readonly marks: string;
   readonly keyboards: readonly string[];
   readonly spaced?: string;
+  readonly never?: readonly string[];
   readonly stages: readonly (readonly [name: string, letters: string])[];
 }
 
@@ -102,6 +103,17 @@ function checkDoubles(path: string, texts: readonly string[]): void {
     if (before !== undefined) complain(path, index + 1, `same as line ${before + 1}: ${text}`);
     else seen.set(key, index);
   });
+}
+
+/** Vulgar words, which only the books of a hundred years ago can have. */
+function checkManners(path: string, never: readonly string[]): void {
+  read(path)
+    .split("\n")
+    .forEach((line, index) => {
+      const words = line.toLowerCase().match(/\p{L}+/gu) ?? [];
+      const vulgar = words.find((word) => never.includes(word));
+      if (vulgar) complain(path, index + 1, `vulgar: ${vulgar}`);
+    });
 }
 
 function checkWords(path: string, language: Language): void {
@@ -253,6 +265,8 @@ function check(path: string): void {
   const language = languageOf(path);
   const name = basename(path);
   checkLicence(path);
+  if (path.startsWith("languages/") && extname(path) !== ".json")
+    checkManners(path, language?.never ?? []);
   if (name === "course.json") {
     const { problems: more, report: table } = checkCourse(path);
     problems.push(...more);

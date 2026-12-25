@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, PASSWORD, test } from "./installation.ts";
+import { sayNoKeyboard } from "./italian-keyboard.ts";
 
 test.use({ locale: "it-IT" });
 
@@ -15,6 +16,7 @@ test("whoever installs it climbs from the first question to the second day of ty
 }) => {
   let now = new Date("2026-12-23T19:00:00");
   await page.clock.install({ time: now });
+  await sayNoKeyboard(page);
   // The server lives on the same days: otherwise the clock of the page would be wrong.
   await page.route("**/api/info", async (route) => {
     const response = await route.fetch();

@@ -2,7 +2,7 @@
   import { untrack } from "svelte";
   import { hideSentence } from "../../api/client";
   import { inFigures } from "../../app/numbers";
-  import { LANGUAGES, loadSentences, loadSources, sentenceKinds } from "../../learn/content";
+  import { LANGUAGES, loadHideable, loadSources } from "../../learn/content";
   import Choice from "../../look/Choice.svelte";
   import Field from "../../look/Field.svelte";
   import { m } from "../../paraglide/messages";
@@ -27,6 +27,10 @@
     possessives: m.admin_sentences_kind_possessives,
     early: m.admin_sentences_kind_early,
     exam: m.admin_sentences_kind_exam,
+    tongue: m.admin_sentences_kind_tongue,
+    names: m.admin_sentences_kind_names,
+    office: m.admin_sentences_kind_office,
+    long: m.admin_sentences_kind_long,
   };
   /** A kind added later has its own name until somebody translates it. */
   const kindName = (kind: string) => NAMES[kind]?.() ?? kind;
@@ -51,12 +55,12 @@
   async function read(): Promise<void> {
     const wanted = language;
     await reading.ask(async () => {
-      const [sentences, addresses] = await Promise.all([
-        loadSentences(wanted, sentenceKinds(wanted)),
+      const [texts, addresses] = await Promise.all([
+        loadHideable(wanted),
         loadSources(wanted),
       ]);
       if (wanted !== language) return;
-      lines = linesOf(sentences, Object.keys(NAMES));
+      lines = linesOf(texts, Object.keys(NAMES));
       sources = addresses;
     });
   }
@@ -190,7 +194,7 @@
           {#each chapter.lines as line (line.code)}
             {@const off = hidden.has(line.code)}
             {@const source = sources.get(line.text)}
-            <li class:off>
+            <li class:off class:tall={line.text.includes("\n")}>
               <button
                 type="button"
                 lang={language}
@@ -296,6 +300,11 @@
     overflow-wrap: anywhere;
   }
 
+  /* A letter and a story have lines of their own. */
+  .text {
+    white-space: pre-line;
+  }
+
   .do {
     font-size: 1.125rem;
     font-weight: 700;
@@ -338,5 +347,10 @@
     content: "";
     transform: skewX(var(--lean));
     transform-origin: 0 100%;
+  }
+
+  /* So many lines would lean out of the page. */
+  .tall::before {
+    transform: none;
   }
 </style>

@@ -2,6 +2,7 @@
 import { languages, layouts, parts } from "virtual:content";
 import { type CourseFile, readCourse } from "./course";
 import type { LayoutInfo } from "./layouts";
+import { hideableIn, recordsOf } from "./records";
 import type { Course, Layout, Names } from "./types";
 
 export type { LayoutInfo };
@@ -84,7 +85,7 @@ export const loadNumbers = (language: string) => linesIn(`languages/${language}/
 
 export interface Sentence {
   readonly text: string;
-  /** `absurd`, `everyday`, `proverbs`, `facts`, `early`, `exam`, or a kind added later. */
+  /** `absurd`, `everyday`, `proverbs`, `facts`, `early`, `exam`, or a kind added later. In the branches, the name of the file. */
   readonly kind: string;
 }
 
@@ -116,6 +117,22 @@ export async function loadSentences(
   return lists.flatMap((texts, index) =>
     texts.map((text) => ({ text, kind: files[index]?.kind ?? "" })),
   );
+}
+
+/** All that the administrators can hide: every sentence, and what the branches have. */
+export async function loadHideable(language: string): Promise<readonly Sentence[]> {
+  const folder = `languages/${language}/branches/`;
+  const names = Object.keys(parts).filter((name) => name.startsWith(folder));
+  const [sentences, ...texts] = await Promise.all([
+    loadSentences(language, sentenceKinds(language)),
+    ...names.map(loadText),
+  ]);
+  const pieces = texts.flatMap((text, index) =>
+    recordsOf(text)
+      .flatMap(hideableIn)
+      .map((piece) => ({ text: piece, kind: names[index]?.slice(folder.length) ?? "" })),
+  );
+  return [...sentences, ...pieces];
 }
 
 /** The page that proves each fact, by its sentence. */

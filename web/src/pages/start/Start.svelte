@@ -1,7 +1,7 @@
 <script lang="ts">
   import { go } from "../../app/router.svelte";
   import { LANGUAGES, LAYOUTS, loadLayout } from "../../learn/content";
-  import { systemOf } from "../../learn/layouts";
+  import { recognised, systemOf } from "../../learn/layouts";
   import type { Layout } from "../../learn/types";
   import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";
@@ -50,6 +50,8 @@
   /** What the three keys write, when it is not what stands on them, or when we do not know them. */
   let written = $state.raw<readonly string[]>([]);
   let found = $state.raw<Layout>();
+  /** Somebody would rather press the three keys than believe the browser. */
+  let pressing = $state(false);
 
   const names = $derived<readonly Step[]>([
     { name: languageTitle(language), onchange: () => to("language") },
@@ -84,6 +86,11 @@
   function type(layout: Layout): void {
     app.set("layout", layout.id);
     to("how");
+  }
+
+  function press(): void {
+    pressing = true;
+    to("keyboard");
   }
 
   function begin(after: boolean): void {
@@ -144,10 +151,11 @@
     {/each}
   </Climb>
 {:else if here === "keyboard" || here === "list"}
-  {#await layouts then all}
+  {#await Promise.all([layouts, pressing ? undefined : recognised(LAYOUTS)]) then [all, said]}
     {#if here === "keyboard"}
       <Keys
         layouts={all}
+        recognised={all.find(({ id }) => id === said)}
         onfound={type}
         ondifferent={(keys, layout) => {
           [written, found] = [keys, layout];
@@ -165,7 +173,7 @@
       />
     {:else}
       {#await import("./List.svelte") then { default: List }}
-        <List layouts={all} {written} onfound={type} onkeys={() => to("keyboard")} />
+        <List layouts={all} {written} onfound={type} onkeys={press} />
       {:catch error}
         {broken(error)}
       {/await}

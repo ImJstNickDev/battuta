@@ -40,7 +40,8 @@ Everything stands in `content/languages/<code>/`. [content/README.md](../content
 1. **`language.json`**, first. `keyboards` are the ones that can type everything in it: if yours is not in `content/layouts`, [add it](#add-a-keyboard) now. `stages` are the rows of the path, in order, and only the check reads them.
 2. **What people write on a keyboard without their letters** is `missing` in the same file. Italian has `{ "accent": "'" }`, so `perché` becomes `perche'` on an American keyboard. German would have `{ "ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss" }`, and an entry for each capital, such as `"Ä": "Ae"`. Without a rule, a text with such a letter is left out on that keyboard.
 3. **A space before some marks**, as in `Tu viens ?`, is `"spaced": "?!:;"`.
-4. **The path**, `course.json`. Keep the order of the rows, F and J first, and choose the pairs of keys for your keyboard.
+4. **Vulgar words** go in `"never"`, each in all its forms: then no text can have one by mistake.
+5. **The path**, `course.json`. Keep the order of the rows, F and J first, and choose the pairs of keys for your keyboard.
    - All ids begin with the code: `es.fj`. They never change once released.
    - Names in English are enough. Add your own language next to them.
    - The first units have `stops` of their own, because no word can be written with F and J.
@@ -48,9 +49,9 @@ Everything stands in `content/languages/<code>/`. [content/README.md](../content
    - The section after the rows is called `<code>.words`. Challenges ask for more from there on.
    - Teach the letters that only foreign words have too, as Italian does with J, K, W, X and Y: the branches about code need them.
    - A branch about code is the same in every language: copy it, and change its ids and its names. It needs `/`, `%` and `$` too: teach them with the prices, as English does.
-5. **Words and sentences.** Write them, or take them from a source whose licence allows it. Anything that is not ours has a `<file>.licence.json`, as every book has, and the page about sources shows it. [What was checked for Italian and English](research/content.md) tells you where to look.
-6. **Look at the numbers** that the check prints: for each section the words and the sentences of the poorest unit, then every problem with its line. `not taught yet: D ¿` names the characters that keep texts away from a unit: teach them earlier, or write some texts without them.
-7. **Type it.** Choose the language in the settings of `pnpm dev`, and open these addresses: `/` for the first lesson, `/?as=twentieth` for the middle of the path, `/?as=finished` for the branches, `/type/test:60s` for words of any kind.
+6. **Words and sentences.** Write them, or take them from a source whose licence allows it. Anything that is not ours has a `<file>.licence.json`, as every book has, and the page about sources shows it. [What was checked for Italian and English](research/content.md) tells you where to look.
+7. **Look at the numbers** that the check prints: for each section the words and the sentences of the poorest unit, then every problem with its line. `not taught yet: D ¿` names the characters that keep texts away from a unit: teach them earlier, or write some texts without them.
+8. **Type it.** Choose the language in the settings of `pnpm dev`, and open these addresses: `/` for the first lesson, `/?as=twentieth` for the middle of the path, `/?as=finished` for the branches, `/type/test:60s` for words of any kind.
 
 A test takes about 55 sentences out of the reserve, and three of them place somebody in a season. That is why fewer than 170 are worse than none: the same sentences would come back at once. The server has the sentences inside: build it again to try an official test.
 

@@ -32,6 +32,8 @@ Everything a person types or presses: words, sentences, code, books and keyboard
 
 The list of words is in small letters. Words that always have a capital, such as the English "I", are in the field `capitals` of `language.json`.
 
+`never` has the vulgar words of the language: the check finds them in every text but the books, which are as they were printed.
+
 `spaced` has the marks that want a space before them, as in French: `"?!:;"`.
 
 `missing`, in `language.json`, says what people write where a keyboard lacks a character: `{ "accent": "'", "€": "euro" }`. With `accent`, the one at the end of a word becomes that mark: `perché` is `perche'` on an American keyboard. An accent inside a word has no rule, and the texts that have one stay out.

@@ -1,11 +1,17 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it, test } from "vitest";
 import type { AuditRow } from "../../api/generated/AuditRow";
-import { LANGUAGES, loadSentences, loadSources, sentenceKinds } from "../../learn/content";
+import {
+  LANGUAGES,
+  loadHideable,
+  loadSentences,
+  loadSources,
+  sentenceKinds,
+} from "../../learn/content";
 import { codeOf } from "../../learn/sentences";
 import { chaptersOf, find, type Line, linesOf } from "./book";
 import { cameWith, isOpen } from "./invites";
-import { ACTIONS, said, sentenceIn } from "./log";
+import { ACTIONS, beginningOf, said, sentenceIn } from "./log";
 import { dateOf, dayNamed, dayOf, namesOf, sizeOf } from "./say";
 
 const row = (action: string, subject = ""): AuditRow => ({
@@ -20,14 +26,14 @@ const names = (count: number) => Array.from({ length: count }, (_, index) => `n$
 describe("the book of sentences", () => {
   let lines: Line[];
   beforeAll(async () => {
-    lines = linesOf(await loadSentences("it", sentenceKinds("it")), ["proverbs", "absurd"]);
+    lines = linesOf(await loadHideable("it"), ["proverbs", "absurd"]);
   });
 
   it("has every sentence once, the kinds in their order and the others after them", () => {
     expect(new Set(lines.map(({ code }) => code)).size).toBe(lines.length);
     const kinds = chaptersOf(lines, lines.length).map(({ kind }) => kind);
     expect(kinds.slice(0, 2)).toEqual(["proverbs", "absurd"]);
-    expect(kinds).toContain("early");
+    expect(kinds).toEqual(expect.arrayContaining(["early", "exam", "tongue", "names", "office"]));
     expect(new Set(kinds).size).toBe(kinds.length);
   });
 
@@ -90,6 +96,12 @@ describe("the log", () => {
     expect(sentenceIn(row("sentence_hidden", `it ${code}`))).toEqual(["it", code]);
     expect(sentenceIn(row("contact", "it 12"))).toBeUndefined();
   });
+});
+
+test("the log names a letter by its first words", () => {
+  expect(beginningOf("Il polpo ha tre cuori.")).toBe("Il polpo ha tre cuori.");
+  const letter = `Ciao Marta,\n${"volevo ringraziarti ".repeat(9)}`;
+  expect(beginningOf(letter)).toMatch(/^Ciao Marta, volevo .{30,60}…$/u);
 });
 
 test("an invite is open until it is revoked, late or used up", () => {

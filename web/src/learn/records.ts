@@ -17,6 +17,13 @@ export function recordsOf(text: string): TextRecord[] {
   return records.filter(({ lines }) => lines.length > 0);
 }
 
+/**
+ * What can be hidden by itself, written as in the file. A list of sentences can lose one of them; a
+ * letter, a story and a rhyme are hidden whole.
+ */
+export const hideableIn = ({ lines }: TextRecord): readonly string[] =>
+  lines.every((line) => line.length <= 80 && /[.!?]$/u.test(line)) ? lines : [lines.join("\n")];
+
 /** The records of a book: every line is a paragraph. */
 export const chaptersOf = (text: string) =>
   recordsOf(text).map(({ title, lines }) => ({ title, paragraphs: lines }));

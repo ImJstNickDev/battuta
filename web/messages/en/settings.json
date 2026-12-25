@@ -100,7 +100,7 @@
   "settings_privacy_lead": "Battuta has no ads and doesn’t track you.",
   "settings_privacy_kept": "What’s saved",
   "settings_privacy_typed": "Your exercises",
-  "settings_privacy_typed_how": "The text, the keys you pressed, and when. They stay until you delete them. If you delete the times, they also leave the challenges you’ve sent.",
+  "settings_privacy_typed_how": "The text, the keys you pressed and when, only during exercises. They stay until you delete them. If you delete the times, they also leave the challenges you’ve sent.",
   "settings_privacy_chosen": "Settings and purchases",
   "settings_privacy_chosen_how": "Also tests, challenges and the texts you add. They stay until you delete them, challenges for 60 days at most.",
   "settings_privacy_account": "Your account",

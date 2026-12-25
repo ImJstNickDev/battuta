@@ -37,6 +37,7 @@ import {
   sentencePool,
   sentencesFor,
   type Shelf,
+  shownOf,
   vocabulary,
   wordPool,
 } from "./pools";
@@ -672,15 +673,16 @@ async function loneWords(kitchen: Kitchen): Promise<string[]> {
 async function fromFile(
   kitchen: Kitchen,
 ): Promise<Pick<Text, "lines" | "glue" | "notes"> | undefined> {
-  const { language, unit, stop, allowed, keyboard } = kitchen;
+  const { language, unit, stop, allowed, keyboard, hidden } = kitchen;
   if (!unit.source || !isFile(unit) || !WHOLE.has(stop.kind)) return undefined;
   const shelf = await recordsAt(unit.source.slice(5));
   const written = shelf.code
     ? shelf.records
-    : shelf.records.map((record) => ({
-        ...record,
-        lines: record.lines.map((line) => spelt(line, language, keyboard)),
-      }));
+    : shelf.records.flatMap((record) => {
+        const { title, lines } = shownOf(record, hidden);
+        if (lines.length === 0) return [];
+        return [{ title, lines: lines.map((line) => spelt(line, language, keyboard)) }];
+      });
   // Real code has a sign every six letters or so: too few to learn them.
   if (shelf.code && stop.kind === "mix" && unit.keys.length > 0) return undefined;
   // What the source names has to be typed even where the unit forgot to teach a sign of it.

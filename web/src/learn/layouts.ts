@@ -317,35 +317,41 @@ function likeness({ telling }: LayoutInfo, keys: Keys): number {
   return said.length > 0 ? same.length / said.length : 0;
 }
 
-/**
- * The keyboard that a browser seems to have, by its keys, or else by its languages. Among those
- * that are alike, the one of this system: the others differ only in what AltGr gives.
- */
+/** The heaviest. Among those that are alike, the one of this system. */
+function heaviest(
+  layouts: readonly LayoutInfo[],
+  platform: string,
+  weight: (one: LayoutInfo) => number,
+): string | undefined {
+  const system = systemIn(platform);
+  const near = (one: LayoutInfo) =>
+    one.system === system ? 3 : one.system === "any" ? 2 : one.system === "mac" ? 0 : 1;
+  return layouts
+    .map((one) => ({ one, weight: weight(one) }))
+    .filter((found) => found.weight > 0)
+    .toSorted((a, b) => b.weight - a.weight || near(b.one) - near(a.one))[0]?.one.id;
+}
+
+/** The keyboard that gives these keys, or nothing if we do not have it. */
+const layoutSaid = (layouts: readonly LayoutInfo[], platform: string, keys: Keys | undefined) =>
+  keys &&
+  heaviest(layouts, platform, (one) => {
+    const alike = likeness(one, keys);
+    return alike >= ALIKE ? alike : 0;
+  });
+
+/** The keyboard that a browser seems to have, by its keys, or else by its languages. */
 export function layoutLike(
   layouts: readonly LayoutInfo[],
   platform: string,
   languages: readonly string[],
   keys?: Keys,
 ): string {
-  const system = systemIn(platform);
-  const near = (one: LayoutInfo) =>
-    one.system === system ? 3 : one.system === "any" ? 2 : one.system === "mac" ? 0 : 1;
-  const best = (weight: (one: LayoutInfo) => number) =>
-    layouts
-      .map((one) => ({ one, weight: weight(one) }))
-      .filter((found) => found.weight > 0)
-      .toSorted((a, b) => b.weight - a.weight || near(b.one) - near(a.one))[0]?.one.id;
-
-  const seen =
-    keys &&
-    best((one) => {
-      const alike = likeness(one, keys);
-      return alike >= ALIKE ? alike : 0;
-    });
+  const seen = layoutSaid(layouts, platform, keys);
   if (seen) return seen;
   for (const language of [...languages, "en"]) {
     // "en-GB" is nearer to "en-gb" than to "en".
-    const named = best(({ suggest = [] }) =>
+    const named = heaviest(layouts, platform, ({ suggest = [] }) =>
       Math.max(
         0,
         ...suggest
@@ -360,11 +366,18 @@ export function layoutLike(
 
 const platformOf = ({ userAgentData, platform }: Hints) => userAgentData?.platform || platform;
 
+const keysOf = (hints: Hints) => hints.keyboard?.getLayoutMap?.().catch(() => undefined);
+
 /** The keyboard of this browser, if it says it, or a guess from its language and system. */
 export async function guessLayout(layouts: readonly LayoutInfo[]): Promise<string> {
   const hints: Hints = navigator;
-  const keys = await hints.keyboard?.getLayoutMap?.().catch(() => undefined);
-  return layoutLike(layouts, platformOf(hints), hints.languages, keys);
+  return layoutLike(layouts, platformOf(hints), hints.languages, await keysOf(hints));
+}
+
+/** The keyboard of this browser, only if it says it, as Chromium does. */
+export async function recognised(layouts: readonly LayoutInfo[]): Promise<string | undefined> {
+  const hints: Hints = navigator;
+  return layoutSaid(layouts, platformOf(hints), await keysOf(hints));
 }
 
 /** The system of this browser. */

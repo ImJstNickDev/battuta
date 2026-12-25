@@ -10,6 +10,8 @@
   interface Props {
     /** The keyboards that this computer may have, the guess first. */
     layouts: readonly Layout[];
+    /** What the browser says, where it says it: then nobody has to press the three keys. */
+    recognised: Layout | undefined;
     onfound: (layout: Layout) => void;
     /** The keys have something else written on them. */
     ondifferent: (written: readonly string[], layout: Layout) => void;
@@ -19,26 +21,35 @@
     onback: () => void;
   }
 
-  const { layouts, onfound, ondifferent, onunknown, onlist, onback }: Props = $props();
+  const { layouts, recognised, onfound, ondifferent, onunknown, onlist, onback }: Props = $props();
 
+  // svelte-ignore state_referenced_locally -- another one comes with another question
+  let said = $state.raw(recognised);
   let pressed = $state.raw<readonly Pressed[]>([]);
   let note = $state("");
 
-  const found = $derived(pressed.length === ASKED.length ? layoutOf(pressed, layouts) : undefined);
-  const written = $derived(pressed.map(nameOf));
+  const found = $derived(
+    said ?? (pressed.length === ASKED.length ? layoutOf(pressed, layouts) : undefined),
+  );
+  const written = $derived(said ? namesOn(said) : pressed.map(nameOf));
 
   /** The steps are the keys of the keyboard: the ball goes from the L to the ones after it. */
   const steps = $derived<Step[]>([
-    ...["K", "L", ...written].map((name) => ({ name, key: true })),
-    ...ASKED.slice(pressed.length).map(() => ({ name: "" })),
+    // "Enter" is too long for the large letters.
+    ...["K", "L", ...written].map((name) => ({ name, key: name.length === 1 })),
+    ...ASKED.slice(written.length).map(() => ({ name: "" })),
     { name: m.start_step_keyboard() },
     { name: m.start_step_how() },
   ]);
   const title = $derived(
     found
       ? m.start_same({ keys: inWords(written) })
-      : [m.start_key_first(), m.start_key_second(), m.start_key_third()][pressed.length],
+      : [m.start_key_first(), m.start_key_second(), m.start_key_third()][written.length],
   );
+
+  function namesOn(layout: Layout): string[] {
+    return ASKED.map((_, index) => writtenOn(layout, index) ?? m.hands_enter());
+  }
 
   function nameOf({ code, key }: Pressed, index: number): string {
     if (code === "Enter") return m.hands_enter();
@@ -76,18 +87,24 @@
 
 <Climb
   title={title ?? ""}
-  lead={found ? "" : m.start_key_more()}
+  lead={said ? m.start_list_more() : found ? "" : m.start_key_more()}
   {note}
   {steps}
-  here={2 + pressed.length}
+  here={2 + written.length}
   answer={found ? titleOf(found) : m.start_key_here()}
   label={found ? m.start_yes() : ""}
   onpress={() => found && onfound(found)}
 >
   {#if found}
-    <TextButton label={m.start_same_no()} onpress={() => ondifferent(written, found)} />
+    <TextButton
+      label={m.start_same_no()}
+      onpress={() => {
+        if (said) said = undefined;
+        else ondifferent(written, found);
+      }}
+    />
   {:else}
     <TextButton label={m.start_key_lost()} onpress={onlist} />
-    {#if pressed.length === 0}<TextButton label={m.start_line_back()} onpress={onback} />{/if}
   {/if}
+  {#if pressed.length === 0}<TextButton label={m.start_line_back()} onpress={onback} />{/if}
 </Climb>

@@ -2,14 +2,14 @@
   import { tick } from "svelte";
   import { getAudit } from "../../api/client";
   import type { AuditRow } from "../../api/generated/AuditRow";
-  import { LANGUAGES, loadSentences, sentenceKinds } from "../../learn/content";
+  import { LANGUAGES, loadHideable } from "../../learn/content";
   import { codeOf } from "../../learn/sentences";
   import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";
   import { ownName } from "../account/languages";
   import { Asking } from "./asking.svelte";
   import Frame from "./Frame.svelte";
-  import { said, sentenceIn } from "./log";
+  import { beginningOf, said, sentenceIn } from "./log";
   import Part from "./Part.svelte";
   import { capital, dayOf, timeOf } from "./say";
   import Wrong from "./Wrong.svelte";
@@ -47,7 +47,7 @@
     const next = new Map(sentences);
     for (const { code: language } of LANGUAGES) {
       if (!wanted.has(language)) continue;
-      for (const { text } of await loadSentences(language, sentenceKinds(language)))
+      for (const { text } of await loadHideable(language))
         if (wanted.has(codeOf(text))) next.set(codeOf(text), text);
     }
     sentences = next;
@@ -58,7 +58,7 @@
     if (sentence) {
       // One that a later release has taken away has only its code left.
       const text = sentences.get(sentence[1]);
-      return text ? m.admin_log_quoted({ text }) : sentence[1];
+      return text ? m.admin_log_quoted({ text: beginningOf(text) }) : sentence[1];
     }
     return row.action === "language" ? ownName(row.subject) : row.subject;
   }

@@ -150,6 +150,47 @@ describe("Ledger", () => {
     expect(await disk.look((page) => page.ids("outbox"))).toEqual([]);
   });
 
+  it("keeps a dropped text away after a reset too, whatever arrives first", async () => {
+    const { ledger, post, server } = setUp();
+    const other = new Ledger(new Memory(), USER, () => server.now);
+    const data = { id: "t", title: "Diary", author: "" };
+    await ledger.addEvent({ ...fact, id: "t", kind: "text", data });
+    await ledger.sync(post);
+    await other.sync(post);
+    await ledger.addEvent({ ...fact, id: "drop", kind: "drop", data: { id: "t" } });
+    await ledger.sync(post);
+    // Another device has not heard of it: it erases what is old, then names the text again.
+    await other.addEvent({ ...fact, id: "reset", kind: "reset", data: { before: at + DAY } });
+    await other.addEvent({ ...fact, id: "name", kind: "text", data });
+    await other.sync(post);
+    await ledger.sync(post);
+    for (const one of [ledger, other]) {
+      const { events } = await one.read();
+      expect(new Set(events.map(({ id }) => id))).toEqual(new Set(["drop", "reset"]));
+    }
+  });
+
+  it("starts again after a backup that is restored between two pages", async () => {
+    const { ledger, post, server } = setUp();
+    const fresh = new Ledger(new Memory(), USER, () => server.now);
+    server.page = 3;
+    await ledger.set("theme", "dark");
+    for (const id of ["a", "b", "c", "d", "e", "f"]) await ledger.addRun(run(id));
+    await ledger.sync(post);
+    const backup = structuredClone(server.shelf);
+    // The setting moves behind the page that the other browser is about to read.
+    server.now += 1000;
+    await ledger.set("theme", "light");
+    await ledger.sync(post);
+    let pages = 0;
+    await fresh.sync((request) => {
+      pages += 1;
+      if (pages === 2) server.shelf = backup;
+      return post(request);
+    });
+    expect((await fresh.read()).settings.get("theme")).toBe("dark");
+  });
+
   it("dates a new run after the last reset, even when the clock is behind", async () => {
     const { ledger, post, server } = setUp();
     await ledger.addEvent({ ...fact, id: "reset", kind: "reset", data: { before: at } });

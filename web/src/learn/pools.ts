@@ -15,7 +15,7 @@ import {
 } from "./content";
 import { fingersOn, handsOn, oneHanded } from "./groups";
 import { type Dice, pick, shuffled } from "./random";
-import { type TextRecord, recordsOf } from "./records";
+import { hideableIn, type TextRecord, recordsOf } from "./records";
 import { codeOf } from "./sentences";
 import { fitted, madeOf, spelt } from "./typable";
 import type { Layout, Names, Unit } from "./types";
@@ -602,6 +602,14 @@ export interface Shelf {
   /** What a line is for, when the file says it. */
   readonly notes: ReadonlyMap<string, Names>;
 }
+
+/** A record without what the administrators have hidden. */
+export const shownOf = (record: TextRecord, hidden: ReadonlySet<string>): TextRecord => ({
+  ...record,
+  lines: hideableIn(record)
+    .filter((piece) => !hidden.has(codeOf(piece)))
+    .flatMap((piece) => piece.split("\n")),
+});
 
 /** The records of a source such as `code/rust.txt#1-15`. */
 export async function recordsAt(address: string): Promise<Shelf> {

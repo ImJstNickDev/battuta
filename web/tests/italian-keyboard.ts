@@ -35,6 +35,12 @@ plain("|?^é*ç°§>;:_", PUNCTUATION, { shift: true });
 plain("@#[]€", ["Semicolon", "Quote", "BracketLeft", "BracketRight", "KeyE"]);
 plain("{}", ["BracketLeft", "BracketRight"], { shift: true });
 
+/** As in Firefox and Safari, where no page can ask which keyboard there is. */
+export const sayNoKeyboard = (page: Page): Promise<unknown> =>
+  page.addInitScript(() =>
+    Object.defineProperty(navigator, "keyboard", { value: undefined, configurable: true }),
+  );
+
 /**
  * Presses keys the way an Italian keyboard would, except that nothing can tell
  * Chromium that AltGr is down.
