@@ -33,15 +33,15 @@ The path works offline too. A first visit downloads less than 180 KB.
 
 ## Try it
 
-With Docker and Git, on your own computer:
+With Docker, on your own computer:
 
 ```sh
-git clone https://github.com/ImJstNickDev/battuta.git
-cd battuta
-docker compose -f compose.dev.yml up --build
+docker run --rm -p 8420:8080 -e BATTUTA_URL=http://localhost:8420 -v battuta:/data ghcr.io/imjstnickdev/battuta:latest
 ```
 
-The first build takes some minutes. Then open <http://localhost:8420>: the page asks for a token, which is in the terminal.
+Then open <http://localhost:8420>: the page asks for a token, which is in the terminal. What you do stays in the volume `battuta`.
+
+To build it yourself, clone this repository and run `docker compose -f compose.dev.yml up --build`. The first time takes some minutes.
 
 ## Install it
 

@@ -4,7 +4,7 @@ Battuta is one container with one volume. It serves the web app and the API on p
 
 You need Docker with Compose, a domain that points to your server, and a reverse proxy in Docker. This guide uses [Nginx Proxy Manager](https://nginxproxymanager.com); any other one does the same with [these headers](#another-proxy).
 
-Only want to have a look? `http://localhost` works without HTTPS: clone the repository and run `docker compose -f compose.dev.yml up --build`, then open <http://localhost:8420>. The first build takes some minutes.
+Only want to have a look? `http://localhost` works without HTTPS: the [README](../README.md#try-it) has one command for your own computer.
 
 ## Start
 
@@ -20,7 +20,7 @@ Only want to have a look? `http://localhost` works without HTTPS: clone the repo
 
    | Variable | Meaning |
    | --- | --- |
-   | `BATTUTA_VERSION` | [Release](https://github.com/ImJstNickDev/battuta/releases) to run, such as `1.0.0` |
+   | `BATTUTA_VERSION` | [Release](https://github.com/ImJstNickDev/battuta/releases) to run, such as `0.9.0` |
    | `BATTUTA_URL` | Address people open, such as `https://battuta.example.com`. No path after the domain |
    | `PROXY_NETWORK` | Docker network of the proxy: `docker network ls` lists them. If Nginx Proxy Manager is in a folder called `npm`, it is `npm_default` |
 
@@ -200,10 +200,10 @@ docker compose pull && docker compose up -d
 Every image is signed by the workflow that built it. To check that yours comes from this repository, with the [GitHub CLI](https://cli.github.com):
 
 ```sh
-gh attestation verify oci://ghcr.io/imjstnickdev/battuta:1.0.0 --repo ImJstNickDev/battuta
+gh attestation verify oci://ghcr.io/imjstnickdev/battuta:0.9.0 --repo ImJstNickDev/battuta
 ```
 
-A tag can be moved, a digest cannot. To run exactly what you have checked, write the digest after the version in `.env`: `BATTUTA_VERSION=1.0.0@sha256:…`.
+A tag can be moved, a digest cannot. To run exactly what you have checked, write the digest after the version in `.env`: `BATTUTA_VERSION=0.9.0@sha256:…`.
 
 When a release changes the database, Battuta first makes a backup, with a name that ends in `-upgrade.db`.
 

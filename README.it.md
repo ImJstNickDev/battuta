@@ -33,15 +33,15 @@ Il percorso funziona anche offline. La prima visita scarica meno di 180 KB.
 
 ## Provarla
 
-Con Docker e Git, sul tuo computer:
+Con Docker, sul tuo computer:
 
 ```sh
-git clone https://github.com/ImJstNickDev/battuta.git
-cd battuta
-docker compose -f compose.dev.yml up --build
+docker run --rm -p 8420:8080 -e BATTUTA_URL=http://localhost:8420 -v battuta:/data ghcr.io/imjstnickdev/battuta:latest
 ```
 
-La prima volta ci mette qualche minuto. Poi apri <http://localhost:8420>: la pagina chiede un token, che trovi nel terminale.
+Poi apri <http://localhost:8420>: la pagina chiede un token, che trovi nel terminale. Quello che fai resta nel volume `battuta`.
+
+Per costruirla da te, clona questa repository e lancia `docker compose -f compose.dev.yml up --build`. La prima volta ci mette qualche minuto.
 
 ## Installarla
 
