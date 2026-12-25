@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Battuta",
+  "short_name": "Battuta",
+  "description": "Learn to type without looking at the keyboard.",
+  "description_localized": { "it": "Impara a scrivere senza guardare la tastiera." },
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6c8bf",
+  "theme_color": "#f6c8bf",
+  "categories": ["education", "games"],
+  "icons": [
+    { "src": "/favicon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" },
+    { "src": "/badge.png", "type": "image/png", "sizes": "192x192", "purpose": "monochrome" }
+  ]
+}

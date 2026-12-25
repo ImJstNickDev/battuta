@@ -24,7 +24,7 @@ export async function precompress(folder: string): Promise<void> {
   await Promise.all(files.map(compress));
 }
 
-async function compress(file: string): Promise<void> {
+export async function compress(file: string): Promise<void> {
   const bytes = await readFile(file);
   const [br, gz] = await Promise.all([
     brotli(bytes, {

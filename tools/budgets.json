@@ -1,5 +1,5 @@
 {
-  "firstPages": ["src/pages/path/Path.svelte", "src/pages/lesson/Lesson.svelte"],
+  "firstPages": ["src/pages/start/Start.svelte", "src/pages/lesson/Lesson.svelte"],
   "firstKeyScripts": {
     "limitKB": 120,
     "what": "JavaScript needed before the first key can be typed"

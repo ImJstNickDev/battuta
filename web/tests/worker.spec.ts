@@ -1,0 +1,241 @@
+import type { Page } from "@playwright/test";
+import { expect, PASSWORD, test as base } from "./installation.ts";
+import { Versions } from "./versions.ts";
+
+/** Somebody who has just signed in, on a server that can go away and come back newer. */
+const test = base.extend<{ versions: Versions }>({
+  versions: async ({ installation, context }, use) => {
+    await installation.own();
+    const versions = await Versions.open(installation.address);
+    const data = { name: "Olga", password: PASSWORD };
+    const answer = await context.request.post(`${versions.address}/api/login`, { data });
+    expect(answer.ok()).toBe(true);
+    await use(versions);
+    versions.close();
+  },
+});
+test.use({ serviceWorkers: "allow" });
+test.skip(({ browserName }) => browserName === "webkit", "only looked at in the other two so far");
+
+/** The worker has taken over, and the coming stops are here. */
+const served = (page: Page) =>
+  expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const kept = await Promise.all(
+            (await caches.keys()).map(async (name) => (await caches.open(name)).keys()),
+          );
+          const { controller } = navigator.serviceWorker;
+          return Boolean(controller) && kept.flat().some(({ url }) => url.includes("/early-"));
+        }),
+      { timeout: 15_000 },
+    )
+    .toBe(true);
+
+const script = (page: Page) => page.locator("script[src]").first().getAttribute("src");
+const news = (page: Page, text: string) => page.getByRole("banner").getByText(text);
+const title = (page: Page) => page.getByRole("heading", { level: 1 });
+const field = (page: Page) => page.getByLabel("Type the text here");
+
+/** With the space bar. A page that has just come does not listen: a space too many is a habit. */
+const goOn = async (page: Page, to: RegExp): Promise<void> => {
+  await expect(async () => {
+    await page.keyboard.press("Space");
+    await expect(page).toHaveURL(to, { timeout: 100 });
+  }).toPass({ intervals: [400] });
+};
+
+async function typeStop(page: Page): Promise<void> {
+  await expect(field(page)).toBeFocused();
+  // The echo has its words only in the lines that the ball goes over.
+  const lines = await page.locator(".light p").allTextContents();
+  await page.keyboard.insertText(lines.join(""));
+  await expect(field(page)).toHaveCount(0);
+}
+
+test("a whole day without a network reaches the server", async ({ context, page, versions }) => {
+  test.slow();
+  await page.goto(versions.address);
+  await served(page);
+
+  versions.down = true;
+  await context.setOffline(true);
+  await goOn(page, /fj\.1$/u);
+  for (const next of [/fj\.2$/u, /fj\.3$/u, /fj\.4$/u]) {
+    await typeStop(page);
+    await goOn(page, next);
+  }
+  await page.close();
+
+  const evening = await context.newPage();
+  await evening.goto(versions.address);
+  await expect(news(evening, "The server is not answering")).toBeVisible();
+  await goOn(evening, /fj\.4$/u);
+  await expect(field(evening)).toBeFocused();
+  await evening.keyboard.press("Escape");
+
+  versions.down = false;
+  await context.setOffline(false);
+  await expect(news(evening, "The server is back")).toBeVisible({ timeout: 20_000 });
+  const facts = await context.request.get(`${versions.address}/api/export`);
+  const { runs }: { runs: { place: string }[] } = await facts.json();
+  expect(runs.map(({ place }) => place)).toEqual(["stop:en.fj.1", "stop:en.fj.2", "stop:en.fj.3"]);
+});
+
+test("a page that was never opened says why it is not here", async ({ page, versions }) => {
+  await page.goto(versions.address);
+  await served(page);
+  versions.down = true;
+  await page.getByRole("link", { name: "Speed" }).click();
+  await expect(title(page)).toHaveText("Something went wrong");
+});
+
+test("a new version waits for the end of the stop", async ({ page, versions }) => {
+  await page.goto(versions.address);
+  await served(page);
+  const old = await script(page);
+  await goOn(page, /fj\.1$/u);
+  await expect(field(page)).toBeFocused();
+  await page.keyboard.type((await page.locator("#text").textContent())?.slice(0, 5) ?? "");
+
+  versions.updated = true;
+  await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
+  await expect
+    .poll(() => page.evaluate(() => caches.keys()), { timeout: 15_000 })
+    .toContain("files-next");
+  // Long enough for a page that wants to change by itself.
+  await page.waitForTimeout(1000);
+  await expect(field(page)).toBeFocused();
+  expect(await script(page)).toBe(old);
+  const left = (await page.locator("#text").textContent())?.slice(5) ?? "";
+  await page.keyboard.type(left);
+  await expect(field(page)).toHaveCount(0);
+  await goOn(page, /fj\.2$/u);
+  await expect(field(page)).toBeFocused();
+  expect(await script(page)).not.toBe(old);
+  // Nobody needs the files of the version before any more.
+  const versionsHere = () =>
+    page.evaluate(async () => (await caches.keys()).filter((name) => name.startsWith("files-")));
+  await expect.poll(versionsHere, { timeout: 15_000 }).toEqual(["files-next"]);
+});
+
+test("a page left open finds the parts of the new version", async ({ page, versions }) => {
+  await page.goto(versions.address);
+  await served(page);
+  versions.updated = true;
+  // It was never opened, and by now the server has it under another name.
+  await page.getByRole("link", { name: "Shop" }).click();
+  await expect(title(page)).toHaveText("Shop");
+  await expect(page).toHaveURL(/\/shop$/u);
+});
+
+test("a reminder arrives with the words of the page", async ({
+  page,
+  context,
+  versions,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "only Chromium lets a test send one");
+  await context.grantPermissions(["notifications"], { origin: versions.address });
+  await page.goto(versions.address);
+  await served(page);
+  await page.evaluate(async () => {
+    const words = { title: "One stop", body: "One minute", lang: "en" };
+    const cache = await caches.open("words");
+    await cache.put("/reminder.json", new Response(JSON.stringify(words)));
+  });
+  const browser = await context.newCDPSession(page);
+  const registered = new Promise<string>((resolve) => {
+    browser.on("ServiceWorker.workerRegistrationUpdated", ({ registrations }) => {
+      const mine = registrations.find(({ scopeURL }) => scopeURL.startsWith(versions.address));
+      if (mine) resolve(mine.registrationId);
+    });
+  });
+  await browser.send("ServiceWorker.enable");
+  await browser.send("ServiceWorker.deliverPushMessage", {
+    origin: versions.address,
+    registrationId: await registered,
+    data: "",
+  });
+  const shown = () =>
+    page.evaluate(async () => {
+      const all = await (await navigator.serviceWorker.ready).getNotifications();
+      return all.map((one) => `${one.title}: ${one.body}`);
+    });
+  await expect.poll(shown).toEqual(["One stop: One minute"]);
+});
+
+test("a reminder comes only at the hour that somebody chooses", async ({
+  page,
+  context,
+  versions,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "the others ask with a window of their own");
+  // A browser in a test has no notification service.
+  await page.addInitScript(() => {
+    const endpoint = "https://fcm.googleapis.com/fcm/send/test";
+    const subscription = { endpoint, unsubscribe: () => Promise.resolve(true) };
+    Object.assign(PushManager.prototype, {
+      subscribe: () => Promise.resolve(subscription),
+      getSubscription: () => Promise.resolve(subscription),
+    });
+  });
+  const time = async () => {
+    const answer = await context.request.get(`${versions.address}/api/push`);
+    const info: { time: string | null } = await answer.json();
+    return info.time;
+  };
+  const hour = (name: string) => page.getByRole("radio", { name, exact: true });
+
+  const browser = await context.newCDPSession(page);
+  const { targetInfo } = await browser.send("Target.getTargetInfo");
+  const { browserContextId } = targetInfo;
+  const permit = (setting: "denied" | "prompt" | "granted") =>
+    browser.send("Browser.setPermission", {
+      permission: { name: "notifications" },
+      setting,
+      origin: versions.address,
+      ...(browserContextId && { browserContextId }),
+    });
+
+  await permit("denied");
+  await page.goto(`${versions.address}/settings/account`);
+  await expect(page.getByText("The browser blocks notifications")).toBeVisible();
+  // The page notices by itself what somebody changes in the browser.
+  await permit("prompt");
+  await expect(page.getByText("The browser will ask")).toBeVisible();
+  // Closed without an answer.
+  await page.evaluate(() => {
+    Notification.requestPermission = () => Promise.resolve("default");
+  });
+  await hour("7 PM").click();
+  await expect(page.getByText("Without the browser’s permission")).toBeVisible();
+  await expect(hour("Never")).toBeChecked();
+  expect(await time()).toBeNull();
+  await permit("granted");
+  await page.evaluate(() => {
+    Notification.requestPermission = () => Promise.resolve("granted");
+  });
+  await hour("7 PM").click();
+  await expect.poll(time).toBe("19:00");
+  await expect(page.getByText(/The next one comes (today|tomorrow) at 7 PM/u)).toBeVisible();
+  await page.reload();
+  await expect(hour("7 PM")).toBeChecked();
+  await hour("Never").click();
+  await expect.poll(time).toBeNull();
+});
+
+test("every part of the app can be kept at once", async ({ page, versions }) => {
+  await page.goto(`${versions.address}/settings/data`);
+  await page.getByRole("button", { name: "Download the rest" }).click({ timeout: 15_000 });
+  await expect(page.getByText("Everything is here")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: "Keep only what is needed" })).toBeFocused();
+  versions.down = true;
+  await page.getByRole("link", { name: "Speed" }).click();
+  await expect(title(page)).not.toHaveText("Something went wrong");
+  // What somebody wears has no hash in its name.
+  const ball = page.evaluate(async () => (await fetch("/looks/ball.melon.svg")).ok);
+  expect(await ball).toBe(true);
+});

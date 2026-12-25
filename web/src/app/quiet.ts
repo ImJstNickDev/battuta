@@ -1,0 +1,68 @@
+/** What can wait until nobody is waiting: the first page is there, and works. */
+import { branchPathOf } from "../learn/path";
+import { textFor } from "../learn/texts";
+import type { Course, Unit } from "../learn/types";
+import { app } from "../state/app.svelte";
+import { renewReminder } from "./reminder";
+import { canServe, serve, settle } from "./worker";
+
+/** Units ahead whose texts are kept: about a week of practice. */
+const AHEAD = 5;
+
+export async function settleDown(): Promise<void> {
+  if (canServe) {
+    // A browser can refuse it, with the rest of the storage.
+    await serve().then(loadAhead).then(settle).catch(console.error);
+  }
+  const me = app.info?.me;
+  if (me && app.online) await renewReminder(me.id);
+}
+
+/** Somebody may be typing by now. Safari knows no idle time. */
+const idle = (): Promise<unknown> =>
+  new Promise((resolve) => {
+    if ("requestIdleCallback" in window) requestIdleCallback(resolve);
+    else setTimeout(resolve, 200);
+  });
+
+/**
+ * Loads what the coming stops are made of, so that it is here when the network is not. A text
+ * asks for its parts by itself: the shortest one is enough.
+ */
+async function loadAhead(): Promise<void> {
+  const { path, layout } = app;
+  if (!path || !layout) return;
+  const { course } = path;
+  for (const unit of await unitsAhead(course)) {
+    // Two stops of the same kind are made of the same parts.
+    const kinds = new Map(unit.stops.map((stop) => [stop.kind, stop]));
+    for (const stop of kinds.values()) {
+      await idle();
+      const request = { course, unit, stop, layout, usual: 1, seed: 0, slow: [] };
+      await textFor({ ...request, hidden: new Set() });
+    }
+  }
+}
+
+/** The units to come: of the path, or of the branch that is open after it. */
+export async function unitsAhead(course: Course): Promise<readonly Unit[]> {
+  const { path, settings, runs, events } = app;
+  const id = path?.finished && settings.branch[course.language];
+  const branch = course.branches.find((one) => one.id === id);
+  if (branch?.book) await openBook(branch.book);
+  const units = branch ? branch.units : course.units;
+  const now = branch ? branchPathOf(course, branch, runs, events) : path;
+  if (!now || now.finished) return [];
+  const from = units.indexOf(now.unit);
+  return units.slice(from, from + AHEAD);
+}
+
+/** The chapter that somebody is reading, and the next one. */
+async function openBook(id: string): Promise<void> {
+  const { bookmarkOf, loadBook, progressOf } = await import("../learn/books");
+  const mark = bookmarkOf(id, app.runs);
+  const book = await loadBook(id, mark);
+  const behind = book.chapters.slice(0, progressOf(book, mark).chapter + 1);
+  const paragraph = behind.reduce((sum, { count }) => sum + count, 0);
+  await loadBook(id, { paragraph, character: 0 });
+}

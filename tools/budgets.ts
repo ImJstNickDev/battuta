@@ -10,38 +10,17 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 import budgets from "./budgets.json" with { type: "json" };
-
-interface Chunk {
-  file: string;
-  isEntry?: boolean;
-  imports?: string[];
-  css?: string[];
-  assets?: string[];
-}
+import { chunksOf, filesFor, namedBy } from "./manifest.ts";
 
 const DIST = process.argv[2] ?? "web/dist";
-const manifest: Record<string, Chunk> = JSON.parse(
-  readFileSync(join(DIST, ".vite/manifest.json"), "utf8"),
-);
 
 /**
  * The files a first visit needs: what the page names, the pages that somebody meets before the
  * first key, and everything that those import. Any other part loaded with `import()` waits.
  */
 function firstLoad(): Set<string> {
-  const page = readFileSync(join(DIST, "index.html"), "utf8");
-  const named = Array.from(page.matchAll(/(?:src|href)="\/([^"]+)"/g), ([, file]) => file ?? "");
-  const files = new Set<string>(["index.html"]);
-  const visit = (name: string) => {
-    const chunk = manifest[name];
-    if (!chunk) throw new Error(`${name} is not in the built app: correct tools/budgets.json`);
-    if (files.has(chunk.file)) return;
-    for (const file of [chunk.file, ...(chunk.css ?? []), ...(chunk.assets ?? [])]) files.add(file);
-    chunk.imports?.forEach(visit);
-  };
-  for (const [name, chunk] of Object.entries(manifest)) if (chunk.isEntry) visit(name);
-  budgets.firstPages.forEach(visit);
-  return new Set([...files, ...named]);
+  const named = namedBy(readFileSync(join(DIST, "index.html"), "utf8"));
+  return new Set(["index.html", ...named, ...filesFor(DIST, budgets.firstPages)]);
 }
 
 function downloadSize(file: string): number {
@@ -61,7 +40,7 @@ const worn = readdirSync(DIST, { recursive: true, encoding: "utf8" }).filter(
 );
 /** What the first lesson asks for after its page: the parts are not in the graph of the pages. */
 const firstTexts = new Map<string, string[]>();
-for (const [name, { file }] of Object.entries(manifest)) {
+for (const [name, { file }] of Object.entries(chunksOf(DIST))) {
   const [, language = ""] = /content\/languages\/([^/]+)\/(?:course|early)$/u.exec(name) ?? [];
   if (language) firstTexts.set(language, [...(firstTexts.get(language) ?? []), file]);
 }
