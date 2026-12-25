@@ -1,0 +1,7 @@
+{
+  "title": "The most frequent English words in books of 2010-2019",
+  "author": "Google Books Ngram Corpus (version 3, 20200217), by Google; cleaned list google-books-ngram-frequency, by orgtre",
+  "url": "https://github.com/orgtre/google-books-ngram-frequency",
+  "licence": "CC-BY-3.0",
+  "changes": "Shortened from 10,000 entries to 6,000. About 160 everyday words from the lower part of the list, such as numbers, food, animals and things in the house, were kept in place of rarer ones that come just before the cut. The counts became frequencies per million words, rounded to one decimal, over the size of the corpus that follows from the shares in the list (about 266.67 billion words). Capitalised entries were merged with the plain ones, and names of places and other words always written with a capital were removed. Also removed after reading: abbreviations, prefixes and fragments, words of other languages, most words about war, religion or political ideologies, and vulgar, sexual, violent or insulting words. Pronoun contractions with 's, 'm, 're, 've, 'll and 'd (it's, I'm, you're) were added, with their counts from the list of pairs of words of the same source. The cumulative shares were left out. Corpus: https://storage.googleapis.com/books/ngrams/books/datasetsv3.html"
+}

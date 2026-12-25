@@ -1,0 +1,428 @@
+# Capitali del Nord
+Reykjavik è la capitale dell'Islanda.
+A Helsinki, d'inverno, il mare può gelare.
+Stoccolma è costruita su quattordici isole.
+Oslo sta in fondo a un lungo fiordo.
+Da Copenaghen si arriva in Svezia in treno.
+Tallinn guarda Helsinki dall'altra parte del golfo.
+Riga, in Lettonia, è piena di palazzi Art Nouveau.
+La capitale della Lituania è Vilnius, non Kaunas.
+# Capitali d'Europa
+Il Danubio bagna Vienna, Bratislava, Budapest e Belgrado.
+Prima di Varsavia, la capitale polacca era Cracovia.
+A Berna il fiume Aare gira intorno al centro storico.
+Lubiana ha un drago nello stemma e altri su un ponte.
+Skopje ha un antico ponte di pietra sul Vardar.
+A Lisbona il Tago incontra l'oceano.
+Atene è molto più antica di Roma.
+Da Bruxelles ad Amsterdam ci sono circa due ore di treno.
+# Capitali d'Asia
+Una volta Tokyo si chiamava Edo.
+Kuala Lumpur ha due torri gemelle alte 452 metri.
+Il nome completo di Bangkok supera le cento lettere.
+Kathmandu si trova in una valle del Nepal.
+Thimphu, in Bhutan, è una capitale senza semafori.
+Hanoi è la capitale del Vietnam, Vientiane del Laos.
+Nessuna capitale al mondo è fredda come Ulan Bator.
+Dal lungomare di Baku si vede il Mar Caspio.
+# Capitali d'Africa
+Nairobi ha un parco con leoni e giraffe.
+Le piramidi di Giza sono alle porte del Cairo.
+Windhoek è la capitale della Namibia.
+Addis Abeba si trova a più di 2300 metri di altezza.
+Kinshasa e Brazzaville si guardano dalle rive del Congo.
+Kampala, in Uganda, è vicina al lago Vittoria.
+Kigali, in Ruanda, sta nel paese delle mille colline.
+La capitale del Marocco è Rabat, non Casablanca.
+# Capitali delle Americhe
+La capitale del Canada è Ottawa, non Toronto.
+Washington si trova sul fiume Potomac.
+Città del Messico è nata sopra un lago.
+Quito è a due passi dall'equatore.
+Bogotà si trova a circa 2600 metri di altezza.
+Kingston, in Giamaica, ha un grande porto naturale.
+Montevideo e Buenos Aires stanno sullo stesso estuario.
+Brasilia fu costruita in meno di quattro anni.
+# Capitali dell'Oceania
+La capitale dell'Australia è Canberra, non Sydney.
+Wellington è una delle città più ventose del mondo.
+Suva è la capitale delle Figi, Apia quella delle Samoa.
+Port Moresby è la capitale della Papua Nuova Guinea.
+Il parlamento di Nauru si trova a Yaren.
+Honiara è sull'isola di Guadalcanal.
+Nuku'alofa, a Tonga, si scrive con l'apostrofo.
+Majuro, nelle isole Marshall, è un atollo sottilissimo.
+# Grandi città dell'Asia
+Shanghai è attraversata dal fiume Huangpu.
+Osaka è famosa in Giappone per il cibo di strada.
+Kyoto è stata capitale per più di mille anni.
+Hong Kong vuol dire "porto profumato".
+A Xi'an c'è l'esercito di terracotta.
+Fino al 1995 Mumbai si chiamava Bombay.
+Almaty, in Kazakistan, è famosa per le mele.
+Istanbul sta su due continenti.
+Samarcanda era una tappa della Via della Seta.
+# Grandi città del Nord America
+New York ha cinque distretti, da Brooklyn al Bronx.
+A Chicago il fiume scorre al contrario dal 1900.
+San Francisco è costruita su decine di colline.
+Montreal prende il nome dal monte Royal.
+Vancouver ha il mare davanti e le montagne dietro.
+Las Vegas sta in mezzo al deserto del Mojave.
+Il jazz è nato a New Orleans, sul Mississippi.
+Milwaukee si affaccia sul lago Michigan, come Chicago.
+# Dall'Australia alla Nuova Zelanda
+Il teatro dell'opera di Sydney sembra una nave a vela.
+Melbourne ha la rete di tram più estesa del mondo.
+Perth è più vicina a Giacarta che a Sydney.
+Darwin porta il nome di un celebre naturalista.
+Adelaide è circondata da un anello di parchi.
+Hobart è il capoluogo della Tasmania.
+Alice Springs è nel cuore rosso dell'Australia.
+Auckland è costruita su una cinquantina di vulcani.
+Queenstown si affaccia sul lago Wakatipu.
+# Fiumi d'Europa
+Il Danubio tocca dieci paesi e quattro capitali.
+Il fiume più lungo d'Europa è il Volga.
+Il Reno nasce in Svizzera e finisce nel Mare del Nord.
+Il Tamigi attraversa Oxford, Windsor e Londra.
+La Vistola passa per Cracovia e per Varsavia.
+Heidelberg si specchia nel fiume Neckar.
+La Loira è il fiume dei castelli.
+Il Po nasce dal Monviso e attraversa Torino.
+Lungo il Douro, in Portogallo, si coltiva la vite.
+# Fiumi d'Asia
+Il fiume Yangtze è il più lungo dell'Asia.
+Il Mekong tocca sei paesi, dalla Cina al Vietnam.
+Il Gange nasce dai ghiacciai dell'Himalaya.
+Huang He vuol dire "fiume giallo".
+Il fiume Kwai, in Thailandia, è famoso per un ponte.
+Il Tigri attraversa Baghdad.
+L'Irrawaddy attraversa il Myanmar da nord a sud.
+La Lena e l'Enisej scorrono verso l'Artico.
+# Fiumi d'Africa
+Nilo Bianco e Nilo Azzurro si uniscono a Khartoum.
+Il Congo attraversa l'equatore due volte.
+Lo Zambesi forma le cascate Vittoria.
+L'Okavango non arriva mai al mare.
+Il Limpopo divide il Sudafrica dallo Zimbabwe.
+Il fiume Orange nasce nel Lesotho e va verso ovest.
+Il Niger disegna una grande curva ai margini del Sahara.
+Il fiume Kwanza ha dato il nome alla moneta dell'Angola.
+# Fiumi delle Americhe
+Il Mississippi nasce dal lago Itasca, nel Minnesota.
+Lo Yukon scorre dal Canada all'Alaska.
+Il Colorado ha scavato il Grand Canyon.
+L'Hudson sfocia nel porto di New York.
+Il fiume più lungo del Canada è il Mackenzie.
+L'Orinoco scorre tra il Venezuela e la Colombia.
+A Iquitos, in Perù, si arriva solo in barca o in aereo.
+Vicino a Manaus il Rio Negro incontra acque più chiare.
+# Laghi del mondo
+Il lago Bajkal è il più profondo del mondo.
+Il Titicaca si trova tra il Perù e la Bolivia.
+Il lago Vittoria tocca Kenya, Uganda e Tanzania.
+Il lago di Como ha la forma di una Y rovesciata.
+Nel Loch Ness nessuno ha mai trovato Nessie.
+Il lago Tanganica è lungo più di 600 chilometri.
+In Finlandia ci sono più di 180 mila laghi.
+Nel lago Malawi vivono centinaia di specie di pesci.
+Nelle acque profonde del lago Kivu c'è molto metano.
+# Himalaya e Karakorum
+L'Everest è alto quasi 8849 metri.
+Il K2 fu scalato nel 1954 da una spedizione italiana.
+Il Kangchenjunga è la terza montagna del mondo.
+Hillary e Tenzing Norgay salirono sull'Everest nel 1953.
+Gli ottomila sono quattordici: uno è il Makalu.
+Il Lhotse è attaccato all'Everest.
+Nanga Parbat vuol dire "montagna nuda".
+In Nepal l'Everest si chiama Sagarmatha.
+Lo Yeti è il mistero più famoso dell'Himalaya.
+# Le Alpi
+Il Monte Bianco supera i 4800 metri.
+Per gli svizzeri il Cervino è il Matterhorn.
+L'Eiger e la Jungfrau svettano sopra Grindelwald.
+Il Gran Paradiso è tutto in territorio italiano.
+La Marmolada è la regina delle Dolomiti.
+Edward Whymper salì per primo sul Cervino nel 1865.
+La cima più alta dell'Austria è il Grossglockner.
+Il monte Triglav è sulla bandiera della Slovenia.
+# Montagne del mondo
+Il Kilimangiaro ha i ghiacciai vicino all'equatore.
+La vetta più alta delle Americhe è l'Aconcagua.
+La montagna più alta del Canada è il Logan, nello Yukon.
+Il Kosciuszko, in Australia, è alto 2228 metri.
+Machu Picchu vuol dire "vecchia montagna".
+Il Kenya prende il nome da una montagna.
+Il Ben Nevis, in Scozia, è spesso tra le nuvole.
+Il Toubkal è la cima più alta del Marocco.
+L'Elbrus, nel Caucaso, ha due cime.
+# Vulcani
+Il Fujiyama ha un cono quasi perfetto.
+L'Etna è il vulcano attivo più alto d'Europa.
+Il boato del Krakatoa si sentì a 4800 chilometri.
+Il Kilauea è uno dei vulcani più attivi delle Hawaii.
+Surtsey è un'isola islandese nata da un vulcano nel 1963.
+Il Popocatepetl si vede da Città del Messico.
+Dalla base in fondo al mare il Mauna Kea batte l'Everest.
+Sotto il parco di Yellowstone c'è un vulcano enorme.
+Lo Stromboli erutta quasi senza sosta da secoli.
+# Isole del Mediterraneo
+L'isola di Krk, in Croazia, non ha vocali nel nome.
+A Creta c'è il palazzo di Cnosso.
+Da Brindisi si prende il traghetto per Corfù.
+Djerba è un'isola tunisina di sabbia e palme.
+Ajaccio è il capoluogo della Corsica.
+Ibiza e Formentera sono vicine di casa.
+Santorini è quel che resta di un antico vulcano.
+Lampedusa è più vicina alla Tunisia che alla Sicilia.
+# Isole dell'Atlantico
+Nelle Faroe ci sono più pecore che abitanti.
+A Tenerife c'è il Teide, la cima più alta di Spagna.
+Madeira è portoghese ed è famosa per il vino.
+Un ponte collega l'isola di Skye al resto della Scozia.
+L'isola di Jersey ha dato il nome a un tessuto.
+Key West è più vicina a Cuba che a Miami.
+Le Azzorre sono nove isole in mezzo all'oceano.
+Terranova è una grande isola del Canada.
+# Isole del Pacifico
+L'Isola di Pasqua si chiama anche Rapa Nui.
+Maui, Kauai e Oahu sono isole delle Hawaii.
+Sull'isola di Yap si usavano enormi monete di pietra.
+Alle Galapagos vivono iguane che sanno nuotare.
+Hokkaido è la grande isola fredda del Giappone.
+Okinawa ha spiagge bianche e barriere coralline.
+Bora Bora e Tahiti sono in Polinesia.
+Kiritimati è "Christmas" scritto nella lingua del posto.
+Vanuatu è fatto di circa ottanta isole.
+# Deserti
+Il Sahara è grande quasi quanto gli Stati Uniti.
+Nel Gobi, d'inverno, può nevicare sulle dune.
+Il Kalahari copre gran parte del Botswana.
+L'albero di Joshua, nel Mojave, è una yucca gigante.
+In certi punti dell'Atacama non piove quasi mai.
+Il Namib è forse il deserto più antico del mondo.
+Il Wadi Rum, in Giordania, sembra il suolo di Marte.
+Il Taklamakan, in Cina, è un mare di dune.
+Anche l'Antartide è un deserto, ma di ghiaccio.
+# Mari
+Il Baltico è un mare poco salato.
+Il Mar Giallo si trova tra la Cina e la Corea.
+Il Mar dei Sargassi non ha coste.
+Il Mar di Barents porta il nome di Willem Barents.
+Il Mare del Nord separa la Scozia dalla Norvegia.
+Nel Mar di Weddell, in Antartide, vivono molte foche.
+Il canale di Kiel collega il Baltico al Mare del Nord.
+Il Mar Ionio bagna la Calabria, la Puglia e la Grecia.
+Il Mar Morto, in realtà, è un lago salatissimo.
+# Regioni d'Italia
+La regione più piccola d'Italia è la Valle d'Aosta.
+Abruzzo e Molise si sono separati nel 1963.
+In Umbria non c'è il mare, ma c'è il lago Trasimeno.
+Il Friuli Venezia Giulia confina con Austria e Slovenia.
+In Sardegna ci sono più pecore che abitanti.
+In Trentino-Alto Adige si parla anche ladino.
+Il capoluogo della Basilicata è Potenza, non Matera.
+In Puglia, ad Alberobello, si può dormire in un trullo.
+# Province d'Italia
+Belluno, Treviso e Vicenza sono tutte in Veneto.
+Da Lecce a Bolzano ci sono più di mille chilometri.
+Quella di Cuneo è chiamata la Provincia Granda.
+Mantova è circondata da tre laghi.
+La sigla di Reggio Emilia è RE, quella di Rieti è RI.
+Forlì e Cesena stanno insieme nella sigla FC.
+Verbania è sul lago Maggiore, Lecco su quello di Como.
+A Crotone insegnava Pitagora.
+# Regioni d'Europa
+La Baviera ha per capitale Monaco.
+Nello Yorkshire si mangia lo Yorkshire pudding.
+Lo Jutland è la parte continentale della Danimarca.
+Siviglia è la capitale dell'Andalusia.
+Innsbruck è la capitale del Tirolo austriaco.
+In Galles c'è un paese con un nome di 58 lettere.
+Il Kent è chiamato il giardino d'Inghilterra.
+In Transilvania i boschi sono pieni di orsi.
+In Lapponia le renne attraversano la strada con calma.
+# Stati americani
+Il Kentucky è famoso per i suoi cavalli.
+Nel Wyoming vivono circa 600 mila persone.
+Gli Stati Uniti comprarono l'Alaska nel 1867.
+Il New Jersey sta di fronte a Manhattan.
+Il Wisconsin è lo stato del formaggio.
+In Arkansas la esse finale non si pronuncia.
+Il Texas è più grande della Francia.
+Il Kansas è la terra dei campi di grano.
+Lo stato di Washington è lontano dalla capitale.
+# In treno in Italia
+Da Milano a Bologna, in treno, ci vuole circa un'ora.
+Per le Cinque Terre si può scendere a Vernazza.
+A Villa San Giovanni il treno sale sul traghetto.
+Da Domodossola un trenino porta a Locarno.
+Un trenino rosso va da Tirano a Sankt Moritz.
+A Orte si cambia per Terni e Spoleto.
+La vecchia Porrettana collega Bologna e Pistoia.
+Il treno da Verona a Innsbruck passa per il Brennero.
+# In treno in Europa
+Da Londra a Parigi si passa sotto la Manica.
+Il treno da Monaco a Vienna passa per Salisburgo e Linz.
+Tra Praga e Dresda la ferrovia segue a lungo l'Elba.
+Da Oslo a Bergen si attraversa un altopiano innevato.
+Jungfraujoch è la stazione più alta d'Europa.
+Da Madrid a Siviglia ci vogliono circa due ore e mezza.
+Il treno per Mallaig attraversa le Highlands scozzesi.
+A Wuppertal i vagoni viaggiano appesi a una rotaia.
+# In treno in Giappone
+Da Kyoto a Osaka in treno ci vuole mezz'ora.
+Lo Shinkansen da Tokyo a Osaka ferma a Nagoya e a Kyoto.
+La linea Yamanote gira in tondo dentro Tokyo.
+Shinjuku è la stazione più affollata del mondo.
+Vicino a Hiroshima c'è il traghetto per Miyajima.
+Per vedere il monte Fuji si può scendere a Kawaguchiko.
+Il treno per Hokkaido passa in un tunnel sotto il mare.
+Alla stazione si compra l'ekiben, il pranzo da viaggio.
+# Grandi viaggi in treno
+La Transiberiana va da Mosca a Vladivostok.
+Da Toronto a Vancouver si dorme in treno quattro notti.
+Tra Sydney e Perth c'è l'immensa pianura di Nullarbor.
+L'Orient Express andava da Parigi a Istanbul.
+Il trenino di Darjeeling sale tra le piantagioni di tè.
+Dal Cairo ad Assuan si viaggia lungo il Nilo.
+Da Cuzco si va in treno verso Machu Picchu.
+Da Nairobi a Mombasa ci vogliono cinque o sei ore.
+# Stazioni e metropolitane
+La metropolitana di Londra è la più antica: è del 1863.
+Waterloo, Victoria e Paddington sono stazioni di Londra.
+A New York il soffitto di Grand Central è pieno di stelle.
+A Parigi, per Lille, si parte dalla Gare du Nord.
+A Stoccolma la metropolitana è una galleria d'arte.
+A Napoli la stazione Toledo sembra il fondo del mare.
+La prima linea di Budapest è del 1896.
+A Mosca le stazioni hanno marmi e lampadari.
+A Tokyo i treni della linea Ginza sono gialli.
+# Cognomi d'Europa
+Schmidt, in tedesco, vuol dire "fabbro".
+Anche il polacco Kowalski viene dalla parola "fabbro".
+O'Connor e O'Brien sono cognomi irlandesi.
+Nei cognomi scozzesi Mac vuol dire "figlio di".
+In Slovenia il cognome più diffuso è Novak.
+In Ungheria il cognome si dice prima del nome.
+Papadopoulos, in Grecia, è il figlio del prete.
+Jansen, Bakker e De Vries sono cognomi olandesi.
+In Galles ci sono tanti Jones, Williams e Davies.
+# Cognomi dell'Asia
+In Corea una persona su cinque si chiama Kim.
+Wang e Li sono i cognomi più diffusi in Cina.
+In Giappone ci sono tanti Sato, Suzuki e Takahashi.
+Yamamoto vuol dire "ai piedi della montagna".
+Il cognome più comune in Vietnam è Nguyen.
+Patel è un cognome tipico del Gujarat, in India.
+Tanaka vuol dire "in mezzo alla risaia".
+In Indonesia molte persone hanno un nome solo.
+# Cognomi italiani
+Rossi è il cognome più diffuso in Italia.
+A Napoli il cognome più comune è Esposito.
+Ferrari, Fabbri e Magnani battevano il ferro.
+In Sardegna ci sono tanti Sanna, Piras e Melis.
+In Veneto si incontrano gli Zanin e i Trevisan.
+Hofer e Mair sono cognomi dell'Alto Adige.
+Russo è frequente in Sicilia e in Campania.
+A Milano, sui citofoni, si legge spesso Colombo.
+# Nomi di persona dal mondo
+Yuki, in giapponese, può voler dire "neve".
+Kofi, in Ghana, è un bambino nato di venerdì.
+Il nome Xavier viene da un castello della Navarra.
+Ian, Sean, Juan, Ivan e Jean vogliono dire Giovanni.
+Noor, in arabo, vuol dire "luce".
+Olga e Helga hanno la stessa origine.
+Katja e Anja si scrivono con la lettera J.
+Wanda è un nome arrivato dalla Polonia.
+Kai, alle Hawaii, vuol dire "mare".
+# Compositori
+Johann Sebastian Bach ebbe venti figli.
+Wolfgang Amadeus Mozart nacque a Salisburgo.
+Ludwig van Beethoven nacque a Bonn, sul Reno.
+Fryderyk Chopin era nato vicino a Varsavia.
+Richard Wagner fece costruire un teatro a Bayreuth.
+Franz Joseph Haydn scrisse più di cento sinfonie.
+Antonio Vivaldi era un prete dai capelli rossi.
+Giuseppe Verdi nacque alle Roncole, vicino a Busseto.
+Il vero nome di Duke Ellington era Edward Kennedy.
+# Pittori
+Vincent van Gogh dipinse i girasoli ad Arles.
+Jan Vermeer visse a Delft, in Olanda.
+Frida Kahlo dipinse più di cinquanta autoritratti.
+Vasilij Kandinskij nacque a Mosca.
+Edvard Munch dipinse L'urlo nel 1893.
+Gustav Klimt usava vere foglie d'oro.
+Hokusai disegnò la grande onda di Kanagawa.
+Rembrandt van Rijn dipinse la Ronda di notte.
+Artemisia Gentileschi nacque a Roma nel 1593.
+# Scienziati
+Marie Curie nacque a Varsavia e vinse due premi Nobel.
+Isaac Newton nacque a Woolsthorpe, in Inghilterra.
+Keplero capì che le orbite dei pianeti sono ellissi.
+Charles Darwin viaggiò quasi cinque anni sul Beagle.
+Niels Bohr vinse il Nobel, e poi anche suo figlio Aage.
+James Clerk Maxwell studiò gli anelli di Saturno.
+Katherine Johnson calcolava orbite per la NASA.
+Rosalind Franklin fotografò il DNA con i raggi X.
+Einstein lavorò all'ufficio brevetti di Berna.
+# Esploratori
+Roald Amundsen arrivò al Polo Sud nel 1911.
+James Cook fece tre viaggi nel Pacifico.
+Vitus Bering era danese, ma navigava per la Russia.
+Shackleton perse la nave, ma salvò il suo equipaggio.
+La Tasmania prende il nome da Abel Tasman.
+Marco Polo tornò a Venezia dopo ventiquattro anni.
+Ibn Battuta partì da Tangeri nel 1325.
+Nellie Bly fece il giro del mondo in 72 giorni.
+Zheng He portò le sue navi dalla Cina all'Africa.
+# Pianeti
+Mercurio è il pianeta più vicino al Sole.
+Su Venere un giorno dura più di un anno.
+Olympus Mons, su Marte, è alto più di 20 chilometri.
+Giove ha una macchia rossa più grande della Terra.
+William Herschel scoprì Urano nel 1781.
+Nettuno fu trovato prima con i calcoli che col telescopio.
+Plutone è un pianeta nano dal 2006.
+Anche Haumea, Makemake ed Eris sono pianeti nani.
+La fascia di Kuiper sta oltre l'orbita di Nettuno.
+# Lune
+Titano, una luna di Saturno, ha laghi di metano.
+Io, una luna di Giove, è piena di vulcani.
+Sotto i ghiacci di Europa c'è forse un oceano.
+Ganimede è più grande di Mercurio.
+Le due lune di Marte si chiamano Fobos e Deimos.
+Molte lune di Urano hanno nomi presi da Shakespeare.
+Encelado lancia getti d'acqua nello spazio.
+Tritone gira al contrario intorno a Nettuno.
+Caronte è grande circa la metà di Plutone.
+# Strumenti musicali
+L'ukulele delle Hawaii discende da chitarre portoghesi.
+La balalaika russa ha la cassa a triangolo.
+Il sitar viene dall'India, la kora dall'Africa.
+Il didgeridoo viene dal nord dell'Australia.
+Il koto giapponese ha di solito tredici corde.
+Il djembe è un tamburo dell'Africa occidentale.
+Il banjo americano ha origini africane.
+Il belga Adolphe Sax inventò il sassofono.
+La kalimba si suona con i pollici.
+# Parole nate da un luogo
+I jeans devono il nome alla città di Genova.
+Il bikini ha il nome di un atollo del Pacifico.
+La maratona ricorda la corsa da Maratona ad Atene.
+La moka deve il nome a un porto dello Yemen.
+La cravatta deve il nome ai croati.
+L'hamburger si chiama così per la città di Amburgo.
+Il rugby è nato nella cittadina inglese di Rugby.
+Il cachemire deve il nome al Kashmir, terra di capre.
+Un ballo degli anni Venti ha il nome di Charleston.
+# Parchi e cascate
+Il Niagara scorre tra il Canada e gli Stati Uniti.
+Il Salto Angel, in Venezuela, è alto quasi mille metri.
+Yosemite, in California, ha cascate e sequoie.
+Yellowstone è un parco nazionale dal 1872.
+Nel parco Kruger vivono leoni, elefanti e rinoceronti.
+A Banff e a Jasper, in Canada, si possono vedere gli orsi.
+Il parco di Plitvice, in Croazia, ha sedici laghi.
+Ngorongoro, in Tanzania, è un cratere pieno di animali.
