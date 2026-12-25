@@ -103,7 +103,7 @@ function wordsFrom(
   if (from) return Number(to) <= common.length ? common.slice(Number(from) - 1, Number(to)) : [];
   if (detail.startsWith("with:")) {
     const groups = detail.slice(5).split(",");
-    return words.filter((word) => groups.some((group) => word.includes(group)));
+    return words.filter((word) => groups.some((group) => ` ${word} `.includes(group)));
   }
   const tests: Record<string, (word: string) => boolean> = {
     early: () => true,

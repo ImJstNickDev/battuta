@@ -230,12 +230,99 @@ describe("textFor", () => {
   });
 
   it("asks only for the new keys in `keys`, and shows them at once", async () => {
-    for (const keys of ["fj", "a", "ei", "?!", "47"]) {
+    for (const keys of ["fj", "a", "ei", "47"]) {
       const text = await make(teaches(keys), "keys");
       expect(new Set(joined(text).replaceAll(" ", ""))).toEqual(new Set(keys));
       for (const group of joined(text).split(" ")) expect(group).toMatch(/^.{2,5}$/u);
       expect(text.fresh).toBe(keys);
     }
+  });
+
+  it("puts marks where a text has them, and never alone", async () => {
+    const english = await loadCourse("en");
+    const us = await loadLayout("us");
+    const look = {
+      "en.apostrophe": /^[a-z]{1,2}'[a-z]{1,2}$/u,
+      "en.questions": /^[a-z]{1,3}[?!]$/u,
+      "en.quotes": /^"[a-z]{1,3}"$/u,
+      "en.brackets": /^\([a-z]{1,3}\)$/u,
+      "en.dates": /^\d{1,2}[/:]\d{1,2}$/u,
+      "en.prices": /^(?:\$\d{1,2}|\d{1,3}%)$/u,
+    };
+    for (const [id, group] of Object.entries(look)) {
+      const unit = unitIn(english, id);
+      const request = ask(unit, stopOf(unit, "keys"), { course: english, layout: us });
+      for (const one of joined(await textFor(request)).split(" ")) expect(one).toMatch(group);
+    }
+  });
+
+  it("gives a movement the words that have it", async () => {
+    const english = await loadCourse("en");
+    const us = await loadLayout("us");
+    const share = async (id: string, test: RegExp) => {
+      const unit = unitIn(english, id);
+      const request = ask(unit, stopOf(unit, "words"), { course: english, layout: us, usual: 200 });
+      const words = joined(await textFor(request)).split(" ");
+      return words.filter((word) => test.test(word)).length / words.length;
+    };
+    expect(await share("en.top-hands", /we|er|re|t[re]|op|po|u[pi]|ou/u)).toBeGreaterThan(0.6);
+    expect(await share("en.bottom-hands", /va|ca|ab|ba|ze|on|no|[io]m|mo/u)).toBeGreaterThan(0.6);
+  });
+
+  it("goes back in a review to what nobody has typed for weeks", async () => {
+    const english = await loadCourse("en");
+    const us = await loadLayout("us");
+    const text = async (id: string, seed: number) => {
+      const unit = unitIn(english, id);
+      const stop = stopOf(unit, "review");
+      return joined(await textFor(ask(unit, stop, { course: english, layout: us, seed })));
+    };
+    for (let seed = 0; seed < 3; seed++) {
+      expect(await text("en.facts", seed)).toMatch(/\(/u);
+      expect(await text("en.proverbs", seed)).toMatch(/-/u);
+      // Not "61% cocoa, Practice makes perfect."
+      expect(await text("en.sprints", seed)).toMatch(/\d[^\d,]*\. \p{Lu}\D*$/u);
+      // The hundred most common words, reviewed there, have neither.
+      expect(await text("en.same-finger", seed)).toMatch(/[qz]/u);
+    }
+    // It goes back to `fj dk sl`: words for both hands, and not "slip", "slice" and "slide".
+    expect((await text("en.x", 0)).match(/sl/gu)?.length ?? 0).toBeLessThan(4);
+  });
+
+  it("does not say the same few words to whoever has slow pairs", async () => {
+    const english = await loadCourse("en");
+    const more = {
+      course: english,
+      layout: await loadLayout("us"),
+      usual: 150,
+    };
+    for (const id of ["en.people", "en.common-400"]) {
+      const unit = unitIn(english, id);
+      const slow = ["be", "ol", "ce", "ny"];
+      const typed: string[] = [];
+      for (let seed = 0; seed < 6; seed++)
+        typed.push(...joined(await make(unit, "words", { ...more, seed, slow })).split(" "));
+      const times = Map.groupBy(typed, String);
+      const ten = Array.from(times.values(), ({ length }) => length).toSorted((a, b) => b - a);
+      const share = ten.slice(0, 10).reduce((sum, one) => sum + one, 0) / typed.length;
+      expect(share, id).toBeLessThan(0.25);
+    }
+  });
+
+  it("calls silent only the letters that are", async () => {
+    const english = await loadCourse("en");
+    const unit = unitIn(english, "en.silent");
+    const us = await loadLayout("us");
+    const all = typable(us);
+    const reader = {
+      language: "en",
+      layout: us,
+      hidden: new Set<string>(),
+      slow: [],
+    };
+    const { main } = await wordPool({ ...reader, unit, allowed: all, keyboard: all }, diceOf("s"));
+    expect(main).toEqual(expect.arrayContaining(["know", "light", "though", "talk", "folk"]));
+    for (const word of ["polka", "enough", "rough", "darkness"]) expect(main).not.toContain(word);
   });
 
   it("makes one letter in four new in `mix`", async () => {
@@ -527,7 +614,8 @@ describe("textFor", () => {
     };
     const english = await names("en");
     expect(english).toEqual(expect.arrayContaining(["Sun", "Earth", "London"]));
-    for (const word of ["Street", "Chicken", "Isle", "Lady"]) expect(english).not.toContain(word);
+    for (const word of ["Street", "Chicken", "Isle", "Lady", "St"])
+      expect(english).not.toContain(word);
     const italian = await names("it");
     expect(italian).toEqual(expect.arrayContaining(["Terra", "Roma"]));
     for (const word of ["Mare", "Mezzo", "Dolce"]) expect(italian).not.toContain(word);
@@ -670,9 +758,14 @@ describe("textFor", () => {
     const [bad] = unit.stops;
     if (!bad) throw new Error("no stop");
     const stop: Stop = { id: `${bad.id}.review`, kind: "review", minutes: 2 };
-    const text = joined(
-      await textFor({ ...ask(unit, stop, { slow: ["ce", "ic"] }), course: real }),
-    );
+    let text = "";
+    for (let seed = 0; seed < 6; seed++)
+      text += joined(
+        await textFor({
+          ...ask(unit, stop, { slow: ["ce", "ic"], seed }),
+          course: real,
+        }),
+      );
     expect(text.match(/ce|ic/gu)?.length).toBeGreaterThan(text.length / 25);
   });
 
@@ -861,6 +954,19 @@ describe("sentences", () => {
   it("have the codes that the server gives them", () => {
     expect(codes.length).toBeGreaterThan(4);
     for (const { text, code } of codes) expect(codeOf(text)).toBe(code);
+  });
+
+  it("call nobody by name in small letters", async () => {
+    const all = await loadSentences("en");
+    const names = new Set(
+      all.flatMap(({ text }) => text.match(/(?<=\p{Ll} )\p{Lu}\p{Ll}+/gu) ?? []),
+    );
+    const small = new Set(
+      all.filter(({ text }) => !/\p{Lu}/u.test(text)).flatMap(({ text }) => text.split(/[ ,]+/u)),
+    );
+    const wrong = Array.from(names, (name) => name.toLowerCase()).filter((name) => small.has(name));
+    // A month, and a verb.
+    expect(wrong.filter((name) => name !== "may" && name !== "march")).toEqual([]);
   });
 
   it("have a code each, in every language", async () => {

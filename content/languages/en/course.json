@@ -288,12 +288,11 @@
           "drill": ["asdf", "jkl;", "fdsa", ";lkj"],
           "stops": [
             ["combos", 2],
-            ["echo", 1],
             ["words", 2],
-            ["beat", 2],
+            ["beat", 1],
             ["combos", 2],
             ["review", 2],
-            ["rain", 2],
+            ["rain", 1],
             ["challenge", 2]
           ]
         },
@@ -328,16 +327,14 @@
             "en": "Neighbouring keys",
             "it": "Tasti vicini"
           },
-          "drill": ["as", "sd", "df", "jk", "kl", "l;"],
+          "drill": ["as", "sa", "ds", "df", "jk", "kl", "l;"],
           "stops": [
             ["combos", 2],
             ["beat", 2],
             ["words", 2],
-            ["combos", 2],
-            ["echo", 2],
-            ["review", 2],
-            ["words", 2],
             ["rain", 1],
+            ["combos", 2],
+            ["review", 1],
             ["challenge", 2]
           ]
         },
@@ -357,13 +354,11 @@
           "drill": ["fj", "dk", "sl", "a;", "djfk", "skdl", "alsk"],
           "stops": [
             ["combos", 2],
-            ["rain", 2],
             ["words", 2],
+            ["echo", 1],
             ["combos", 2],
             ["beat", 2],
-            ["words", 2],
-            ["review", 2],
-            ["echo", 1],
+            ["review", 1],
             ["challenge", 2]
           ]
         },
@@ -377,13 +372,11 @@
           "source": "words:early",
           "stops": [
             ["words", 2],
-            ["echo", 2],
-            ["words", 3],
-            ["rain", 2],
             ["sentences", 2],
+            ["rain", 1],
+            ["words", 2],
             ["sprint", 1],
             ["review", 2],
-            ["words", 3],
             ["challenge", 2]
           ]
         }
@@ -458,7 +451,7 @@
               "it": "Riga sopra, una metà alla volta"
             }
           },
-          "drill": ["qwer", "uiop", "rewq", "poiu"]
+          "drill": ["we", "er", "re", "tr", "te", "op", "po", "up", "ui", "ou"]
         },
         {
           "id": "en.up-down",
@@ -578,7 +571,7 @@
               "it": "Riga sotto, una metà alla volta"
             }
           },
-          "drill": ["zxcv", "nm,.", "vcxz", ".,mn"]
+          "drill": ["va", "ca", "ab", "ba", "ze", "on", "no", "im", "mo", "om"]
         },
         {
           "id": "en.down-up",
@@ -587,7 +580,11 @@
             "en": "Down and up",
             "it": "Giù e su"
           },
-          "drill": ["fv", "jm", "dc", "k,", "sx", "l.", "az", ";/"],
+          "reason": {
+            "en": "Between the home row and the bottom one.",
+            "it": "Tra la riga centrale e quella sotto."
+          },
+          "drill": ["nd", "ng", "ck", "sc", "am", "an", "ma", "na", "lv", "k,", "l."],
           "recipe": "drill-rain"
         },
         {
@@ -787,7 +784,7 @@
             "en": "Endings: ING, ED and TION",
             "it": "Finali: ING, ED e TION"
           },
-          "source": "words:with:ing,ted,ned,ked,tion",
+          "source": "words:with:ing ,ed ,tion ",
           "recipe": "words-rain"
         },
         {
@@ -801,7 +798,7 @@
             "en": "For example know, write and light.",
             "it": "Per esempio know, write e light."
           },
-          "source": "words:with:kno,kni,knee,wr,ght,ough,alk,olk,would,could,climb,thumb,eign,aign"
+          "source": "words:with: kn,kno,wr,ght,though,hrough,dough,alk,olk ,olks ,would,could,climb,thumb,eign,aign"
         },
         {
           "id": "en.spelling-sentences",

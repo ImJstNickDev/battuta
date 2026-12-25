@@ -35,6 +35,13 @@ export function oneHanded(word: string, handOf: HandOf): boolean {
   return Array.from(word).every((letter) => handOf(letter) === hand);
 }
 
+/** A word in which the hands take turns at most of the letters. */
+export function inTurns(word: string, handOf: HandOf): boolean {
+  const hands = Array.from(word, handOf);
+  const turns = hands.filter((hand, index) => index > 0 && hand !== hands[index - 1]).length;
+  return turns >= 0.6 * (hands.length - 1);
+}
+
 /** Pairs of groups that answer each other, of two keys, or of three. */
 const FIGURES: readonly (readonly [string, string])[] = [
   ["ab", "ba"],
@@ -110,6 +117,41 @@ export function* blend(
     yield Array.from(figures.next().value ?? "nono", (place) =>
       place === "n" ? key : (letters[turn++ % letters.length] ?? ""),
     ).join("");
+  }
+}
+
+/** Where a mark stands: `n` is the mark, `o` another character. The others end a word: `as?`. */
+const PLACES: Readonly<Record<string, readonly string[]>> = {
+  "'": ["ono", "onoo", "oono"],
+  "-": ["ono", "onoo", "oono"],
+  "/": ["ono", "oonoo"],
+  '"': ["noon", "nooon", "non"],
+  "(": ["(oo)", "(ooo)", "(o)"],
+  ")": ["(oo)", "(ooo)", "(o)"],
+  $: ["noo", "no"],
+};
+
+/** Marks where a text has them, because nobody types `''''` or `)((`: `d's`, `(fa)`, `$47`. */
+export function* placed(
+  dice: Dice,
+  marks: readonly string[],
+  old: readonly string[],
+): Generator<string> {
+  // The time is `4:30`, and a sentence has its colon after a word.
+  const between = marks.includes("/");
+  const figures = new Map(
+    marks.map((mark) => [
+      mark,
+      forever(dice, PLACES[mark === ":" && between ? "/" : mark] ?? ["on", "oon", "ooon"]),
+    ]),
+  );
+  const others = forever(dice, old);
+  for (const mark of forever(dice, marks)) {
+    const figure = figures.get(mark)?.next().value ?? "on";
+    yield Array.from(figure, (place) => {
+      if (place === "n") return mark;
+      return place === "o" ? (others.next().value ?? "") : place;
+    }).join("");
   }
 }
 

@@ -13,7 +13,7 @@ import {
   loadSentences,
   loadText,
 } from "./content";
-import { fingersOn, handsOn, oneHanded } from "./groups";
+import { fingersOn, handsOn, inTurns, oneHanded } from "./groups";
 import { type Dice, pick, shuffled } from "./random";
 import { hideableIn, type TextRecord, recordsOf } from "./records";
 import { codeOf } from "./sentences";
@@ -43,6 +43,8 @@ export interface Pool {
 const FEW = 20;
 /** Beyond this, words are rarer than a lesson needs. */
 const MANY = 500;
+/** Beyond this, names are the ones of small villages and old legends. */
+const NAMES = 150;
 
 export const isLetter = (character: string) => /^[\p{Ll}\p{Lo}]$/u.test(character);
 
@@ -118,12 +120,12 @@ const wordsInSentences = (language: string, test: RegExp): Promise<readonly stri
 
 /**
  * Words that mean something alone. Not the first of a sentence, whose capital says nothing, not
- * half a name, "Rapa" and "Nui" or the "Mare" of "Mare del Nord", and not "Mrs".
+ * half a name, "Rapa" and "Nui" or the "Mare" of "Mare del Nord", and not "Mrs" or "St".
  */
 const insideOf = (sentence: string): string[] =>
   Array.from(
     sentence.matchAll(
-      /(?<=\p{L},? )(?<!\p{Lu}[\p{L}']* )(?!(?:Mrs?|Ms|Dr)\b)\p{L}[\p{L}']*(?![\p{L}'-]| (?:of (?:the )?|d\p{Ll}{1,4}[ '])?\p{Lu})|(?<=\p{L},? )\p{Ll}[\p{L}']*/gu,
+      /(?<=\p{L},? )(?<!\p{Lu}[\p{L}']* )(?!(?:Mrs?|Ms|Dr|St)\b)\p{L}[\p{L}']*(?![\p{L}'-]| (?:of (?:the )?|d\p{Ll}{1,4}[ '])?\p{Lu})|(?<=\p{L},? )\p{Ll}[\p{L}']*/gu,
     ),
     ([word]) => word,
   );
@@ -178,12 +180,15 @@ async function wordsOf(reader: Reader, source: string): Promise<Pool> {
   if (source === "long") return some((word) => word.length >= 9);
   if (source === "apostrophe") {
     const pool = some((word) => word.includes("'"));
-    return {
-      ...pool,
-      main: [...new Set([...pool.main, ...(await of(/\p{L}'\p{L}{2}|\p{L}{2}'\p{L}/u))])],
-    };
+    // "the king's", and not "the sow's": the words around the apostrophe are common ones.
+    const common = new Set(can.slice(0, 2000));
+    const met = (await of(/\p{L}'\p{L}{2}|\p{L}{2}'\p{L}/u)).filter((word) =>
+      word.split("'").some((part) => part.length > 2 && common.has(part)),
+    );
+    return { ...pool, main: [...new Set([...pool.main, ...met])] };
   }
-  if (source === "names") return { ...some(() => false), main: await of(/^\p{Lu}\p{Ll}/u) };
+  if (source === "names")
+    return { ...some(() => false), main: (await of(/^\p{Lu}\p{Ll}/u)).slice(0, NAMES) };
   if (source === "capitals") {
     const frequent = can.filter((word) => word.length > 2).slice(0, MANY);
     return { main: frequent.map(capital).filter((word) => madeOf(word, allowed)), rest: frequent };
@@ -282,6 +287,25 @@ export async function newWords(reader: Reader, dice: Dice, drill = false): Promi
   };
 }
 
+/**
+ * Words with the movement of a unit that has no new keys: the ones with its groups. Where the words
+ * have none of them, `asdf` wants words of one hand, and `fj` words in which the hands take turns.
+ */
+export async function movingWords(reader: Reader): Promise<Pool> {
+  const { drill = [] } = reader.unit;
+  const words = await vocabulary(reader);
+  const handOf = handsOn(reader.layout);
+  const long = (test: (word: string) => boolean) =>
+    split(words, (word) => word.length > 2 && test(word));
+  const same = long((word) => hasAny(word, drill));
+  const fits = drill.every((group) => oneHanded(group, handOf)) ? oneHanded : inTurns;
+  // With every letter known "slow" has the `sl` of `fj dk sl`, and says nothing of the rest of it.
+  const met = drill.filter((group) => hasAny(same.main.join(" "), [group]));
+  const enough = same.main.length >= FEW && met.length > drill.length / 2;
+  const { main, rest } = enough ? same : long((word) => fits(word, handOf));
+  return { main: main.slice(0, MANY), rest: rest.slice(0, MANY) };
+}
+
 /** The single words of a unit, whatever its source: for the stops that need words. */
 export async function wordPool(reader: Reader, dice: Dice): Promise<Pool> {
   const { unit, allowed, slow } = reader;
@@ -317,6 +341,10 @@ export async function wordPool(reader: Reader, dice: Dice): Promise<Pool> {
     const words = [...Array.from(small, ([word]) => word), ...names];
     const main = [...new Set(words)].filter((word) => word.length < 13 && madeOf(word, allowed));
     return { main, rest: (await vocabulary(reader)).slice(0, MANY) };
+  }
+  if (unit.drill && !isCode(unit)) {
+    const moving = await movingWords(reader);
+    if (moving.main.length >= FEW) return moving;
   }
   return newWords(reader, dice);
 }

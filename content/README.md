@@ -113,7 +113,7 @@ The section named `<code>.words` is the first after the rows of the keys. Its ch
 | `words:early` | real words made only of the letters met so far, the ones of the unit first |
 | `words:1-100` | the most frequent words, from the first to the hundredth |
 | `words:doubles`, `words:same-finger`, `words:one-hand`, `words:long`, `words:apostrophe`, `words:capitals`, `words:names` | frequent words that have that thing |
-| `words:with:ch,gh`, `words:with:è,é` | frequent words with one of those groups, or letters |
+| `words:with:ch,gh`, `words:with:è,é`, `words:with:ing ,ed ` | frequent words with one of those groups, or letters; a space is the beginning or the end of the word |
 | `sentences:early` | sentences made only of the letters met so far |
 | `sentences:everyday,absurd` | sentences of those kinds, `sentences:all` for every kind |
 | `marks:.,` | sentences rich in those marks |

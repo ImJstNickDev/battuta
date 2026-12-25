@@ -15,7 +15,7 @@ let store: Store;
 let facts: Facts;
 
 beforeAll(async () => {
-  const person = PEOPLE["twentieth"];
+  const person = PEOPLE["sixtieth"];
   if (!person) throw new Error("nobody");
   store = await storeOf(person, "it", "it-linux", NOW);
   facts = await store.read();

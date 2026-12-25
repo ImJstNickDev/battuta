@@ -27,7 +27,7 @@ any	{12-99} candles
 any	number {1-99}
 any	number {100-9999}
 any	size {4-46}
-any	{2-9} to {0-8}
+any	we won {5-9} to {0-4}
 any	{4-44} cups
 any	{4-44} wheels
 any	{17-77} paces
@@ -96,4 +96,4 @@ prices	a tip of ${2-9}
 prices	battery at {5-99}%
 prices	humidity at {30-95}%
 prices	chance of rain: {10-90}%
-prices	{1-99}% cocoa
+prices	{45-90}% cocoa

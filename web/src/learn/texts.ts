@@ -6,8 +6,8 @@ import {
   fingersOn,
   type HandOf,
   handsOn,
-  oneHanded,
   movementsIn,
+  placed,
   rhythm,
   scramble,
 } from "./groups";
@@ -28,6 +28,7 @@ import {
   hasAny,
   isCode,
   isLetter,
+  movingWords,
   newWords,
   type Pool,
   ranked,
@@ -41,6 +42,7 @@ import {
   vocabulary,
   wordPool,
 } from "./pools";
+import { chordsFor, REST } from "./layouts";
 import { braid, chain, type Dice, diceOf, forever, hash, once, shuffled } from "./random";
 import { lettersOf, type TextRecord } from "./records";
 import { Seen } from "./seen";
@@ -208,9 +210,19 @@ function recipeFor(kitchen: Kitchen): Promise<Recipe> {
 }
 
 async function keysOnly(kitchen: Kitchen): Promise<Recipe> {
-  const { unit, handOf } = kitchen;
+  const { unit, alphabet, allowed, layout, handOf } = kitchen;
   if (unit.keys.length === 0) return combos(kitchen);
-  if (!isCode(unit)) return (dice) => rhythm(dice, unit.keys, handOf);
+  if (!isCode(unit)) {
+    if (unit.keys.some((key) => /[\p{L}\d]/u.test(key)))
+      return (dice) => rhythm(dice, unit.keys, handOf);
+    // Marks alone would wear out one little finger.
+    const digits = Array.from("0123456789").filter((digit) => allowed.has(digit));
+    const resting = alphabet.filter((letter) =>
+      REST.includes(chordsFor(layout, letter).at(-1)?.code ?? ""),
+    );
+    const old = isNumbers(unit) && digits.length > 0 ? digits : resting;
+    return (dice) => placed(dice, unit.keys, old);
+  }
   const groups = await signs(kitchen);
   return function* (dice) {
     for (const group of forever(dice, groups)) yield* group;
@@ -280,20 +292,23 @@ async function mixed(kitchen: Kitchen): Promise<Recipe> {
         : dense.length < 3
           ? groups
           : braid(dice, [dense.length, turns(dice)], [Math.max(0, 6 - dense.length), groups]),
+      // "well-known" has one: more of them would be the same eight short words again and again.
+      alone && unit.keys.length === 1 ? 0.15 : 0.29,
     );
   };
 }
 
-/** Takes from the first list as long as enough letters are new, else from the second. */
+/** Takes from the first list as long as that share of the letters is new, else from the second. */
 function* steady(
   keys: readonly string[],
   items: Iterator<Item>,
   dense: Iterator<Item>,
+  share: number,
 ): Generator<Item> {
   let letters = 0;
   let fresh = 0;
   while (true) {
-    const next = (fresh < letters * 0.29 ? dense : items).next();
+    const next = (fresh < letters * share ? dense : items).next();
     if (next.done) return;
     letters += next.value.length;
     for (const letter of next.value) if (keys.includes(letter)) fresh++;
@@ -303,8 +318,6 @@ function* steady(
 
 async function combos(kitchen: Kitchen): Promise<Recipe> {
   const { language, unit, alphabet, allowed, handOf, fingerOn } = kitchen;
-  const code = isCode(unit);
-  const all = code ? [] : await vocabulary(kitchen, unit.keys);
   if (unit.drill && unit.drill.length > 0) {
     const drill = unit.drill.filter((group) => madeOf(group, allowed));
     // Two groups alone would make the same line again and again.
@@ -312,20 +325,12 @@ async function combos(kitchen: Kitchen): Promise<Recipe> {
       drill.length > 5
         ? drill
         : [...drill, ...drill.map((one) => Array.from(one).toReversed().join(""))];
-    const real = reserved(
-      kitchen,
-      all.filter((word) => word.length > 2 && hasAny(word, drill)),
-      40,
-    );
-    const inHand = () => all.filter((word) => word.length > 2 && oneHanded(word, handOf));
-    const others =
-      !code && drill.some((group) => hasAny(group, alphabet))
-        ? inHand
-        : async () => (await wordPool(kitchen, diceOf(unit.id))).main;
-    const some = real.length >= 3 ? real : await others();
+    const real = isCode(unit) ? [] : reserved(kitchen, (await movingWords(kitchen)).main, 40);
+    const some = real.length >= 3 ? real : (await wordPool(kitchen, diceOf(unit.id))).main;
     return (dice) =>
       braid(dice, [0.45, forever(dice, [...new Set(groups)])], [0.55, forever(dice, some)]);
   }
+  const all = isCode(unit) ? [] : await vocabulary(kitchen, unit.keys);
   const movements = await remember(allowed, `movements ${language}`, () =>
     Promise.resolve(movementsIn(all.slice(0, 600), fingerOn).slice(0, 60)),
   );
@@ -367,7 +372,7 @@ const isFile = ({ source }: Unit) => source?.startsWith("file:") ?? false;
 
 /** An earlier unit, without the keys of this one. Nothing before the first. */
 function beforeThis(kitchen: Kitchen): Kitchen | undefined {
-  const { course, unit, stop, seed, allowed } = kitchen;
+  const { course, unit, stop, seed } = kitchen;
   // A review that no recipe has, because something went wrong here: it is about this unit.
   if (!unit.stops.some(({ id }) => id === stop.id)) return isFile(unit) ? kitchen : undefined;
   const branch = course.branches.find(({ id }) => id === unit.group)?.units ?? [];
@@ -382,22 +387,80 @@ function beforeThis(kitchen: Kitchen): Kitchen | undefined {
   const files = new Map(before.map((one) => [one.source, one]));
   const some = lessons.length > 0 ? lessons : [...files.values()];
   const earlier = some[seed % Math.max(some.length, 1)];
-  if (!earlier) return undefined;
+  return earlier && asBefore(kitchen, earlier);
+}
+
+/** How many units back the second half of a review goes. */
+const LONG_AGO = 14;
+
+/** What nothing has asked for in a long time: brackets, when the texts have none any more. */
+function longAgo(kitchen: Kitchen): Kitchen | undefined {
+  const { course, unit, stop } = kitchen;
+  const at = course.units.findIndex(({ id }) => id === unit.id);
+  const earlier = course.units[at - LONG_AGO];
+  const planned = unit.stops.some(({ id }) => id === stop.id);
+  return planned && earlier && !isFile(earlier) ? asBefore(kitchen, earlier) : undefined;
+}
+
+/** The kitchen of an earlier unit, without the keys of this one. */
+function asBefore(kitchen: Kitchen, earlier: Unit): Kitchen {
+  const { unit, stop, allowed } = kitchen;
   const old = new Set(Array.from(allowed).filter((key) => !unit.keys.includes(key)));
   return {
     ...kitchen,
     unit: { ...earlier, keys: earlier.keys.filter((key) => old.has(key)) },
     allowed: old,
     alphabet: kitchen.alphabet.filter((key) => old.has(key)),
-    stop: { ...stop, id: `${unit.id} ${stop.id}` },
+    stop: { ...stop, id: `${earlier.id} ${stop.id}` },
   };
 }
 
-function review(kitchen: Kitchen): Promise<Recipe> {
+async function review(kitchen: Kitchen): Promise<Recipe> {
   const past = beforeThis(kitchen);
   if (!past) return kitchen.unit.keys.length > 0 ? mixed(kitchen) : words(kitchen);
-  const read = ["sentences", "marks", "texts"].includes(past.unit.kind);
-  return read ? sentences(past) : words(past);
+  const near = await again(past);
+  const long = longAgo(kitchen);
+  if (!long) return near;
+  const far = await again(long);
+  return (dice) => oneThenOther(near(dice), far(dice), kitchen.letters / 2, isNumbers(past.unit));
+}
+
+/** That many letters of the first, and then the second. A row of numbers has commas, and an end. */
+function* oneThenOther(
+  first: Iterable<Item>,
+  second: Iterable<Item>,
+  letters: number,
+  numbers: boolean,
+) {
+  let done = 0;
+  for (const item of first) {
+    done += item.length + 1;
+    yield numbers && done >= letters ? item.replace(/,$/u, ".") : item;
+    if (done >= letters) break;
+  }
+  yield* second;
+}
+
+/** An earlier unit, with the letters that its finger would forget. */
+async function again(past: Kitchen): Promise<Recipe> {
+  const slow = past.slow.slice(0, 4);
+  const rare = await rareLetters(past);
+  if (["sentences", "marks", "texts"].includes(past.unit.kind))
+    return sentences({ ...past, slow: [...slow, ...rare] });
+  const recipe = await words({ ...past, slow });
+  // From every word that can be typed: the hundred most common ones have no `q` and no `z`.
+  const all = await vocabulary(past);
+  const forgotten = rare.flatMap((letter) =>
+    all.filter((word) => word.includes(letter)).slice(0, FOR_A_PAIR),
+  );
+  if (forgotten.length < 3) return recipe;
+  return (dice) => braid(dice, [0.7, recipe(dice)], [0.3, forever(dice, [...new Set(forgotten)])]);
+}
+
+/** Letters that are fewer than one in a hundred in the most common words, such as `j` and `q`. */
+async function rareLetters(kitchen: Kitchen): Promise<readonly string[]> {
+  const text = (await vocabulary(kitchen)).slice(0, 1000).join("");
+  return kitchen.alphabet.filter((letter) => text.split(letter).length - 1 < text.length / 100);
 }
 
 async function words(kitchen: Kitchen): Promise<Recipe> {
@@ -444,7 +507,8 @@ async function sentences(kitchen: Kitchen): Promise<Recipe> {
   const more = await words(kitchen);
   return (dice) =>
     chain(
-      sentencesOutOf(dice, kitchen, mine, apart),
+      // The slow pairs of letters would choose "row 7" and "windows" each time.
+      sentencesOutOf(dice, isNumbers(unit) ? { ...kitchen, slow: [] } : kitchen, mine, apart),
       // Words with the new keys are worth more than sentences without them.
       once(dice, unit.keys.length > 0 ? [] : rest.filter(standsAlone)),
       once(dice, main.filter(standsAlone)),
@@ -586,8 +650,8 @@ function reserved(
   return items.filter((item) => (hash(`${shelf} ${item}`) % 3 === 0) === forChallenge);
 }
 
-/** Words for each slow pair. More of them would be the ones that hardly have it. */
-const FOR_A_PAIR = 12;
+/** Words for each slow pair, or rare letter: fewer would soon be the same ones in every text. */
+const FOR_A_PAIR = 36;
 
 /** Puts apart the words that have most of the slow pairs, some for each: nearly all have one. */
 function slowFirst({ slow }: Reader, items: readonly string[]): Pool {
@@ -615,7 +679,7 @@ function densest({ slow }: Reader, items: readonly string[]): Pool {
 
 /** Slow pairs come often, and never fill the text. */
 const slowShare = ({ main, rest }: Pool) =>
-  rest.length > 0 ? Math.min(0.45, main.length / 20) : 1;
+  rest.length > 0 ? Math.min(0.45, main.length / 40) : 1;
 
 /** Words without an end. Of a long list the most frequent come more often, or `all` have a turn. */
 function wordsOutOf(dice: Dice, pool: Pool, all = false): Generator<Item> {
@@ -964,9 +1028,13 @@ function counted(dice: Dice, items: readonly string[], count: number): string[] 
 }
 
 /** Every sentence of a language, for the page where the administrators hide them. */
-export async function sentencesOf(
-  language: string,
-): Promise<readonly { readonly text: string; readonly code: string; readonly kind: string }[]> {
+export async function sentencesOf(language: string): Promise<
+  readonly {
+    readonly text: string;
+    readonly code: string;
+    readonly kind: string;
+  }[]
+> {
   const all = await Promise.all([loadSentences(language), loadSentences(language, APART)]);
   return all.flat().map(({ text, kind }) => ({ text, kind, code: codeOf(text) }));
 }
