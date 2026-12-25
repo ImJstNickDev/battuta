@@ -1,8 +1,9 @@
 /** Opens the files of a ZIP archive, one at a time. Only what EPUB allows: stored, or deflated. */
+import { TextError } from "./own";
 
 const [LOCAL, CENTRAL, END] = [0x04034b50, 0x02014b50, 0x06054b50];
-/** Bytes that one file may have once it is open: a small archive can hide a huge one. */
-const MOST = 16 << 20;
+/** Bytes of all the files that are opened, once they are open: a small archive can hide huge ones. */
+const MOST = 32 << 20;
 
 export interface Archive {
   has(name: string): boolean;
@@ -34,6 +35,7 @@ export function readZip(bytes: Uint8Array): Archive {
     at += 46 + name + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
   }
 
+  let room = MOST;
   return {
     has: (name) => entries.has(name),
     locked: (name) => ((entries.get(name)?.flags ?? 0) & 1) === 1,
@@ -44,9 +46,12 @@ export function readZip(bytes: Uint8Array): Archive {
       const start =
         entry.at + 30 + view.getUint16(entry.at + 26, true) + view.getUint16(entry.at + 28, true);
       const packed = bytes.slice(start, start + entry.size);
-      if (entry.method === 0) return packed;
-      if (entry.method !== 8) throw new Error(`unknown compression ${entry.method}`);
-      return inflate(packed, MOST);
+      if (entry.method !== 0 && entry.method !== 8)
+        throw new Error(`unknown compression ${entry.method}`);
+      const whole = entry.method === 0 ? packed : await inflate(packed, room);
+      room -= whole.length;
+      if (room < 0) throw new TextError("large");
+      return whole;
     },
   };
 }
@@ -63,7 +68,7 @@ export async function inflate(packed: Uint8Array<ArrayBuffer>, most: number): Pr
     size += part.value.length;
     if (size > most) {
       await reader.cancel();
-      throw new Error("too large");
+      throw new TextError("large");
     }
     parts.push(part.value);
   }

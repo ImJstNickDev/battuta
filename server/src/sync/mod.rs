@@ -56,6 +56,10 @@ const FACTS: usize = 1000;
 /// a second. With logs made to be slow, a request could keep a processor busy for minutes: what
 /// comes after this time is worth nothing.
 const PATIENCE: Duration = Duration::from_secs(5);
+/// Bytes that the key logs of one request take once unpacked, all together. What comes after is
+/// refused. Hands need less, because their logs shrink to a quarter and a body is 8 MB: but three
+/// kilobytes can hold two megabytes, and a thousand of those are twenty seconds of work.
+const LOGS: usize = 32 << 20;
 /// How long a request waits for the ones before it.
 const LINE: Duration = Duration::from_secs(3);
 /// How long its body can take. A connection can also be gone without a word, and the next request
@@ -218,12 +222,13 @@ impl Batch {
         }
         let mut refused = Vec::new();
         let start = Instant::now();
+        let room = Cell::new(LOGS);
         let (runs, logs) = sift(
             &closed.runs,
             |fact| fact.len() <= LONGEST_RUN,
             &mut refused,
             |mut run: RunRecord| {
-                let keys = check::run(&run, now)?;
+                let keys = check::one_of(&run, now, &room)?;
                 let worth = (start.elapsed() < PATIENCE)
                     .then(|| retype(&run, &run.lines).ok())
                     .flatten()

@@ -117,3 +117,22 @@ test("nonsense that somebody wears breaks no page", async ({ browser, installati
   for (const page of [ada, olga])
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("There are 2 of you");
 });
+
+test("nobody finds a race by trying codes", async ({ browser, installation }) => {
+  await installation.own();
+  await installation.person("Ada");
+  const ada = await enter(browser, installation, "Ada");
+  const title = ada.getByRole("heading", { level: 1 });
+  for (const letter of "bcdfg") {
+    await ada.goto(`/race/bbbb${letter}`);
+    await expect(title).toHaveText("This room doesn’t exist");
+  }
+  await ada.goto("/race/bbbbh");
+  await expect(title).toHaveText("Too many wrong codes");
+  // Whoever opens a room still gets in, and so do the others.
+  const olga = await enter(browser, installation, "Olga");
+  await olga.goto("/rivals/race");
+  await olga.getByRole("button", { name: "Press space" }).waitFor();
+  await olga.keyboard.press("Space");
+  await expect(olga.getByRole("heading", { level: 1 })).toHaveText("You’re the only one");
+});

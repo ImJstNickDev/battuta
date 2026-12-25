@@ -162,6 +162,8 @@
   "rivals_race_gone_more": "The code is wrong or everybody has left.",
   "rivals_race_old": "Reload the page",
   "rivals_race_old_more": "This page is older than the server.",
+  "rivals_race_guessed": "Too many wrong codes",
+  "rivals_race_guessed_more": "Wait a minute and try again.",
   "rivals_race_slow": "Your connection is too slow",
   "rivals_race_slow_more": "The server took you out of the room. You can go back in.",
   "rivals_race_return": "Press space to go back in",

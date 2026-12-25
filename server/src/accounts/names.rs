@@ -63,6 +63,25 @@ pub fn read(text: &str) -> Option<Name> {
     })
 }
 
+/// Whether nothing in a text of somebody else plays tricks on the eyes: invisible characters, spaces
+/// that no space bar types, characters that turn a line around, and towers of accents.
+pub fn is_plain(text: &str) -> bool {
+    let categories = CodePointMapData::<GeneralCategory>::new();
+    let invisible = CodePointSetData::new::<DefaultIgnorableCodePoint>();
+    let mut marks = 0;
+    text.chars().all(|letter| {
+        let category = categories.get(letter);
+        let is_mark = GeneralCategoryGroup::Mark.contains(category);
+        marks = if is_mark { marks + 1 } else { 0 };
+        marks <= MARKS
+            && !invisible.contains(letter)
+            && (letter == ' ' || !GeneralCategoryGroup::Separator.contains(category))
+            && !matches!(category, GeneralCategory::Control | GeneralCategory::Format)
+            // The sign of Braille that has no dots.
+            && letter != '\u{2800}'
+    })
+}
+
 /// Letters of two scripts together are a disguise, such as "Nic" and an Armenian "o". Those of East
 /// Asia go together, and with the Latin ones.
 fn is_one_script(text: &str) -> bool {
@@ -161,6 +180,25 @@ fn latin(letter: char) -> char {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_plain_text_has_nothing_hidden() {
+        for text in ["Perché no? — “Sì”, 5 €", "q\u{301}\u{302}", "नमस्ते"] {
+            assert!(is_plain(text), "{text}");
+        }
+        for text in [
+            "\u{202e}no",
+            "n\u{200b}o",
+            "n\u{ad}o",
+            "n\no",
+            "n\u{a0}o",
+            "n\u{2028}o",
+            "n\u{2800}o",
+            "q\u{301}\u{302}\u{303}",
+        ] {
+            assert!(!is_plain(text), "{text:?}");
+        }
+    }
 
     #[test]
     fn names_of_every_script_are_allowed() {

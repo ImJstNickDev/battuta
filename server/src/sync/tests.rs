@@ -992,6 +992,39 @@ fn a_fact_without_an_end_is_not_opened() {
     }
 }
 
+/// Three kilobytes can become two megabytes: a thousand of them would be twenty seconds of work.
+#[test]
+fn key_logs_that_grow_without_an_end_are_not_opened() {
+    let mut dice = Dice(1);
+    let honest = run_at(&mut dice, now());
+    let mut bomb = honest.clone();
+    let spaces = " ".repeat(2_000_000);
+    bomb["keys"] = STANDARD
+        .encode(compress_to_vec(spaces.as_bytes(), 6))
+        .into();
+    let mut runs = vec![&honest];
+    runs.extend(std::iter::repeat_n(&bomb, 20));
+    runs.push(&honest);
+    let body = request(&json!(0), &runs, &[], &[]).to_string();
+    let batch = Batch::read(body.as_bytes(), now()).expect("a request");
+    assert_eq!((batch.request.runs.len(), batch.refused.len()), (1, 21));
+}
+
+/// The most that hands can put in one body.
+#[test]
+fn a_body_full_of_long_exercises_is_taken_whole() {
+    let mut dice = Dice(1);
+    let mut run = run_at(&mut dice, now());
+    // Always the same letter, which shrinks more than any text.
+    let times: Vec<_> = (0..20_000).map(|_| 90 + dice.below(180)).collect();
+    let holds: Vec<_> = (0..20_000).map(|_| 60 + dice.below(60)).collect();
+    run["keys"] = packed(&json!({ "k": vec!["a"; 20_000], "t": times, "h": holds })).into();
+    let many = (BODY - 1000) / run.to_string().len();
+    let body = request(&json!(0), &vec![&run; many], &[], &[]).to_string();
+    let batch = Batch::read(body.as_bytes(), now()).expect("a request");
+    assert_eq!((batch.request.runs.len(), batch.refused.len()), (many, 0));
+}
+
 /// A text can be as long as a book, and nothing else in its event can.
 #[test]
 fn only_a_text_makes_a_long_event() {

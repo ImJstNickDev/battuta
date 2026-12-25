@@ -37,6 +37,7 @@
     out: { title: m.rivals_guest_title, more: m.rivals_guest_more },
     old: { title: m.rivals_race_old, more: m.rivals_race_old_more },
     slow: { title: m.rivals_race_slow, more: m.rivals_race_slow_more },
+    guessed: { title: m.rivals_race_guessed, more: m.rivals_race_guessed_more },
   };
 
   let live = $state.raw<Live>();
@@ -213,7 +214,7 @@
     <Out title={m.rivals_race_closed()} lead={m.rivals_race_closed_more()} name={m.rivals_name()} label={m.rivals_back_space()} onpress={() => go("/rivals")} />
   {:else if refused}
     {@const why = REFUSED[refused]}
-    {#if refused === "old" || refused === "slow"}
+    {#if refused === "old" || refused === "slow" || refused === "guessed"}
       <Out title={why.title()} lead={why.more({ most: MOST })} name={m.rivals_race()} label={m.rivals_race_return()} onpress={() => location.reload()} />
     {:else}
       <Out title={why.title()} lead={why.more({ most: MOST })} name={m.rivals_name()} label={m.rivals_back_space()} onpress={() => go("/rivals")} />

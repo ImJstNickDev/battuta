@@ -4,6 +4,8 @@ use icu_normalizer::ComposingNormalizerBorrowed;
 use unicode_segmentation::UnicodeSegmentation as _;
 
 use crate::{
+    accounts::names::is_plain,
+    content::LINE,
     engine::{
         check::{Checked, Refusal, check},
         log::Stroke,
@@ -47,10 +49,9 @@ pub fn judge_on(lines: &[String], run: &RunRecord, now: i64) -> Result<Judged, E
 /// Types a run again. Only prose: a challenge says nothing about what stands between two lines.
 pub fn judge(run: &RunRecord, now: i64) -> Result<Judged, ErrorCode> {
     let prose = |line: &String| {
-        !line.is_empty()
-            && line.trim() == line
-            && !line.contains("  ")
-            && !line.contains(char::is_control)
+        // A word longer than a line goes out of the page.
+        let fits = |word: &str| (1..=LINE).contains(&word.chars().count());
+        is_plain(line) && line.split(' ').all(fits)
     };
     if sync::check::run(run, now).is_none() || run.glue != " " || !run.lines.iter().all(prose) {
         return Err(ErrorCode::BadRequest);

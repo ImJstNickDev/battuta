@@ -10,7 +10,7 @@ const OFTEN = 200;
 const PATIENCE = [500, 1000, 2000, 4000];
 
 /** Browsers do not say why a WebSocket was refused: the server closes it with one of these. */
-export type Refusal = "old" | "out" | "gone" | "full" | "elsewhere" | "slow";
+export type Refusal = "old" | "out" | "gone" | "full" | "elsewhere" | "slow" | "guessed";
 const REFUSALS: Readonly<Record<number, Refusal>> = {
   4000: "old",
   4001: "out",
@@ -18,6 +18,7 @@ const REFUSALS: Readonly<Record<number, Refusal>> = {
   4009: "full",
   4010: "elsewhere",
   4029: "slow",
+  4030: "guessed",
 };
 
 /** The line to a live race. When it breaks it is made again, and says what was not heard. */

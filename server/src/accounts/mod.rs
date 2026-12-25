@@ -96,6 +96,13 @@ impl Accounts {
         }
     }
 
+    /// Before looking for the name or the code that somebody has written.
+    pub fn guess(&self, what: &str, user: i64) -> Answer<Guess<'_>> {
+        // No name has a line feed.
+        let made = self.names.count(&format!("\n{what} {user}"));
+        Ok(Guess(&self.names, made.map_err(ApiError::Wait)?))
+    }
+
     /// Compares a password with a hash, or with nothing if nobody has that name: the answer takes
     /// as long. A try counts for all of `whose` before it is made, and is taken back if it was no
     /// failure. What comes back is a newer hash, if there has to be one.
@@ -130,6 +137,16 @@ impl Accounts {
             Check::Right => Ok(None),
             Check::Renewed(hash) => Ok(Some(hash)),
         }
+    }
+}
+
+/// Something that a person can ask again and again, to find out by trying what nobody tells them:
+/// who is here, or where a race is. Only a "there is none" counts.
+pub struct Guess<'a>(&'a Brake, Try);
+
+impl Guess<'_> {
+    pub fn was_right(self) {
+        self.0.forgive(&self.1);
     }
 }
 

@@ -78,6 +78,10 @@ pub async fn make(
     let lines = serde_json::to_string(&judged.lines).expect("text is JSON");
     let ghost = blurred(&judged.ghost);
     let ghost = serde_json::to_string(&ghost).expect("numbers are JSON");
+    let guess = match to {
+        Some(_) => Some(app.accounts.guess("duel", me)?),
+        None => None,
+    };
     let row = signed
         .write(&app, move |change| {
             let at = now();
@@ -141,8 +145,13 @@ pub async fn make(
             )?;
             known.row(change, me).map(Ok)
         })
-        .await??;
-    Ok(Json(row))
+        .await?;
+    if let Some(guess) = guess
+        && !matches!(row, Err(ErrorCode::NotFound))
+    {
+        guess.was_right();
+    }
+    Ok(Json(row?))
 }
 
 pub async fn read(

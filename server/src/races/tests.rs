@@ -17,6 +17,7 @@ use tokio_tungstenite::{
 use super::{Races, judge::tests::run, room::Times};
 use crate::{
     app::{App, now},
+    content::LINE,
     static_files::Site,
     testing::{NEVER, ask, person, until},
     wire::{RaceSend, RaceState, RaceTell, Role, RunRecord, Runner},
@@ -818,12 +819,71 @@ async fn a_challenge_is_a_text_that_the_page_of_the_other_can_show() {
         language: "xx".into(),
         ..good(&text(), 200.0)
     };
-    let broken = good(&["Il polpo ha tre cuori\te il sangue blu".into()], 200.0);
-    for run in [nowhere, broken] {
+    let of = |letter: &str| {
+        good(
+            &[format!(
+                "Il polpo ha tre{letter} cuori e il sangue blu, dicono."
+            )],
+            200.0,
+        )
+    };
+    let long = "o".repeat(LINE);
+    let tricks = [
+        "\t",
+        "\u{a0}",
+        &long,
+        "\u{202e}",
+        "\u{2066}",
+        "\u{200b}",
+        "e\u{301}\u{302}\u{303}",
+    ];
+    let broken = tricks.map(of);
+    let make = async |run: &RunRecord| {
         let body = Some(json!({ "run": run, "to": null }));
-        let (status, ..) = ask(&app, Method::POST, "/api/duels", &ada, body).await;
-        assert_eq!(status, StatusCode::BAD_REQUEST);
+        ask(&app, Method::POST, "/api/duels", &ada, body).await.0
+    };
+    for run in [&nowhere].into_iter().chain(&broken) {
+        assert_eq!(make(run).await, StatusCode::BAD_REQUEST, "{:?}", run.lines);
     }
+    assert_eq!(make(&of("è")).await, StatusCode::OK);
+}
+
+/// A few wrong names are a slip, many are somebody who wants to know who is here.
+#[tokio::test]
+async fn nobody_asks_name_by_name_who_is_here() {
+    let (app, _folder) = crate::testing::app();
+    let ada = person(&app, "Ada", Role::User).await;
+    let bea = person(&app, "Bea", Role::User).await;
+    for _ in 0..3 {
+        assert_eq!(duel(&app, &ada, Some("Bea")).await.0, StatusCode::OK);
+    }
+    for name in ["Bes", "Eva", "Eve", "Ivo", "Leo"] {
+        let (status, _) = duel(&app, &ada, Some(name)).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{name}");
+    }
+    // Also for a name that is there: the answer would tell.
+    for name in ["Ugo", "Bea"] {
+        let (status, _) = duel(&app, &ada, Some(name)).await;
+        assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{name}");
+    }
+    assert_eq!(duel(&app, &ada, None).await.0, StatusCode::OK);
+    assert_eq!(duel(&app, &bea, Some("Ada")).await.0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn nobody_finds_a_room_by_trying_codes() {
+    let hall = Hall::open(2, QUICK).await;
+    let code = hall.make(0).await;
+    // Rooms that are there cost nothing, however often somebody comes back.
+    for _ in 0..7 {
+        hall.enter(1, &code).await.room(RaceState::Waiting).await;
+    }
+    for _ in 0..5 {
+        assert_eq!(hall.enter(1, "aaaaa").await.end().await, 4004);
+    }
+    assert_eq!(hall.enter(1, "aaaaa").await.end().await, 4030);
+    assert_eq!(hall.enter(1, &code).await.end().await, 4030);
+    hall.enter(0, &code).await.room(RaceState::Waiting).await;
 }
 
 #[tokio::test(start_paused = true)]

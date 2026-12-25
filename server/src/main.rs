@@ -281,7 +281,18 @@ fn router(app: App, site: Site) -> Router {
 }
 
 fn security_headers(mut response: Response) -> impl Future<Output = Response> + Send {
+    let status = response.status();
+    let failed = status.is_client_error() || status.is_server_error();
     let headers = response.headers_mut();
+    let is_data =
+        (headers.get(header::CONTENT_TYPE)).is_some_and(|kind| kind == "application/json");
+    // Not on the pictures: Firefox would take the policy also where a page draws them.
+    if (failed || is_data) && !headers.contains_key(header::CONTENT_SECURITY_POLICY) {
+        headers.insert(
+            header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static("default-src 'none'; frame-ancestors 'none'"),
+        );
+    }
     headers.insert(
         header::X_CONTENT_TYPE_OPTIONS,
         HeaderValue::from_static("nosniff"),
@@ -385,6 +396,8 @@ mod tests {
             assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
             assert_eq!(headers[header::CONTENT_TYPE], "application/json");
             assert_eq!(headers[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
+            let policy = headers[header::CONTENT_SECURITY_POLICY].to_str();
+            assert!(policy.is_ok_and(|policy| policy.starts_with("default-src 'none'")));
             assert_eq!(body, r#"{"error":"not_found"}"#);
         }
     }

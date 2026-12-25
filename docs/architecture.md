@@ -243,7 +243,7 @@ Everything is below `/api`, JSON in and out, never cached. A wrong answer is `{"
 ### Accounts
 
 - **Two cookies.** One is the session, for 90 days after the last visit; a person has fifty at most, the ones used last. The other, `…-known`, stays after signing out and opens nothing. It has a seal made with the hash of the password, and says that whoever has this browser knew it.
-- **Guessing.** Failures are counted for each address and for each name, and the waits grow. With a true `-known` cookie only the failures of that browser count: strangers make nobody wait in their own browser. Links and passkeys cannot be guessed, so nothing is counted there. A right password does not empty the count of the name, or the waits would say who signs in.
+- **Guessing.** Failures are counted for each address and for each name, and the waits grow. With a true `-known` cookie only the failures of that browser count: strangers make nobody wait in their own browser. Links and passkeys cannot be guessed, so nothing is counted there. A right password does not empty the count of the name, or the waits would say who signs in. Names of nobody in a challenge, and codes of rooms that are not there, are counted for each person.
 - **Links for a new password.** An administrator makes them, and could use one. So the person is told, a reset leaves nothing of what was there before, and whoever got their password from another administrator can become one only after a link of the owner.
 - **A right taken away in the middle.** A request can take minutes to send its body. So whatever changes something asks again who is there, inside its transaction (`Signed::write`): somebody signed out, suspended or erased in the meantime gets `unauthorized`, and nothing is stored. Two answers do not ask again, because nothing is left of them: the question for a new passkey, and a room for a race, which nobody can enter without a session.
 - **Names.** They are the same without case, accents put together in another way, and letters of other alphabets that look alike (`fold`). A new one is also refused when it looks like that of somebody else at a glance, such as `AIdo` and `Aldo` (`outline`), or when it mixes alphabets. `Gaia` and `Gala` are two names.
@@ -321,7 +321,7 @@ Key logs that a backup lost come back only from the browser that has them, if it
 - its `day` does not match its `at`: no more than 26 hours from noon UTC of that day;
 - the kind of its `place` is not in the table above, or a name (`place`, `language`, `layout`, key of a setting) is empty, longer than 120 characters or has something else than visible ASCII in it;
 - the text of a run is longer than 256 KB, or `score` has numbers that cannot be: `right` and `kept` are at most `typed`, `time` is a day at most;
-- `keys` is not Base64 with padding, does not decompress to at most 2 MB, has something after its end, or is not `{k, t, h}` with three lists of the same length, keys of 1 to 64 bytes and times from 0 to 366 days: a lesson can stay open over a holiday;
+- `keys` is not Base64 with padding, does not decompress to at most 2 MB, comes after 32 MB of them in the same request, has something after its end, or is not `{k, t, h}` with three lists of the same length, keys of 1 to 64 bytes and times from 0 to 366 days: a lesson can stay open over a holiday;
 - the `data` of an event is longer than 4 KB, without the body of a text, or not what its kind asks for; a setting is longer than 64 KB, or is the 501st;
 - the facts of the person take more than 500 MB already, about twelve years at an hour a day: then only `erase`, `reset` and `drop` are stored, up to 50 MB more. The database counts the bytes itself (`user.bytes`);
 - the title or the author of a text is longer than 480 bytes; its body is longer than 2 MB packed or 16 MB unpacked, or is not UTF-8; or the person has 20 texts already, or the request brings more than that.
@@ -352,7 +352,7 @@ A run that somebody has just typed becomes a text for somebody else. The server 
 - `to` is a name. One that does not exist, somebody who is suspended, and somebody who has switched off the setting `duels` all give `not_found`. Without a name, the first one who answers through the link is the other.
 - Only the two people of a challenge see it, or anybody signed in while it waits for whoever has the link. For everybody else it is `not_found`.
 - A text of one's own (`text:`) is never a challenge: it would show it to others. Nor is a run older than an `erase` or a `reset`: its times are gone.
-- Only prose in a language of `content/`, and the answer is the whole text typed in `flow`: `inconsistent` if it is not.
+- Only prose in a language of `content/`, without characters that nobody sees and without words longer than a line, and the answer is the whole text typed in `flow`: `inconsistent` if it is not.
 - `me.duels` of `GET /info` says how many wait for this person: the header shows it on every page.
 - A text with accents goes to a keyboard without them too: there the plain letter types the accented one, `?` any other sign that it lacks, and the key log says what the text has.
 - The first answer counts. The same person who sends one again gets the row as it is, so a page can repeat a request that was lost.
@@ -380,6 +380,7 @@ After any other number, or none, the network is gone: the page goes back in by i
 | 4009 | the room is full | says so |
 | 4010 | the same person came in from another window | says so, and does not come back by itself, or the two would push each other out for ever |
 | 4029 | too many messages, or none read for too long | says so, and goes back in when asked |
+| 4030 | this person has tried too many codes of rooms that are not there | says so |
 
 ### Reminders
 

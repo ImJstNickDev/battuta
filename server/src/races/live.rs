@@ -66,6 +66,7 @@ mod end {
     pub const FULL: u16 = 4009;
     pub const ELSEWHERE: u16 = 4010;
     pub const TOO_MANY: u16 = 4029;
+    pub const GUESSED: u16 = 4030;
 }
 
 /// The rooms that are open now. A restart closes them all.
@@ -228,9 +229,14 @@ async fn serve(
     code: &str,
     socket: &mut WebSocket,
 ) -> Option<u16> {
+    // Five letters are a million codes: a program would find every room in minutes.
+    let Ok(guess) = app.accounts.guess("race", signed.id) else {
+        return Some(end::GUESSED);
+    };
     let Some(desk) = app.races.desk(&code.to_ascii_lowercase()) else {
         return Some(end::GONE);
     };
+    guess.was_right();
     let (line, mut told) = mpsc::channel(LINE);
     let (seat, given) = oneshot::channel();
     let entry = Box::new(Entry {

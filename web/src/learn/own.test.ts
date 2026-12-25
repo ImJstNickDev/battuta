@@ -127,8 +127,13 @@ describe("archives", () => {
   });
 
   it("does not open a small file that hides a huge one", async () => {
-    const zip = readZip(await zipOf({ bomb: "0".repeat(17 << 20) }));
-    await expect(zip.open("bomb")).rejects.toThrow("too large");
+    const zip = readZip(await zipOf({ bomb: "0".repeat(33 << 20) }));
+    await expect(zip.open("bomb")).rejects.toThrow("large");
+    // Nor many that are huge only together.
+    const half = "0".repeat(17 << 20);
+    const two = readZip(await zipOf({ one: half, two: half }, ["two"]));
+    await two.open("one");
+    await expect(two.open("two")).rejects.toThrow("large");
   });
 
   it("refuses an archive that was cut", async () => {

@@ -1,6 +1,8 @@
 //! A browser is not to be trusted: what may be stored and what may not.
 //! `docs/architecture.md` has the same limits.
 
+use std::cell::Cell;
+
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use miniz_oxide::inflate::{
     TINFLStatus,
@@ -57,6 +59,12 @@ struct KeyLog {
     reason = "a valid run without a key log is not an invalid run"
 )]
 pub fn run(run: &RunRecord, now: i64) -> Option<Option<Vec<u8>>> {
+    one_of(run, now, &Cell::new(LOG))
+}
+
+/// The same for a run among others, whose key logs can take so many bytes together once unpacked.
+#[allow(clippy::option_option, reason = "as above")]
+pub fn one_of(run: &RunRecord, now: i64, room: &Cell<usize>) -> Option<Option<Vec<u8>>> {
     let kind = run.place.split_once(':').map(|(kind, _)| kind)?;
     let text: usize = run.lines.iter().map(String::len).sum();
     let fits = moment(&run.id, run.at, &run.day, now)
@@ -77,7 +85,11 @@ pub fn run(run: &RunRecord, now: i64) -> Option<Option<Vec<u8>>> {
         None => Some(None),
         Some(keys) => {
             let packed = STANDARD.decode(keys).ok()?;
-            let json = unpack(&packed)?;
+            let most = LOG.min(room.get());
+            let json = inflate(&packed, most);
+            // A broken one has cost as much as the longest.
+            room.set(room.get() - json.as_ref().map_or(most, Vec::len));
+            let json = json?;
             let log: KeyLog = serde_json::from_slice(&json).ok()?;
             let time = |time: &f64| (0.0..=PAUSE).contains(time);
             // Serde takes a list too, with the fields in order.
@@ -170,10 +182,13 @@ fn moment(id: &str, at: i64, day: &str, now: i64) -> bool {
     known && (0..=now + DAY).contains(&at) && is_day_of(day, at)
 }
 
-/// Whether it can be that day somewhere: from one end of the world to the other, it lasts 50 hours.
+/// On each side of noon: from one end of the world to the other, a day lasts 50 hours.
+const DAY_SOMEWHERE: u64 = 26 * HOUR.unsigned_abs();
+
+/// Whether it can be that day somewhere. The moment is what somebody wrote: any number.
 pub fn is_day_of(day: &str, at: i64) -> bool {
     day.parse::<Day>()
-        .is_ok_and(|day| (at - day.noon()).abs() <= 26 * HOUR)
+        .is_ok_and(|day| at.abs_diff(day.noon()) <= DAY_SOMEWHERE)
 }
 
 fn score(score: &serde_json::Value) -> bool {
@@ -203,5 +218,6 @@ mod tests {
         assert!(is_christmas(noon - 26 * HOUR) && is_christmas(noon + 26 * HOUR));
         assert!(!is_christmas(noon - 26 * HOUR - 1) && !is_christmas(noon + 26 * HOUR + 1));
         assert!(!is_day_of("oggi", noon));
+        assert!(!is_christmas(i64::MIN) && !is_christmas(i64::MAX));
     }
 }
