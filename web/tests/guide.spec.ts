@@ -24,6 +24,8 @@ test("every address in the guides opens a page", async ({ page }) => {
     // The one with four months of exercises has to make them first.
     await expect(page.locator("main").first(), address).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole("heading", { name: "Page not found" }), address).toHaveCount(0);
+    // For Safari a part that was still on its way when the page is left is an error.
+    await page.waitForLoadState("networkidle");
   }
   expect(errors).toEqual([]);
 });
