@@ -25,4 +25,8 @@ async function open(id: string, runs: readonly Run[]): Promise<Book> {
 
 /** A path or a branch as it is about to be opened: until all of it is here, the page before stays. */
 export const comes = (book: string | undefined): Promise<unknown> =>
-  Promise.all([app.settings.path === "road" && road(), book && [reading(), bookOf(book)]].flat());
+  Promise.all([
+    app.settings.path === "road" ? road() : undefined,
+    book ? reading() : undefined,
+    book ? bookOf(book) : undefined,
+  ]);
