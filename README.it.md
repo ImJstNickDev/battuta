@@ -21,7 +21,7 @@ Battuta insegna a scrivere senza guardare la tastiera, giocando: una pallina rim
 - **Le tue dita**: puoi dire che ne usi meno di dieci, o una mano sola. Il percorso e le mani disegnate si adattano.
 - **Nove tastiere**: italiana, britannica, americana e US International, una per ogni sistema in cui cambiano.
 
-Il percorso funziona anche offline. La prima visita scarica meno di 180 KB.
+Il percorso funziona anche offline. Per cominciare a scrivere bastano meno di 180 KB.
 
 | Una lezione | La fine di una tappa |
 | --- | --- |

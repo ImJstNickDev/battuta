@@ -11,7 +11,7 @@
   "admin_names_more": "{names} and {count, plural, one {one more person} other {# more people}}",
   "admin_wrong": "That didn’t work. Try again.",
   "admin_wrong_internal": "Server error. Check the logs of the container.",
-  "admin_wrong_offline": "The server isn’t answering. Try again soon.",
+  "admin_wrong_offline": "The server isn’t answering. Try again later.",
   "admin_wrong_forbidden": "Only the owner can do that.",
   "admin_wrong_gone": "It no longer exists. Reload the page.",
   "admin_wrong_given": "Their password comes from another admin’s link. Make them a new link, and try again once they’ve used it.",

@@ -19,7 +19,7 @@ INNER JOIN recipe_ingredients
 INNER JOIN ingredients
     ON ingredients.id = recipe_ingredients.ingredient_id
 WHERE ingredients.name = 'flour';
-# Summarise weather readings
+# Summarize weather readings
 SELECT
     station,
     MIN(temperature) AS coldest,
@@ -223,7 +223,7 @@ CREATE TABLE plants (
     planted_on DATE NOT NULL
 );
 # Link students and courses
-CREATE TABLE enrolments (
+CREATE TABLE enrollments (
     student_id INTEGER NOT NULL,
     course_id INTEGER NOT NULL,
     enrolled_on DATE NOT NULL,
@@ -299,12 +299,12 @@ SELECT train_number, departs_at, platform
 FROM departures
 WHERE destination = 'Verona'
     AND carries_bicycles
-    AND NOT is_cancelled
+    AND NOT is_canceled
 ORDER BY departs_at;
-# Spot doors that changed colour
-SELECT house_number, old_colour, new_colour
+# Spot doors that changed color
+SELECT house_number, old_color, new_color
 FROM doors
-WHERE old_colour IS DISTINCT FROM new_colour
+WHERE old_color IS DISTINCT FROM new_color
 ORDER BY painted_on DESC, house_number;
 # Order a football table
 SELECT
@@ -364,10 +364,10 @@ ORDER BY
         ELSE title
     END;
 # Put pinned notes before the rest
-SELECT title, colour, edited_at, is_pinned
+SELECT title, color, edited_at, is_pinned
 FROM notes
 WHERE NOT is_archived
-    AND colour IN ('yellow', 'blue')
+    AND color IN ('yellow', 'blue')
 ORDER BY is_pinned DESC, edited_at DESC, title
 FETCH FIRST 12 ROWS ONLY;
 # Skip only the haunted castles
@@ -441,12 +441,12 @@ FROM guests
 INNER JOIN allergies ON allergies.guest_id = guests.id
 INNER JOIN dish_contents ON dish_contents.food = allergies.food
 ORDER BY guests.name, dish_contents.dish;
-# Introduce neighbouring vegetables
-SELECT bed.vegetable, neighbour.vegetable AS grows_beside
+# Introduce neighboring vegetables
+SELECT bed.vegetable, neighbor.vegetable AS grows_beside
 FROM garden_beds AS bed
-INNER JOIN garden_beds AS neighbour
-    ON neighbour.strip = bed.strip
-    AND neighbour.place = bed.place + 1
+INNER JOIN garden_beds AS neighbor
+    ON neighbor.strip = bed.strip
+    AND neighbor.place = bed.place + 1
 ORDER BY bed.strip, bed.place;
 # Show the last job per gardener
 SELECT gardeners.name, latest.job, latest.done_on
@@ -464,14 +464,14 @@ FROM exams
 INNER JOIN mark_bands
     ON exams.points BETWEEN mark_bands.lowest AND mark_bands.highest
 ORDER BY exams.points DESC, exams.pupil;
-# Bring trail lengths to metres
+# Bring trail lengths to meters
 SELECT
     trails.name,
-    ROUND(trails.distance * length_units.metres) AS metres
+    ROUND(trails.distance * length_units.meters) AS meters
 FROM trails
 INNER JOIN length_units ON length_units.code = trails.unit
 WHERE trails.distance > 0
-ORDER BY metres DESC;
+ORDER BY meters DESC;
 # Match pupils with their lockers
 SELECT name, class_name, corridor, number
 FROM pupils
@@ -560,13 +560,13 @@ LEFT JOIN sold_seats
 WHERE seats.hall = 'A'
     AND sold_seats.show_id IS NULL;
 # Join a list written by hand
-WITH colours (code, name) AS (
+WITH colors (code, name) AS (
     VALUES ('R', 'red'), ('G', 'green'), ('B', 'blue')
 )
-SELECT flags.country, colours.name AS first_stripe
+SELECT flags.country, colors.name AS first_stripe
 FROM flags
-INNER JOIN colours ON colours.code = flags.stripe_code
-ORDER BY colours.name, flags.country;
+INNER JOIN colors ON colors.code = flags.stripe_code
+ORDER BY colors.name, flags.country;
 # Find the longest trip per ship
 SELECT ship, MAX(nautical_miles) AS longest_trip
 FROM voyages
@@ -579,8 +579,8 @@ FROM oven_checks
 GROUP BY oven
 ORDER BY swing DESC
 FETCH FIRST 1 ROW ONLY;
-# Sum the kilometres of every line
-SELECT line, zone, SUM(kilometres) AS open_kilometres
+# Sum the kilometers of every line
+SELECT line, zone, SUM(kilometers) AS open_kilometers
 FROM metro_sections
 WHERE is_open
 GROUP BY line, zone
@@ -656,7 +656,7 @@ ORDER BY guide;
 # Average the rain by decade
 SELECT
     recorded_year / 10 * 10 AS decade,
-    ROUND(AVG(millimetres)) AS average_rain
+    ROUND(AVG(millimeters)) AS average_rain
 FROM yearly_rain
 WHERE station = 'Alba'
 GROUP BY recorded_year / 10
@@ -668,13 +668,13 @@ INNER JOIN lift_loads ON lift_loads.lift = lifts.name
 GROUP BY lifts.name, lifts.limit_kg
 HAVING SUM(lift_loads.load_kg) > lifts.limit_kg
 ORDER BY lifts.name;
-# Measure how full a theatre is
+# Measure how full a theater is
 SELECT
-    theatre,
+    theater,
     ROUND(100.0 * SUM(sold) / SUM(capacity), 1) AS percent_full
 FROM shows
 WHERE performed_on < CURRENT_DATE
-GROUP BY theatre
+GROUP BY theater
 HAVING SUM(capacity) > 0
 ORDER BY percent_full DESC;
 # Find pupils who passed everything
@@ -807,7 +807,7 @@ ORDER BY year_number;
 SELECT
     SUBSTRING(author, 1, POSITION(',' IN author) - 1) AS surname,
     TRIM(SUBSTRING(author, POSITION(',' IN author) + 1)) AS given
-FROM catalogue_cards
+FROM catalog_cards
 WHERE author LIKE '%,%'
 ORDER BY surname;
 # Count the words of a verse
@@ -836,7 +836,7 @@ SELECT
     surname,
     SUBSTRING(first_name, 1, 1) || '. '
         || SUBSTRING(surname, 1, 1) || '.' AS initials
-FROM travellers
+FROM travelers
 ORDER BY surname, first_name;
 # Find festivals during a holiday
 SELECT name, town, starts_on, ends_on
@@ -894,7 +894,7 @@ FROM deliveries
 WHERE deliveries.flour_id = flours.id
     AND deliveries.id = 55;
 # Correct a spelling everywhere
-UPDATE programmes
+UPDATE programs
 SET title = REPLACE(title, 'Tchaikovski', 'Tchaikovsky')
 WHERE title LIKE '%Tchaikovski%'
     AND printed_on IS NULL
@@ -930,7 +930,7 @@ WHERE id = 77
 RETURNING home_team, away_team, venue;
 # Get the new letter number
 INSERT INTO letters (sender, recipient, written_at)
-VALUES ('Lighthouse', 'Harbour', CURRENT_TIMESTAMP)
+VALUES ('Lighthouse', 'Harbor', CURRENT_TIMESTAMP)
 RETURNING id, written_at;
 # Clean a journal in small steps
 DELETE FROM sensor_journal
@@ -952,7 +952,7 @@ COMMIT;
 # Water the thirsty pots
 UPDATE flower_pots
 SET is_dry = FALSE,
-    litres_given = litres_given + 0.5,
+    liters_given = liters_given + 0.5,
     watered_on = CURRENT_DATE
 WHERE room = 'hall'
     AND is_dry;
@@ -970,8 +970,8 @@ VALUES
     ('/ferries', CURRENT_DATE, 3)
 ON CONFLICT (path, visited_on) DO UPDATE
 SET visits = page_visits.visits + EXCLUDED.visits;
-# Add a flavour only if missing
-INSERT INTO flavours (name, colour, is_vegan)
+# Add a flavor only if missing
+INSERT INTO flavors (name, color, is_vegan)
 VALUES
     ('lemon', 'yellow', TRUE),
     ('hazelnut', 'brown', FALSE),
@@ -999,7 +999,7 @@ GRANT SELECT, INSERT, UPDATE ON trails TO cartographer;
 REVOKE UPDATE ON trails FROM trainee;
 # Rename a column and a table
 ALTER TABLE buses
-RENAME COLUMN colour TO line_colour;
+RENAME COLUMN color TO line_color;
 ALTER TABLE buses
 RENAME TO bus_lines;
 # Make an old column compulsory
@@ -1161,7 +1161,7 @@ WITH RECURSIVE pieces (name, quantity) AS (
 SELECT name, SUM(quantity) AS total FROM pieces GROUP BY name;
 # Name the steps of a question
 WITH monthly_rain AS (
-    SELECT month, SUM(millimetres) AS total
+    SELECT month, SUM(millimeters) AS total
     FROM rain_days
     GROUP BY month
 ), wettest AS (
@@ -1254,24 +1254,24 @@ WHERE EXISTS (
         AND fruit_trees.fruit = 'pear'
         AND fruit_trees.is_ripe
 );
-# List the stops after the harbour
+# List the stops after the harbor
 SELECT stop_order, stop_name
 FROM route_stops
 WHERE route = 9
     AND stop_order > (
         SELECT stop_order
         FROM route_stops
-        WHERE route = 9 AND stop_name = 'Harbour'
+        WHERE route = 9 AND stop_name = 'Harbor'
     )
 ORDER BY stop_order;
 # See how much thread is left
-SELECT colour, metres - COALESCE((
-    SELECT SUM(sewing_jobs.metres)
+SELECT color, meters - COALESCE((
+    SELECT SUM(sewing_jobs.meters)
     FROM sewing_jobs
     WHERE sewing_jobs.spool_id = spools.id
-), 0) AS metres_left
+), 0) AS meters_left
 FROM spools
-ORDER BY metres_left;
+ORDER BY meters_left;
 # Find the heaviest pumpkin
 SELECT grower, kilos
 FROM pumpkins
@@ -1337,10 +1337,10 @@ ORDER BY kind, difference DESC;
 SELECT
     tank,
     filled_at,
-    SUM(litres) OVER (
+    SUM(liters) OVER (
         PARTITION BY tank ORDER BY filled_at
         ROWS UNBOUNDED PRECEDING
-    ) AS litres_so_far
+    ) AS liters_so_far
 FROM refills
 ORDER BY tank, filled_at;
 # Rank divers and respect ties
@@ -1371,17 +1371,17 @@ ORDER BY seconds_behind, rider;
 SELECT
     jumped_on,
     athlete,
-    centimetres,
-    MAX(centimetres) OVER (
+    centimeters,
+    MAX(centimeters) OVER (
         ORDER BY jumped_on ROWS UNBOUNDED PRECEDING
     ) AS record_so_far
 FROM long_jumps
 ORDER BY jumped_on;
 # Hand out medals without gaps
-SELECT athlete, metres, medal
+SELECT athlete, meters, medal
 FROM (
-    SELECT athlete, metres, DENSE_RANK() OVER (
-        ORDER BY metres DESC
+    SELECT athlete, meters, DENSE_RANK() OVER (
+        ORDER BY meters DESC
     ) AS medal
     FROM throwers
 ) AS ranked
@@ -1390,7 +1390,7 @@ ORDER BY medal, athlete;
 # Smooth the tide levels
 SELECT
     measured_at,
-    ROUND(AVG(centimetres) OVER (
+    ROUND(AVG(centimeters) OVER (
         ORDER BY measured_at
         ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING
     ), 1) AS smooth_level

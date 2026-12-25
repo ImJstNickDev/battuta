@@ -74,7 +74,10 @@ export function personFrom(number: number): Person {
   };
 }
 
-/** Half an hour a day for somebody whom exercises on slow pairs help a lot: nobody else is so sure. */
+/**
+ * Half an hour a day for somebody whom exercises on slow pairs help so much that the page is sure of
+ * it whatever the texts are: twelve lives out of twelve after four months.
+ */
 export const HELPED: Person = {
   ...personFrom(0),
   language: "it",
@@ -89,5 +92,5 @@ export const HELPED: Person = {
   away: 0,
   skips: true,
   nerves: 1,
-  cured: { strikes: 60, days: 10 },
+  cured: { strikes: 30, days: 5 },
 };

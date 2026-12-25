@@ -108,7 +108,6 @@
   "settings_privacy_chosen_how": "Anche le prove, le sfide e i tuoi testi. Restano finché non li cancelli, le sfide al massimo 60 giorni.",
   "settings_privacy_account": "Il tuo account",
   "settings_privacy_account_how": "Nome, password, passkey e ultima visita. Se cancelli l’account, il nome resta nel log degli admin per sei mesi.",
-  "settings_privacy_devices": "Browser collegati",
   "settings_privacy_devices_how": "Browser e sistema, per esempio “Firefox, Linux”. Un cookie ti fa restare nell’account per {days} giorni dopo l’ultima visita. Un altro resta quando esci: dice solo che da qui sei già entrato.",
   "settings_privacy_reminder": "Il promemoria, se lo attivi",
   "settings_privacy_reminder_how": "L’ora e l’indirizzo del browser per le notifiche. Il messaggio è vuoto, e passa dal servizio di notifiche del browser.",

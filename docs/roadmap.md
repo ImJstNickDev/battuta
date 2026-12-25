@@ -22,7 +22,7 @@ Everything planned for version 1.0 is built. [PRODUCT.md](../PRODUCT.md) says wh
 | What | Limit |
 | --- | --- |
 | JavaScript before the first key can be typed, compressed | 120 KB |
-| Everything a first visit downloads, compressed | 180 KB |
+| Everything that a first visit needs before the first key, compressed | 180 KB |
 | Course and words of the first lesson, compressed | 40 KB |
 | Fonts of a first visit | 50 KB |
 | The largest typeface of the shop | 40 KB |

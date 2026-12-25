@@ -190,7 +190,7 @@ type UserId = Brand<string, "UserId">;
 type OrderId = Brand<string, "OrderId">;
 const toOrderId = (value: string) => value as OrderId;
 function cancelOrder(id: OrderId): void {
-  console.log("Cancelled", id);
+  console.log("Canceled", id);
 }
 cancelOrder(toOrderId("A-1042"));
 # Forget no case
@@ -269,7 +269,7 @@ function move(point: Point, dx: number, dy: number): Point {
   return { x: point.x + dx, y: point.y + dy };
 }
 const origin: Point = { x: 0, y: 0 };
-# Check a palette of colours
+# Check a palette of colors
 type Color = string | readonly [number, number, number];
 const palette = {
   ink: "#1d1d1f",
@@ -375,10 +375,10 @@ interface Reading {
 }
 const isFreezing = (reading: Reading) => reading.degrees < 0;
 # Distance of a star
-const metresPerSecond = 299_792_458n;
+const metersPerSecond = 299_792_458n;
 const secondsPerYear = 31_557_600n;
-const lightYear: bigint = metresPerSecond * secondsPerYear;
-console.log((lightYear * 25n).toLocaleString("en"), "metres");
+const lightYear: bigint = metersPerSecond * secondsPerYear;
+console.log((lightYear * 25n).toLocaleString("en"), "meters");
 # Describe a ferry crossing
 type Crossing = {
   from: string;
@@ -485,7 +485,7 @@ today.dessert.push("pears in syrup");
 # Platforms of the station
 const platforms = new Map<string, number>([
   ["Northgate", 2],
-  ["Old Harbour", 5],
+  ["Old Harbor", 5],
 ]);
 platforms.set("Millbrook", 3);
 const platform = platforms.get("Northgate") ?? 1;
@@ -497,7 +497,7 @@ const hikes: Hike[] = [
 ];
 const groups = Map.groupBy(hikes, (hike) => hike.hard);
 const easy = groups.get(false) ?? [];
-# Free seats of a theatre
+# Free seats of a theater
 type Seat = { row: string; place: number; taken: boolean };
 const seats: Seat[] = [
   { row: "A", place: 1, taken: true },
@@ -512,9 +512,9 @@ const board: Cell[][] = Array.from({ length: size }, () =>
 );
 board[1][1] = "x";
 # Water for the vegetable garden
-function litresNeeded(squareMetres: number, rain = 0): number {
-  const wanted = squareMetres * 5;
-  const fallen = squareMetres * rain;
+function litersNeeded(squareMeters: number, rain = 0): number {
+  const wanted = squareMeters * 5;
+  const fallen = squareMeters * rain;
   return Math.max(0, wanted - fallen);
 }
 # From Celsius to Fahrenheit
@@ -537,11 +537,11 @@ function parseGate(text: string): number {
   return Number(text) || fail("No such gate");
 }
 # Scale of a map
-function scale(factor: number): (centimetres: number) => number {
-  return (centimetres) => (centimetres * factor) / 100_000;
+function scale(factor: number): (centimeters: number) => number {
+  return (centimeters) => (centimeters * factor) / 100_000;
 }
-const toKilometres = scale(25_000);
-const walk = toKilometres(18);
+const toKilometers = scale(25_000);
+const walk = toKilometers(18);
 # Order matches by kick-off
 type Match = { home: string; kickOff: number };
 function byKickOff(a: Match, b: Match): number {
@@ -587,11 +587,11 @@ const chain = (first: Filter, second: Filter): Filter => {
 const invert: Filter = (pixel) => 255 - pixel;
 const negative = chain(invert, Math.sqrt);
 # Boat that describes itself
-type Boat = { name: string; metres: number };
+type Boat = { name: string; meters: number };
 function describe(this: Boat): string {
-  return this.name + ", " + this.metres + " metres";
+  return this.name + ", " + this.meters + " meters";
 }
-const label = describe.call({ name: "Seagull", metres: 9 });
+const label = describe.call({ name: "Seagull", meters: 9 });
 # Rules for a secret word
 type Rule = (guess: string) => boolean;
 const longEnough: Rule = (guess) => guess.length >= 5;
@@ -696,7 +696,7 @@ const usable = (gates: (Gate | undefined)[]) =>
   gates.filter(isUsable);
 # Read the size of a stamp
 type Length = `${number}mm` | `${number}cm`;
-function millimetres(length: Length): number {
+function millimeters(length: Length): number {
   const value = Number.parseFloat(length);
   return length.endsWith("cm") ? value * 10 : value;
 }
@@ -807,13 +807,13 @@ class Duration {
 }
 const film = Duration.hours(2);
 # Clock as a new element
-class HarbourClock extends HTMLElement {
+class HarborClock extends HTMLElement {
   connectedCallback(): void {
     const now = new Date();
     this.textContent = now.toLocaleTimeString("en");
   }
 }
-customElements.define("harbour-clock", HarbourClock);
+customElements.define("harbor-clock", HarborClock);
 # Kettle with a computed property
 class Kettle {
   constructor(public degrees: number) {}
@@ -852,17 +852,17 @@ class Ticket {
 const first = new Ticket("Post");
 const second = new Ticket("Savings");
 # Taxi with a changing tariff
-type Tariff = (kilometres: number) => number;
+type Tariff = (kilometers: number) => number;
 class Taxi {
   constructor(private tariff: Tariff) {}
-  drive(kilometres: number): string {
-    return this.tariff(kilometres).toFixed(2);
+  drive(kilometers: number): string {
+    return this.tariff(kilometers).toFixed(2);
   }
 }
 const nightTaxi = new Taxi((distance) => 6 + distance * 1.5);
 # Duck that swims and walks
-type Swimmer = { swim(metres: number): string };
-type Walker = { walk(metres: number): string };
+type Swimmer = { swim(meters: number): string };
+type Walker = { walk(meters: number): string };
 interface Duck extends Swimmer, Walker {
   name: string;
 }
@@ -931,7 +931,7 @@ class Route {
     return this;
   }
 }
-const route = new Route().via("Harbour").via("Market").via("Hill");
+const route = new Route().via("Harbor").via("Market").via("Hill");
 # Tell everyone at the stop
 class BusStop {
   #waiting: ((line: number) => void)[] = [];
@@ -1043,7 +1043,7 @@ function change<Row, Key extends keyof Row>(
 ): Row {
   return { ...row, [key]: value };
 }
-const kayak = change({ colour: "red", seats: 1 }, "seats", 2);
+const kayak = change({ color: "red", seats: 1 }, "seats", 2);
 # Depth of a family tree
 type Tree<Leaf> = { leaf: Leaf; branches: Tree<Leaf>[] };
 function depth<Leaf>(tree: Tree<Leaf>): number {
@@ -1165,11 +1165,11 @@ function postage(stamps: Stamp[]): number {
 }
 # Take the drinks from the menu
 type Item =
-  | { kind: "drink"; litres: number }
+  | { kind: "drink"; liters: number }
   | { kind: "dish"; spicy: boolean };
 type Drink = Extract<Item, { kind: "drink" }>;
-const water: Drink = { kind: "drink", litres: 0.75 };
-const glasses = water.litres / 0.15;
+const water: Drink = { kind: "drink", liters: 0.75 };
+const glasses = water.liters / 0.15;
 # A cheer in capital letters
 type Loud<Text extends string> = `${Uppercase<Text>}!`;
 function cheer<Text extends string>(text: Text): Loud<Text> {
@@ -1216,11 +1216,11 @@ async function suggest(text: string): Promise<Response> {
   return fetch(path, { signal: running.signal });
 }
 # Read the level of the river
-type River = { name: string; metres: number };
+type River = { name: string; meters: number };
 async function riverLevel(name: string): Promise<number> {
   const response = await fetch("/rivers/" + name);
   const river: River = await response.json();
-  return river.metres;
+  return river.meters;
 }
 # Typed fetch with a check
 type Check<Data> = (value: unknown) => value is Data;
@@ -1266,7 +1266,7 @@ function nextClick(button: HTMLButtonElement): Promise<Event> {
   });
 }
 # A plant that may not exist
-type Plant = { name: string; litres: number };
+type Plant = { name: string; liters: number };
 async function findPlant(id: number): Promise<Plant | null> {
   const response = await fetch(`https://example.com/plants/${id}`);
   return response.ok ? response.json() : null;
@@ -1346,8 +1346,8 @@ async function letPass(bridge: Bridge, ship: Promise<void>) {
 # Ask two services together
 type Service = () => Promise<number>;
 async function canSail(tide: Service, wind: Service) {
-  const [metres, knots] = await Promise.all([tide(), wind()]);
-  return metres > 1.5 && knots < 20;
+  const [meters, knots] = await Promise.all([tide(), wind()]);
+  return meters > 1.5 && knots < 20;
 }
 # Ask until the print is done
 import { setTimeout as wait } from "node:timers/promises";
@@ -1427,8 +1427,8 @@ type Suit = "hearts" | "clubs";
 const suits = { hearts: "red", clubs: "black" };
 const sameNames: Same<keyof typeof suits, Suit> = true;
 # A lighthouse seen from afar
-const horizon = (metres: number): number =>
-  3.57 * Math.sqrt(metres);
+const horizon = (meters: number): number =>
+  3.57 * Math.sqrt(meters);
 test("a lighthouse is seen from far away", () => {
   expect(horizon(25)).toBeCloseTo(17.85);
 });

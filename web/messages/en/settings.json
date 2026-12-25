@@ -108,7 +108,6 @@
   "settings_privacy_chosen_how": "Also tests, challenges and the texts you add. They stay until you delete them, challenges for 60 days at most.",
   "settings_privacy_account": "Your account",
   "settings_privacy_account_how": "Name, password, passkeys and last visit. If you delete your account, your name stays in the admins’ log for six months.",
-  "settings_privacy_devices": "Your devices",
   "settings_privacy_devices_how": "Browser and system, such as “Firefox, Linux”. A cookie keeps you signed in for {days} days after your last visit. Another one stays when you sign out: it only says that you’ve signed in from here before.",
   "settings_privacy_reminder": "The reminder, if you switch it on",
   "settings_privacy_reminder_how": "The time, and your browser’s address for notifications. The message is empty and goes through the browser’s notification service.",

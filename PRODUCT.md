@@ -30,7 +30,7 @@ A long path in the classic order, from F and J to whole pages, cut into stops of
 
 ## Operating Context
 
-- Self-hosted: one container behind a reverse proxy, no e-mail, no external services, no telemetry.
+- Self-hosted: one container behind a reverse proxy, no e-mail, no telemetry. Only reminders use an outside service, the one of the browser.
 - The work happens in the browser, offline too. The server keeps the data and syncs it at the end of a session.
 - Three independent settings: interface language, language of the words, physical keyboard.
 - Italian and English at launch, for the interface and for the words. New languages must not need code.
@@ -52,7 +52,7 @@ A long path in the classic order, from F and J to whole pages, cut into stops of
 - Reminders only for whoever switches them on, at the hour they choose. Sounds are off until somebody wants them.
 - Leaderboards only for people who join them. Guests only if the administrator allows them.
 - Key timings are kept until the person deletes them, and are never shown in the administration.
-- Light, without counting bytes: no heavy libraries, less than 180 KB for a first visit. No layout per key press: that one is measured at every change.
+- Light, without counting bytes: no heavy libraries, less than 180 KB to start typing. No layout per key press: that one is measured at every change.
 - Oldest browsers: Chrome 123, Firefox 128, Safari 18. Every page was tried in each of them on 25 December 2026, with the images of Playwright 1.42 and 1.46.
 
 The look is decided and written down in [DESIGN.md](DESIGN.md).
@@ -67,7 +67,7 @@ The look is decided and written down in [DESIGN.md](DESIGN.md).
 ## Evidence on Hand
 
 - The research behind the method, the metrics and the design, with sources and with the claims nobody checked twice: [docs/research](docs/research/README.md).
-- No users yet: no testimonials, no usage data, no measured learning results. Never invent them. Simulated data is labelled as simulated.
+- No users yet: no testimonials, no usage data, no measured learning results. Never invent them. Simulated data is labeled as simulated.
 
 ## Product Principles
 

@@ -78,5 +78,5 @@ test("at another address than its own, the first page says which one to open", a
   await page.getByRole("textbox", { name: "Name" }).fill("Olga");
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.keyboard.press("Enter");
-  await expect(page.getByText("not the one in BATTUTA_URL").first()).toBeVisible();
+  await expect(page.getByText("isn’t the one in BATTUTA_URL").first()).toBeVisible();
 });

@@ -49,7 +49,7 @@ Only want to have a look? `http://localhost` works without HTTPS: the [README](.
    docker compose exec battuta /battuta setup-token
    ```
 
-Everybody else joins with an invite, which you make in **Admin**. That link is at the top of the first questions. After them, press your name: it is at the bottom of that page.
+Everybody else joins with an invite, which you make in **Admin**. That link is at the top of the first questions. After them, it is in **Settings, Your account**.
 
 ### When it does not open
 
@@ -207,13 +207,14 @@ gh attestation verify oci://ghcr.io/imjstnickdev/battuta:0.9.0 --repo ImJstNickD
 
 A tag can be moved, a digest cannot. To run exactly what you have checked, write the digest after the version in `.env`: `BATTUTA_VERSION=0.9.0@sha256:…`.
 
-When a release changes the database, Battuta first makes a backup, with a name that ends in `-upgrade.db`. The first start after 0.9.0 writes the whole database again, to half of its size: about four seconds for each gigabyte. That needs free space for twice the size of the database. Without it, everything works as before, and the next start tries again.
+When a release changes the database, Battuta first makes a backup, with a name that ends in `-upgrade.db`. The first start after 0.9.0 writes the whole database again, and a large one becomes about half as big. Each gigabyte takes a few seconds on a fast disk, and longer on a slow one. That needs free space for twice the size of the database. Without it, everything works as before, and the next start tries again.
 
 ## Go back to an older release
 
-A release never opens a database made by a newer one. To go back, restore the backup made before the upgrade: whatever was saved on the server after it is lost, except what the browsers still have.
+Set the old `BATTUTA_VERSION` in `.env`, then run `docker compose up -d`. If Battuta opens, that is all, and nothing is lost. From 0.9.1 to 0.9.0 it does.
+
+A release never opens a database whose tables a newer one has changed. It stops without touching it, and the log says `the database is at version …`. Then restore the backup made before the upgrade: whatever was saved on the server after it is lost, except what the browsers still have.
 
 1. `docker compose stop`
-2. `docker compose run --rm battuta restore <name>`, with the name that ends in `-upgrade.db`. Do this before you change the version: older releases may not have this command.
-3. Set the old `BATTUTA_VERSION` in `.env`.
-4. `docker compose up -d`
+2. `docker compose run --rm battuta restore <name>`, with the latest name that ends in `-upgrade.db`.
+3. `docker compose up -d`

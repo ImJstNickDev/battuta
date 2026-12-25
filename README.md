@@ -21,7 +21,7 @@ Battuta teaches you to type without looking at the keyboard, as a game: a ball b
 - **Your fingers**: you can say that you use fewer than ten, or one hand. The path and the drawn hands follow.
 - **Nine keyboards**: Italian, UK, US and US International, each for the systems where it differs.
 
-The path works offline too. A first visit downloads less than 180 KB.
+The path works offline too. Less than 180 KB is enough to start typing.
 
 | A lesson | The end of a stop |
 | --- | --- |

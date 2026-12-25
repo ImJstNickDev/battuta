@@ -260,7 +260,7 @@ function* range(start, end, step = 1) {
   }
 }
 const evens = [...range(0, 10, 2)];
-# Read a colour in hex
+# Read a color in hex
 function hexToRgb(hex) {
   const value = Number.parseInt(hex.slice(1), 16);
   return {
@@ -496,8 +496,8 @@ console.log(toMorse("SOS"));
 # Running total of the rain
 function runningTotal(readings) {
   let total = 0;
-  return readings.map((millimetres) => {
-    total += millimetres;
+  return readings.map((millimeters) => {
+    total += millimeters;
     return total;
   });
 }
@@ -563,7 +563,7 @@ const changes = levels
   .slice(1)
   .map((level, index) => level - levels[index]);
 const steepest = Math.max(...changes);
-console.log("Rose by", steepest.toFixed(1), "metres in a day");
+console.log("Rose by", steepest.toFixed(1), "meters in a day");
 # Change a playlist safely
 const playlist = ["Prelude", "Nocturne", "Waltz", "March"];
 const shorter = playlist.toSpliced(1, 1);
@@ -628,7 +628,7 @@ const transpose = (grid) =>
   grid[0].map((_, column) => grid.map((row) => row[column]));
 const quilt = [
   ["red", "blue"],
-  ["grey", "pink"],
+  ["gray", "pink"],
 ];
 console.log(transpose(quilt)[1]);
 # See which answers changed
@@ -742,7 +742,7 @@ function connect(from, to) {
   network.get(from).add(to);
   network.get(to).add(from);
 }
-connect("Harbour", "Market");
+connect("Harbor", "Market");
 # Air out a greenhouse
 const greenhouse = {
   door: "closed",
@@ -782,7 +782,7 @@ const loans = new Map([
   ["cello", 9],
 ]);
 const ranking = [...loans].sort(([, a], [, b]) => b - a);
-const favourites = ranking.slice(0, 2).map(([name]) => name);
+const favorites = ranking.slice(0, 2).map(([name]) => name);
 # Show the reading progress
 const page = document.documentElement;
 const progress = document.querySelector("progress");
@@ -825,7 +825,7 @@ const observer = new ResizeObserver(([entry]) => {
   const { width, height } = entry.contentRect;
   drawing.width = width;
   drawing.height = height;
-  paintHarbour(drawing);
+  paintHarbor(drawing);
 });
 observer.observe(drawing);
 # Copy a link with a click
@@ -935,7 +935,7 @@ window.addEventListener("keydown", ({ key, repeat }) => {
   sound.currentTime = 0;
   sound.play();
 });
-# Colour the stars of a review
+# Color the stars of a review
 const stars = [...document.querySelectorAll("button.star")];
 stars.forEach((star, position) => {
   star.addEventListener("click", () => {
@@ -944,12 +944,12 @@ stars.forEach((star, position) => {
     });
   });
 });
-# Convert miles to kilometres
-const kilometresPerMile = 1.609344;
-function toKilometres(miles) {
-  return miles * kilometresPerMile;
+# Convert miles to kilometers
+const kilometersPerMile = 1.609344;
+function toKilometers(miles) {
+  return miles * kilometersPerMile;
 }
-console.log(toKilometres(26.2).toFixed(1));
+console.log(toKilometers(26.2).toFixed(1));
 # Work out a tree's age
 function ageOn(planted, today) {
   const years = today.getFullYear() - planted.getFullYear();
@@ -1553,8 +1553,8 @@ function hasWon(board, player) {
   );
 }
 console.log(hasWon("XOOXXOO-X", "X"));
-# Count the living neighbours
-function neighbours(cells, row, column) {
+# Count the living neighbors
+function neighbors(cells, row, column) {
   let alive = 0;
   for (const y of [row - 1, row, row + 1]) {
     for (const x of [column - 1, column, column + 1]) {

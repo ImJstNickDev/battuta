@@ -72,7 +72,7 @@ A translation of the interface, a language to type and a keyboard need no code: 
 
 ## Releases
 
-1. Change `version` in `Cargo.toml`, run `cargo update --workspace`, and commit both files.
+1. Change `version` in `Cargo.toml` and in the examples: `.env.example`, `compose.yml`, `docs/install.md` and `.github/ISSUE_TEMPLATE/problem.yml`. Run `cargo update --workspace`, and commit.
 2. Push a signed tag with the same number, such as `v1.2.3`. [release.yml](.github/workflows/release.yml) runs every check again, builds the images for amd64 and arm64, and creates the release.
 
 A number with a hyphen, such as `v1.2.3-rc.1`, is a candidate: the image tags `latest` and `1.2` stay where they are.

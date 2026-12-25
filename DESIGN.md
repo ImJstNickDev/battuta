@@ -110,7 +110,7 @@ People read them in the middle of a game. Few and plain, like the signs in a rai
 5. **A colon comes before a value, a list or an example.** Two sentences are two sentences.
 6. **Short.** A title has at most five words, a button four after `Premi spazio per`, everything else about fourteen. Never more than two sentences together, except on the page about privacy and in the guides for whoever installs.
 7. **Praise only what was measured**: `62 lettere giuste su 64`. No `Fantastico!`, no guilt, no urgency.
-8. **An error says what is wrong, then what to do.** It does not apologise.
+8. **An error says what is wrong, then what to do.** It does not apologize.
 9. **One thing, one name**, everywhere. The same action has the same words.
 10. Italian is written first, English is written again and not translated. English is American, as in the texts to type, and uses contractions: `can’t`, `doesn’t`. Neither assumes that somebody is a man or a woman. Apostrophes and quotes are curved (`’`, `“ ”`) in the interface, straight only in the texts to type.
 

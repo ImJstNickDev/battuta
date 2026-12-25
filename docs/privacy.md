@@ -21,7 +21,7 @@ Whoever has access to the server can read everything, also how somebody types. T
 >
 > [Name of the person or organization], [address and e-mail], runs this Battuta and answers for your data. [Contact of the data protection officer, if there is one.]
 >
-> **What is kept.** Your name here, your password and passkeys in a form that nobody can read, the day of your last visit, and the browser and system of your devices. What you type in the exercises: the text, the keys and the time of each. Your settings, tests, points, challenges and the texts that you add. If you turn on reminders, the hours and the address that your browser gives for them. Battuta does not ask for your e-mail address.
+> **What is kept.** Your name here, your password and passkeys in a form that nobody can read, the day of your last visit, and the browser and system of your devices. What you type in the exercises: the text, the keys and the time of each. Your settings, tests, points, challenges and the texts that you add. If you switch on reminders, the hours and the address that your browser gives for them. Battuta does not ask for your e-mail address.
 >
 > **Why.** To teach you to type, to show your progress and to keep your account safe. The legal ground is [your consent / our task as a school / other]. Nobody uses the data for advertising, and no decision about you is made from it.
 >

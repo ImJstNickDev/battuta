@@ -55,7 +55,7 @@
   "rivals_own_name": "This is your name. Type somebody else’s.",
   "rivals_copy": "Copy the link",
   "rivals_copied": "Copied",
-  "rivals_failed": "The server isn’t answering. Try again soon.",
+  "rivals_failed": "The server isn’t answering. Try again later.",
   "rivals_no_text": "This text can’t be used. Type another one and try again.",
   "rivals_too_many_open": "You have too many open challenges. Try again when one is over.",
   "rivals_too_many": "Too many requests. Try again in a minute.",
@@ -171,6 +171,6 @@
   "rivals_race_have": "Do you have a code?",
   "rivals_race_have_help": "It’s five letters. Whoever opened the room has it.",
   "rivals_race_enter": "Press space to join",
-  "rivals_race_leaving": "If you leave, the race goes on without you. Press Esc again to leave.",
+  "rivals_race_leaving": "If you leave, the race continues without you. Press Esc again to leave.",
   "rivals_race_done": "You’ve finished"
 }

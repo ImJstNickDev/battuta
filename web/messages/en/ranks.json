@@ -26,7 +26,7 @@
   "ranks_guest_more": "To get a rank you need an account.",
   "ranks_free": "Press space for a speed test",
   "ranks_login": "Sign in",
-  "ranks_offline": "The server isn’t answering. Try again soon.",
+  "ranks_offline": "The server isn’t answering. Try again later.",
   "ranks_path": "Press space to go back to the path",
   "ranks_waiting": "Your last test hasn’t reached the server yet. Battuta will keep trying until {time}.",
   "ranks_failed": "The text didn’t arrive",

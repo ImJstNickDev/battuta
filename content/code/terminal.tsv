@@ -47,7 +47,7 @@ grep -c "404" access.log	Count the lines that contain 404	Conta le righe che con
 find . -type f -size +50M	Find files larger than 50 MiB	Trova i file più grandi di 50 MiB
 rg -t py "import (os|sys)"	Search only in Python files	Cerca solo nei file Python
 find . -mtime -7 ! -name '*.log'	Find what changed this week, except logs	Trova le novità della settimana, log esclusi
-grep -E '^#[0-9a-f]{6}$' colors.txt	Find the colours written as six hex digits	Trova i colori scritti con sei cifre esadecimali
+grep -E '^#[0-9a-f]{6}$' colors.txt	Find the colors written as six hex digits	Trova i colori scritti con sei cifre esadecimali
 grep -E '^(GET|POST) ' requests.log	Show the lines that start with GET or POST	Mostra le righe che iniziano con GET o POST
 find . -name '*.py' -exec wc -l {} +	Count the lines of each Python file	Conta le righe di ogni file Python
 grep -rl --include='*.js' 'var ' src/	List the scripts that still use var	Elenca gli script che usano ancora var
@@ -184,7 +184,7 @@ git log --oneline -i --grep='menu'	Search in the messages of the commits	Cerca n
 git log --pretty=format:'%h %an: %s'	Print the history in your own format	Stampa la cronologia in un formato tuo
 git log --author="Ada" --since="2 weeks ago"	Find the recent work of a person	Trova il lavoro recente di una persona
 git log --diff-filter=D --name-only --oneline	List the files deleted over time	Elenca i file cancellati nel tempo
-git log --graph -n 20 --pretty=format:"%C(yellow)%h%Creset %s (%ar)"	Draw the last twenty commits in colour	Disegna a colori gli ultimi venti commit
+git log --graph -n 20 --pretty=format:"%C(yellow)%h%Creset %s (%ar)"	Draw the last twenty commits in color	Disegna a colori gli ultimi venti commit
 git diff	Show the changes not added yet	Mostra le modifiche non ancora aggiunte
 git diff -w	Compare, ignoring the spaces	Confronta ignorando gli spazi
 git diff --check	Find spaces left at the end of lines	Trova gli spazi rimasti a fine riga
@@ -319,7 +319,7 @@ find . -name '*.wav' -print0 | xargs -0 -P 4 -I {} flac -s {}	Compress the recor
 find . -type f -printf '%h\n' | sort | uniq -c | sort -rn | head	Show the ten most crowded folders	Mostra le dieci cartelle più affollate
 find . -type d -exec sh -c 'echo "$(ls "$1" | wc -l) $1"' _ {} \;	Count what each folder holds	Conta quello che c'è in ogni cartella
 find . -type f -name '*.*' | sed 's/.*\.//' | sort | uniq -c | sort -n	Count the files of each extension	Conta i file di ogni estensione
-jq . cat.json	Print a file in colour, neatly indented	Stampa un file a colori e con i rientri giusti
+jq . cat.json	Print a file in color, neatly indented	Stampa un file a colori e con i rientri giusti
 jq keys zoo.json	List the keys in alphabetical order	Elenca le chiavi in ordine alfabetico
 curl example.com	Download a page and print it	Scarica una pagina e la stampa
 jq -c . map.json	Print everything on a single line	Stampa tutto su una sola riga
@@ -345,7 +345,7 @@ jq -n --arg who "World" '{ hello: $who }'	Put a value from the shell in an objec
 curl -o cover.png https://example.com/img/7	Save a picture with a name of your own	Salva un'immagine con un nome scelto da te
 curl -c jar.txt https://example.com/welcome	Save the cookies of a site	Salva i cookie di un sito
 curl -T scan.tiff https://example.com/inbox/	Upload a file to a folder online	Carica un file in una cartella in rete
-jq 'group_by(.color) | map(length)' cars.json	Count the cars of each colour	Conta le auto di ogni colore
+jq 'group_by(.color) | map(length)' cars.json	Count the cars of each color	Conta le auto di ogni colore
 jq -r '.[] | [.id, .email] | @csv' clients.json	Turn a list into a table	Trasforma una lista in una tabella
 curl -x http://localhost:3128 https://example.com	Go through a proxy on your computer	Passa per un proxy sul tuo computer
 curl -Z -O 'https://example.com/{maps,plans}.zip'	Download two archives at the same time	Scarica due archivi nello stesso momento
@@ -449,7 +449,7 @@ echo "${file##*/}"	Print a path without its folders	Stampa un percorso senza le 
 #!/usr/bin/env bash	Say that the script is for Bash	Dice che lo script è per Bash
 return $(( n > 9 ))	Answer that all is well up to nine	Risponde che va tutto bene fino a nove
 readonly MAX_TRIES=5	Set a value that cannot change	Fissa un valore che non può cambiare
-[[ -t 1 ]] && color=yes	Use colours only when somebody is watching	Usa i colori solo se qualcuno sta guardando
+[[ -t 1 ]] && color=yes	Use colors only when somebody is watching	Usa i colori solo se qualcuno sta guardando
 fruits=(apple pear fig)	Create a list of three words	Crea una lista di tre parole
 fruits+=("wild cherry")	Add an item to the end of a list	Aggiunge una voce in fondo a una lista
 echo "${PATH//:/$'\n'}"	Print each folder of the PATH on its own line	Stampa ogni cartella del PATH su una riga

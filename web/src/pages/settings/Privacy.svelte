@@ -12,7 +12,7 @@
     [m.settings_privacy_typed(), m.settings_privacy_typed_how()],
     [m.settings_privacy_chosen(), m.settings_privacy_chosen_how()],
     [m.settings_privacy_account(), m.settings_privacy_account_how()],
-    [m.settings_privacy_devices(), m.settings_privacy_devices_how({ days: DAYS })],
+    [m.account_browsers(), m.settings_privacy_devices_how({ days: DAYS })],
     [m.settings_privacy_reminder(), m.settings_privacy_reminder_how()],
     [m.settings_privacy_address(), m.settings_privacy_address_how()],
   ] as const;

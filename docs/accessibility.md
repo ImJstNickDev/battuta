@@ -35,7 +35,7 @@ In a browser, on the real pages, in light and dark: the path, a lesson and its e
 | 1.1.1, 1.3.1, 1.3.2 | Drawings that say something have a name, the others are hidden. Headings, lists, groups and landmarks are real ones |
 | 1.3.4, 1.3.5 | Any orientation. Fields for name and password say what they are to the browser |
 | 1.4.1 | Checked for the three kinds of color blindness, and without color, on the pages named above |
-| 1.4.2 | Sounds are short, and off until somebody turns them on |
+| 1.4.2 | Sounds are short, and off until somebody switches them on |
 | 1.4.3, 1.4.11 | Text is at 4.5 or more, the text to type at 7. Two things stand out less. A wrong letter already typed is at 3 in the dark, and is always 24 pixels or more. The fill of the steps and of the bars, which goes down to 1.3 against the ground: what it means is also written, or told by shape or place |
 | 1.4.4, 1.4.10, 1.4.12 | Checked at 320 by 256 and with spaced text. At that size some numbers inside the charts go away: they are written below |
 | 1.4.13 | Nothing appears only under a pointer |

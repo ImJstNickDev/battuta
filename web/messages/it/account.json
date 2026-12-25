@@ -37,7 +37,7 @@
   "account_length_left": "{count, plural, one {Manca # carattere} other {Mancano # caratteri}}",
   "account_length_done": "{count} caratteri, bastano",
   "account_language": "In che lingua vuoi Battuta?",
-  "account_language_more": "È la lingua di menu e pulsanti, anche per chi inviterai.",
+  "account_language_more": "È la lingua di menu e pulsanti.",
   "account_language_no": "No, in {language}",
   "account_join_name": "Invito",
   "account_join": "Hai un invito per Battuta",
