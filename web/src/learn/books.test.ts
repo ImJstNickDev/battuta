@@ -1,0 +1,149 @@
+import { parts } from "virtual:content";
+import { beforeAll, describe, expect, it } from "vitest";
+import type { Run } from "../model";
+import { type Bookmark, bookmarkOf, loadBook, pageOf, progressOf, readBook } from "./books";
+import { loadLayout } from "./content";
+import type { Layout } from "./types";
+
+const BOOKS = Object.keys(parts)
+  .filter((name) => name.startsWith("books/"))
+  .map((name) => name.slice("books/".length));
+const START: Bookmark = { paragraph: 0, character: 0 };
+
+let layout: Layout;
+beforeAll(async () => {
+  layout = await loadLayout("us");
+});
+
+/** A run with nothing but what a bookmark needs. */
+const runOf = (book: string, mark: Bookmark, lines: readonly string[], at: number): Run => ({
+  id: "",
+  at,
+  day: "2026-12-25",
+  place: `book:${book.replace("/", ".")}.${mark.paragraph}.${mark.character}`,
+  language: "it",
+  layout: "us",
+  lines,
+  glue: " ",
+  manner: "stop",
+  score: { version: 1, typed: 0, right: 0, kept: 0, time: 0 },
+  grain: 1,
+});
+
+describe("books", () => {
+  it("are all found", () => {
+    expect(BOOKS).toEqual(expect.arrayContaining(["en/alice", "it/pinocchio"]));
+  });
+
+  it.each(BOOKS)(
+    "%s is typed from the first word to the last, once",
+    async (id) => {
+      const typed: string[] = [];
+      const whole: string[] = [];
+      let mark = START;
+      let share = -1;
+      let chapter = -1;
+      for (let page = 0; ; page++) {
+        const book = await loadBook(id, mark);
+        const progress = progressOf(book, mark);
+        expect(progress.share).toBeGreaterThan(share);
+        if (progress.chapter !== chapter)
+          whole.push(...(book.chapters[progress.chapter]?.paragraphs ?? []));
+        ({ share, chapter } = progress);
+        const { lines, next, odd } = pageOf(book, mark, 60 + ((page * 137) % 1100));
+        if (lines.length === 0) break;
+        expect(odd).toBe("");
+        typed.push(lines.join(" "));
+        // Whole sentences, or the end of a paragraph.
+        if (next.character > 0) expect(lines.at(-1)).toMatch(/[.!?;:]["')]*$/u);
+        // The runs alone say where the page ended.
+        const found = bookmarkOf(id, [runOf(id, mark, lines, page)]);
+        const after = await loadBook(id, found);
+        expect(progressOf(after, found)).toEqual(progressOf(after, next));
+        mark = found;
+      }
+      expect(share).toBe(1);
+      expect(typed.join(" ")).toBe(whole.join(" "));
+    },
+    30_000,
+  );
+
+  it("gives lines of a length that eyes can follow", async () => {
+    const book = await loadBook("it/pinocchio");
+    let mark = START;
+    for (let page = 0; page < 5; page++) {
+      const { lines, next } = pageOf(book, mark, 300);
+      expect(lines.join(" ").length).toBeGreaterThan(120);
+      for (const line of lines) expect(line.length).toBeLessThanOrEqual(44);
+      mark = next;
+    }
+  });
+
+  it("start from the latest page of the same book", () => {
+    const runs = [
+      runOf("it/pinocchio", { paragraph: 3, character: 0 }, ["uno due"], 2),
+      runOf("it/pinocchio", START, ["uno"], 1),
+      runOf("it/tigri", { paragraph: 9, character: 0 }, ["uno"], 3),
+    ];
+    expect(bookmarkOf("it/pinocchio", runs)).toEqual({ paragraph: 3, character: 8 });
+    expect(bookmarkOf("en/alice", runs)).toEqual(START);
+  });
+});
+
+describe("own texts", () => {
+  it("take the characters of the keyboard, and tell the ones that it lacks", () => {
+    const text = "«È vero…» disse l’uomo – e “basta”.\u00A0Café\u200B 🎉 a 5 €.";
+    const book = readBook("own", "", text);
+    const page = pageOf(book, START, 40, layout);
+    expect(page.lines.join(" ")).toBe('"E vero..." disse l\'uomo - e "basta". Cafe a 5 ?.');
+    expect(page.odd).toBe("€");
+    expect(bookmarkOf("own", [])).toEqual(START);
+  });
+
+  it("join the lines of a file folded at a fixed width", () => {
+    const text =
+      "First line of a\r\nparagraph.\r\n\r\n# Two\r\n\r\nSecond\nparagraph.\n\n\nThird.\n";
+    const book = readBook("own", "", text);
+    expect(book.chapters.map(({ title, paragraphs }) => ({ title, paragraphs }))).toEqual([
+      { title: "", paragraphs: ["First line of a paragraph."] },
+      { title: "Two", paragraphs: ["Second paragraph.", "Third."] },
+    ]);
+    expect(readBook("own", "", "One\nTwo").chapters[0]?.paragraphs).toEqual(["One", "Two"]);
+  });
+
+  it("do not end a page after a title", () => {
+    const book = readBook(
+      "own",
+      "",
+      "It was Mr. Holmes. He looked at J. Watson, then he sat down.",
+    );
+    const { lines, next } = pageOf(book, START, 53);
+    expect(lines.join(" ")).toContain("sat down.");
+    expect(progressOf(book, next).share).toBe(1);
+  });
+
+  it("are cut between words where no sentence ends, and lose nothing", () => {
+    for (const text of [
+      "una riga senza punti ".repeat(300).trim(),
+      "ciao. tutto bene. ".repeat(300).trim(),
+    ]) {
+      const book = readBook("own", "", text);
+      const pages: string[] = [];
+      for (let mark = START; ;) {
+        const { lines, next } = pageOf(book, mark, 200);
+        if (lines.length === 0) break;
+        pages.push(lines.join(" "));
+        mark = next;
+      }
+      expect(pages.join(" ")).toBe(text);
+      expect(Math.max(...pages.map(({ length }) => length))).toBeLessThanOrEqual(1200);
+    }
+  });
+
+  it("survive a word longer than a line, and an empty text", () => {
+    const word = "x".repeat(90);
+    const { lines } = pageOf(readBook("own", "", `See ${word} for more.`), START, 60);
+    expect(lines.join(" ")).toBe(`See ${word} for more.`);
+    expect(pageOf(readBook("own", "", " \n "), START, 60).lines).toEqual([]);
+  });
+});

@@ -1,0 +1,136 @@
+/** Groups of letters that are no words, for when no word can be written yet. */
+import { chordsFor, fingerOf } from "./layouts";
+import { type Dice, forever, pick, shuffled } from "./random";
+import type { Layout } from "./types";
+
+export type HandOf = (character: string) => "left" | "right";
+
+const known = new WeakMap<Layout, Map<string, number>>();
+
+/** The finger that ends the typing of a character. Under 5, it is of the left hand. */
+export function fingersOn(layout: Layout): (character: string) => number {
+  const fingers = known.get(layout) ?? new Map<string, number>();
+  known.set(layout, fingers);
+  return (character) => {
+    let finger = fingers.get(character);
+    if (finger === undefined) {
+      const chord = chordsFor(layout, character).at(-1);
+      finger = chord ? fingerOf(chord.code) : 4;
+      fingers.set(character, finger);
+    }
+    return finger;
+  };
+}
+
+/** Pairs of groups that answer each other, of two keys, or of three. */
+const FIGURES: readonly (readonly [string, string])[] = [
+  ["ab", "ba"],
+  ["aba", "bab"],
+  ["aab", "bba"],
+  ["abb", "baa"],
+  ["abab", "baba"],
+  ["abba", "baab"],
+  ["aabb", "bbaa"],
+  ["ababa", "babab"],
+  ["aabba", "bbaab"],
+  ["abc", "cba"],
+  ["acb", "bca"],
+  ["abca", "acba"],
+  ["abcb", "bcba"],
+];
+
+const fill = (figure: string, keys: Readonly<Record<string, string>>) =>
+  Array.from(figure, (place) => keys[place] ?? "").join("");
+
+/**
+ * Groups of a few keys only, in figures that come back: `fj jf fj jf aab`. Every key has its
+ * turn, and the two hands answer each other whenever the keys allow it.
+ */
+export function* rhythm(
+  dice: Dice,
+  keys: readonly string[],
+  handOf: HandOf,
+  size?: number,
+): Generator<string> {
+  if (keys.length === 1) {
+    const key = keys[0] ?? "";
+    for (const length of forever(dice, size ? [size] : [2, 3, 4, 5])) yield key.repeat(length);
+    return;
+  }
+  const figures = FIGURES.filter(
+    ([figure]) => (!size || figure.length === size) && (keys.length > 2 || !figure.includes("c")),
+  );
+  const turns = forever(dice, figures);
+  for (const a of forever(dice, keys)) {
+    const others = keys.filter((key) => key !== a);
+    const across = others.filter((key) => handOf(key) !== handOf(a));
+    const b = pick(dice, across.length > 0 ? across : others) ?? a;
+    const c =
+      pick(
+        dice,
+        others.filter((key) => key !== b),
+      ) ?? b;
+    const [one, two] = turns.next().value ?? ["ab", "ba"];
+    const phrase = [fill(one, { a, b, c }), fill(two, { a, b, c })];
+    yield* phrase;
+    // Two keys have few figures: said twice, they would soon fill a line that was there before.
+    if (dice() < 0.5) yield* phrase;
+  }
+}
+
+/** The new keys among the old ones, at least one letter in three. */
+export function* blend(
+  dice: Dice,
+  fresh: readonly string[],
+  old: readonly string[],
+  handOf: HandOf,
+): Generator<string> {
+  if (old.length === 0) {
+    yield* rhythm(dice, fresh, handOf);
+    return;
+  }
+  const figures = forever(dice, ["non", "ono", "onoo", "oon", "noo", "nono", "onno", "noon"]);
+  for (const key of forever(dice, fresh)) {
+    const across = old.filter((letter) => handOf(letter) !== handOf(key));
+    const letters = shuffled(dice, across.length > 1 && dice() < 0.7 ? across : old);
+    let turn = 0;
+    yield Array.from(figures.next().value ?? "nono", (place) =>
+      place === "n" ? key : (letters[turn++ % letters.length] ?? ""),
+    ).join("");
+  }
+}
+
+/** A few letters of any kind, when even the figures are over. */
+export const scramble = (dice: Dice, keys: readonly string[], size: number): string =>
+  Array.from({ length: size }, () => pick(dice, keys) ?? "").join("");
+
+/**
+ * The movements inside real words: rolls, when the fingers of one hand come one after the other,
+ * and alternations, when the hands take turns. The most frequent first.
+ */
+export function movementsIn(
+  words: readonly string[],
+  fingerOn: (character: string) => number,
+): readonly string[] {
+  const counts = new Map<string, number>();
+  for (const word of words) {
+    for (let start = 0; start + 3 <= word.length; start++) {
+      for (const size of [3, 4]) {
+        const group = word.slice(start, start + size);
+        if (group.length === size && isMovement(group, fingerOn))
+          counts.set(group, (counts.get(group) ?? 0) + 1);
+      }
+    }
+  }
+  return [...counts].toSorted(([, a], [, b]) => b - a).map(([group]) => group);
+}
+
+function isMovement(group: string, fingerOn: (character: string) => number): boolean {
+  const fingers = Array.from(group, fingerOn);
+  const steps = fingers.slice(1).map((finger, index) => finger - (fingers[index] ?? 0));
+  const left = fingers.map((finger) => finger < 5);
+  const oneHand = left.every((side) => side === left[0]);
+  return oneHand
+    ? steps.every((step) => step > 0) || steps.every((step) => step < 0)
+    : left.every((side, index) => index === 0 || side !== left[index - 1]);
+}

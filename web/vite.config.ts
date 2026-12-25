@@ -1,6 +1,7 @@
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vitest/config";
+import { contentParts } from "./content-parts.ts";
 
 // Where `pnpm dev` starts the server. On its own, `cargo run` listens on 8080.
 const api = process.env["BATTUTA_API"] ?? "http://127.0.0.1:8421";
@@ -9,6 +10,7 @@ export default defineConfig({
   plugins: [
     svelte({ compilerOptions: { runes: true } }),
     paraglideVitePlugin({ project: "./project.inlang" }),
+    contentParts(),
     {
       name: "no-indents",
       transformIndexHtml: { order: "post", handler: (page) => page.replaceAll(/\n\s+/gu, "\n") },

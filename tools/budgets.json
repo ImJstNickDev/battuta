@@ -8,6 +8,10 @@
     "limitKB": 110,
     "what": "Everything a first visit downloads before the first key"
   },
+  "firstTexts": {
+    "limitKB": 25,
+    "what": "Course and words of the first lesson, in the heaviest language"
+  },
   "fonts": {
     "limitKB": 40,
     "what": "Fonts"

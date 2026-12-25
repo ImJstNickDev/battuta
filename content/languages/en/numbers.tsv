@@ -1,0 +1,83 @@
+any	platform {1-24}
+any	at {1-12} sharp
+any	at {1-12}:{10-59}
+any	from {1-6} to {7-12}
+any	the {1-12}:{10-59} train
+any	seat {1-99}
+any	coach {1-12}
+any	row {1-40}, seat {1-60}
+any	room {1-499}
+any	apartment {1-99}
+any	{2-150} Main Street
+any	{2-150} River Road
+any	page {1-900}
+any	chapter {2-60}
+any	{2-99} cats
+any	{2-99} red chairs
+any	{2-99} tickets
+any	{4-99} fresh eggs
+any	{2-99} windows
+any	{2-99} days of rain
+any	{11-99} steps
+any	{2-40} minutes late
+any	{100-990} grams of flour
+any	{2-90} liters of water
+any	{2-400} miles
+any	{12-99} candles
+any	number {1-99}
+any	number {100-9999}
+any	size {4-46}
+any	{2-9} to {0-8}
+any	{4-44} cups
+any	{4-44} wheels
+any	{17-77} paces
+any	bus {1-99}
+any	table {1-40}
+any	{2-9} coffees and {2-9} rolls
+any	{1-99} degrees
+any	{1-99}%
+any	about {1-99}%
+any	{1-40} + {1-40}
+dates	January {2-28}
+dates	February {2-28}
+dates	March {2-28}
+dates	April {2-28}
+dates	May {2-28}, {1950-2029}
+dates	June {2-28}, {1950-2029}
+dates	July {2-28}, {1950-2029}
+dates	August {2-28}
+dates	September {2-28}, {1950-2029}
+dates	October {2-28}, {1950-2029}
+dates	November {2-28}
+dates	December {2-28}, {1950-2029}
+dates	{1-12}/{1-28}/{1950-2029}
+dates	from {2-9}/{2-9} to {2-9}/{2-9}
+dates	{01-12}/{01-28}/{20-29}
+dates	{2020-2029}-{10-12}-{10-28}
+dates	May {2-14} to {15-28}
+dates	August {2-14} to {15-28}
+dates	the summer of {1950-2029}
+dates	the winter of {1950-2029}
+dates	in {1950-2029}
+dates	born on March {2-28}, {1950-2020}
+dates	Monday the {4-19}th
+dates	Friday the {4-19}th
+dates	back in {1950-2019}
+prices	{2-99} dollars
+prices	${1-99}.{10-99}
+prices	${1-99}.{00-99}
+prices	${2-99}
+prices	only ${2-49}
+prices	coffee for ${1-4}.{10-90}
+prices	two ice creams, ${4-9}
+prices	the bill is ${8-99}.{10-99}
+prices	${1-49}.{10-99} back
+prices	{5-70}% off
+prices	{5-70}% less
+prices	from ${40-99} to ${15-39}
+prices	{11-99} cents
+prices	${100-990} a month
+prices	{5-9} for the price of {1-4}
+prices	${1-40}.{10-99} a pound
+prices	{4-44} dollars in all
+prices	total: ${10-199}.{10-99}

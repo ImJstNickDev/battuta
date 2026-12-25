@@ -138,6 +138,27 @@ function checkSentences(path: string, language: Language): void {
   );
 }
 
+function checkNumbers(path: string, language: Language): void {
+  const rows = linesOf(path).map((line) => line.split("\t"));
+  rows.forEach(([kind = "", phrase = "", ...rest], index) => {
+    if (rest.length > 0 || !/^(?:any|dates|prices)$/u.test(kind))
+      complain(path, index + 1, `any, dates or prices, then a phrase: ${kind}`);
+    const places = Array.from(phrase.matchAll(/\{(\d+)-(\d+)\}/gu));
+    if (places.some(([, from, to]) => Number(from) > Number(to)))
+      complain(path, index + 1, `the first number is the smaller one: ${phrase}`);
+    if (!/\d/u.test(phrase)) complain(path, index + 1, `no number: ${phrase}`);
+    const odd = strangers(phrase.replaceAll(/\{\d+-\d+\}/gu, ""), language, "%/€$+");
+    if (odd) complain(path, index + 1, `"${odd}" cannot be used: ${phrase}`);
+  });
+  checkDoubles(
+    path,
+    rows.map(([, phrase = ""]) =>
+      phrase.replaceAll(/[^\p{L}\p{N}]/gu, (one) => `x${one.charCodeAt(0)}`),
+    ),
+  );
+  report.push(`${path}: ${rows.length} phrases`);
+}
+
 function checkRecords(path: string, language: Language | undefined): void {
   const lines = linesOf(path);
   const titles: string[] = [];
@@ -200,6 +221,7 @@ function check(path: string): void {
   if (extname(path) === ".txt") return checkRecords(path, language);
   if (!language) return complain(path, 1, "nothing reads this file");
   if (path.includes("/sentences/")) return checkSentences(path, language);
+  if (name === "numbers.tsv") return checkNumbers(path, language);
   checkWords(path, language);
 }
 

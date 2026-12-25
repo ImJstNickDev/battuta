@@ -55,9 +55,16 @@ const sum = (files: Iterable<string>) =>
 const loaded = firstLoad();
 const everything = readdirSync(DIST, { recursive: true, encoding: "utf8" });
 const fonts = everything.filter((file) => extname(file) === ".woff2");
+/** What the first lesson asks for after its page: the parts are not in the graph of the pages. */
+const firstTexts = new Map<string, string[]>();
+for (const [name, { file }] of Object.entries(manifest)) {
+  const [, language = ""] = /content\/languages\/([^/]+)\/(?:course|early)$/u.exec(name) ?? [];
+  if (language) firstTexts.set(language, [...(firstTexts.get(language) ?? []), file]);
+}
 const rows = [
   { ...budgets.firstKeyScripts, size: sum([...loaded].filter((file) => extname(file) === ".js")) },
   { ...budgets.firstVisit, size: sum(new Set([...loaded, ...fonts])) },
+  { ...budgets.firstTexts, size: Math.max(0, ...Array.from(firstTexts.values(), sum)) },
   { ...budgets.fonts, size: sum(fonts) },
 ];
 

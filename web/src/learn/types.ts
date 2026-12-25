@@ -131,6 +131,8 @@ export interface Text {
   readonly glue: Glue;
   /** Characters that the hands show at once, without waiting for a hesitation. */
   readonly fresh: string;
+  /** What each line is for, in every language of the interface: only for the commands. */
+  readonly notes?: readonly Names[];
 }
 
 /** What one key types: alone, with Shift, with AltGr, with both. */

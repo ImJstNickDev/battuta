@@ -1,0 +1,503 @@
+import { parts } from "virtual:content";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import codes from "../../../shared/vectors/codes.json";
+import { loadCommon, loadCourse, loadEarly, loadLayout, loadRare } from "./content";
+import { courseFor } from "./keyboard";
+import { bareNumbers, sentencesFor, vocabulary } from "./pools";
+import { diceOf } from "./random";
+import { smallCourse } from "./testing";
+import {
+  codeOf,
+  sentencesOf,
+  textFor,
+  textForRepair,
+  textForTest,
+  textForWeek,
+  type TextRequest,
+} from "./texts";
+import { typable } from "./typable";
+import type { Layout, Stop, Text, Unit } from "./types";
+
+const course = smallCourse("it");
+let layout: Layout;
+
+beforeAll(async () => {
+  layout = await loadLayout("it-windows");
+});
+
+const ask = (unit: Unit, stop: Stop, more: Partial<TextRequest> = {}): TextRequest => ({
+  course,
+  unit,
+  stop,
+  layout,
+  usual: 60,
+  seed: 0,
+  hidden: new Set(),
+  slow: [],
+  ...more,
+});
+
+const unitWith = (test: (unit: Unit) => boolean) => {
+  const unit = course.units.find(test);
+  if (!unit) throw new Error("The small course has no such unit");
+  return unit;
+};
+const teaches = (keys: string) => unitWith((unit) => unit.keys.join("") === keys);
+const wants = (source: string) => unitWith((unit) => unit.source === source);
+const stopOf = (unit: Unit, kind: Stop["kind"]) => {
+  const stop = unit.stops.find((one) => one.kind === kind);
+  if (!stop) throw new Error(`No ${kind}`);
+  return stop;
+};
+const make = (unit: Unit, kind: Stop["kind"], more: Partial<TextRequest> = {}) =>
+  textFor(ask(unit, stopOf(unit, kind), more));
+
+const joined = ({ lines, glue }: Text) => lines.join(glue);
+/** Sources whose lines are typed as they are written in their file. */
+const asWritten = ({ source }: Unit) => source?.startsWith("file:") ?? false;
+
+const SPEEDS = [9, 130, 40, 420, 60];
+
+/** Every stop of every unit, with speeds, seeds and slow pairs that change all the time. */
+function* everyRequest(of = course, times = 2): Generator<TextRequest> {
+  let turn = 0;
+  for (const unit of of.units) {
+    for (const stop of unit.stops) {
+      for (let time = 0; time < times; time++) {
+        const usual = SPEEDS[turn++ % SPEEDS.length] ?? 60;
+        const slow = turn % 3 === 0 ? ["st", "la", "ch", "e "] : [];
+        yield { ...ask(unit, stop, { usual, seed: turn, slow }), course: of };
+      }
+    }
+  }
+}
+
+/** The rules that a text does not keep. */
+function brokenBy(request: TextRequest, text: Text): string[] {
+  const { unit, stop, usual, seed } = request;
+  const { lines, glue } = text;
+  const all = joined(text);
+  const broken: string[] = [];
+  const complain = (what: string) =>
+    broken.push(`${unit.id} ${unit.source} ${stop.kind} ${usual} ${seed}: ${what}: ${all}`);
+
+  const written = asWritten(unit) && glue === "\n";
+  const lone = stop.kind === "rain" || stop.kind === "echo";
+  const prose = !written && !lone;
+  const keyboard = typable(request.layout);
+  const wanted = Math.min(Math.max(usual * stop.minutes, 40), 1200);
+
+  if (lines.length < 2 && !written) complain("less than two lines");
+  for (const character of all.replaceAll("\n", ""))
+    if (character !== " " && !(unit.known.has(character) && keyboard.has(character)))
+      complain(`"${character}" is not known yet`);
+  if (prose && lines.some((line) => line.length < 26 || line.length > 44))
+    complain("a line is too short or too long");
+  if (!written && new Set(lines).size < lines.length) complain("the same line twice");
+  if (all.length < 40 || all.length > 1200) complain(`${all.length} letters`);
+  if (prose && (all.length < 53 || Math.abs(all.length - wanted) > Math.max(48, wanted / 5)))
+    if (!asWritten(unit)) complain(`${all.length} letters instead of ${wanted}`);
+  if (/ {2}|^ | $/u.test(all) && !written) complain("spaces");
+  if (prose && !asWritten(unit) && /(?:^| )(\S+) \1(?: |$)/u.test(all))
+    complain("the same word twice in a row");
+  return broken;
+}
+
+/** How many words have `st`, when these pairs are the slow ones. */
+const count = async (slow: readonly string[]) => {
+  let found = 0;
+  let words = 0;
+  for (let seed = 0; seed < 10; seed++) {
+    const text = joined(await make(wants("words:101-400"), "words", { seed, slow }));
+    found += text.split(" ").filter((word) => word.includes("st")).length;
+    words += text.split(" ").length;
+  }
+  return found / words;
+};
+
+describe("textFor", () => {
+  it("keeps every rule, at every stop, at any speed", async () => {
+    const broken: string[] = [];
+    for (const request of everyRequest()) broken.push(...brokenBy(request, await textFor(request)));
+    expect(broken).toEqual([]);
+  }, 30_000);
+
+  it.each([
+    ["it", "it-windows"],
+    ["en", "us"],
+  ])(
+    "keeps them in the course that people take: %s",
+    async (language, keyboard) => {
+      const own = await loadLayout(keyboard);
+      const real = courseFor(await loadCourse(language), own);
+      const units = [...real.units, ...real.branches.flatMap((branch) => branch.units)];
+      const broken: string[] = [];
+      for (const all of everyRequest({ ...real, units }, 1)) {
+        const request = { ...all, course: real, layout: own };
+        broken.push(...brokenBy(request, await textFor(request)));
+      }
+      expect(broken).toEqual([]);
+    },
+    30_000,
+  );
+
+  it("gives the same text to the same request, and three texts in three times", async () => {
+    for (const unit of course.units) {
+      // Half of the stops each time: every kind meets half of the sources.
+      for (const stop of unit.stops.filter((_, index) => (index + unit.number) % 2 === 0)) {
+        const texts = await Promise.all(
+          [0, 1, 2, 2].map(async (seed) => joined(await textFor(ask(unit, stop, { seed })))),
+        );
+        expect(new Set(texts.slice(0, 3)).size, `${unit.id} ${stop.kind}`).toBe(3);
+        expect(texts[3]).toBe(texts[2]);
+      }
+    }
+  }, 30_000);
+
+  it("moves on whatever the numbers of stops and of records are", async () => {
+    const base = wants("file:code/python.txt#16-30");
+    for (const source of ["file:code/python.txt#1-15", "file:languages/it/branches/long.txt#1-5"])
+      for (let stops = 2; stops <= 13; stops++) {
+        const unit = { ...base, source, stops: base.stops.slice(-stops) };
+        const texts = await Promise.all(
+          [0, 1, 2].map((seed) => make(unit, "challenge", { seed, usual: 25 })),
+        );
+        expect(new Set(texts.map(joined)).size, `${source} ${stops}`).toBe(3);
+      }
+  });
+
+  it("works out only once what somebody can type", async () => {
+    // Every text would wait for it otherwise. A clock would fail here whenever the computer is busy.
+    let times = 0;
+    class Counted extends Set<string> {
+      override [Symbol.iterator]() {
+        times++;
+        return super[Symbol.iterator]();
+      }
+    }
+    const unit = wants("sentences:all");
+    const known = new Counted(unit.known);
+    times = 0;
+    for (let seed = 0; seed < 5; seed++) await make({ ...unit, known }, "hard", { seed });
+    expect(times).toBe(1);
+    const eyes = { language: "it", allowed: unit.known, hidden: new Set<string>() };
+    expect(await sentencesFor(eyes)).toBe(await sentencesFor({ ...eyes, hidden: new Set() }));
+    expect(await vocabulary(eyes)).toBe(await vocabulary(eyes));
+  });
+
+  it("asks only for the new keys in `keys`, and shows them at once", async () => {
+    for (const keys of ["fj", "a", "ei", "?!", "47"]) {
+      const text = await make(teaches(keys), "keys");
+      expect(new Set(joined(text).replaceAll(" ", ""))).toEqual(new Set(keys));
+      for (const group of joined(text).split(" ")) expect(group).toMatch(/^.{2,5}$/u);
+      expect(text.fresh).toBe(keys);
+    }
+  });
+
+  it("makes one letter in four new in `mix`", async () => {
+    for (const unit of course.units.filter(({ keys }) => keys.length > 0)) {
+      for (let seed = 0; seed < 5; seed++) {
+        const letters = joined(await make(unit, "mix", { seed })).replaceAll(" ", "");
+        const fresh = Array.from(letters).filter((letter) => unit.keys.includes(letter));
+        expect(fresh.length / letters.length, `${unit.id} ${letters}`).toBeGreaterThan(0.24);
+      }
+    }
+  });
+
+  it("writes real words as soon as there are three", async () => {
+    const words = new Set(
+      (await Promise.all([loadCommon("it"), loadRare("it"), loadEarly("it")])).flat(),
+    );
+    for (const keys of ["a", "gh", "ei", "wo", "vm", "bn"])
+      for (const kind of ["mix", "words", "rain", "echo", "sprint", "challenge"] as const) {
+        const unit = teaches(keys);
+        if (kind === "challenge" && keys !== "a") continue;
+        const { lines } = await make(unit, kind);
+        const strange = lines.flatMap((line) => line.split(" ")).filter((word) => !words.has(word));
+        expect(strange, `${keys} ${kind}`).toEqual([]);
+      }
+  });
+
+  it("leaves out the new keys in `review`", async () => {
+    for (const keys of ["dk", "ei", "vm", "àèéìòù"]) {
+      const text = joined(await make(teaches(keys), "review", { seed: 3 }));
+      expect(Array.from(text).filter((letter) => keys.includes(letter))).toEqual([]);
+    }
+  });
+
+  it("reviews in a branch of code what came before, not the new signs", async () => {
+    const real = courseFor(await loadCourse("it"), layout);
+    for (const { units } of real.branches.filter(({ id }) => id.startsWith("it.code.")))
+      for (const unit of units.slice(1))
+        for (const stop of unit.stops.filter(({ kind }) => kind === "review")) {
+          const { lines, glue } = await textFor({ ...ask(unit, stop), course: real });
+          expect(glue, unit.id).toBe("\n");
+          for (const key of unit.keys) expect(lines.join("")).not.toContain(key);
+        }
+  });
+
+  it("starts with the words that everybody knows", async () => {
+    const early = await loadEarly("it");
+    const common = (await loadCommon("it")).filter((word) => early.includes(word));
+    expect(early.slice(0, common.length)).toEqual(common);
+  });
+
+  it("does not say a sentence twice, not even inside a longer one", async () => {
+    for (const source of ['marks::;"()-', "sentences:all"])
+      for (let seed = 0; seed < 20; seed++) {
+        const text = joined(await make(wants(source), "sentences", { seed, usual: 400 }));
+        const said = text
+          .toLowerCase()
+          .split(/[.!?;:"()]+| - /u)
+          .map((one) => one.trim());
+        const long = said.filter((one) => one.split(" ").length > 4);
+        expect(
+          long.filter((one, at) => long.indexOf(one) !== at),
+          text,
+        ).toEqual([]);
+      }
+  });
+
+  it("gives what the source asks for", async () => {
+    const share = async (source: string, kind: Stop["kind"], test: RegExp) => {
+      const words = joined(await make(wants(source), kind, { usual: 200 })).split(" ");
+      return words.filter((word) => test.test(word)).length / words.length;
+    };
+    expect(await share("words:doubles", "words", /(\p{L})\1/u)).toBeGreaterThan(0.6);
+    expect(await share("words:with:ch,gh", "words", /[cg]h/u)).toBeGreaterThan(0.6);
+    expect(await share("words:long", "words", /.{9}/u)).toBeGreaterThan(0.6);
+    expect(await share("words:accented", "words", /[àèéìòù]/u)).toBeGreaterThan(0.6);
+    expect(await share("words:apostrophe", "words", /'/u)).toBeGreaterThan(0.6);
+    expect(await share("words:capitals", "words", /^\p{Lu}/u)).toBeGreaterThan(0.6);
+    expect(await share("words:names", "words", /^\p{Lu}/u)).toBeGreaterThan(0.6);
+    expect(
+      await share("words:one-hand", "words", /^(?:[qwertasdfgzxcvb]+|[yuiophjklònm]+)$/u),
+    ).toBeGreaterThan(0.6);
+    expect(await share("digits:47", "sentences", /\d/u)).toBeGreaterThan(0.25);
+    expect(joined(await make(wants("digits:prices"), "sentences"))).toMatch(/%/u);
+    const common = new Set((await loadCommon("it")).slice(0, 100));
+    for (const word of joined(await make(wants("words:1-100"), "words")).split(" "))
+      expect(common).toContain(word);
+  });
+
+  it("keeps the lines of code, and says what a command does", async () => {
+    const code = await make(wants("file:code/python.txt#16-30"), "text");
+    expect(code.glue).toBe("\n");
+    expect(code.lines.some((line) => line.startsWith("    "))).toBe(true);
+    const commands = await make(wants("file:code/terminal.tsv#1-39"), "text");
+    expect(commands.notes).toHaveLength(commands.lines.length);
+    expect(commands.notes?.[0]?.["it"]).toMatch(/\p{L}{3}/u);
+  });
+
+  it("keeps the challenge for what the unit has not shown", async () => {
+    for (const source of ["sentences:all", "file:languages/it/branches/long.txt#1-5"]) {
+      const unit = wants(source);
+      const shown = new Set<string>();
+      for (const kind of ["sentences", "text"] as const)
+        for (let seed = 0; seed < 10; seed++)
+          for (const line of (await make(unit, kind, { seed })).lines) shown.add(line);
+      for (let seed = 0; seed < 5; seed++)
+        for (const line of (await make(unit, "challenge", { seed })).lines)
+          expect(shown).not.toContain(line);
+    }
+  });
+
+  it("brings the slow pairs more often, without letting them fill the text", async () => {
+    expect(await count(["st"])).toBeGreaterThan(2 * (await count([])));
+    expect(await count(["st"])).toBeLessThan(0.65);
+  });
+
+  it("never shows a hidden sentence", async () => {
+    const all = await sentencesOf("it");
+    const proverbs = all.filter(({ kind }) => kind === "facts");
+    const kept = new Set(proverbs.slice(0, 40).map(({ code }) => code));
+    const hidden = new Set(all.map(({ code }) => code).filter((code) => !kept.has(code)));
+    const unit = wants("sentences:facts");
+    for (let seed = 0; seed < 5; seed++) {
+      const text = joined(await make(unit, "text", { seed, hidden }));
+      const shown = proverbs.filter((sentence) => text.includes(sentence.text));
+      expect(shown.length).toBeGreaterThan(0);
+      for (const { code } of shown) expect(hidden).not.toContain(code);
+    }
+  });
+
+  it("works for English on an American keyboard", async () => {
+    const broken: string[] = [];
+    layout = await loadLayout("us");
+    for (const request of everyRequest(smallCourse("en"), 1)) {
+      const text = joined(await textFor(request));
+      // Without its capital, "I" is a mistake: only the first sentences are written that way.
+      if (/(?:^| )i(?: |'|$)/u.test(text) && request.unit.known.has("I"))
+        broken.push(`${request.unit.id} ${request.stop.kind}: ${text}`);
+      const strange = Array.from(text).filter(
+        (character) => !/\s/u.test(character) && !request.unit.known.has(character),
+      );
+      if (text.length < 26 || strange.length > 0) broken.push(`${request.unit.id}: ${text}`);
+    }
+    layout = await loadLayout("it-windows");
+    expect(broken).toEqual([]);
+  }, 30_000);
+});
+
+/** Another copy of the modules, that has loaded nothing yet, and what it asks for. */
+const anew = async () => {
+  vi.resetModules();
+  const fresh = await import("./texts");
+  const { parts: all }: { parts: Record<string, () => Promise<{ default: any }>> } =
+    await import("virtual:content");
+  const asked: string[] = [];
+  let online = true;
+  for (const [name, load] of Object.entries(all))
+    all[name] = () => {
+      asked.push(name);
+      return online ? load() : Promise.reject(new Error("offline"));
+    };
+  return { ...fresh, asked, connect: (on: boolean) => (online = on) };
+};
+
+describe("what is downloaded", () => {
+  afterEach(() => vi.resetModules());
+
+  it("is only the early words in the first lesson, and never the long lists on the first row", async () => {
+    const { textFor: write, asked } = await anew();
+    for (const stop of teaches("fj").stops) await write(ask(teaches("fj"), stop));
+    expect(asked).toEqual(["languages/it/early"]);
+    for (const unit of course.units.slice(0, 7))
+      for (const stop of unit.stops) await write(ask(unit, stop));
+    expect(asked).toEqual(["languages/it/early", "languages/it/sentences/early"]);
+  });
+
+  it.each(["words:apostrophe", "sentences:facts", "words:101-400"])(
+    "is asked for again after it failed: %s",
+    async (source) => {
+      const { textFor: write, connect } = await anew();
+      const request = ask(wants(source), stopOf(wants(source), "challenge"));
+      connect(false);
+      await expect(write(request)).rejects.toThrow("offline");
+      connect(true);
+      expect((await write(request)).lines.length).toBeGreaterThan(1);
+    },
+  );
+});
+
+describe("a language with little in it", () => {
+  const files: Record<string, unknown> = {
+    "languages/xx/early": "la\nsala\nfalda",
+    "languages/xx/words": Array.from(
+      { length: 40 },
+      (_, at) => `${"abcdefgh"[at % 8]}o${"lmnrst"[at % 6]}a`,
+    ).join("\n"),
+    "languages/xx/words-rare": "",
+  };
+  const everything = parts as Record<string, () => Promise<{ default: any }>>;
+  beforeAll(() => {
+    for (const [name, content] of Object.entries(files))
+      everything[name] = () => Promise.resolve({ default: content });
+  });
+
+  it("has a text for every stop, without holes", async () => {
+    const { units: all, ...rest } = smallCourse("xx");
+    const units = all.filter(({ source }) => !source?.includes("languages/"));
+    const small = { ...rest, units };
+    for (const unit of units)
+      for (const stop of unit.stops) {
+        const { lines, glue } = await textFor({ ...ask(unit, stop), course: small });
+        expect(lines.length, `${unit.id} ${stop.kind}`).toBeGreaterThan(1);
+        if (glue !== "\n") for (const line of lines) expect(line).toMatch(/^\S+(?: \S+)*$/u);
+      }
+  });
+
+  it("has a week, a speed test and an exercise too", async () => {
+    const hidden = new Set<string>();
+    const test = { language: "xx", layout, hidden, seed: 0 };
+    const texts = [
+      await textForWeek("xx", "2026-W52"),
+      await textForTest({ ...test, of: "sentences", length: { seconds: 30 } }),
+      await textForTest({ ...test, of: "sentences", length: { words: 25 } }),
+    ];
+    for (const { lines } of texts) expect(lines.length).toBeGreaterThan(1);
+  });
+});
+
+describe("texts that belong to no stop", () => {
+  it("gives everybody the same week, and another one the week after", async () => {
+    const week = await textForWeek("it", "2026-W52");
+    expect(await textForWeek("it", "2026-W52")).toEqual(week);
+    expect(await textForWeek("it", "2026-W53")).not.toEqual(week);
+    for (let number = 1; number <= 52; number++) {
+      const text = joined(await textForWeek("it", `2027-W${number}`));
+      expect(text.length).toBeGreaterThan(530);
+      expect(text.length).toBeLessThanOrEqual(600);
+      expect(text).toMatch(/[\p{Lu}.]/u);
+    }
+  });
+
+  it("saves a streak with ten varied minutes", async () => {
+    for (const unit of [teaches("fj"), teaches("ei"), teaches("vm"), wants("sentences:all")]) {
+      const { seed, usual, hidden } = { seed: 5, usual: 80, hidden: new Set<string>() };
+      const slow = ["st", "er"];
+      const text = await textForRepair({ course, unit, layout, usual, seed, hidden, slow });
+      expect(joined(text).length).toBeGreaterThan(640);
+      expect(joined(text).length).toBeLessThan(960);
+      expect(new Set(text.lines).size).toBe(text.lines.length);
+      for (const letter of joined(text))
+        expect(letter === " " || unit.known.has(letter)).toBe(true);
+    }
+  });
+
+  it("lasts ten minutes for a beginner too", async () => {
+    const more = { course, layout, hidden: new Set<string>(), slow: [], seed: 0 };
+    const text = joined(await textForRepair({ ...more, unit: teaches("vm"), usual: 15 }));
+    expect(text.length).toBeGreaterThan(120);
+    expect(text.length).toBeLessThan(180);
+  });
+
+  it("goes on when every sentence is hidden", async () => {
+    const hidden = new Set((await sentencesOf("it")).map(({ code }) => code));
+    expect((await textForWeek("it", "2026-W52", hidden)).lines.length).toBeGreaterThan(1);
+    const week = joined(await textForWeek("it", "2026-W52"));
+    const first = (await sentencesOf("it")).find(({ text }) => week.startsWith(text));
+    const without = joined(await textForWeek("it", "2026-W52", new Set([first?.code ?? ""])));
+    expect(without.startsWith(week.slice((first?.text.length ?? 0) + 1, 200))).toBe(true);
+    const test = { language: "it", layout, hidden, seed: 0, of: "sentences" } as const;
+    expect((await textForTest({ ...test, length: { seconds: 15 } })).lines.length).toBeGreaterThan(
+      1,
+    );
+  });
+
+  it("is long enough for the time of a speed test, or has the words asked for", async () => {
+    const hidden = new Set<string>();
+    for (const of of ["words", "sentences"] as const) {
+      const minute = { language: "it", layout, of, hidden, seed: 1, length: { seconds: 60 } };
+      expect(joined(await textForTest(minute)).length).toBeGreaterThan(1000);
+      for (const words of [10, 25, 50, 100])
+        for (let seed = 0; seed < 10; seed++) {
+          const text = await textForTest({ ...minute, seed, length: { words } });
+          expect(joined(text).split(" ")).toHaveLength(words);
+        }
+    }
+  });
+});
+
+describe("sentences", () => {
+  it("have the codes that the server gives them", () => {
+    expect(codes.length).toBeGreaterThan(4);
+    for (const { text, code } of codes) expect(codeOf(text)).toBe(code);
+  });
+
+  it("have a code each, in every language", async () => {
+    const all = (await Promise.all(["it", "en"].map(sentencesOf))).flat();
+    expect(all.length).toBeGreaterThan(3000);
+    expect(new Set(all.map(({ code }) => code)).size).toBe(all.length);
+    expect(all.map(({ kind }) => kind)).toEqual(
+      expect.arrayContaining(["absurd", "everyday", "facts", "proverbs", "early"]),
+    );
+  });
+});
+
+describe("numbers", () => {
+  it("can do without phrases, for a language that has none", () => {
+    const numbers = bareNumbers("47", new Set("1247"), diceOf("numbers"));
+    expect(numbers.every((number) => /^[1247]{2,5}$/u.test(number))).toBe(true);
+  });
+});

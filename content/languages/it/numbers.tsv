@@ -1,0 +1,89 @@
+any	binario {1-24}
+any	alle {7-23} in punto
+any	alle {7-23}:{10-59}
+any	dalle {8-12} alle {14-20}
+any	il treno delle {6-22}:{10-59}
+any	posto {1-99}
+any	carrozza {1-12}
+any	fila {1-40}, posto {1-60}
+any	stanza {1-499}
+any	interno {1-99}
+any	al piano {2-30}
+any	via Roma {1-150}
+any	via Mazzini {1-150}
+any	pagina {1-900}
+any	capitolo {2-60}
+any	{2-99} gatti
+any	{2-99} sedie rosse
+any	{2-99} biglietti
+any	{4-99} uova fresche
+any	{2-99} finestre
+any	{2-99} giorni di pioggia
+any	{11-99} gradini
+any	{2-40} minuti di ritardo
+any	{100-990} grammi di farina
+any	{2-90} litri d'acqua
+any	{2-400} chilometri
+any	{12-99} candeline
+any	il numero {1-99}
+any	il numero {100-9999}
+any	taglia {36-52}
+any	scarpe numero {35-47}
+any	{2-9} a {0-8}
+any	{4-44} tazze
+any	{4-44} ruote
+any	{17-77} passi
+any	autobus {1-99}
+any	tavolo {1-40}
+any	{2-9} caffè e {2-9} cornetti
+any	{1-39} gradi
+any	{1-99}%
+any	solo {1-99}%
+any	{1-40} + {1-40}
+dates	il {12-28} gennaio
+dates	il {2-7} febbraio
+dates	il {12-28} marzo
+dates	il {12-28} aprile
+dates	il {2-7} maggio {1950-2029}
+dates	il {12-28} giugno {1950-2029}
+dates	il {12-28} luglio {1950-2029}
+dates	il {2-7} agosto
+dates	il {12-28} settembre {1950-2029}
+dates	il {12-28} ottobre {1950-2029}
+dates	il {2-7} novembre
+dates	il {12-28} dicembre {1950-2029}
+dates	{1-28}/{1-12}/{1950-2029}
+dates	{01-28}/{01-12}/{20-29}
+dates	{1-28}-{1-12}-{2020-2029}
+dates	dal {2-7} al {12-28} maggio
+dates	dal {2-7} al {12-28} agosto
+dates	dal {2-7}/{2-9} al {2-7}/{2-9}
+dates	l'8 marzo
+dates	l'11 novembre
+dates	nell'estate del {1950-2029}
+dates	nell'inverno del {1950-2029}
+dates	nel {1950-2029}
+dates	entro il {12-28} del mese
+dates	nato il {12-28} marzo {1950-2020}
+dates	lunedì {2-28}
+dates	venerdì {2-28}
+dates	sabato {2-28} e domenica
+prices	{2-99} euro
+prices	{1-99},{10-99} euro
+prices	{1-99},{00-99} euro
+prices	{2-99} €
+prices	{1-99},{10-99} €
+prices	a soli {2-49} euro
+prices	un caffè a {1-2},{10-90} euro
+prices	due gelati, {4-9} euro
+prices	il conto è {8-99},{10-99} euro
+prices	resto di {1-49},{10-99} euro
+prices	sconto del {12-70}%
+prices	{5-70}% in meno
+prices	da {40-99} a {15-39} euro
+prices	{11-99} centesimi
+prices	{100-990} euro al mese
+prices	{5-9} al prezzo di {1-4}
+prices	{1-40},{10-99} euro al chilo
+prices	{4-44} euro in tutto
+prices	totale: {10-199},{10-99} €

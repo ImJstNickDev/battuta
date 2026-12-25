@@ -8,6 +8,7 @@ Everything a person types or presses: words, sentences, code, books and keyboard
 | `languages/<code>/course.json` | the path: sections and units |
 | `languages/<code>/words.tsv` | words with their frequency, the most frequent first |
 | `languages/<code>/early.tsv` | real words, frequent or not, for the first units, when few letters are known |
+| `languages/<code>/numbers.tsv` | short phrases with places for numbers |
 | `languages/<code>/sentences/*.tsv` | sentences, one file for each kind |
 | `languages/<code>/branches/*.txt` | longer texts for the branches after the common path |
 | `code/<id>.txt` | snippets of one programming language |
@@ -28,6 +29,10 @@ Everything a person types or presses: words, sentences, code, books and keyboard
 ## Formats
 
 **`words.tsv`** has two columns, separated by a tab: the word, and how many times it appears in a million words. **`early.tsv`** has only the word.
+
+The list of words is in small letters. Words that always have a capital, such as the English "I", are in the field `capitals` of `language.json`.
+
+**`numbers.tsv`** has a kind and a phrase: `any`, `dates` or `prices`, a tab, then `il treno delle {6-22}:{10-59}`. The app puts a number between those two in each place, made only of digits already met, with as many digits as the first one at least: `{00-59}` can give `07`. No false facts and no sums: any number must do.
 
 **`sentences/<kind>.tsv`** has the sentence, written as in a book, with its capital and its full stop. Facts have a second column, the address of the page that proves them. Between 20 and 80 characters. A kind can have several files, such as `facts-sky.tsv`. The path uses the same sentence without capitals and full stops until they have been taught, so a sentence that also reads well that way can be used earlier.
 
@@ -100,13 +105,13 @@ A recipe is a list of stops: what to do, and for how many minutes. Every kind of
 | `sentences:early` | sentences made only of the letters met so far |
 | `sentences:everyday,absurd` | sentences of those kinds, `sentences:all` for every kind |
 | `marks:.,` | sentences rich in those marks |
-| `digits:47`, `digits:dates`, `digits:prices` | numbers in short everyday phrases |
+| `digits:47`, `digits:dates`, `digits:prices`, `digits:all` | numbers in short everyday phrases |
 | `file:code/rust.txt#1-15` | those records of a file of this folder |
 | `own` | words and sentences dense with the pairs that slow this person down |
 
 A branch is a section with a `reason`. Branches that belong together share a `family`, such as all the programming languages. A branch that is a whole book has `book` instead of units: it is read page after page, from where the person stopped.
 
-**A sentence is known by its text**: the app hides one, or counts it, by a short code made from the text itself. Changing a sentence makes a new one.
+**A sentence is known by its text**: the app hides one, or counts it, by [a short code](../docs/architecture.md#content) made from the text itself. Changing a sentence makes a new one.
 
 ## Licences
 

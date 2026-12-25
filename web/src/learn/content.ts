@@ -1,11 +1,10 @@
 /** Loads the pieces of `content/` that a page needs, once. Each is a file with a name of its own. */
+import { languages, layouts, parts } from "virtual:content";
+import { type CourseFile, readCourse } from "./course";
 import type { Course, Layout, Names } from "./types";
 
 /** Typing languages, in the order in which they are offered. */
-export const LANGUAGES: readonly { readonly code: string; readonly name: string }[] = [
-  { code: "it", name: "Italiano" },
-  { code: "en", name: "English" },
-];
+export const LANGUAGES: readonly { readonly code: string; readonly name: string }[] = languages;
 
 /** What is needed to offer a keyboard, without loading it. */
 export interface LayoutInfo {
@@ -14,12 +13,99 @@ export interface LayoutInfo {
   readonly system: Layout["system"];
 }
 
-export const LAYOUTS: readonly LayoutInfo[] = [];
+export const LAYOUTS: readonly LayoutInfo[] = layouts;
 
-export function loadCourse(language: string): Promise<Course> {
-  throw new Error(`not written yet: ${language}`);
+/** Makes a value only once. What failed, such as a download, is tried again the next time. */
+export function keepIn<Value>(
+  all: Map<string, Promise<any>>,
+  name: string,
+  make: () => Promise<Value>,
+): Promise<Value> {
+  let value: Promise<Value> | undefined = all.get(name);
+  if (!value) {
+    value = make();
+    all.set(name, value);
+    value.catch(() => all.delete(name));
+  }
+  return value;
 }
 
-export function loadLayout(id: string): Promise<Layout> {
-  throw new Error(`not written yet: ${id}`);
+const kept = new Map<string, Promise<any>>();
+
+/** What a part holds. */
+const keep = <Value>(name: string, read: (part: any) => Value): Promise<Value> =>
+  keepIn(kept, name, async () => {
+    const load = parts[name];
+    if (!load) throw new Error(`content/ has no ${name}`);
+    return read((await load()).default);
+  });
+
+export const hasPart = (name: string): boolean => name in parts;
+
+export const loadCourse = (language: string): Promise<Course> =>
+  keep(`languages/${language}/course`, (file: CourseFile) => readCourse(file));
+
+export const loadLayout = (id: string): Promise<Layout> =>
+  keep(`layouts/${id}`, (layout: Layout) => layout);
+
+/** A file of `content/`, by its path without the ending, as text. */
+export const loadText = (name: string): Promise<string> => keep(name, String);
+
+const linesIn = (name: string): Promise<readonly string[]> =>
+  keep(name, (text) => String(text).split("\n").filter(Boolean));
+
+/** Real words for the first units, when few letters are known. The most frequent first. */
+export const loadEarly = (language: string) => linesIn(`languages/${language}/early`);
+
+/** The thousand most frequent words, the most frequent first. */
+export const loadCommon = (language: string) => linesIn(`languages/${language}/words`);
+
+/** The words after the first thousand. */
+export const loadRare = (language: string) => linesIn(`languages/${language}/words-rare`);
+
+/** Short phrases with places for numbers, each after its kind and a tab. */
+export const loadNumbers = (language: string) => linesIn(`languages/${language}/numbers`);
+
+export interface Sentence {
+  readonly text: string;
+  /** `absurd`, `everyday`, `proverbs`, `facts`, `early`, or a kind added later. */
+  readonly kind: string;
 }
+
+/** The kinds of sentences of a language, `early` too. */
+const kindsOf = (language: string) => {
+  const folder = `languages/${language}/sentences/`;
+  return Object.keys(parts)
+    .filter((name) => name.startsWith(folder))
+    .map((name) => ({ name, kind: name.slice(folder.length).split("-")[0] ?? "" }));
+};
+
+/** Sentences of some kinds. Without any, all of them except `early`. */
+export async function loadSentences(
+  language: string,
+  kinds: readonly string[] = [],
+): Promise<readonly Sentence[]> {
+  const files = kindsOf(language).filter(({ kind }) =>
+    kinds.length > 0 ? kinds.includes(kind) : kind !== "early",
+  );
+  const lists = await Promise.all(files.map(({ name }) => linesIn(name)));
+  return lists.flatMap((texts, index) =>
+    texts.map((text) => ({ text, kind: files[index]?.kind ?? "" })),
+  );
+}
+
+/** What is known of a book before any of its text is here. */
+export interface BookList {
+  readonly title: string;
+  readonly author: string;
+  readonly chapters: readonly {
+    readonly title: string;
+    /** How many paragraphs, and how many letters. */
+    readonly count: number;
+    readonly letters: number;
+    readonly load: () => Promise<{ default: string }>;
+  }[];
+}
+
+export const loadBookList = (id: string): Promise<BookList> =>
+  keep(`books/${id}`, (list: BookList) => list);

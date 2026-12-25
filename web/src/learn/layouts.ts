@@ -158,12 +158,18 @@ function waysOf({ keys, dead, shape }: Layout): Ways {
 
 const known = new WeakMap<Layout, Ways>();
 
-/** The presses that give a character: two with a dead key, none if this keyboard cannot type it. */
-export function chordsFor(layout: Layout, character: string): readonly Chord[] {
+function waysOn(layout: Layout): Ways {
   let ways = known.get(layout);
   if (!ways) known.set(layout, (ways = waysOf(layout)));
-  return ways.get(character) ?? [];
+  return ways;
 }
+
+/** The presses that give a character: two with a dead key, none if this keyboard cannot type it. */
+export const chordsFor = (layout: Layout, character: string): readonly Chord[] =>
+  waysOn(layout).get(character) ?? [];
+
+/** Every character that a keyboard can type, Tab and Enter too. */
+export const charactersOf = (layout: Layout): readonly string[] => [...waysOn(layout).keys()];
 
 export function canType(layout: Layout, text: string): boolean {
   return Array.from(text).every((character) => chordsFor(layout, character).length > 0);

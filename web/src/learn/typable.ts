@@ -1,0 +1,86 @@
+/** What can be asked of a keyboard and of a person, and how a text gives way to them. */
+import { charactersOf } from "./layouts";
+import type { Layout } from "./types";
+
+const known = new WeakMap<Layout, ReadonlySet<string>>();
+
+/** Every character that a keyboard can type inside a line, the space too. Always the same set. */
+export function typable(layout: Layout): ReadonlySet<string> {
+  let all = known.get(layout);
+  if (!all) {
+    all = new Set(charactersOf(layout).filter((character) => character >= " "));
+    known.set(layout, all);
+  }
+  return all;
+}
+
+export function madeOf(text: string, allowed: ReadonlySet<string>): boolean {
+  for (const character of text) if (character !== " " && !allowed.has(character)) return false;
+  return true;
+}
+
+const upperFirst = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+
+/**
+ * A sentence as somebody can type it who does not know every character yet, or nothing when it has
+ * to wait. It can do without its capital, if that is no name, and without its full stop, which
+ * does for `!` too. A question without its mark, or a sentence without its commas, reads badly.
+ */
+export function fitted(
+  sentence: string,
+  allowed: ReadonlySet<string>,
+  words: ReadonlySet<string>,
+): string | undefined {
+  let text = sentence;
+  const first = text.charAt(0);
+  if (!allowed.has(first) && first !== first.toLowerCase()) {
+    text = first.toLowerCase() + text.slice(1);
+    const [word = ""] = /^[\p{L}']+/u.exec(text) ?? [];
+    // "I'm" is in the list with its capital. "L'acqua" is not there, but an article is no name.
+    const common =
+      words.has(word) || (/^\p{L}+'\p{Ll}/u.test(word) && !words.has(upperFirst(word)));
+    if (!common) return undefined;
+  }
+  const last = text.at(-1) ?? "";
+  if ((last === "." || last === "!") && !allowed.has(last) && text.at(-2) !== ".")
+    text = text.slice(0, -1) + (allowed.has(".") ? "." : "");
+  return madeOf(text, allowed) ? text : undefined;
+}
+
+/** Characters of books and word processors, and what the keys have in their place. */
+const LOOKALIKES: readonly (readonly [RegExp, string])[] = [
+  [/[“”„‟«»″]/gu, '"'],
+  [/[‘’‚‛‹›′`´]/gu, "'"],
+  [/(?<=\p{L}) ?[—―] ?(?=\p{L})/gu, " - "],
+  [/[–—―‒‐‑−]/gu, "-"],
+  [/…/gu, "..."],
+  [/\p{Cf}|\p{Variation_Selector}|\p{Emoji_Presentation}/gu, ""],
+  [/\s+/gu, " "],
+];
+
+/** The same text with the plain characters of a keyboard: straight quotes, short dashes. */
+export function plain(text: string): string {
+  let result = text.normalize("NFC").replaceAll(/[ﬀ-ﬆ]/gu, (one) => one.normalize("NFKC"));
+  for (const [odd, usual] of LOOKALIKES) result = result.replaceAll(odd, usual);
+  return result.trim();
+}
+
+/**
+ * What a keyboard types in place of a text, as long as the text itself: `È` becomes `E`. What has
+ * no letter of its own there becomes `?`, and is told in `odd`.
+ */
+export function adapted(
+  text: string,
+  allowed: ReadonlySet<string>,
+): { readonly text: string; readonly odd: string } {
+  if (madeOf(text, allowed)) return { text, odd: "" };
+  const odd = new Set<string>();
+  const result = Array.from(text, (character) => {
+    if (allowed.has(character)) return character;
+    const base = character.normalize("NFD").replaceAll(/\p{M}/gu, "");
+    if (base.length === character.length && allowed.has(base)) return base;
+    odd.add(character);
+    return "?".repeat(character.length);
+  }).join("");
+  return { text: result, odd: [...odd].join("") };
+}

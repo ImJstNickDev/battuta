@@ -101,6 +101,25 @@ How `flow` puts the place right, in `web/src/engine/typing.ts`:
 
 The spaces at the beginning of a line of code are never typed and never counted. In prose, Enter is as good as a space.
 
+## Content
+
+`web/content-parts.ts`, a plugin of Vite, cuts `content/` into parts: files with a hash in their name, downloaded once and only when a page needs them. The languages and the keyboards on offer are read from the folder too, so a new one needs no change to the code.
+
+| Part | What it leaves out, or cuts |
+| --- | --- |
+| the course, each keyboard | nothing |
+| the early words | nothing: the most frequent come first. With the course and a keyboard, they are all that the first lesson needs |
+| words | the frequency, because it is only their order. The first thousand are apart |
+| sentences, one part for each file | the address that proves a fact |
+| branches, code, numbers | nothing |
+| books | the list of the chapters, then a part for each chapter |
+
+A text comes out of `textFor` with the same words every time that course, stop, keyboard, speed, seed, slow pairs and hidden sentences are the same. The seed is how many times the stop has been typed: each stop goes on through its lists from there, instead of meeting by chance what it has just shown. Every challenge has a third of the list for itself.
+
+**Code of a sentence.** Eight characters: FNV-1a on 32 bits of its UTF-8 bytes, as it is written in its file, then the final mix of MurmurHash3, in lower-case hexadecimal with its leading zeros. The browser and the server check it on `shared/vectors/codes.json`. The administrators hide a sentence by this code.
+
+**A page of a book** is whole sentences and ends with its chapter at the latest. The paragraphs of a book, joined with a space, are one long text: the next page starts after as many characters as the lines of the last run have, counted from its place. So whatever takes the place of a character has the same length: `È` becomes `E` on a keyboard without it.
+
 ## Path
 
 `content/languages/<code>/course.json` holds sections, units and branches. A unit has a kind, and the recipe of that kind gives its stops. A stop has a length in minutes: its text is as long as the person needs that time for, at the usual speed. Texts are made when a stop opens, from its id and a seed, so that the same seed gives the same text.
