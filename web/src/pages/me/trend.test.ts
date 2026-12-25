@@ -71,6 +71,9 @@ test("a speed is steady only when a change would have been seen", () => {
   expect(after(Object.fromEntries(same))).toBe("Your speed is steady.");
 });
 
+const textOrCode = ({ place }: { place: string }) =>
+  place.startsWith("test:") ? "text" : "practice";
+
 test("whoever types only code reads what to do, and no number of days that stays the same", () => {
   const first = "2026-11-02";
   const runs = Array.from({ length: 45 }, (_, at) => {
@@ -79,10 +82,8 @@ test("whoever types only code reads what to do, and no number of days that stays
   });
   const said = [20, 30, 44].map((at) => {
     const [some, today] = [runs.slice(0, at + 1), addDays(first, at)];
-    const groupOf = ({ place }: { place: string }) =>
-      place.startsWith("test:") ? "text" : "practice";
     return trendIn(
-      speedsOf(some, some, groupOf, () => "text", today),
+      speedsOf(some, some, textOrCode, () => "text", today),
       today,
     );
   });

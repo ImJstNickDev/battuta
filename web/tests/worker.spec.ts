@@ -57,7 +57,9 @@ async function update(page: Page, versions: Versions): Promise<void> {
       const { installing, waiting } = await navigator.serviceWorker.ready;
       return Boolean(installing ?? waiting);
     });
-  await page.evaluate(async () => void (await (await navigator.serviceWorker.ready).update()));
+  await page.evaluate(async () => {
+    await (await navigator.serviceWorker.ready).update();
+  });
   await expect.poll(busy).toBe(false);
 }
 

@@ -234,7 +234,11 @@ describe("textFor", () => {
       if (index % 3 !== 0) continue;
       const kind = index % 2 === 0 ? "words" : "review";
       for (const key of new Set([...unit.known].map((one) => one.toLowerCase()))) {
-        const asked = ask(unit, { id: `${unit.id}.old`, kind, minutes: 1 }, { usual: 200, due: [key] });
+        const asked = ask(
+          unit,
+          { id: `${unit.id}.old`, kind, minutes: 1 },
+          { usual: 200, due: [key] },
+        );
         const text = await textFor({ ...asked, course: real, layout: own });
         if (!joined(text).toLowerCase().includes(key)) lost.push(`${unit.id} ${kind}: ${key}`);
       }
