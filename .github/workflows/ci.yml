@@ -26,6 +26,9 @@ jobs:
         with: { cache: true }
       - run: pnpm install --frozen-lockfile
       - run: pnpm check web
+      # Devices that sync, lose answers, erase and meet old backups: they always end up equal.
+      - run: pnpm --filter @battuta/web stories
+        env: { STORIES: 20000 }
 
   server:
     runs-on: ubuntu-24.04

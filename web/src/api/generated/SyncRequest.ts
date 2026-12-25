@@ -14,6 +14,10 @@ user: number,
  */
 cursor: number, 
 /**
+ * The `latest` of that answer. A page older than the server does not say it.
+ */
+latest?: number, 
+/**
  * The runs that this browser believes the server has.
  */
 count: number, 

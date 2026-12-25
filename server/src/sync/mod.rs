@@ -162,6 +162,8 @@ fn written(reply: &SyncReply, squeeze: bool) -> Answer<Response> {
 struct Closed<'a> {
     user: i64,
     cursor: i64,
+    #[serde(default)]
+    latest: Option<i64>,
     count: u32,
     digest: u32,
     #[serde(borrow, deserialize_with = "few")]
@@ -268,6 +270,7 @@ impl Batch {
             request: SyncRequest {
                 user: closed.user,
                 cursor: closed.cursor.max(0),
+                latest: closed.latest,
                 count: closed.count,
                 digest: closed.digest,
                 runs,
@@ -377,15 +380,33 @@ const AFTER: &str = "
     FROM exam WHERE user = ?1 AND seq > ?2
     ORDER BY seq";
 
+/// Whether the clock of a person has stood there: a fact has that place, or had it. If not, it was
+/// given by a database that is no longer here.
+fn was_given(change: &Transaction<'_>, user: i64, place: i64) -> rusqlite::Result<bool> {
+    change
+        .prepare_cached(
+            "SELECT ?2 IN (0, clock)
+                 OR EXISTS (SELECT 1 FROM run WHERE user = ?1 AND seq = ?2)
+                 OR EXISTS (SELECT 1 FROM event WHERE user = ?1 AND seq = ?2)
+                 OR EXISTS (SELECT 1 FROM setting WHERE user = ?1 AND seq = ?2)
+                 OR EXISTS (SELECT 1 FROM exam WHERE user = ?1 AND seq = ?2)
+                 OR EXISTS (SELECT 1 FROM moved WHERE user = ?1 AND seq = ?2)
+             FROM user WHERE id = ?1",
+        )?
+        .query_row([user, place], |row| row.get(0))
+}
+
 fn answer(change: &Transaction<'_>, user: i64, batch: Batch) -> rusqlite::Result<SyncReply> {
     let SyncRequest {
         cursor,
+        latest,
         count,
         digest,
         ..
     } = batch.request;
     let empty = |cursor, again, refused| SyncReply {
         cursor,
+        latest: cursor,
         runs: Vec::new(),
         events: Vec::new(),
         settings: Vec::new(),
@@ -395,22 +416,14 @@ fn answer(change: &Transaction<'_>, user: i64, batch: Batch) -> rusqlite::Result
         refused,
     };
     let mut reply = empty(cursor, false, batch.refused);
-    let (clock, mut runs, mut sum, given): (i64, u32, u32, bool) = change
-        .prepare_cached(
-            "SELECT clock, runs, digest, ?2 IN (0, clock)
-                 OR EXISTS (SELECT 1 FROM run WHERE user = ?1 AND seq = ?2)
-                 OR EXISTS (SELECT 1 FROM event WHERE user = ?1 AND seq = ?2)
-                 OR EXISTS (SELECT 1 FROM setting WHERE user = ?1 AND seq = ?2)
-                 OR EXISTS (SELECT 1 FROM exam WHERE user = ?1 AND seq = ?2)
-                 OR EXISTS (SELECT 1 FROM moved WHERE user = ?1 AND seq = ?2)
-             FROM user WHERE id = ?1",
-        )?
-        .query_row((user, cursor), |row| {
-            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
-        })?;
-    if !given {
+    let latest = latest.unwrap_or(cursor);
+    if !was_given(change, user, cursor)? || !was_given(change, user, latest)? {
         return Ok(empty(0, true, reply.refused));
     }
+    let (clock, mut runs, mut sum): (i64, u32, u32) = change
+        .prepare_cached("SELECT clock, runs, digest FROM user WHERE id = ?1")?
+        .query_row([user], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?;
+    reply.latest = clock;
     let (mut facts, mut bytes) = (0, 0);
     let mut statement = change.prepare_cached(AFTER)?;
     let mut rows = statement.query((user, cursor))?;

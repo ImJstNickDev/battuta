@@ -533,6 +533,16 @@ Source: `server/src/sync/tests.rs`, two devices with clocks up to three hours wr
 
 Status: Confirmed (measured, December 2026).
 
+#### sync-latest: A browser that is between two pages needs one number more
+
+It has passed over the old place of a setting that somebody changes at that moment. If an older backup comes back then, the setting is at that place again, and the cursor is a place of the backup too: nobody notices, and the browser keeps an old value for ever. So it also says how far the server was when it gave the cursor.
+
+The same stories showed that a `drop` has to outlive a `reset`: a run typed later from that text, on a device that knew neither, kept its words on the server and not in the browsers.
+
+Source: `web/src/store/stories.ts`: 2 of 60,000 random stories failed before, none of 600,000 after. 20,000 of them run in CI
+
+Status: Confirmed (measured, December 2026).
+
 #### sync-speed: One new run takes 2 ms for a person with 20,000 of them
 
 | Request | Time |

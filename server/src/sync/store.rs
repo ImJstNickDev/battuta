@@ -66,7 +66,8 @@ pub(super) fn store(
     let (no_keys, nothing) = bounds(change, user)?;
     let left = room(change, user)?;
     let mut dropped = false;
-    for (event, text) in events.iter().filter(|(event, _)| event.at >= nothing) {
+    let stays = |event: &EventRecord| event.at >= nothing || event.kind == "drop";
+    for (event, text) in events.iter().filter(|(event, _)| stays(event)) {
         if event.kind == "text"
             && let Some(text) = event.data["id"].as_str()
             && writer.is_dropped(text)?
@@ -253,7 +254,7 @@ impl Writer<'_> {
         )
     }
 
-    /// Does what a `reset` asks for.
+    /// Does what a `reset` asks for. What erases stays: it holds for what arrives later too.
     fn reset(&self, before: i64) -> rusqlite::Result<()> {
         self.each(
             before,
@@ -261,7 +262,8 @@ impl Writer<'_> {
                 "DELETE FROM run WHERE user = ?1 AND at < ?2",
                 "DELETE FROM text WHERE user = ?1
                      AND id IN (SELECT id FROM event WHERE user = ?1 AND at < ?2)",
-                "DELETE FROM event WHERE user = ?1 AND at < ?2 AND kind NOT IN ('erase', 'reset')",
+                "DELETE FROM event WHERE user = ?1 AND at < ?2
+                     AND kind NOT IN ('erase', 'reset', 'drop')",
                 "DELETE FROM exam WHERE user = ?1 AND coalesce(at, given_at) < ?2",
                 "DELETE FROM duel WHERE (maker = ?1 AND typed_at < ?2) OR (rival = ?1 AND at < ?2)",
             ],

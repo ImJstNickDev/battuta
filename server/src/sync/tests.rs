@@ -107,6 +107,7 @@ async fn synced(app: &App, cookie: &str, body: Value) -> Value {
 struct Browser {
     skew: i64,
     cursor: i64,
+    latest: i64,
     runs: BTreeMap<String, Value>,
     events: BTreeMap<String, Value>,
     settings: BTreeMap<String, Value>,
@@ -130,8 +131,9 @@ fn stays(event: &Value, dropped: &BTreeSet<String>) -> bool {
     event["kind"] != "text" || !dropped.contains(event["data"]["id"].as_str().expect("an id"))
 }
 
-fn limits(event: &Value) -> bool {
-    event["kind"] == "erase" || event["kind"] == "reset"
+/// What erases is never erased.
+fn erases(event: &Value) -> bool {
+    event["kind"] == "erase" || event["kind"] == "reset" || event["kind"] == "drop"
 }
 
 impl Browser {
@@ -149,7 +151,7 @@ impl Browser {
         self.runs.retain(|_, run| at(run) >= nothing);
         self.exams.retain(|_, exam| at(exam) >= nothing);
         self.events
-            .retain(|_, event| limits(event) || at(event) >= nothing);
+            .retain(|_, event| erases(event) || at(event) >= nothing);
         let dropped = dropped(self.events.values());
         self.events.retain(|_, event| stays(event, &dropped));
         for run in self.runs.values_mut().filter(|run| at(run) < no_keys) {
@@ -187,8 +189,7 @@ impl Browser {
             }
             23 => {
                 let Some(text) = text else { return };
-                // Never older than its text, or a reset between the two would bring that back.
-                event_at(dice, now.max(at(&text)), "drop", &json!({"id": text["id"]}))
+                event_at(dice, now, "drop", &json!({"id": text["id"]}))
             }
             0..11 => run_at(dice, now),
             11..14 => event_at(dice, now, "buy", &json!({"item": "ball", "price": 100})),
@@ -250,7 +251,8 @@ impl Browser {
                 (count + 1, digest.wrapping_add(mark(id)))
             });
             let body = json!({
-                "user": 1, "cursor": self.cursor, "count": count, "digest": digest,
+                "user": 1, "cursor": self.cursor, "latest": self.latest,
+                "count": count, "digest": digest,
                 "runs": runs, "events": events, "settings": settings,
             });
             let reply = synced(app, cookie, body).await;
@@ -264,7 +266,7 @@ impl Browser {
             }
             assert_eq!(reply["refused"], json!([]));
             if reply["again"] == true {
-                self.cursor = 0;
+                (self.cursor, self.latest) = (0, 0);
                 self.exams.clear();
                 self.outbox.extend(self.runs.keys().cloned());
                 self.outbox.extend(self.events.keys().cloned());
@@ -291,6 +293,7 @@ impl Browser {
         let list = |name: &str| reply[name].as_array().expect("a list").clone();
         let id = |fact: &Value| fact["id"].as_str().expect("an id").to_owned();
         self.cursor = reply["cursor"].as_i64().expect("a cursor");
+        self.latest = reply["latest"].as_i64().expect("a place");
         for mut run in list("runs") {
             assert!(run["keys"].is_null());
             let id = id(&run);
@@ -441,7 +444,7 @@ async fn nothing_lost(app: &App, fresh: &Browser, made: &[Value], seed: u64) {
     };
     let left = || {
         made.iter()
-            .filter(|fact| limits(fact) || at(fact) >= latest("reset"))
+            .filter(|fact| erases(fact) || at(fact) >= latest("reset"))
     };
     // The name of a text that is gone says nothing: a reset may take it or not.
     let gone = dropped(made.iter());
@@ -1102,6 +1105,38 @@ async fn a_cursor_from_the_future_starts_again() {
     );
 }
 
+/// Its cursor is a place of the backup too, but what it passed over is somewhere else there.
+#[tokio::test]
+async fn a_backup_between_two_pages_starts_again() {
+    let (app, folder) = app();
+    let cookie = person(&app, "Ada", Role::User).await;
+    let setting = |key: &str, at: i64| json!({"key": key, "value": at, "at": at});
+    let (theme, size) = (setting("theme", 1000), setting("size", 1000));
+    synced(&app, &cookie, request(&json!(0), &[], &[], &[&theme])).await;
+    let half = synced(&app, &cookie, request(&json!(0), &[], &[], &[&size])).await;
+    let saved = backup(&folder, &app).await;
+
+    let changed = setting("theme", 2000);
+    let whole = synced(&app, &cookie, request(&json!(0), &[], &[], &[&changed])).await;
+    assert_eq!(whole["latest"], whole["cursor"]);
+    let between = |latest: &Value| {
+        let mut body = request(&half["cursor"], &[], &[], &[]);
+        body["latest"] = latest.clone();
+        body
+    };
+    let reply = synced(&app, &cookie, between(&whole["latest"])).await;
+    assert_eq!(
+        (&reply["again"], &reply["settings"]),
+        (&json!(false), &json!([changed]))
+    );
+
+    let (app, _folder) = restore(&saved);
+    let reply = synced(&app, &cookie, between(&whole["latest"])).await;
+    assert_eq!(reply["again"], true);
+    let reply = synced(&app, &cookie, between(&half["latest"])).await;
+    assert_eq!(reply["again"], false);
+}
+
 #[tokio::test]
 async fn an_old_setting_brings_back_the_winner() {
     let (app, _folder) = app();
@@ -1265,6 +1300,26 @@ async fn the_words_of_a_dropped_text_leave_its_runs() {
     assert_eq!(count(&app, empty).await, 2);
     drifted(&app, 1).await;
     assert_eq!(count(&app, "SELECT count(*) FROM run").await, 3);
+}
+
+/// A device that knew neither the drop nor the reset types that text again.
+#[tokio::test]
+async fn a_drop_outlives_a_reset() {
+    let (app, _folder) = app();
+    let cookie = person(&app, "Ada", Role::User).await;
+    let mut dice = Dice(1);
+    let text = text_at(&mut dice, now() - HOUR, "Una riga.");
+    let drop = event_at(&mut dice, now() - HOUR, "drop", &json!({"id": text["id"]}));
+    let reset = event_at(&mut dice, now(), "reset", &json!({"before": now()}));
+    let mut late = run_at(&mut dice, now() + HOUR);
+    late["place"] = json!(format!("text:{}.0.0", text["id"].as_str().expect("an id")));
+
+    synced(&app, &cookie, request(&json!(0), &[], &[&text], &[])).await;
+    synced(&app, &cookie, request(&json!(0), &[], &[&reset], &[])).await;
+    let reply = synced(&app, &cookie, request(&json!(0), &[&late], &[&drop], &[])).await;
+    assert_eq!(reply["events"], json!([reset, drop]));
+    assert_eq!(reply["runs"][0]["lines"], json!([]));
+    drifted(&app, 1).await;
 }
 
 #[tokio::test]

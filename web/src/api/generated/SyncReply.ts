@@ -4,7 +4,11 @@ import type { ExamRecord } from "./ExamRecord";
 import type { RunRecord } from "./RunRecord";
 import type { SettingRecord } from "./SettingRecord";
 
-export type SyncReply = { cursor: number, runs: Array<RunRecord>, events: Array<EventRecord>, settings: Array<SettingRecord>, exams: Array<ExamRecord>, 
+export type SyncReply = { cursor: number, 
+/**
+ * The place of the last fact that is stored: later than the cursor if there is more.
+ */
+latest: number, runs: Array<RunRecord>, events: Array<EventRecord>, settings: Array<SettingRecord>, exams: Array<ExamRecord>, 
 /**
  * There is more after the cursor: ask again at once.
  */

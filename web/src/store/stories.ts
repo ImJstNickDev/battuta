@@ -80,6 +80,8 @@ interface Shelf {
 }
 
 const erases = ({ kind }: EventRecord) => kind === "erase" || kind === "reset";
+/** What erases is never erased. */
+const stays = (event: EventRecord) => erases(event) || event.kind === "drop";
 const before = ({ data }: EventRecord): number => Object(data).before;
 const textOfEvent = ({ data }: EventRecord): string => Object(data).id;
 
@@ -120,7 +122,7 @@ export class Server {
     const { shelf } = this;
     shelf.runs = shelf.runs.filter(({ row }) => row.at >= all);
     shelf.exams = shelf.exams.filter(({ row }) => row.at >= all);
-    shelf.events = shelf.events.filter(({ row }) => row.at >= all || erases(row));
+    shelf.events = shelf.events.filter(({ row }) => row.at >= all || stays(row));
     for (const { row } of shelf.runs) if (row.at < keys) delete row.keys;
   }
 
@@ -181,9 +183,10 @@ export class Server {
     if (request.user !== USER) throw new ApiError("unauthorized");
     const refused = this.#store(request);
     const { shelf } = this;
-    const { cursor } = request;
+    const { cursor, latest = cursor } = request;
     const again: SyncReply = {
       cursor: 0,
+      latest: 0,
       runs: [],
       events: [],
       settings: [],
@@ -195,7 +198,8 @@ export class Server {
     const places = [shelf.runs, shelf.events, shelf.settings, shelf.exams].flatMap((rows) =>
       rows.map(({ place }) => place),
     );
-    if (![0, shelf.clock, ...shelf.left, ...places].includes(cursor)) return again;
+    const given = new Set([0, shelf.clock, ...shelf.left, ...places]);
+    if (!given.has(cursor) || !given.has(latest)) return again;
 
     const after = places.filter((place) => place > cursor).toSorted((one, other) => one - other);
     const more = after.length > this.page;
@@ -205,6 +209,7 @@ export class Server {
     const reply = copy({
       ...again,
       cursor: end,
+      latest: shelf.clock,
       runs: told(shelf.runs).map(withoutKeys),
       events: told(shelf.events),
       settings: told(shelf.settings),

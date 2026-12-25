@@ -24,6 +24,7 @@ async function visit(page: Page, trail?: string): Promise<string[]> {
     route.fulfill({
       json: {
         cursor: 1,
+        latest: 1,
         runs: [],
         events: trail ? [{ id, at, day: "2026-01-01", kind: "buy", data }] : [],
         settings: trail ? [{ key: "trail", value: trail, at }] : [],

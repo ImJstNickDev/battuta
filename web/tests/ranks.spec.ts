@@ -15,7 +15,7 @@ const info = {
   me: null as object | null,
 };
 const me = { id: 1, name: "Ada", role: "user", passkeys: 0, duels: 0 };
-const nothing = { cursor: 0, runs: [], events: [], settings: [], exams: [] };
+const nothing = { cursor: 0, latest: 0, runs: [], events: [], settings: [], exams: [] };
 
 /**
  * A server of ours, because a real test takes two minutes. It gives a text for six seconds, and
@@ -150,6 +150,7 @@ test("a rank won without a network is seen when the network is back", async ({ p
     refused: [],
     exams: exams.slice(route.request().postDataJSON().cursor),
     cursor: exams.length,
+    latest: exams.length,
   }));
   await reply("**/api/exams", () => {
     given++;

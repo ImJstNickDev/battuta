@@ -47,8 +47,9 @@ function limitsOf(events: Iterable<Event>): Limits {
 
 const erases = ({ kind }: Event): boolean => kind === "erase" || kind === "reset";
 
-/** An erasure is never erased: it has to go on applying to what arrives later. */
-const isGone = (event: Event, { all }: Limits): boolean => event.at < all && !erases(event);
+/** What erases, a text too, is never erased: it has to go on applying to what arrives later. */
+const isGone = (event: Event, { all }: Limits): boolean =>
+  event.at < all && !erases(event) && event.kind !== "drop";
 
 const inTime = (one: { readonly at: number }, other: { readonly at: number }): number =>
   one.at - other.at;
@@ -155,6 +156,9 @@ async function sweep(page: Page, limits: Limits): Promise<boolean> {
   return old.runs.length + old.events.length + old.exams.length > 0;
 }
 
+/** How far this browser has got, how far the server was when it said so, and the runs it confirmed. */
+type Belief = Required<Pick<SyncRequest, "cursor" | "latest" | "count" | "digest">>;
+
 /** What has been sent in one conversation, and which version of it: the time of a setting. */
 type Sent = Map<string, number>;
 
@@ -181,7 +185,7 @@ export class Ledger {
   /** The first conversation of this visit has not ended yet. */
   #first = true;
   /** What the last request said that this browser has. Old, perhaps, but never wrong. */
-  belief: Pick<SyncRequest, "cursor" | "count" | "digest"> = { cursor: 0, count: 0, digest: 0 };
+  belief: Belief = { cursor: 0, latest: 0, count: 0, digest: 0 };
 
   constructor(disk: Disk, user: number, now: () => number, pack = PACK) {
     this.#disk = disk;
@@ -257,8 +261,7 @@ export class Ledger {
           for (const { id } of others) dropFact(page, "events", id);
           await emptyRuns(page, text);
         }
-        // Whoever changes a text has seen it, whatever the clock says. And a reset between the two
-        // must not take the drop alone.
+        // Whoever changes a text has seen it, whatever the clock says.
         const latest = Math.max(fact.at, ...others.map(({ at }) => at + 1));
         if (latest > fact.at) fact = { ...fact, at: latest, day: dayOf(latest) };
       }
@@ -306,7 +309,8 @@ export class Ledger {
           facts = Math.ceil(carried.size / 2);
           continue;
         }
-        reply = { ...NOTHING, cursor: request.cursor, refused: [...carried.keys()] };
+        const { cursor, latest = cursor } = request;
+        reply = { ...NOTHING, cursor, latest, refused: [...carried.keys()] };
       }
       facts = Math.min(this.#most, facts * 2);
       for (const [id, at] of carried) sent.set(id, at);
@@ -352,19 +356,28 @@ export class Ledger {
 
   #ask(sent: Sent, facts: number): Promise<Question> {
     return this.#disk.look(async (page) => {
-      const [events, settings, outbox, refused, cursor = 0, count = 0, digest = 0] =
-        await Promise.all([
-          page.all("events"),
-          page.all("settings"),
-          page.ids("outbox"),
-          page.ids("refused"),
-          page.get("meta", "cursor"),
-          page.get("meta", "count"),
-          page.get("meta", "digest"),
-        ]);
+      const [
+        events,
+        settings,
+        outbox,
+        refused,
+        cursor = 0,
+        count = 0,
+        digest = 0,
+        latest = cursor,
+      ] = await Promise.all([
+        page.all("events"),
+        page.all("settings"),
+        page.ids("outbox"),
+        page.ids("refused"),
+        page.get("meta", "cursor"),
+        page.get("meta", "count"),
+        page.get("meta", "digest"),
+        page.get("meta", "latest"),
+      ]);
       const waiting = new Set(outbox);
       const apart = new Set(refused);
-      this.belief = { cursor, count, digest };
+      this.belief = { cursor, latest, count, digest };
 
       const request: SyncRequest = {
         user: this.#user,
@@ -508,6 +521,7 @@ export class Ledger {
       const again = reply.again || undone.length > 0;
       if (again) await restart(page);
       page.put("meta", "cursor", again ? 0 : reply.cursor);
+      page.put("meta", "latest", again ? 0 : reply.latest);
       if (!again && !reply.more && !whole) {
         page.put("meta", "whole", 1);
         news = true;

@@ -17,8 +17,8 @@ export interface Tables {
   outbox: 1;
   /** Ids and names of what the server does not accept: only this browser has them. */
   refused: 1;
-  /** The cursor, count and digest of the runs confirmed, the heir of what a guest did, and whether
-   * all that the server had has come here once. */
+  /** The cursor and the `latest` of the last answer, count and digest of the runs confirmed, the
+   * heir of what a guest did, and whether all that the server had has come here once. */
   meta: number;
 }
 

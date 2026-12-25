@@ -179,6 +179,10 @@ wire! {
         pub user: i64,
         /// Where the last answer ended, or 0.
         pub cursor: i64,
+        /// The `latest` of that answer. A page older than the server does not say it.
+        #[serde(default)]
+        #[cfg_attr(test, ts(optional))]
+        pub latest: Option<i64>,
         /// The runs that this browser believes the server has.
         pub count: u32,
         /// See `shared/vectors/digest.json`.
@@ -190,6 +194,8 @@ wire! {
 
     struct SyncReply {
         pub cursor: i64,
+        /// The place of the last fact that is stored: later than the cursor if there is more.
+        pub latest: i64,
         pub runs: Vec<RunRecord>,
         pub events: Vec<EventRecord>,
         pub settings: Vec<SettingRecord>,
