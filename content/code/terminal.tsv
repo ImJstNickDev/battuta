@@ -238,3 +238,243 @@ git archive -o app.zip HEAD	Export the project as a zip	Esporta il progetto in u
 git grep -n "TODO" -- '*.js'	Search in the files that Git tracks	Cerca nei file che Git traccia
 git apply --check changes.patch	Check whether a patch would apply	Controlla se una patch si può applicare
 git tag -a v1.2.0 -m "Version 1.2.0"	Mark a version with a message	Segna una versione con un messaggio
+sed 5q menu.txt	Print the first five lines	Stampa le prime cinque righe
+sed G lyrics.txt	Add an empty line after every line	Aggiunge una riga vuota dopo ogni riga
+sed 1d prices.csv	Print a table without its headings	Stampa una tabella senza le intestazioni
+sed = chapter.txt	Print the number of each line above it	Stampa sopra ogni riga il suo numero
+sed -n 7p diary.txt	Print only the seventh line	Stampa solo la settima riga
+sed -n l pasted.txt	Show tabs and other hidden characters	Mostra le tabulazioni e gli altri caratteri nascosti
+awk 'NF' letter.txt	Print a text without its empty lines	Stampa un testo senza le righe vuote
+sed '$!d' visits.log	Print only the last line	Stampa solo l'ultima riga
+sed -n '$=' quiz.txt	Print how many lines there are	Stampa quante righe ci sono
+sed -sn 1p scene-*.txt	Print the first line of each scene	Stampa la prima riga di ogni scena
+sed 's/ *$//' essay.txt	Drop the spaces at the end of every line	Toglie gli spazi alla fine di ogni riga
+sed 'y/,./.,/' euros.csv	Swap commas and dots in the numbers	Scambia virgole e punti nei numeri
+sed '/DEBUG/d' server.log	Hide the debugging messages	Nasconde i messaggi di debug
+awk 'length > 80' draft.md	Show the lines longer than 80 characters	Mostra le righe più lunghe di 80 caratteri
+awk '{ print NF }' haiku.txt	Count the words on each line	Conta le parole di ogni riga
+sed 's/.*/"&"/' proverbs.txt	Put every line in quotes	Mette ogni riga tra virgolette
+awk 'BEGIN { print 22 / 7 }'	Work out a number close to pi	Calcola un numero vicino a pi greco
+awk -F, '$3 > 100' bills.csv	Show the rows with more than 100 in the third column	Mostra le righe con più di 100 nella terza colonna
+sed 's/<[^>]*>//g' cake.html	Print a page without its tags	Stampa una pagina senza i tag
+awk '$2 == "blue"' paints.txt	Show only the blue paints	Mostra solo le vernici blu
+awk '{ print $NF }' guests.txt	Print the last word of each line	Stampa l'ultima parola di ogni riga
+sed 's/[aeiou]/*/g' riddle.txt	Hide the vowels behind asterisks	Nasconde le vocali dietro gli asterischi
+sed -n 's/^title: //p' post.md	Print only the title of an article	Stampa solo il titolo di un articolo
+sed -n '/BEGIN/,/END/p' key.pem	Print the lines from one word to another	Stampa le righe da una parola a un'altra
+sed 's/\b[a-z]/\u&/g' cities.txt	Give every word a capital letter	Mette la maiuscola a ogni parola
+sed '0,/tea/s//coffee/' order.txt	Replace only the first tea with coffee	Sostituisce solo il primo tea con coffee
+sed 's|http://|https://|g' links.txt	Make every address secure	Rende sicuri tutti gli indirizzi
+awk '{ print NR ": " $0 }' verses.txt	Number the lines of a poem	Numera i versi di una poesia
+sed ':a;N;$!ba;s/\n/, /g' shopping.txt	Join all the lines with commas	Unisce tutte le righe con le virgole
+sed -E 's/(.{40}).+/\1.../' headlines.txt	Cut the lines after forty characters	Taglia le righe dopo quaranta caratteri
+sed '/^\[wifi\]/a channel = 11' router.ini	Add a setting under its heading	Aggiunge un'impostazione sotto il suo titolo
+awk -F';' -v OFS=',' '{ $1 = $1; print }' export.csv	Turn the semicolons of a table into commas	Trasforma in virgole i punti e virgola di una tabella
+awk '{ printf "%-12s %6.2f\n", $1, $2 }' receipt.txt	Line up names and prices as on a receipt	Allinea nomi e prezzi come su uno scontrino
+awk '{ sum += $1 } END { print sum / NR }' grades.txt	Work out the average grade	Calcola la media dei voti
+awk 'NR == FNR { a[$1]; next } $1 in a' team.txt shifts.txt	Show only the shifts of one team	Mostra solo i turni di una squadra
+awk 'BEGIN { RS = ""; FS = "\n" } { print $1 }' addresses.txt	Print the first line of each paragraph	Stampa la prima riga di ogni paragrafo
+awk '{ n[$1]++ } END { for (k in n) print k, n[k] }' votes.txt	Count the votes for each name	Conta i voti di ogni nome
+sed -E 's/([0-9]{2})\/([0-9]{2})\/([0-9]{4})/\3-\2-\1/' trips.txt	Rewrite the dates with the year first	Riscrive le date con l'anno all'inizio
+awk '{ for (i = NF; i > 0; i--) printf "%s ", $i; print "" }' words.txt	Print the words of each line backwards	Stampa al contrario le parole di ogni riga
+awk -F'\t' '{ sum += $2 * $3 } END { printf "Total: %.2f\n", sum }' invoice.tsv	Multiply quantities by prices and add them up	Moltiplica quantità e prezzi e fa la somma
+find . -empty	Find the empty files and folders	Trova i file e le cartelle vuoti
+find . -xtype l	Find the links that lead nowhere	Trova i collegamenti che non portano da nessuna parte
+find . -mmin -10	Find what changed in the last ten minutes	Trova ciò che è cambiato negli ultimi dieci minuti
+find . -name '* *'	Find the names that contain a space	Trova i nomi che contengono uno spazio
+find . -name '*.[ch]'	Find the sources and headers in C	Trova i sorgenti e gli header in C
+find . -type f | wc -l	Count the files, subfolders included	Conta i file, sottocartelle comprese
+find . ! -user "$USER"	Find the files that are not yours	Trova i file che non sono tuoi
+find . -newer stamp.txt	Find what changed after a certain file	Trova ciò che è cambiato dopo un certo file
+echo {1..9} | xargs -n 3	Arrange nine numbers in rows of three	Dispone nove numeri in righe da tre
+find . -iname '*readme*'	Find a name, in capitals or not	Trova un nome, in maiuscolo o in minuscolo
+find . -type f -links +1	Find the files that have more than one name	Trova i file che hanno più di un nome
+find . -type f -perm /o=w	Find the files that anybody can change	Trova i file che chiunque può modificare
+xargs mkdir -p < rooms.txt	Create every folder on a list	Crea tutte le cartelle di una lista
+find . -maxdepth 2 -type d	List the folders, two levels deep at most	Elenca le cartelle, al massimo per due livelli
+find -L . -samefile logo.png	Find every link to the same picture	Trova tutti i collegamenti alla stessa immagine
+xargs -n 1 curl -sO < urls.txt	Download every address on a list	Scarica tutti gli indirizzi di una lista
+find . -size +1M -size -5M -ls	Show the details of the files of a few MiB	Mostra i dettagli dei file di qualche MiB
+find . -regex '.*/[0-9]+\.tif'	Find the scans with only digits in the name	Trova le scansioni che hanno solo cifre nel nome
+git ls-files -z | xargs -0 wc -l	Count the lines of a whole project	Conta le righe di un intero progetto
+find . -name '*.lock' -print -quit	Stop at the first file found	Si ferma al primo file trovato
+xargs -t -n 1 ping -c 1 < hosts.txt	Ping every computer on a list, one by one	Chiama uno per uno i computer di una lista
+find . -name '*.key' -ok chmod 400 {} \;	Ask before protecting each key	Chiede conferma prima di proteggere ogni chiave
+find . -name '*.rb' ! -path './vendor/*'	Find the Ruby files, except in one folder	Trova i file Ruby, tranne in una cartella
+find . -printf '%T+ %p\n' | sort | tail -n 1	Show the last thing that changed	Mostra l'ultima cosa che è cambiata
+printf '%s\0' *.zip | xargs -0 -n 1 unzip -tq	Test every archive in the folder	Verifica tutti gli archivi della cartella
+find . -newermt 2026-01-01 ! -newermt 2026-02-01	Find the files changed in January	Trova i file modificati a gennaio
+find . -type f -printf '%s %p\n' | sort -n | tail	List the ten largest files	Elenca i dieci file più grandi
+find . -path ./build -prune -o -name '*.ts' -print	Search without entering a folder	Cerca senza entrare in una cartella
+find inbox/ -name '*.pdf' -exec cp -nt papers/ {} +	Copy all the documents into one folder	Copia tutti i documenti in una sola cartella
+find . -name '*.css' -print0 | xargs -0 cat | wc -c	Weigh all the style sheets together	Pesa tutti insieme i fogli di stile
+find . -regextype egrep -iregex '.*\.(mp3|ogg|flac)'	Find the songs in three formats	Trova le canzoni in tre formati
+find . -type f -atime +365 -printf '%AF %p\n' | sort	List what nobody has opened for a year	Elenca ciò che nessuno apre da un anno
+find . -name '*.json' -print0 | xargs -0 -n 1 jq empty	Look for errors in every JSON file	Cerca errori in tutti i file JSON
+find . -type f -exec md5sum {} + | sort | uniq -w 32 -D	Find the files with the same content	Trova i file con lo stesso contenuto
+find . -name '*.md' -exec sh -c 'head -n 1 "$1"' _ {} \;	Print the first line of every page	Stampa la prima riga di ogni pagina
+find . -name '*.html' -print0 | xargs -0 grep -L '<title>'	Find the pages without a title	Trova le pagine senza titolo
+find . -name '*.wav' -print0 | xargs -0 -P 4 -I {} flac -s {}	Compress the recordings, four at a time	Comprime le registrazioni, quattro alla volta
+find . -type f -printf '%h\n' | sort | uniq -c | sort -rn | head	Show the ten most crowded folders	Mostra le dieci cartelle più affollate
+find . -type d -exec sh -c 'echo "$(ls "$1" | wc -l) $1"' _ {} \;	Count what each folder holds	Conta quello che c'è in ogni cartella
+find . -type f -name '*.*' | sed 's/.*\.//' | sort | uniq -c | sort -n	Count the files of each extension	Conta i file di ogni estensione
+jq . cat.json	Print a file in color, neatly indented	Stampa un file a colori e con i rientri giusti
+jq keys zoo.json	List the keys in alphabetical order	Elenca le chiavi in ordine alfabetico
+curl example.com	Download a page and print it	Scarica una pagina e la stampa
+jq -c . map.json	Print everything on a single line	Stampa tutto su una sola riga
+jq length films.json	Count the items in a list	Conta gli elementi di una lista
+jq '.[-1]' scores.json	Take the last item of a list	Prende l'ultimo elemento di una lista
+jq '.[2:5]' songs.json	Take the third, fourth and fifth items	Prende il terzo, il quarto e il quinto elemento
+curl -L example.com/old	Follow a page that has moved	Segue una pagina che ha cambiato indirizzo
+jq 'map(.price)' menu.json	Make a list of the prices alone	Fa una lista con i soli prezzi
+curl -v https://example.com	Show the whole conversation with a server	Mostra tutta la conversazione con un server
+jq 'sort_by(.age)' pets.json	Sort the animals by age	Ordina gli animali per età
+jq 'map(.km) | add' runs.json	Add up the distances of all the runs	Somma le distanze di tutte le corse
+jq -n '{ ok: true, tries: 3 }'	Create a small object from nothing	Crea un piccolo oggetto dal nulla
+jq 'del(.password)' account.json	Print a file without the password	Stampa un file senza la password
+jq '.version = "2.0"' plugin.json	Print a file with another version number	Stampa un file con un altro numero di versione
+jq '.nickname // "none"' player.json	Fall back on another value when one is missing	Usa un valore di riserva quando ne manca uno
+curl -O https://example.com/trail.gpx	Save a file with the name that it has online	Salva un file con il nome che ha in rete
+jq -r '.. | .url? // empty' feed.json	Extract the addresses, however deep they are	Estrae gli indirizzi, anche i più nascosti
+jq 'max_by(.temp) | .city' weather.json	Find the hottest city	Trova la città più calda
+jq -s '.[0] * .[1]' base.json extra.json	Merge two files: the second one wins	Fonde due file: il secondo ha la precedenza
+jq '.[] | select(.done | not)' tasks.json	Show only what is still to do	Mostra solo ciò che resta da fare
+curl -u guest https://example.com/private	Sign in, asking for the password	Accede a una pagina chiedendoti la password
+jq -n --arg who "World" '{ hello: $who }'	Put a value from the shell in an object	Mette in un oggetto un valore preso dalla shell
+curl -o cover.png https://example.com/img/7	Save a picture with a name of your own	Salva un'immagine con un nome scelto da te
+curl -c jar.txt https://example.com/welcome	Save the cookies of a site	Salva i cookie di un sito
+curl -T scan.tiff https://example.com/inbox/	Upload a file to a folder online	Carica un file in una cartella in rete
+jq 'group_by(.color) | map(length)' cars.json	Count the cars of each color	Conta le auto di ogni colore
+jq -r '.[] | [.id, .email] | @csv' clients.json	Turn a list into a table	Trasforma una lista in una tabella
+curl -x http://localhost:3128 https://example.com	Go through a proxy on your computer	Passa per un proxy sul tuo computer
+curl -Z -O 'https://example.com/{maps,plans}.zip'	Download two archives at the same time	Scarica due archivi nello stesso momento
+jq -r 'to_entries[] | "\(.key)=\(.value)"' env.json	Write each key next to its value	Scrive ogni chiave accanto al suo valore
+curl -F 'photo=@beach.jpg' https://example.com/album	Upload a photo as a form does	Carica una foto come fa un modulo
+curl -d 'size=L&color=red' https://example.com/shirts	Send a form with two fields	Invia un modulo con due campi
+jq '[.[] | select(.year >= 2000)] | length' albums.json	Count the albums from the year 2000 on	Conta gli album dal 2000 in poi
+curl --limit-rate 200k -O https://example.com/concert.webm	Download slowly, to leave room for others	Scarica piano, per lasciare banda agli altri
+curl 'https://example.com/page[1-9].png' -o 'comic-#1.png'	Download nine pages and number them	Scarica nove pagine e le numera
+curl --retry 3 --max-time 10 -f https://example.com/health	Try again if the server does not answer	Riprova se il server non risponde
+curl -H "Authorization: Bearer $TOKEN" https://example.com/me	Show your access code to the server	Mostra al server il tuo codice di accesso
+curl -s https://example.com/api/posts | jq '.data[] | {id, title}'	Keep only two fields of every post	Tiene solo due campi di ogni post
+curl -d @cart.json -H 'Content-Type: application/json' https://example.com/orders	Send the data written in a file	Invia i dati scritti in un file
+docker ps	List the containers that are running	Elenca i container in funzione
+docker ps -a	List the stopped containers too	Elenca anche i container fermi
+docker stats	Show live how much each container uses	Mostra in tempo reale quanto consuma ogni container
+docker images	List the images on this computer	Elenca le immagini su questo computer
+podman pod ps	List the groups of containers (Podman)	Elenca i gruppi di container (Podman)
+docker top blog	List the processes inside a container	Elenca i processi dentro un container
+docker system df	Show how much space Docker takes	Mostra quanto spazio occupa Docker
+docker stop radio	Ask a container to stop	Chiede a un container di fermarsi
+docker port games	Show which ports a container opens	Mostra quali porte apre un container
+docker compose up -d	Start all the services in the background	Avvia tutti i servizi in background
+docker pull alpine:3.22	Download a small image	Scarica un'immagine piccola
+docker compose config -q	Check the file that describes the services	Controlla il file che descrive i servizi
+docker load -i coffee.tar	Load an image from a file	Carica un'immagine da un file
+podman images --sort size	List the images by size (Podman)	Elenca le immagini per dimensione (Podman)
+docker history python:3.14	Show how an image was built	Mostra come è stata costruita un'immagine
+docker build -t pizza:1.0 .	Build an image from this folder	Costruisce un'immagine da questa cartella
+docker exec wiki env | sort	Print the variables of a container in order	Stampa in ordine le variabili di un container
+docker compose logs -f shop	Follow the messages of a single service	Segue i messaggi di un solo servizio
+docker compose exec chat sh	Enter a service that is already running	Entra in un servizio già in funzione
+docker diff bench | grep '^A'	List the files added inside a container	Elenca i file aggiunti dentro un container
+docker run --rm -it debian bash	Try a system and throw it away on exit	Prova un sistema e lo butta via all'uscita
+docker ps -q --filter 'status=exited'	Print only the ids of the stopped containers	Stampa solo gli id dei container fermi
+docker cp museum:/etc/hosts museum.txt	Copy a file out of a container	Copia un file fuori da un container
+docker compose up -d --scale painter=3	Start three copies of the same service	Avvia tre copie dello stesso servizio
+docker compose run --rm tests npm test	Run the tests in a new container	Esegue i test in un container nuovo
+docker save tea:green | gzip > tea.tar.gz	Save an image in a compressed file	Salva un'immagine in un file compresso
+docker ps --format '{{.Names}}: {{.Status}}'	Print the name and state of each container	Stampa nome e stato di ogni container
+docker run -d --name library -p 8080:80 nginx	Start a web server on port 8080	Avvia un server web sulla porta 8080
+docker tag kite:dev example.com/toys/kite:1.4	Give an image the name for its registry	Dà a un'immagine il nome per il suo registro
+podman run --rm -it -v ./garden:/srv:Z fedora bash	Share a folder with a container (Podman)	Condivide una cartella con un container (Podman)
+docker inspect -f '{{.State.Health.Status}}' doctor	Ask whether a container is well	Chiede se un container sta bene
+docker compose -f compose.yml -f compose.test.yml up	Start the services from two joined files	Avvia i servizi unendo due file
+docker network create --subnet=172.28.0.0/16 village	Create a private network for a few containers	Crea una rete privata per alcuni container
+docker build -f Dockerfile.dev --target debug -t drone .	Build only up to a certain stage	Costruisce solo fino a una certa fase
+docker run --rm -v "$PWD":/app -w /app node:24 node hello.js	Run a script without installing Node	Esegue uno script senza installare Node
+docker logs --since 10m --tail 50 parrot 2>&1 | grep -i "warn"	Look for warnings in the latest messages	Cerca avvisi tra gli ultimi messaggi
+docker images --format '{{.Size}} {{.Repository}}:{{.Tag}}' | sort -h	List the images from the smallest up	Elenca le immagini dalla più piccola in su
+docker run -d --restart=unless-stopped --memory=512m --cpus=1.5 baker	Keep a container always on, within limits	Tiene sempre acceso un container, ma con dei limiti
+docker run -d -e POSTGRES_PASSWORD="$DB_PASS" -v shelf:/var/lib/postgresql postgres:18	Start a database that keeps its data	Avvia un database che conserva i suoi dati
+docker inspect -f '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{"\n"}}{{end}}' vault	List the folders that a container shares	Elenca le cartelle che un container condivide
+ssh-add -l	List the keys that are ready to use	Elenca le chiavi pronte all'uso
+tar -tf toys.tar	List what is in an archive	Elenca il contenuto di un archivio
+ssh -v example.com	Show every step of a connection	Mostra ogni passo di un collegamento
+ssh -G example.com	Show the settings used for a server	Mostra le impostazioni usate per un server
+tar -xvf books.tar	Extract an archive, naming each file	Estrae un archivio nominando ogni file
+eval "$(ssh-agent -s)"	Start the program that remembers your keys	Avvia il programma che ricorda le tue chiavi
+rsync -a novel/ spare/	Make a copy that you can update later	Fa una copia che potrai aggiornare
+tar -xkf letters.tar.gz	Extract without replacing what is there	Estrae senza sostituire quello che c'è
+ssh-add -t 1h id_travel	Remember a key for just an hour	Ricorda una chiave solo per un'ora
+ssh -t example.com 'top'	Open a full-screen program on a server	Apre un programma a tutto schermo su un server
+ssh-keygen -F example.com	Tell whether you already know a server	Dice se conosci già un server
+ssh-keygen -lf id_work.pub	Print the fingerprint of a key	Stampa l'impronta di una chiave
+tar -cf - paintings/ | wc -c	Work out how big an archive would be	Calcola quanto peserebbe un archivio
+tar -caf music.tar.zst music/	Pick the compression from the file name	Sceglie la compressione dal nome del file
+sftp guest@example.com:/films	Open a folder on a server to move files	Apre una cartella su un server per spostare file
+cat atlas.tgz.a? | tar -tzf -	Join the pieces and list what is inside	Riunisce i pezzi ed elenca il contenuto
+ssh -J gate.example.com 10.0.0.5	Reach a computer by going through another	Raggiunge un computer passando per un altro
+ssh -D 1080 -N guest@example.com	Open a proxy that goes through another computer	Apre un proxy che passa per un altro computer
+ssh guest@example.com < checks.sh	Run a local script on a server	Esegue su un server uno script locale
+tar -xOf manual.tar intro.txt | less	Read a file without extracting the archive	Legge un file senza estrarre l'archivio
+rsync -aun poems/ stick/ --info=name	List what is out of date in the copy	Elenca ciò che nella copia non è aggiornato
+tar -xf kit.tgz --strip-components=1	Extract without the outermost folder	Estrae senza la cartella più esterna
+tar -xf album.tar --wildcards '*.gif'	Extract only the files of one kind	Estrae solo i file di un tipo
+scp -r guest@example.com:/srv/slides .	Copy a whole folder from a server	Copia un'intera cartella da un server
+tar -czf "diary-$(date +%F).tgz" diary/	Put today's date in the name of an archive	Mette la data di oggi nel nome di un archivio
+ssh -o ConnectTimeout=5 example.com true	Check that you can connect within five seconds	Controlla se riesci a collegarti entro cinque secondi
+ssh -R 9000:localhost:3000 guest@example.com	Open a port of your computer to a server	Apre a un server una porta del tuo computer
+tar -tvf wardrobe.tar | sort -k3 -n | tail -n 3	Find the largest files in an archive	Trova i file più grandi in un archivio
+rsync -a --files-from=picks.txt drawings/ show/	Copy only the files named on a list	Copia solo i file nominati in una lista
+tar -czf - videos/ | split -b 100M - videos.tgz.	Cut an archive into pieces of 100 MiB	Taglia un archivio in pezzi da 100 MiB
+ssh example.com 'tar -czf - /srv/wiki' > wiki.tgz	Bring home an archive of a distant folder	Porta a casa l'archivio di una cartella lontana
+diff <(ssh example.com 'cat /etc/hosts') /etc/hosts	Compare the same file on two computers	Confronta lo stesso file su due computer
+rsync -ab --suffix=".$(date +%F)" recipes/ kitchen/	Keep the old versions, with the date in the name	Tiene le vecchie versioni con la data nel nome
+rsync -a --link-dest=../monday lab/ backups/tuesday/	Make a new copy that shares what did not change	Fa una nuova copia che condivide ciò che non è cambiato
+rsync -a --bwlimit=2M sounds/ example.com:/srv/sounds/	Copy without taking the whole connection	Copia senza occupare tutta la connessione
+tar -czf - garden/ | ssh example.com 'cat > garden.tgz'	Save an archive straight on a server	Salva un archivio direttamente su un server
+rsync -a -e 'ssh -p 2222' essays/ example.com:/srv/essays/	Copy through an unusual port	Copia attraverso una porta insolita
+rsync -a --partial --info=progress2 example.com:/srv/maps/ maps/	Download a folder and show the total progress	Scarica una cartella e mostra l'avanzamento totale
+rsync -am --include='*/' --include='*.mp3' --exclude='*' radio/ player/	Copy only the songs, with their folders	Copia solo le canzoni con le loro cartelle
+for h in red blue; do ssh "$h.example.com" 'hostname; df -h / | tail -n 1'; done	Check the space on two servers in a row	Controlla lo spazio su due server di fila
+shift 2	Drop the first two arguments	Scarta i primi due argomenti
+local n=0	Create a variable that exists only in a function	Crea una variabile che esiste solo in una funzione
+(( n += 1 ))	Add one to a counter	Aggiunge uno a un contatore
+echo "Oops!" >&2	Write a message among the errors	Scrive un messaggio tra gli errori
+set -euo pipefail	Stop the script at the first mistake	Ferma lo script al primo errore
+echo "${title^^}"	Print a variable in capitals	Stampa una variabile in maiuscolo
+echo "${file##*/}"	Print a path without its folders	Stampa un percorso senza le cartelle
+#!/usr/bin/env bash	Say that the script is for Bash	Dice che lo script è per Bash
+return $(( n > 9 ))	Answer that all is well up to nine	Risponde che va tutto bene fino a nove
+readonly MAX_TRIES=5	Set a value that cannot change	Fissa un valore che non può cambiare
+[[ -t 1 ]] && color=yes	Use colors only when somebody is watching	Usa i colori solo se qualcuno sta guardando
+fruits=(apple pear fig)	Create a list of three words	Crea una lista di tre parole
+fruits+=("wild cherry")	Add an item to the end of a list	Aggiunge una voce in fondo a una lista
+echo "${PATH//:/$'\n'}"	Print each folder of the PATH on its own line	Stampa ogni cartella del PATH su una riga
+input=${1:?"Name a file"}	Stop if the first argument is missing	Si ferma se manca il primo argomento
+echo "${#fruits[@]} fruits"	Tell how many items a list has	Dice quante voci ha una lista
+trap 'echo "See you!"' EXIT	Say goodbye however the script ends	Saluta, in qualunque modo finisca lo script
+read -rp "Your name? " name	Ask a question and keep the answer	Fa una domanda e tiene la risposta
+mapfile -t lines < plan.txt	Read a whole file into a list	Legge un intero file in una lista
+source ./colors.sh || exit 1	Load another script or give up	Carica un altro script o rinuncia
+cd "$(dirname "$0")" || exit 1	Move to the folder of the script	Si sposta nella cartella dello script
+read -rsn 1 -p "Press a key..."	Wait for a key without showing it	Aspetta un tasto senza mostrarlo
+[[ -z "$city" ]] && city="Rome"	Give a value to an empty variable	Dà un valore a una variabile vuota
+declare -A age=([tom]=4 [kit]=7)	Link each cat to its age	Associa ogni gatto alla sua età
+echo "Dice: $(( RANDOM % 6 + 1 ))"	Roll a die	Tira un dado
+max() { echo $(( $1 > $2 ? $1 : $2 )); }	Define a function that finds the larger number	Definisce una funzione che trova il numero maggiore
+log() { printf '[%(%T)T] %s\n' -1 "$*"; }	Write messages with the time in front	Scrive i messaggi con l'ora davanti
+tmp=$(mktemp) && trap 'rm -f "$tmp"' EXIT	Make a temporary file that deletes itself at the end	Crea un file temporaneo che alla fine si cancella da solo
+IFS=, read -r day month year <<< "14,7,2026"	Split a text into three variables	Divide un testo in tre variabili
+while (( $# > 0 )); do echo "Argument: $1"; shift; done	Go through the arguments one at a time	Scorre gli argomenti uno alla volta
+until ping -c 1 example.com &> /dev/null; do sleep 5; done	Wait for the network to come back	Aspetta che torni la rete
+usage() { echo "Usage: ${0##*/} [-v] <file>" >&2; exit 2; }	Explain how to call the script and leave	Spiega come si usa lo script ed esce
+for (( i = 10; i > 0; i-- )); do echo "$i..."; sleep 1; done	Count down from ten	Fa il conto alla rovescia da dieci
+if [[ "$1" == *.csv && -r "$1" ]]; then echo "Good table"; fi	Accept only a table that can be read	Accetta solo una tabella che si può leggere
+for name in "${!age[@]}"; do echo "$name: ${age[$name]}"; done	Print every cat with its age	Stampa ogni gatto con la sua età
+select size in small medium large; do echo "$size"; break; done	Show a menu and let you choose	Mostra un menu e ti fa scegliere
+command -v jq > /dev/null || { echo "Install jq first"; exit 1; }	Make sure that a program is there	Si assicura che un programma ci sia
+[[ $(date +%u) -gt 5 ]] && echo "Weekend!" || echo "Back to work"	Tell whether it is the weekend	Dice se è fine settimana
+for dir in */; do printf '%-20s %5d\n' "$dir" "$(ls "$dir" | wc -l)"; done	Print a table with the folders and their files	Stampa una tabella con le cartelle e i loro file
+while getopts "vo:" o; do case $o in v) loud=1;; o) out=$OPTARG;; *) usage;; esac; done	Read the options given to the script	Legge le opzioni date allo script

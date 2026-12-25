@@ -351,3 +351,1322 @@ for (int i = 1; i <= 100; i++) {
         printf("%d\n", i);
     }
 }
+# A recipe with its ingredients
+struct ingredient {
+    const char *name;
+    double grams;
+};
+struct recipe {
+    struct ingredient items[12];
+    int item_count;
+    int minutes;
+};
+# Minutes between two departures
+struct clock {
+    int hours, minutes;
+};
+int gap(struct clock first, struct clock second) {
+    int hours = second.hours - first.hours;
+    return hours * 60 + second.minutes - first.minutes;
+}
+# A door with a secret inside
+typedef struct Safe Safe;
+Safe *safe_create(int code);
+bool safe_open(Safe *safe, int code);
+void safe_destroy(Safe *safe);
+# Update the weather station
+struct station {
+    double lowest, highest;
+    int readings;
+};
+void record(struct station *station, double degrees) {
+    station->lowest = fmin(station->lowest, degrees);
+    station->highest = fmax(station->highest, degrees);
+    station->readings++;
+}
+# Is the book late
+struct loan {
+    const char *title;
+    time_t borrowed;
+    int days;
+};
+bool is_late(const struct loan *loan, time_t today) {
+    double seconds = difftime(today, loan->borrowed);
+    return seconds > loan->days * 24.0 * 60 * 60;
+}
+# Change the traffic light
+enum light { GREEN, YELLOW, RED };
+struct crossing {
+    enum light light;
+    int seconds[3];
+};
+int change(struct crossing *crossing) {
+    crossing->light = (crossing->light + 1) % 3;
+    return crossing->seconds[crossing->light];
+}
+# Half and a quarter
+struct fraction {
+    int top, bottom;
+};
+struct fraction add(struct fraction a, struct fraction b) {
+    return (struct fraction){
+        .top = a.top * b.bottom + b.top * a.bottom,
+        .bottom = a.bottom * b.bottom,
+    };
+}
+# Points in the league table
+struct team {
+    const char *name;
+    int won, drawn, lost;
+};
+int points(const struct team *team) {
+    return 3 * team->won + team->drawn;
+}
+# Spring garden, winter garden
+struct garden {
+    int roses, tulips;
+    bool snow;
+};
+struct garden spring = {.roses = 12, .tulips = 40};
+struct garden winter = spring;
+winter.tulips = 0;
+winter.snow = true;
+printf("Tulips: %d, then %d\n", spring.tulips, winter.tulips);
+# A train on the board
+struct train {
+    int number;
+    int platform;
+    char destination[32];
+    bool delayed;
+};
+struct train next = {2140, 7, "Lisbon", false};
+printf("%s, platform %d\n", next.destination, next.platform);
+# Move the player
+struct point {
+    int x, y;
+};
+struct point step(struct point from, struct point by) {
+    return (struct point){from.x + by.x, from.y + by.y};
+}
+# Which end comes first
+union reading {
+    int32_t number;
+    unsigned char bytes[4];
+};
+union reading reading = {.number = 1};
+puts(reading.bytes[0] == 1 ? "Little end first" : "Big end first");
+# A stack of plates
+struct stack {
+    int plates[50];
+    int height;
+};
+bool pop(struct stack *stack, int *plate) {
+    if (stack->height == 0) return false;
+    *plate = stack->plates[--stack->height];
+    return true;
+}
+# Ferry stops, one after another
+struct stop {
+    const char *island;
+    const struct stop *next;
+};
+void announce(const struct stop *stop) {
+    for (; stop != NULL; stop = stop->next) {
+        printf("Next stop: %s\n", stop->island);
+    }
+}
+# Concerts in order of date
+int by_date(const void *a, const void *b) {
+    const struct concert *one = a;
+    const struct concert *two = b;
+    if (one->month != two->month) {
+        return one->month - two->month;
+    }
+    return one->day - two->day;
+}
+# Join the end of the queue
+void join(struct queue *queue, struct guest *guest) {
+    guest->next = NULL;
+    if (queue->last != NULL) {
+        queue->last->next = guest;
+    } else {
+        queue->first = guest;
+    }
+    queue->last = guest;
+}
+# Find a plant by name
+struct plant *find_plant(struct plant *plants, int count,
+                         const char *name) {
+    for (int i = 0; i < count; i++) {
+        if (strcmp(plants[i].name, name) == 0) {
+            return &plants[i];
+        }
+    }
+    return NULL;
+}
+# Mountains and their height
+struct mountain {
+    const char *name;
+    int meters;
+} mountains[] = {
+    {"Etna", 3403},
+    {"Fuji", 3776},
+    {"Kilimanjaro", 5895},
+};
+# Buttons and what they do
+struct button {
+    char key;
+    const char *label;
+    void (*press)(void);
+};
+const struct button buttons[] = {
+    {'p', "Play", play},
+    {'s', "Stop", stop},
+};
+# When two sprites touch
+bool touch(const struct sprite *a, const struct sprite *b) {
+    return a->x < b->x + b->width && b->x < a->x + a->width &&
+           a->y < b->y + b->height && b->y < a->y + a->height;
+}
+# Ask politely before leaving
+static volatile sig_atomic_t running = 1;
+static void leave(int number) {
+    (void)number;
+    running = 0;
+}
+int main(void) {
+    signal(SIGINT, leave);
+    while (running) work();
+}
+# The header of the ferry module
+#ifndef FERRY_H
+#define FERRY_H
+#include <stdbool.h>
+enum { MAX_CARS = 48 };
+bool ferry_board(int cars);
+void ferry_depart(void);
+#endif
+# The next number, please
+int next_number(void) {
+    static int last = 0;
+    last = last % 99 + 1;
+    return last;
+}
+# Functions made by a macro
+#define DEFINE_GETTER(type, field) \
+    type book_##field(const struct book *book) { \
+        return book->field; \
+    }
+DEFINE_GETTER(int, pages)
+DEFINE_GETTER(const char *, title)
+# Powers in few steps
+double power(double base, unsigned exponent) {
+    double result = 1;
+    for (; exponent > 0; exponent /= 2) {
+        if (exponent % 2 == 1) result *= base;
+        base *= base;
+    }
+    return result;
+}
+# A function that picks a function
+typedef double (*Rule)(double);
+Rule choose_rule(char unit) {
+    switch (unit) {
+    case 'm': return miles_to_km;
+    case 'p': return pounds_to_kg;
+    default: return NULL;
+    }
+}
+# Promises before we start
+double slice_angle(int slices) {
+    assert(slices > 0);
+    static_assert(sizeof(int) >= 4, "int is too small");
+    return 360.0 / slices;
+}
+# Stop with a good reason
+_Noreturn void stop(const char *reason, int line) {
+    fprintf(stderr, "stopped at line %d: %s\n", line, reason);
+    exit(EXIT_FAILURE);
+}
+#define STOP(reason) stop(reason, __LINE__)
+# One list, two uses
+#define PLANETS(X) X(MERCURY) X(VENUS) X(EARTH) X(MARS)
+#define AS_VALUE(name) name,
+#define AS_TEXT(name) #name,
+enum planet { PLANETS(AS_VALUE) };
+const char *const planet_names[] = {PLANETS(AS_TEXT)};
+# Down to one, step by step
+int steps_to_one(unsigned long number) {
+    int steps = 0;
+    while (number > 1) {
+        number = number % 2 == 0 ? number / 2 : number * 3 + 1;
+        steps++;
+    }
+    return steps;
+}
+# Square root by better guesses
+double square_root(double number) {
+    double guess = number > 1 ? number : 1;
+    for (int i = 0; i < 60; i++) {
+        guess = (guess + number / guess) / 2;
+    }
+    return guess;
+}
+# Each system has its slash
+#ifdef _WIN32
+#define SLASH '\\'
+#else
+#define SLASH '/'
+#endif
+printf("music%csummer%cwaves.ogg\n", SLASH, SLASH);
+# Area under a curve
+double area_under(double (*curve)(double), double from, double to) {
+    const int steps = 1000;
+    double width = (to - from) / steps, total = 0;
+    for (int i = 0; i < steps; i++) {
+        total += curve(from + (i + 0.5) * width) * width;
+    }
+    return total;
+}
+# Again and again
+int repeat(int (*move)(int), int times, int square) {
+    while (times-- > 0) {
+        square = move(square);
+    }
+    return square;
+}
+# Move the tower of rings
+void move_rings(int rings, char from, char to, char spare) {
+    if (rings == 0) {
+        return;
+    }
+    move_rings(rings - 1, from, spare, to);
+    printf("Ring %d: %c -> %c\n", rings, from, to);
+    move_rings(rings - 1, spare, to, from);
+}
+# Add up any number of tips
+int sum(int count, ...) {
+    va_list tips;
+    va_start(tips, count);
+    int total = 0;
+    while (count-- > 0) total += va_arg(tips, int);
+    va_end(tips);
+    return total;
+}
+# Do something to every plant
+void for_each(struct plant *plants, size_t count,
+              void (*action)(struct plant *)) {
+    for (size_t i = 0; i < count; i++) {
+        action(&plants[i]);
+    }
+}
+# How long did it take
+#define TIMED(work) \
+    do { \
+        clock_t start = clock(); \
+        work; \
+        double ticks = (double)(clock() - start); \
+        printf("%s: %.3f s\n", #work, ticks / CLOCKS_PER_SEC); \
+    } while (0)
+# A tiny test kit
+static int failures = 0;
+#define CHECK(condition) \
+    do { \
+        if (!(condition)) { \
+            printf("line %d: %s\n", __LINE__, #condition); \
+            failures++; \
+        } \
+    } while (0)
+# Keep a value between two limits
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+#define CLAMP(value, low, high) MIN(MAX(value, low), high)
+int volume = CLAMP(130, 0, 100);
+# Jump to one bus stop
+bool read_stop(FILE *line, long number, struct stop *stop) {
+    long offset = number * (long)sizeof *stop;
+    return fseek(line, offset, SEEK_SET) == 0 &&
+           fread(stop, sizeof *stop, 1, line) == 1;
+}
+# Save the game
+bool save_game(const struct game *game, const char *path) {
+    FILE *slot = fopen(path, "wb");
+    if (slot == NULL) {
+        return false;
+    }
+    size_t written = fwrite(game, sizeof *game, 1, slot);
+    return fclose(slot) == 0 && written == 1;
+}
+# Only the first ten lines
+void print_top(FILE *script) {
+    char line[256];
+    int shown = 0;
+    while (shown < 10 && fgets(line, sizeof line, script) != NULL) {
+        fputs(line, stdout);
+        shown++;
+    }
+}
+# Where the scores are kept
+bool score_path(char *path, size_t size) {
+    const char *home = getenv("HOME");
+    if (home == NULL) {
+        return false;
+    }
+    int length = snprintf(path, size, "%s/scores.txt", home);
+    return length >= 0 && (size_t)length < size;
+}
+# Is it really a PNG
+bool is_png(FILE *file) {
+    const unsigned char expected[] = {0x89, 'P', 'N', 'G'};
+    unsigned char start[4];
+    return fread(start, sizeof start, 1, file) == 1 &&
+           memcmp(start, expected, sizeof start) == 0;
+}
+# Capital letters for the poster
+int letter;
+while ((letter = fgetc(draft)) != EOF) {
+    fputc(toupper(letter), poster);
+}
+if (ferror(draft) || fflush(poster) != 0) {
+    fputs("The poster is not complete\n", stderr);
+}
+# How big is the file
+long file_size(FILE *file) {
+    long here = ftell(file);
+    if (here < 0 || fseek(file, 0, SEEK_END) != 0) {
+        return -1;
+    }
+    long size = ftell(file);
+    fseek(file, here, SEEK_SET);
+    return size;
+}
+# The coldest town
+char town[32], coldest[32] = "";
+double degrees, lowest = DBL_MAX;
+while (fscanf(readings, "%31s %lf", town, &degrees) == 2) {
+    if (degrees < lowest) {
+        lowest = degrees;
+        snprintf(coldest, sizeof coldest, "%s", town);
+    }
+}
+printf("Coldest town: %s\n", coldest);
+# What is in the folder
+void list_songs(const char *path) {
+    DIR *folder = opendir(path);
+    if (folder == NULL) return;
+    struct dirent *entry;
+    while ((entry = readdir(folder)) != NULL) {
+        if (entry->d_name[0] != '.') puts(entry->d_name);
+    }
+    closedir(folder);
+}
+# One more line in the diary
+FILE *diary = fopen("diary.txt", "a");
+if (diary != NULL) {
+    fprintf(diary, "The first strawberry is ripe.\n");
+    fclose(diary);
+}
+# A table of rainfall
+bool save_rain(const char *path, const double *rain, int days) {
+    FILE *table = fopen(path, "w");
+    if (table == NULL) return false;
+    fputs("day,rain\n", table);
+    for (int day = 0; day < days; day++) {
+        fprintf(table, "%d,%.1f\n", day + 1, rain[day]);
+    }
+    return fclose(table) == 0;
+}
+# Write aside, then replace
+FILE *draft = fopen("score.new", "w");
+if (draft == NULL) {
+    return false;
+}
+bool written = fputs(score, draft) >= 0;
+if (fclose(draft) != 0 || !written) {
+    return false;
+}
+return rename("score.new", "score.txt") == 0;
+# On the screen and on paper
+char line[200];
+while (fgets(line, sizeof line, stdin) != NULL) {
+    if (fputs(line, stdout) == EOF || fputs(line, copy) == EOF) {
+        perror("copy");
+        break;
+    }
+}
+# Length of the longest verse
+size_t longest = 0, current = 0;
+int c;
+while ((c = fgetc(poem)) != EOF) {
+    current = c == '\n' ? 0 : current + 1;
+    if (current > longest) {
+        longest = current;
+    }
+}
+# Number the lines of a play
+void number_lines(FILE *play) {
+    char *line = NULL;
+    size_t room = 0;
+    int number = 0;
+    while (getline(&line, &room, play) != -1) {
+        printf("%4d  %s", ++number, line);
+    }
+    free(line);
+}
+# Search the library catalog
+char title[128];
+int found = 0;
+while (fgets(title, sizeof title, catalog) != NULL) {
+    if (strstr(title, "birds") != NULL) {
+        printf("%d. %s", ++found, title);
+    }
+}
+# Throw away the old log
+const char *old_log = "ferry-2019.log";
+if (remove(old_log) != 0 && errno != ENOENT) {
+    fprintf(stderr, "%s: %s\n", old_log, strerror(errno));
+}
+# A new high score
+int best = 0;
+FILE *record = fopen("record.txt", "r+");
+if (record != NULL) {
+    if (fscanf(record, "%d", &best) == 1 && score > best) {
+        rewind(record);
+        fprintf(record, "%d\n", score);
+    }
+    fclose(record);
+}
+# Look at every byte
+void dump(FILE *file) {
+    unsigned char row[16];
+    size_t size;
+    while ((size = fread(row, 1, sizeof row, file)) > 0) {
+        for (size_t i = 0; i < size; i++) {
+            printf("%02x%c", row[i], i + 1 < size ? ' ' : '\n');
+        }
+    }
+}
+# Read the settings
+char name[32], value[64];
+while (fscanf(settings, " %31[^=]=%63[^\n]", name, value) == 2) {
+    if (strcmp(name, "language") == 0) {
+        printf("The menus are in %s\n", value);
+    }
+}
+# Where the new score goes
+size_t find_place(const int *scores, size_t count, int score) {
+    size_t low = 0, high = count;
+    while (low < high) {
+        size_t middle = low + (high - low) / 2;
+        if (scores[middle] < score) low = middle + 1;
+        else high = middle;
+    }
+    return low;
+}
+# Goals from start to end
+int total_goals(const int *match, const int *end) {
+    int goals = 0;
+    while (match < end) {
+        goals += *match++;
+    }
+    return goals;
+}
+# The same tune twice
+const int verse[] = {60, 62, 64, 60};
+const int refrain[] = {60, 62, 64, 60};
+bool same = sizeof verse == sizeof refrain &&
+            memcmp(verse, refrain, sizeof verse) == 0;
+puts(same ? "The tune comes back" : "A new tune");
+# The first free table
+int *find_free_table(int *guests, int tables) {
+    for (int *table = guests; table < guests + tables; table++) {
+        if (*table == 0) {
+            return table;
+        }
+    }
+    return NULL;
+}
+# Everybody moves one shift
+void rotate_shifts(int *cooks, size_t count) {
+    if (count < 2) {
+        return;
+    }
+    int first = cooks[0];
+    memmove(cooks, cooks + 1, (count - 1) * sizeof *cooks);
+    cooks[count - 1] = first;
+}
+# Read digits and move on
+int read_number(const char **cursor) {
+    int number = 0;
+    while (isdigit((unsigned char)**cursor)) {
+        number = number * 10 + (**cursor - '0');
+        ++*cursor;
+    }
+    return number;
+}
+# Shuffle the songs
+void shuffle(int *songs, int count) {
+    for (int last = count - 1; last > 0; last--) {
+        int pick = rand() % (last + 1);
+        int song = songs[last];
+        songs[last] = songs[pick];
+        songs[pick] = song;
+    }
+}
+# Is the shelf in order
+bool in_order(const char *const *titles, size_t count) {
+    for (size_t i = 1; i < count; i++) {
+        if (strcmp(titles[i - 1], titles[i]) > 0) {
+            return false;
+        }
+    }
+    return true;
+}
+# How often the path climbs
+int climbs = 0;
+int heights[] = {310, 340, 335, 360, 420};
+int *last = &heights[4];
+for (int *here = heights; here != last; here++) {
+    climbs += here[1] > here[0];
+}
+printf("The path climbs %d times\n", climbs);
+# Free seats in a theater
+int free_seats(bool taken[][20], int rows) {
+    int count = 0;
+    for (int row = 0; row < rows; row++) {
+        for (int seat = 0; seat < 20; seat++) {
+            count += !taken[row][seat];
+        }
+    }
+    return count;
+}
+# How far after each stage
+double stages[] = {18.5, 22, 15.25, 27, 9};
+size_t count = sizeof stages / sizeof *stages;
+for (size_t i = 1; i < count; i++) {
+    stages[i] += stages[i - 1];
+}
+printf("The whole walk: %.1f km\n", stages[count - 1]);
+# Drop the repeated stamps
+size_t drop_repeated(int *stamps, size_t count) {
+    size_t kept = 0;
+    for (size_t i = 0; i < count; i++) {
+        if (kept == 0 || stamps[i] != stamps[kept - 1]) {
+            stamps[kept++] = stamps[i];
+        }
+    }
+    return kept;
+}
+# Lowest and highest tide
+void find_tides(const int *level, int count, int *low, int *high) {
+    *low = *high = level[0];
+    for (int i = 1; i < count; i++) {
+        *low = level[i] < *low ? level[i] : *low;
+        *high = level[i] > *high ? level[i] : *high;
+    }
+}
+# Put the cards in order
+void sort_hand(int *cards, int count) {
+    for (int i = 1; i < count; i++) {
+        int card = cards[i], gap = i;
+        for (; gap > 0 && cards[gap - 1] > card; gap--) {
+            cards[gap] = cards[gap - 1];
+        }
+        cards[gap] = card;
+    }
+}
+# Smooth the noisy sensor
+void smooth(const int *raw, int *clean, int count) {
+    for (int i = 0; i < count; i++) {
+        bool edge = i == 0 || i == count - 1;
+        int sum = edge ? 0 : raw[i - 1] + raw[i] + raw[i + 1];
+        clean[i] = edge ? raw[i] : sum / 3;
+    }
+}
+# Next line of a triangle
+void next_row(unsigned *row, size_t length) {
+    row[length] = 1;
+    for (size_t i = length; i > 1; i--) {
+        row[i - 1] += row[i - 2];
+    }
+}
+# Votes for the best cake
+int votes[] = {2, 0, 1, 2, 2, 3, 1, 2};
+int totals[4] = {0};
+for (size_t i = 0; i < sizeof votes / sizeof votes[0]; i++) {
+    totals[votes[i]]++;
+}
+printf("The lemon cake has %d votes\n", totals[2]);
+# Two queues become one
+void merge(int *out, const int *a, int m, const int *b, int n) {
+    while (m > 0 && n > 0) {
+        bool first = *a <= *b;
+        *out++ = first ? *a++ : *b++;
+        m -= first;
+        n -= !first;
+    }
+    memcpy(out, m > 0 ? a : b, (size_t)(m + n) * sizeof *out);
+}
+# Towns along the river
+const char *towns[] = {"Source", "Mill", "Bridge", "Delta", NULL};
+for (const char **town = towns; *town != NULL; town++) {
+    printf("%s%s", *town, town[1] != NULL ? " -> " : "\n");
+}
+# Turn the map on its side
+for (int y = 0; y < SIDE; y++) {
+    for (int x = y + 1; x < SIDE; x++) {
+        char tile = map[y][x];
+        map[y][x] = map[x][y];
+        map[x][y] = tile;
+    }
+}
+# Words that start with
+bool starts_with(const char *text, const char *prefix) {
+    return strncmp(text, prefix, strlen(prefix)) == 0;
+}
+# Label for a jam jar
+char label[24];
+int year = 2024;
+int needed = snprintf(label, sizeof label, "apricot jam, %d", year);
+if (needed >= (int)sizeof label) {
+    puts("The label is too small");
+}
+# Reads the same both ways
+bool is_palindrome(const char *word) {
+    size_t left = 0, right = strlen(word);
+    while (left < right) {
+        if (word[left++] != word[--right]) {
+            return false;
+        }
+    }
+    return true;
+}
+# Is this a picture
+bool is_picture(const char *file_name) {
+    const char *extension = strrchr(file_name, '.');
+    if (extension == NULL) {
+        return false;
+    }
+    return strcmp(extension, ".png") == 0 ||
+           strcmp(extension, ".jpg") == 0;
+}
+# How many cuckoos
+const char *clock_song = "cuckoo, tick, cuckoo, tock, cuckoo";
+const char *bird = "cuckoo";
+int hour = 0;
+for (const char *at = clock_song; (at = strstr(at, bird)); at++) {
+    hour++;
+}
+printf("It is %d o'clock\n", hour);
+# Center the title
+void print_centered(const char *title, int width) {
+    int margin = (width - (int)strlen(title)) / 2;
+    printf("%*s%s\n", margin > 0 ? margin : 0, "", title);
+}
+# Read a line of the timetable
+char city[32];
+int hour, minute;
+const char *row = "Naples 18:45";
+if (sscanf(row, "%31s %d:%d", city, &hour, &minute) == 3) {
+    int left = 24 * 60 - (hour * 60 + minute);
+    printf("%s, %d minutes before midnight\n", city, left);
+}
+# Sing the chorus again
+char song[80] = "";
+for (int i = 0; i < 3; i++) {
+    size_t room = sizeof song - strlen(song) - 1;
+    strncat(song, "row the boat, ", room);
+}
+strncat(song, "gently", sizeof song - strlen(song) - 1);
+# What follows the colon
+const char *step = "Bake: forty minutes, then rest";
+const char *colon = strchr(step, ':');
+if (colon != NULL) {
+    int width = (int)(colon - step);
+    printf("Action: %.*s\n", width, step);
+    printf("Details: %s\n", colon + 2);
+}
+# Hyphens instead of spaces
+char path[] = "maps/old harbor of the island.svg";
+char *space = path;
+while ((space = strchr(space, ' ')) != NULL) {
+    *space = '-';
+}
+puts(path);
+# Capitals make no difference
+bool same_title(const char *left, const char *right) {
+    int a, b;
+    do {
+        a = tolower((unsigned char)*left++);
+        b = tolower((unsigned char)*right++);
+    } while (a == b && a != '\0');
+    return a == b;
+}
+# Count the vowels
+int count_vowels(const char *word) {
+    int vowels = 0;
+    for (; *word != '\0'; word++) {
+        if (strchr("aeiouAEIOU", *word) != NULL) {
+            vowels++;
+        }
+    }
+    return vowels;
+}
+# Count words in a verse
+int count_words(const char *verse) {
+    int words = 0;
+    bool inside = false;
+    for (; *verse != '\0'; verse++) {
+        words += !inside && *verse != ' ';
+        inside = *verse != ' ';
+    }
+    return words;
+}
+# Letters and how many times
+void compress(const char *text) {
+    while (*text != '\0') {
+        const char same[] = {*text, '\0'};
+        size_t run = strspn(text, same);
+        printf("%c%zu", *text, run);
+        text += run;
+    }
+}
+# Check a ticket code
+bool valid_ticket(const char *code) {
+    int used = 0;
+    sscanf(code, "%*2[A-Z]-%*4[0-9]%n", &used);
+    return used == 7 && code[used] == '\0';
+}
+# Take the initials
+void print_initials(const char *name) {
+    char previous = ' ';
+    while (*name != '\0') {
+        if (previous == ' ' && *name != ' ') {
+            printf("%c.", *name);
+        }
+        previous = *name++;
+    }
+}
+# Take out the dashes
+void remove_dashes(char *phone) {
+    char *kept = phone;
+    for (; *phone != '\0'; phone++) {
+        if (*phone != '-') {
+            *kept++ = *phone;
+        }
+    }
+    *kept = '\0';
+}
+# Quotes inside a table cell
+void print_cell(const char *text) {
+    putchar('"');
+    for (; *text != '\0'; text++) {
+        if (*text == '"') putchar('"');
+        putchar(*text);
+    }
+    putchar('"');
+}
+# Shift every letter by three
+void encode(char *message) {
+    for (char *c = message; *c != '\0'; c++) {
+        if (*c >= 'a' && *c <= 'z') {
+            *c = (char)('a' + (*c - 'a' + 3) % 26);
+        }
+    }
+}
+# Tap it in Morse
+const char *const morse[] = {".-", "-...", "-.-.", "-..", "."};
+for (const char *c = "decade"; *c != '\0'; c++) {
+    if (*c >= 'a' && *c <= 'e') {
+        printf("%s ", morse[*c - 'a']);
+    }
+}
+putchar('\n');
+# A playlist in one block
+struct playlist {
+    size_t count;
+    int seconds[];
+};
+struct playlist *new_playlist(size_t count) {
+    size_t songs = count * sizeof(int);
+    return calloc(1, sizeof(struct playlist) + songs);
+}
+# Seats that start empty
+bool *seats = calloc(rows * columns, sizeof *seats);
+if (seats == NULL) {
+    return EXIT_FAILURE;
+}
+seats[3 * columns + 7] = true;
+puts("Seat 7 in row 3 is taken");
+free(seats);
+return EXIT_SUCCESS;
+# Take a boat from the pool
+struct boat *take_boat(struct harbor *harbor) {
+    struct boat *boat = harbor->free_boats;
+    if (boat != NULL) {
+        harbor->free_boats = boat->next;
+        memset(boat, 0, sizeof *boat);
+    }
+    return boat;
+}
+# Text that grows as you write
+bool append(struct text *text, const char *more) {
+    size_t extra = strlen(more);
+    char *data = realloc(text->data, text->length + extra + 1);
+    if (data == NULL) return false;
+    memcpy(data + text->length, more, extra + 1);
+    text->data = data;
+    text->length += extra;
+    return true;
+}
+# Give back what is left
+if (sold > 0 && sold < capacity) {
+    int *smaller = realloc(tickets, sold * sizeof *tickets);
+    if (smaller != NULL) {
+        tickets = smaller;
+        capacity = sold;
+    }
+}
+# Memory or nothing
+void *must_allocate(size_t size) {
+    void *memory = malloc(size);
+    if (memory == NULL && size > 0) {
+        fputs("The kitchen is out of memory\n", stderr);
+        exit(EXIT_FAILURE);
+    }
+    return memory;
+}
+# Take a piece of the arena
+void *arena_take(struct arena *arena, size_t size) {
+    size_t start = (arena->used + 15) / 16 * 16;
+    if (start > arena->capacity || size > arena->capacity - start) {
+        return NULL;
+    }
+    arena->used = start + size;
+    return arena->memory + start;
+}
+# One way out
+double *photo = calloc(pixels, sizeof *photo);
+double *soft = calloc(pixels, sizeof *soft);
+if (photo != NULL && soft != NULL && load(photo, pixels)) {
+    blur(photo, soft, pixels);
+    ready = save(soft, pixels);
+}
+free(photo);
+free(soft);
+return ready;
+# Make room on the shelf
+bool insert_book(struct shelf *shelf, size_t place, int book) {
+    if (place > shelf->count || shelf->count == ROOM) return false;
+    int *gap = shelf->books + place;
+    memmove(gap + 1, gap, (shelf->count - place) * sizeof *gap);
+    *gap = book;
+    shelf->count++;
+    return true;
+}
+# Too many rows to ask for
+void *allocate_rows(size_t rows, size_t row_size) {
+    if (row_size != 0 && rows > SIZE_MAX / row_size) {
+        errno = ENOMEM;
+        return NULL;
+    }
+    return malloc(rows * row_size);
+}
+# A copy to keep
+char *copy_text(const char *text) {
+    size_t size = strlen(text) + 1;
+    char *copy = malloc(size);
+    if (copy != NULL) {
+        memcpy(copy, text, size);
+    }
+    return copy;
+}
+# Folder and file in one path
+char *join_path(const char *folder, const char *file) {
+    size_t size = strlen(folder) + strlen(file) + 2;
+    char *path = malloc(size);
+    if (path != NULL) {
+        snprintf(path, size, "%s/%s", folder, file);
+    }
+    return path;
+}
+# Last one turns off the light
+struct lamp *lamp_share(struct lamp *lamp) {
+    lamp->readers++;
+    return lamp;
+}
+void lamp_leave(struct lamp *lamp) {
+    if (--lamp->readers == 0) {
+        free(lamp);
+    }
+}
+# Every byte is zero
+bool is_blank(const void *memory, size_t size) {
+    const unsigned char *byte = memory;
+    while (size > 0 && *byte == 0) {
+        byte++;
+        size--;
+    }
+    return size == 0;
+}
+# Uncouple a wagon
+void uncouple(struct wagon **train, int number) {
+    while (*train != NULL && (*train)->number != number) {
+        train = &(*train)->next;
+    }
+    struct wagon *wagon = *train;
+    if (wagon == NULL) return;
+    *train = wagon->next;
+    free(wagon);
+}
+# Three places for a number
+static int in_the_program = 1;
+int main(void) {
+    int on_the_stack = 2;
+    int *on_the_heap = calloc(1, sizeof(int));
+    printf("program %p\n", (void *)&in_the_program);
+    printf("stack   %p\n", (void *)&on_the_stack);
+    printf("heap    %p\n", (void *)on_the_heap);
+    free(on_the_heap);
+}
+# Empty the aquarium for good
+void aquarium_destroy(struct aquarium **tank) {
+    if (*tank == NULL) {
+        return;
+    }
+    free((*tank)->fish);
+    free((*tank)->label);
+    free(*tank);
+    *tank = NULL;
+}
+# Wipe the blackboard
+char board[ROWS][COLUMNS];
+memset(board, ' ', sizeof board);
+memcpy(board[0], "Lesson one", 10);
+for (int row = 0; row < ROWS; row++) {
+    printf("%.*s\n", COLUMNS, board[row]);
+}
+# Take down the tents
+void take_down(char **tents, size_t count) {
+    for (size_t i = 0; i < count; i++) {
+        free(tents[i]);
+    }
+    free(tents);
+}
+# A map as wide as needed
+int (*map)[width] = malloc(height * sizeof *map);
+if (map == NULL) {
+    return false;
+}
+for (size_t y = 0; y < height; y++) {
+    for (size_t x = 0; x < width; x++) {
+        map[y][x] = x == 0 || y == 0 ? WALL : GRASS;
+    }
+}
+# Take a color apart
+uint32_t sunset = 0xFF8C42;
+unsigned red = sunset >> 16 & 0xFF;
+unsigned green = sunset >> 8 & 0xFF;
+unsigned blue = sunset & 0xFF;
+printf("red %u, green %u, blue %u\n", red, green, blue);
+# One lamp in the row
+bool is_lit(unsigned lamps, int lamp) {
+    return lamps >> lamp & 1;
+}
+void switch_lamp(unsigned *lamps, int lamp) {
+    *lamps ^= 1u << lamp;
+}
+# A bit for every ticket sold
+void sell(uint64_t *sold, unsigned ticket) {
+    sold[ticket / 64] |= UINT64_C(1) << ticket % 64;
+}
+bool is_sold(const uint64_t *sold, unsigned ticket) {
+    return sold[ticket / 64] >> ticket % 64 & 1;
+}
+# Turn the wheel to the left
+uint32_t rotate_left(uint32_t wheel, unsigned steps) {
+    steps %= 32;
+    if (steps == 0) {
+        return wheel;
+    }
+    return wheel << steps | wheel >> (32 - steps);
+}
+# One free room at a time
+unsigned free_rooms = 0xB4;
+while (free_rooms != 0) {
+    unsigned room = free_rooms & -free_rooms;
+    printf("Room %#04x is free\n", room);
+    free_rooms ^= room;
+}
+# Two bytes from the sensor
+int read_pressure(const uint8_t *data) {
+    int high = data[0] << 8;
+    int low = data[1];
+    return high | low;
+}
+# Mix red, green and blue
+uint32_t mix(uint8_t red, uint8_t green, uint8_t blue) {
+    return (uint32_t)red << 16 | (uint32_t)green << 8 | blue;
+}
+# The glove without a pair
+int lonely_glove(const int *gloves, size_t count) {
+    int alone = 0;
+    for (size_t i = 0; i < count; i++) {
+        alone ^= gloves[i];
+    }
+    return alone;
+}
+# A note only we can read
+void scramble(unsigned char *note, size_t size, const char *key) {
+    size_t length = strlen(key);
+    for (size_t i = 0; length > 0 && i < size; i++) {
+        note[i] ^= (unsigned char)key[i % length];
+    }
+}
+# Days when the library opens
+enum day { MON, TUE, WED, THU, FRI, SAT, SUN };
+const unsigned open_days = 1u << TUE | 1u << THU | 1u << SAT;
+bool is_open(enum day day) {
+    return (open_days & 1u << day) != 0;
+}
+# Three in a row
+bool has_won(unsigned player) {
+    const unsigned lines[] = {0007, 0070, 0700, 0111,
+                              0222, 0444, 0421, 0124};
+    bool won = false;
+    for (int i = 0; i < 8; i++) {
+        won |= (player & lines[i]) == lines[i];
+    }
+    return won;
+}
+# Who may read the file
+void print_mode(unsigned mode) {
+    const char letters[] = "rwxrwxrwx";
+    for (int i = 0; i < 9; i++) {
+        bool allowed = mode & 0400u >> i;
+        putchar(allowed ? letters[i] : '-');
+    }
+}
+# Is it a power of two
+bool is_power_of_two(unsigned number) {
+    return number != 0 && (number & (number - 1)) == 0;
+}
+# A date in sixteen bits
+uint16_t pack_date(int year, int month, int day) {
+    return (uint16_t)((year - 1980) << 9 | month << 5 | day);
+}
+void unpack_date(uint16_t date, int *year, int *month, int *day) {
+    *year = 1980 + (date >> 9);
+    *month = date >> 5 & 15;
+    *day = date & 31;
+}
+# Even or odd number of ones
+bool has_odd_parity(uint8_t byte) {
+    byte ^= byte >> 4;
+    byte ^= byte >> 2;
+    byte ^= byte >> 1;
+    return byte & 1;
+}
+# Numbers by chance
+uint32_t next_random(uint32_t *state) {
+    *state ^= *state << 13;
+    *state ^= *state >> 17;
+    *state ^= *state << 5;
+    return *state;
+}
+# Print a number in binary
+void print_binary(unsigned char byte) {
+    for (int bit = 7; bit >= 0; bit--) {
+        putchar(byte >> bit & 1 ? '1' : '0');
+    }
+    putchar('\n');
+}
+# A byte in the mirror
+uint8_t mirror(uint8_t byte) {
+    byte = (byte & 0xF0) >> 4 | (byte & 0x0F) << 4;
+    byte = (byte & 0xCC) >> 2 | (byte & 0x33) << 2;
+    byte = (byte & 0xAA) >> 1 | (byte & 0x55) << 1;
+    return byte;
+}
+# One change at a time
+for (unsigned step = 0; step < 16; step++) {
+    unsigned gray = step ^ step >> 1;
+    printf("%2u: ", step);
+    for (unsigned bit = 8; bit > 0; bit >>= 1) {
+        putchar(gray & bit ? '#' : '.');
+    }
+    putchar('\n');
+}
+# Every pizza with three toppings
+const char *toppings[] = {"olives", "onions", "capers"};
+for (unsigned pizza = 0; pizza < 1u << 3; pizza++) {
+    printf("Pizza %u:", pizza + 1);
+    for (int i = 0; i < 3; i++) {
+        if (pizza & 1u << i) printf(" %s", toppings[i]);
+    }
+    putchar('\n');
+}
+# A wheel while you wait
+const char wheel[] = "|/-\\";
+const struct timespec pause = {.tv_nsec = 100000000};
+for (int turn = 0; turn < 40; turn++) {
+    printf("\r%c Boiling the water", wheel[turn % 4]);
+    fflush(stdout);
+    nanosleep(&pause, NULL);
+}
+puts("\rThe pasta can go in");
+# Write in the middle
+void write_at(int row, int column, const char *text) {
+    printf("\x1b[%d;%dH%s", row, column, text);
+}
+int main(void) {
+    fputs("\x1b[2J", stdout);
+    write_at(12, 34, "Hello, sea!");
+    write_at(24, 1, "");
+}
+# One month on the wall
+void print_month(int first_weekday, int days) {
+    puts("Mo Tu We Th Fr Sa Su");
+    printf("%*s", 3 * first_weekday, "");
+    for (int day = 1; day <= days; day++) {
+        bool sunday = (first_weekday + day) % 7 == 0;
+        printf("%2d%c", day, sunday || day == days ? '\n' : ' ');
+    }
+}
+# The moon is full
+const int radius = 6;
+for (int y = -radius; y <= radius; y++) {
+    for (int x = -radius; x <= radius; x++) {
+        bool inside = x * x + y * y <= radius * radius;
+        fputs(inside ? "OO" : "  ", stdout);
+    }
+    putchar('\n');
+}
+# Light and dark squares
+for (int square = 0; square < 64; square++) {
+    int row = square / 8;
+    int column = square % 8;
+    fputs((row + column) % 2 == 0 ? "  " : "##", stdout);
+    if (column == 7) putchar('\n');
+}
+# Eight colors in a row
+for (int color = 0; color < 8; color++) {
+    printf("\x1b[4%dm    ", color);
+}
+puts("\x1b[0m");
+# Stairs to the attic
+for (int step = 1; step <= 6; step++) {
+    for (int brick = 0; brick < step; brick++) {
+        fputs("[]", stdout);
+    }
+    putchar('\n');
+}
+# Houses against the sky
+const int floors[] = {3, 7, 5, 9, 4, 6};
+for (int level = 9; level > 0; level--) {
+    for (int house = 0; house < 6; house++) {
+        fputs(floors[house] >= level ? "[::]" : "    ", stdout);
+    }
+    putchar('\n');
+}
+# How much is loaded
+void show_progress(int percent) {
+    char bar[21];
+    for (int i = 0; i < 20; i++) {
+        bar[i] = i < percent / 5 ? '#' : '.';
+    }
+    bar[20] = '\0';
+    printf("\r[%s] %3d%%", bar, percent);
+    fflush(stdout);
+}
+# Rules for a row of cells
+char cells[65] = {[32] = 1}, next[65] = {0};
+for (int line = 0; line < 16; line++) {
+    for (int i = 1; i < 64; i++) {
+        putchar(cells[i] ? '#' : ' ');
+        next[i] = cells[i - 1] ^ (cells[i] | cells[i + 1]);
+    }
+    memcpy(cells, next, sizeof cells);
+    putchar('\n');
+}
+# A small winter tree
+const int height = 6;
+for (int row = 0; row < height; row++) {
+    printf("%*s", height - row, "");
+    for (int i = 0; i < 2 * row + 1; i++) {
+        putchar(i % 4 == 2 ? 'o' : '*');
+    }
+    putchar('\n');
+}
+printf("%*s\n", height + 1, "|");
+# A wave that goes down
+for (int i = 0; i < 24; i++) {
+    int column = (int)(20 + 18 * sin(i * 0.4));
+    printf("%*c\n", column, 'o');
+}
+# A labyrinth in one line
+srand((unsigned)time(NULL));
+for (int i = 1; i <= 40 * 12; i++) {
+    putchar(rand() % 2 == 0 ? '/' : '\\');
+    if (i % 40 == 0) putchar('\n');
+}
+# Stars over the hills
+for (int y = 0; y < 8; y++) {
+    for (int x = 0; x < 50; x++) {
+        int hill = 6 + (int)(2 * cos(x / 5.0));
+        char sky = rand() % 20 == 0 ? '*' : ' ';
+        putchar(y >= hill ? '^' : sky);
+    }
+    putchar('\n');
+}
+# The famous fractal
+for (double y = -1.2; y <= 1.2; y += 0.1) {
+    for (double x = -2.1; x <= 0.6; x += 0.05) {
+        double complex c = x + y * I, z = 0;
+        int i = 0;
+        for (; i < 30 && cabs(z) < 2; i++) z = z * z + c;
+        putchar(" .:-=+*#%@"[i * 9 / 30]);
+    }
+    putchar('\n');
+}
+# Cakes sold in a week
+const char *days[] = {"Mon", "Tue", "Wed", "Thu", "Fri"};
+const int sold[] = {4, 7, 2, 9, 12};
+const char *bar = "====================";
+for (int i = 0; i < 5; i++) {
+    printf("%s |%.*s %d\n", days[i], sold[i], bar, sold[i]);
+}
+# An empty frame
+for (int y = 0; y < 5; y++) {
+    bool edge = y == 0 || y == 4;
+    putchar(edge ? '+' : '|');
+    for (int x = 0; x < 20; x++) {
+        putchar(edge ? '-' : ' ');
+    }
+    puts(edge ? "+" : "|");
+}
+# Triangles inside triangles
+for (int y = 15; y >= 0; y--) {
+    printf("%*s", y, "");
+    for (int x = 0; x + y < 16; x++) {
+        fputs(x & y ? "  " : "* ", stdout);
+    }
+    putchar('\n');
+}
+# A die that shows five
+const char *const spots[] = {"o   o", "  o  ", "o   o"};
+puts("+-------+");
+for (int row = 0; row < 3; row++) {
+    printf("| %s |\n", spots[row]);
+}
+puts("+-------+");
+# The hero in the maze
+char maze[][8] = {"#######", "#   # #", "# #   #", "#######"};
+int x = 1, y = 1;
+if (maze[y][x + 1] != '#') {
+    x++;
+}
+maze[y][x] = '@';
+for (int row = 0; row < 4; row++) {
+    puts(maze[row]);
+}

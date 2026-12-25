@@ -342,3 +342,1255 @@ fn apply(operator: char, a: f64, b: f64) -> Option<f64> {
         _ => None,
     }
 }
+# Seal the envelope
+impl Draft {
+    /// The draft is gone once the letter is sealed.
+    fn seal(self, stamp: Stamp) -> Letter {
+        Letter {
+            text: self.text,
+            stamp,
+        }
+    }
+}
+# A battery for the drone
+impl Battery {
+    pub fn spend(&mut self, amount: u32) -> bool {
+        let enough = self.charge >= amount;
+        if enough {
+            self.charge -= amount;
+        }
+        enough
+    }
+}
+# Distance between two buoys
+impl Buoy {
+    fn distance(&self, other: &Self) -> f64 {
+        let east = self.east - other.east;
+        let north = self.north - other.north;
+        east.hypot(north)
+    }
+}
+# Open an advent calendar door
+impl Calendar {
+    fn open(&mut self, day: u32) -> bool {
+        let door = 1 << day;
+        let still_closed = self.opened & door == 0;
+        self.opened |= door;
+        still_closed
+    }
+}
+# Which version is newer
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct Version {
+    major: u32,
+    minor: u32,
+}
+fn needs_update(installed: &Version, latest: &Version) -> bool {
+    installed < latest
+}
+# A lamp with one button
+struct Lamp {
+    lit: bool,
+}
+impl Lamp {
+    fn press(&mut self) {
+        self.lit = !self.lit;
+    }
+}
+# Plant a tree in the park
+impl Tree {
+    pub fn plant(species: String, year: u16) -> Self {
+        Self { species, year }
+    }
+    pub fn age(&self, today: u16) -> u16 {
+        today.saturating_sub(self.year)
+    }
+}
+# Room on the ferry
+impl Ferry {
+    fn has_room_for(&self, cars: u32) -> bool {
+        self.loaded + cars <= self.capacity
+    }
+    fn board(&mut self, cars: u32) {
+        self.loaded += cars;
+    }
+}
+# A stopwatch with laps
+impl Stopwatch {
+    fn lap(&mut self) -> Duration {
+        let now = Instant::now();
+        let time = now - std::mem::replace(&mut self.last, now);
+        self.laps.push(time);
+        time
+    }
+}
+# Meters into nautical miles
+struct Meters(f64);
+struct NauticalMiles(f64);
+impl Meters {
+    fn to_nautical_miles(&self) -> NauticalMiles {
+        NauticalMiles(self.0 / 1852.0)
+    }
+}
+# How long is the album
+struct Album {
+    tracks: Vec<Track>,
+}
+impl Album {
+    fn length(&self) -> Duration {
+        self.tracks.iter().map(|track| track.length).sum()
+    }
+}
+# Take apart a recipe
+let Recipe { title, minutes, .. } = &recipe;
+if *minutes <= 20 {
+    println!("{title} is quick to make");
+} else {
+    println!("{title} takes {minutes} minutes");
+}
+# Move the concert to June
+let spring = Concert {
+    city: "Lisbon",
+    month: 4,
+    seats: 900,
+};
+let summer = Concert { month: 6, ..spring };
+println!("{} has {} seats", summer.city, summer.seats);
+# The robot takes a step
+impl Robot {
+    fn step(&mut self) {
+        self.x += self.heading.0;
+        self.y += self.heading.1;
+    }
+    fn turn_left(&mut self) {
+        self.heading = (-self.heading.1, self.heading.0);
+    }
+}
+# Sow a row of the garden
+impl Garden {
+    pub fn sow(&mut self, row: usize, seed: Seed) {
+        self.rows[row].push(seed);
+    }
+    pub fn seed_count(&self) -> usize {
+        self.rows.iter().map(Vec::len).sum()
+    }
+}
+# Noon and midnight as constants
+impl Clock {
+    pub const NOON: Self = Self::at(12, 0);
+    pub const MIDNIGHT: Self = Self::at(0, 0);
+    pub const fn at(hour: u8, minute: u8) -> Self {
+        assert!(hour < 24 && minute < 60);
+        Self { hour, minute }
+    }
+}
+# Tune the old radio
+impl Radio {
+    const LOWEST: f32 = 87.5;
+    const HIGHEST: f32 = 108.0;
+    fn turn_dial(&mut self, steps: i8) {
+        let wanted = self.frequency + f32::from(steps) * 0.1;
+        self.frequency = wanted.clamp(Self::LOWEST, Self::HIGHEST);
+    }
+}
+# Pin a lighthouse on the map
+let lighthouse = Place {
+    name: "North Rock".into(),
+    position: Position {
+        latitude: 58.43,
+        longitude: -5.05,
+    },
+    tags: vec!["sea", "tower"],
+};
+println!("{:#?}", lighthouse.position);
+# Mix two cans of paint
+struct Paint([u8; 3]);
+impl Paint {
+    fn mix(&self, other: &Self) -> Self {
+        Self(std::array::from_fn(|index| {
+            self.0[index].midpoint(other.0[index])
+        }))
+    }
+}
+# Points in the league
+impl Team {
+    const POINTS_PER_WIN: u32 = 3;
+    fn points(&self) -> u32 {
+        self.wins * Self::POINTS_PER_WIN + self.draws
+    }
+}
+# Write a year in Roman
+fn roman(mut year: usize) -> String {
+    let mut text = String::new();
+    for (value, letters) in NUMERALS {
+        text += &letters.repeat(year / value);
+        year %= value;
+    }
+    text
+}
+# Same letters, other word
+fn sorted_letters(word: &str) -> Vec<char> {
+    let mut letters: Vec<char> = word.chars().collect();
+    letters.sort_unstable();
+    letters
+}
+fn are_anagrams(one: &str, other: &str) -> bool {
+    sorted_letters(one) == sorted_letters(other)
+}
+# Initials of a station
+fn initials(station: &str) -> String {
+    station
+        .split_whitespace()
+        .filter_map(|word| word.chars().next())
+        .collect()
+}
+# Reads the same backwards
+fn is_palindrome(text: &str) -> bool {
+    let letters: Vec<char> = text
+        .chars()
+        .filter(|letter| letter.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect();
+    letters.iter().eq(letters.iter().rev())
+}
+# Count the vowels
+fn count_vowels(word: &str) -> usize {
+    word.chars()
+        .filter(|letter| "aeiou".contains(*letter))
+        .count()
+}
+# The longest word of all
+fn longest_word(text: &str) -> &str {
+    text.split_whitespace()
+        .max_by_key(|word| word.chars().count())
+        .unwrap_or_default()
+}
+# Indent every line
+fn indent(poem: &str, spaces: usize) -> String {
+    let margin = " ".repeat(spaces);
+    poem.lines()
+        .map(|line| format!("{margin}{line}\n"))
+        .collect()
+}
+# Rows of a knitted scarf
+use std::fmt::{self, Write};
+fn pattern(rows: u32) -> Result<String, fmt::Error> {
+    let mut text = String::new();
+    for row in 1..=rows {
+        let stitch = if row % 2 == 0 { "purl" } else { "knit" };
+        writeln!(text, "row {row}: {stitch}")?;
+    }
+    Ok(text)
+}
+# Say it word by word backwards
+fn reverse_words(sentence: &str) -> String {
+    let words: Vec<&str> = sentence.split(' ').rev().collect();
+    words.join(" ")
+}
+# Two words that rhyme
+fn rhyme(one: &str, other: &str) -> bool {
+    let shared = one
+        .chars()
+        .rev()
+        .zip(other.chars().rev())
+        .take_while(|(left, right)| left == right)
+        .count();
+    shared >= 3
+}
+# Squeeze repeated letters
+fn squeeze(text: &str) -> String {
+    let letters: Vec<char> = text.chars().collect();
+    letters
+        .chunk_by(|left, right| left == right)
+        .map(|run| format!("{}{}", run[0], run.len()))
+        .collect()
+}
+# Hide the digits
+fn hide_digits(message: &str) -> String {
+    message.replace(|c: char| c.is_ascii_digit(), "*")
+}
+fn main() {
+    println!("{}", hide_digits("The code is 4071"));
+}
+# Cut a long headline
+fn shorten(headline: &str, limit: usize) -> String {
+    match headline.char_indices().nth(limit) {
+        Some((end, _)) => format!("{}...", &headline[..end]),
+        None => headline.to_string(),
+    }
+}
+# Underline a chapter title
+fn underline(title: &str) -> String {
+    let line = "=".repeat(title.chars().count());
+    format!("{title}\n{line}")
+}
+# A letter is also a number
+let letter = 'R';
+let code = u32::from(letter);
+println!("{letter} is {code}, or {code:#x}, or {code:#b}");
+assert_eq!(char::from_u32(code), Some(letter));
+# Check a library barcode
+fn is_valid_isbn(code: &str) -> bool {
+    let digits: Vec<u32> =
+        code.chars().filter_map(|c| c.to_digit(10)).collect();
+    let weights = [1, 3].iter().cycle();
+    let sum: u32 =
+        digits.iter().zip(weights).map(|(d, w)| d * w).sum();
+    digits.len() == 13 && sum.is_multiple_of(10)
+}
+# From a title to an address
+fn slug(title: &str) -> String {
+    title
+        .to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("-")
+}
+# A forecast in raw JSON
+let forecast = r#"{
+    "city": "Turin",
+    "sky": "cloudy",
+    "degrees": [7, 11, 9]
+}"#;
+assert_eq!(forecast.lines().count(), 5);
+# A menu in two columns
+let menu = [("Onion soup", 4.5), ("Baked trout", 12.0)];
+for (dish, price) in menu {
+    println!("{dish:.<20}{price:.>8.2}");
+}
+# A few letters in Morse
+fn morse(letter: char) -> &'static str {
+    match letter {
+        's' => "...",
+        'o' => "---",
+        'e' => ".",
+        't' => "-",
+        _ => "?",
+    }
+}
+# Insert a score in order
+fn insert_sorted(scores: &mut Vec<u32>, score: u32) {
+    let place = scores.partition_point(|&other| other < score);
+    scores.insert(place, score);
+}
+# Keep the ripe tomatoes
+let mut basket = pick_tomatoes();
+let picked = basket.len();
+basket.retain(|tomato| tomato.is_ripe());
+println!("{} went back on the plant", picked - basket.len());
+# The hottest city
+let hottest = readings
+    .iter()
+    .max_by(|a, b| a.celsius.total_cmp(&b.celsius));
+if let Some(reading) = hottest {
+    println!("{} is the hottest", reading.city);
+}
+# Average of the week
+fn average(temperatures: &[f64]) -> Option<f64> {
+    if temperatures.is_empty() {
+        return None;
+    }
+    let sum: f64 = temperatures.iter().sum();
+    Some(sum / temperatures.len() as f64)
+}
+# Every guest only once
+fn unique_guests(mut guests: Vec<String>) -> Vec<String> {
+    guests.sort();
+    guests.dedup();
+    guests
+}
+# Deal the cards
+fn deal(deck: &mut Vec<Card>, players: usize) -> Vec<Vec<Card>> {
+    let mut hands = vec![Vec::new(); players];
+    for (turn, card) in deck.drain(..players * 5).enumerate() {
+        hands[turn % players].push(card);
+    }
+    hands
+}
+# How often each die face
+fn count_faces(rolls: &[usize]) -> [u32; 6] {
+    let mut faces = [0; 6];
+    for &roll in rolls {
+        faces[roll - 1] += 1;
+    }
+    faces
+}
+# Notes that both songs share
+fn shared_notes(first: &[Note], second: &[Note]) -> Vec<Note> {
+    let known: HashSet<_> = first.iter().collect();
+    second
+        .iter()
+        .filter(|note| known.contains(note))
+        .cloned()
+        .collect()
+}
+# Stamps up to the first gap
+let album = [Some(12), Some(13), None, Some(15)];
+let in_a_row = album.iter().map_while(|slot| *slot).count();
+let glued = album.iter().flatten().count();
+println!("{in_a_row} of {glued} before the first gap");
+# One page of the catalog
+fn page<T>(items: &[T], number: usize, size: usize) -> &[T] {
+    let start = (number * size).min(items.len());
+    let end = (start + size).min(items.len());
+    &items[start..end]
+}
+# Halve it until one
+fn halves(start: u32) -> Vec<u32> {
+    std::iter::successors(Some(start), |&number| {
+        (number > 1).then_some(number / 2)
+    })
+    .collect()
+}
+# Savings month after month
+let deposits = [50, 20, 0, 75];
+let balance: Vec<u32> = deposits
+    .iter()
+    .scan(0, |total, deposit| {
+        *total += deposit;
+        Some(*total)
+    })
+    .collect();
+assert_eq!(balance, [50, 70, 70, 145]);
+# Biggest jump in the tide
+fn biggest_jump(levels: &[f32]) -> f32 {
+    levels
+        .array_windows()
+        .map(|[before, after]| (after - before).abs())
+        .fold(0.0, f32::max)
+}
+# Rotate the kitchen shifts
+let mut cooks = vec!["baker", "grill", "sauce", "pastry"];
+cooks.rotate_left(1);
+cooks.swap(0, 3);
+assert_eq!(cooks, ["baker", "sauce", "pastry", "grill"]);
+# Tables of four
+let players: Vec<u32> = (1..=10).collect();
+for (table, group) in players.chunks(4).enumerate() {
+    println!("Table {}: {group:?}", table + 1);
+}
+# Late trains and the others
+let (late, on_time): (Vec<_>, Vec<_>) = trains
+    .into_iter()
+    .partition(|train| train.delay_minutes > 5);
+println!("{} late, {} on time", late.len(), on_time.len());
+# First and last stop
+fn describe_route(stops: &[&str]) -> String {
+    match stops {
+        [] => "no stops".into(),
+        [only] => format!("only {only}"),
+        [first, .., last] => format!("from {first} to {last}"),
+    }
+}
+# Pair runners with their lanes
+let runners = ["heron", "stork", "crane"];
+let lanes: HashMap<_, _> = runners.into_iter().zip(1..).collect();
+assert_eq!(lanes["stork"], 2);
+# Every seat in the hall
+fn all_seats(rows: u8, seats: u8) -> Vec<String> {
+    (b'A'..b'A' + rows)
+        .map(char::from)
+        .flat_map(|row| {
+            (1..=seats).map(move |n| format!("{row}{n}"))
+        })
+        .collect()
+}
+# Whose turn is it
+let names = ["cat", "owl", "fox"];
+let turns: Vec<_> = names.iter().cycle().skip(1).take(5).collect();
+println!("{turns:?}");
+# Normal unless you choose
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum Difficulty {
+    Easy,
+    #[default]
+    Normal,
+    Hard,
+}
+# What the kitchen has to do
+enum Order {
+    Boil { minutes: u32 },
+    Bake { minutes: u32, degrees: u32 },
+    Serve(String),
+    Wait,
+}
+# Undo the last strokes
+while let Some(stroke) = strokes.pop() {
+    match stroke {
+        Stroke::Line { from, .. } => canvas.erase_line(from),
+        Stroke::Dot(position) => canvas.erase_dot(position),
+        Stroke::Checkpoint => break,
+    }
+}
+# Planets with their numbers
+#[repr(u8)]
+enum Planet {
+    Mercury = 1,
+    Venus,
+    Earth,
+}
+fn is_closer_to_the_sun(planet: Planet) -> bool {
+    (planet as u8) < Planet::Earth as u8
+}
+# A nickname if there is one
+fn label(sailor: &Sailor) -> &str {
+    match &sailor.nickname {
+        Some(nickname) if !nickname.is_empty() => nickname,
+        _ => &sailor.name,
+    }
+}
+# Water a thirsty plant
+fn water(plant: &mut Plant) {
+    match plant {
+        Plant::Sprout { leaves } => *leaves += 1,
+        Plant::Tree { height, .. } => *height += 0.1,
+        Plant::Cactus => println!("Not before next month"),
+    }
+}
+# Solve a tiny expression
+fn solve(expr: &Expr) -> i64 {
+    match expr {
+        Expr::Number(value) => *value,
+        Expr::Sum(left, right) => solve(left) + solve(right),
+        Expr::Product(left, right) => solve(left) * solve(right),
+    }
+}
+# Rock, paper or scissors
+use Hand::{Paper, Rock, Scissors};
+use Outcome::{Draw, Lose, Win};
+fn play(mine: Hand, yours: Hand) -> Outcome {
+    match (mine, yours) {
+        (Rock, Scissors) | (Paper, Rock) | (Scissors, Paper) => Win,
+        _ if mine == yours => Draw,
+        _ => Lose,
+    }
+}
+# Sound of an instrument
+fn sound(instrument: &Instrument) -> String {
+    match instrument {
+        Instrument::Drum => "boom".into(),
+        Instrument::Bell { size: 0..=5 } => "ting".into(),
+        Instrument::Bell { size } => "dong ".repeat(size / 3),
+    }
+}
+# Heating with two conditions
+if let Some(degrees) = sensor.read()
+    && degrees < 18.0
+    && !window.is_open()
+{
+    boiler.start();
+}
+# Half a tank or more
+let message = match fuel_percent {
+    Some(100) => "The tank is full".to_string(),
+    Some(level @ 50..) => format!("{level}% is plenty"),
+    Some(level) => format!("Only {level}% left"),
+    None => "The gauge is broken".to_string(),
+};
+# Is the shop open
+fn is_open(day: Day) -> bool {
+    !matches!(day, Day::Sunday | Day::Monday)
+}
+# From a number to a gear
+fn shift_to(number: i8) -> Option<Gear> {
+    Some(match number {
+        -1 => Gear::Reverse,
+        0 => Gear::Neutral,
+        1..=6 => Gear::Forward(number),
+        _ => return None,
+    })
+}
+# Price of a museum visit
+fn entry_price(visitor: &Visitor) -> u32 {
+    match visitor {
+        Visitor::Member => 0,
+        Visitor::Student { .. } => 5,
+        Visitor::Adult { age: 65.. } => 7,
+        Visitor::Adult { .. } => 12,
+    }
+}
+# Which way is right
+impl Compass {
+    const ALL: [Self; 4] =
+        [Self::North, Self::East, Self::South, Self::West];
+    fn turn_right(self) -> Self {
+        Self::ALL[(self as usize + 1) % Self::ALL.len()]
+    }
+}
+# Worth of a chess piece
+fn worth(piece: Piece) -> Option<u32> {
+    match piece {
+        Piece::Pawn => Some(1),
+        Piece::Knight | Piece::Bishop => Some(3),
+        Piece::Rook => Some(5),
+        Piece::Queen => Some(9),
+        Piece::King => None,
+    }
+}
+# Water, ice or steam
+impl From<f64> for Water {
+    fn from(celsius: f64) -> Self {
+        match celsius {
+            ..=0.0 => Self::Ice,
+            100.0.. => Self::Steam,
+            _ => Self::Liquid,
+        }
+    }
+}
+# Typed commands of a game
+fn parse(input: &str) -> Option<Command<'_>> {
+    let words: Vec<&str> = input.split_whitespace().collect();
+    match words[..] {
+        ["look"] => Some(Command::Look),
+        ["go", direction] => Some(Command::Go(direction)),
+        ["take", item] => Some(Command::Take(item)),
+        _ => None,
+    }
+}
+# Name the wind
+fn wind_name(knots: u32) -> &'static str {
+    match knots {
+        0 => "calm",
+        1..=10 => "breeze",
+        11..=33 => "strong wind",
+        34..=63 => "gale",
+        _ => "hurricane",
+    }
+}
+# Steer with the arrow keys
+let (dx, dy) = match key {
+    Key::Left | Key::Char('a') => (-1, 0),
+    Key::Right | Key::Char('d') => (1, 0),
+    Key::Up | Key::Char('w') => (0, -1),
+    Key::Down | Key::Char('s') => (0, 1),
+    _ => (0, 0),
+};
+# What can stop a train
+#[derive(Debug)]
+pub enum TrainError {
+    NoDriver,
+    DoorsOpen,
+    RedSignal { minutes: u32 },
+}
+pub type TrainResult = Result<(), TrainError>;
+# Try all the greenhouse windows
+for window in &mut windows {
+    if let Err(error) = window.open() {
+        eprintln!("Window {} is stuck: {error}", window.number);
+    }
+}
+# Only numbers count as guesses
+for answer in answers {
+    let Ok(guess) = answer.parse::<u32>() else {
+        println!("{answer} is not a number");
+        continue;
+    };
+    if guess == secret {
+        break;
+    }
+}
+# Print the chain of causes
+fn explain(error: &dyn Error) {
+    eprintln!("error: {error}");
+    let mut cause = error.source();
+    while let Some(inner) = cause {
+        eprintln!("  because {inner}");
+        cause = inner.source();
+    }
+}
+# Look for a platform
+impl Station {
+    fn platform(&self, number: u32) -> Result<&Platform, String> {
+        self.platforms
+            .get(&number)
+            .ok_or_else(|| format!("there is no platform {number}"))
+    }
+}
+# The last seats of the show
+impl Show {
+    fn reserve(&mut self, wanted: u32) -> Result<u32, SoldOut> {
+        let left = self.free.checked_sub(wanted).ok_or(SoldOut)?;
+        self.free = left;
+        Ok(left)
+    }
+}
+# Call the island three times
+fn call_island(radio: &mut Radio) -> Result<Voice, NoSignal> {
+    for attempt in 1..=3 {
+        println!("Attempt number {attempt}");
+        if let Ok(voice) = radio.call("island") {
+            return Ok(voice);
+        }
+    }
+    Err(NoSignal)
+}
+# A silent speaker is no drama
+let volume = read_volume("lounge")
+    .inspect_err(|error| eprintln!("No volume saved: {error}"))
+    .unwrap_or(40);
+speaker.set_volume(volume);
+# The error behind the error
+impl Error for ImportError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::Read(error) => Some(error),
+            Self::Number(error) => Some(error),
+            Self::EmptyFile => None,
+        }
+    }
+}
+# An optional number of copies
+fn copies(option: Option<&str>) -> Result<u32, ParseIntError> {
+    let number = option.map(str::parse).transpose()?;
+    Ok(number.unwrap_or(1))
+}
+# A main that can fail
+use std::error::Error;
+fn main() -> Result<(), Box<dyn Error>> {
+    let report = ask_harbor("tide")?;
+    let centimeters: u32 = report.parse()?;
+    println!("The water is {centimeters} cm high");
+    Ok(())
+}
+# Check before you bake
+fn check_oven(degrees: u32, minutes: u32) -> Result<(), String> {
+    if !(50..=280).contains(&degrees) {
+        return Err(format!("{degrees} degrees is not an oven"));
+    }
+    if minutes == 0 {
+        return Err("give it at least a minute".into());
+    }
+    Ok(())
+}
+# No diary yet, no problem
+fn load_diary(path: &Path) -> io::Result<String> {
+    match fs::read_to_string(path) {
+        Err(error) if error.kind() == ErrorKind::NotFound => {
+            Ok(String::new())
+        }
+        result => result,
+    }
+}
+# Read the thermometer
+use std::num::ParseFloatError;
+fn read_celsius(display: &str) -> Result<f64, ParseFloatError> {
+    display.trim().trim_end_matches([' ', 'C']).parse()
+}
+# Say which file is missing
+fn open_score(path: &str) -> Result<File, String> {
+    File::open(path)
+        .map_err(|error| format!("cannot open {path}: {error}"))
+}
+# From one error to another
+impl From<io::Error> for SaveError {
+    fn from(error: io::Error) -> Self {
+        Self::Disk(error)
+    }
+}
+fn save(game: &Game, path: &str) -> Result<(), SaveError> {
+    fs::write(path, game.to_bytes())?;
+    Ok(())
+}
+# The paper map as a fallback
+let map = download_map("coast")
+    .or_else(|_| read_saved_map("coast"))
+    .unwrap_or_else(|error| {
+        eprintln!("No digital map: {error}");
+        Map::on_paper()
+    });
+# Weigh every ingredient or none
+fn total_grams(weights: &[&str]) -> Result<u32, ParseIntError> {
+    weights.iter().map(|weight| weight.parse::<u32>()).sum()
+}
+# Leave with an exit code
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("The elevator is stuck: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+# A birthday from text
+fn parse_birthday(text: &str) -> Option<(u8, u8)> {
+    let (day, month) = text.split_once('/')?;
+    let birthday = (day.parse().ok()?, month.parse().ok()?);
+    match birthday {
+        (1..=31, 1..=12) => Some(birthday),
+        _ => None,
+    }
+}
+# Options apart from file names
+let mut verbose = false;
+let mut files = Vec::new();
+for argument in env::args().skip(1) {
+    match argument.as_str() {
+        "-v" | "--verbose" => verbose = true,
+        _ => files.push(argument),
+    }
+}
+# Find a word in a file
+fn search(word: &str, path: &str) -> io::Result<bool> {
+    let text = fs::read_to_string(path)?;
+    let mut found = false;
+    for line in text.lines().filter(|line| line.contains(word)) {
+        println!("{path}: {line}");
+        found = true;
+    }
+    Ok(found)
+}
+# Set the old report aside
+fn back_up(report: &Path) -> io::Result<PathBuf> {
+    let backup = report.with_extension("old");
+    fs::rename(report, &backup)?;
+    Ok(backup)
+}
+# Write a postcard to disk
+use std::fs;
+use std::io;
+fn write_postcard(text: &str) -> io::Result<()> {
+    fs::create_dir_all("postcards")?;
+    fs::write("postcards/lake.txt", text)
+}
+# The newest file wins
+fn newest(folder: &Path) -> io::Result<Option<DirEntry>> {
+    let files = fs::read_dir(folder)?.flatten();
+    Ok(files.max_by_key(|file| {
+        file.metadata().and_then(|data| data.modified()).ok()
+    }))
+}
+# Home of the settings
+fn settings_path() -> Option<PathBuf> {
+    let home = env::home_dir()?;
+    Some(home.join(".config").join("jukebox").join("settings.toml"))
+}
+# Explain how to use it
+let Some(path) = env::args().nth(1) else {
+    eprintln!("usage: develop <film.raw>");
+    process::exit(2);
+};
+println!("Developing {path}");
+# Ask another program the date
+use std::process::Command;
+fn today() -> std::io::Result<String> {
+    let output = Command::new("date").arg("+%A").output()?;
+    let day = String::from_utf8_lossy(&output.stdout);
+    Ok(day.trim().to_lowercase())
+}
+# One more line in the log
+fn append(path: &Path, event: &str) -> io::Result<()> {
+    let mut log = File::options().append(true).open(path)?;
+    writeln!(log, "{event}")
+}
+# A million lines, one write
+use std::io::{self, BufWriter, Write};
+fn main() -> io::Result<()> {
+    let mut output = BufWriter::new(io::stdout().lock());
+    for number in 1..=1_000_000 {
+        writeln!(output, "ticket {number:07}")?;
+    }
+    output.flush()
+}
+# A folder for every month
+fn month_folder(root: &Path, year: u16, month: u8) -> PathBuf {
+    root.join(year.to_string()).join(format!("{month:02}"))
+}
+fn main() -> std::io::Result<()> {
+    let folder = month_folder(Path::new("photos"), 2031, 7);
+    std::fs::create_dir_all(folder)
+}
+# Songs in a folder
+fn print_songs(folder: &Path) -> io::Result<()> {
+    for entry in fs::read_dir(folder)? {
+        let path = entry?.path();
+        if path.extension().is_some_and(|ext| ext == "flac") {
+            println!("{}", path.display());
+        }
+    }
+    Ok(())
+}
+# Number the lines of a script
+fn print_numbered(path: &Path) -> io::Result<()> {
+    let script = BufReader::new(File::open(path)?);
+    for (index, line) in script.lines().enumerate() {
+        println!("{:>4}  {}", index + 1, line?);
+    }
+    Ok(())
+}
+# Are you sure
+fn confirm(question: &str) -> io::Result<bool> {
+    print!("{question} [y/N] ");
+    io::stdout().flush()?;
+    let mut answer = String::new();
+    io::stdin().read_line(&mut answer)?;
+    Ok(matches!(answer.trim(), "y" | "Y" | "yes"))
+}
+# Echo what was typed
+use std::env;
+fn main() {
+    let words: Vec<String> = env::args().skip(1).collect();
+    println!("{}", words.join(" "));
+}
+# The size of a whole folder
+fn size_of(path: &Path) -> io::Result<u64> {
+    if !path.is_dir() {
+        return Ok(path.metadata()?.len());
+    }
+    fs::read_dir(path)?
+        .map(|entry| size_of(&entry?.path()))
+        .sum()
+}
+# A progress bar for the oven
+for percent in (0..=100).step_by(5) {
+    let done = "#".repeat(percent / 5);
+    print!("\r[{done:<20}] {percent}%");
+    io::stdout().flush()?;
+    thread::sleep(Duration::from_millis(80));
+}
+println!();
+# Add up a column from stdin
+use std::io;
+fn main() {
+    let total: f64 = io::stdin()
+        .lines()
+        .map_while(Result::ok)
+        .filter_map(|line| line.trim().parse::<f64>().ok())
+        .sum();
+    println!("{total:.2}");
+}
+# Is it really a picture
+const PNG_START: [u8; 4] = [0x89, b'P', b'N', b'G'];
+fn is_png(path: &Path) -> io::Result<bool> {
+    let mut start = [0; 4];
+    File::open(path)?.read_exact(&mut start)?;
+    Ok(start == PNG_START)
+}
+# How heavy is the photo
+fn size_label(photo: &Path) -> io::Result<String> {
+    let bytes = photo.metadata()?.len();
+    Ok(match bytes {
+        0..1_000 => format!("{bytes} bytes"),
+        1_000..1_000_000 => format!("{} kB", bytes / 1_000),
+        _ => format!("{} MB", bytes / 1_000_000),
+    })
+}
+# Make a wave twice as high
+impl Mul<f32> for Wave {
+    type Output = Wave;
+    fn mul(self, factor: f32) -> Wave {
+        Wave {
+            height: self.height * factor,
+            ..self
+        }
+    }
+}
+# Collect flowers in a bouquet
+impl FromIterator<Flower> for Bouquet {
+    fn from_iter<I: IntoIterator<Item = Flower>>(iter: I) -> Self {
+        let flowers: Vec<Flower> = iter.into_iter().collect();
+        let ribbon = flowers.len() > 6;
+        Self { flowers, ribbon }
+    }
+}
+# A kiln is cold, then hot
+struct Hot;
+struct Cold;
+struct Kiln<State>(PhantomData<State>);
+impl Kiln<Cold> {
+    fn fire(self) -> Kiln<Hot> {
+        println!("Keep the door closed");
+        Kiln(PhantomData)
+    }
+}
+# Look up a tile by place
+impl Index<(usize, usize)> for TileMap {
+    type Output = Tile;
+    fn index(&self, (row, column): (usize, usize)) -> &Tile {
+        &self.tiles[row * self.width + column]
+    }
+}
+# Drop a coin in the jar
+use std::ops::AddAssign;
+impl AddAssign<Coin> for Jar {
+    fn add_assign(&mut self, coin: Coin) {
+        self.coins += 1;
+        self.cents += coin.value();
+    }
+}
+# Anything that can be played
+pub trait Playable {
+    fn play(&mut self);
+    fn pause(&mut self);
+    fn seconds_left(&self) -> u32;
+    fn is_over(&self) -> bool {
+        self.seconds_left() == 0
+    }
+}
+# Which flight leaves first
+impl Ord for Flight {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.gate_closes
+            .cmp(&other.gate_closes)
+            .then_with(|| self.code.cmp(&other.code))
+    }
+}
+# Where the saved games live
+pub trait Storage {
+    type Key;
+    type Error;
+    fn save(&mut self, game: &Game) -> Self::Key;
+    fn load(&self, key: Self::Key) -> Result<Game, Self::Error>;
+}
+# Loop over a playlist
+impl<'a> IntoIterator for &'a Playlist {
+    type Item = &'a Song;
+    type IntoIter = std::slice::Iter<'a, Song>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.songs.iter()
+    }
+}
+# A departure time from text
+impl FromStr for Departure {
+    type Err = Box<dyn Error>;
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        let (hour, minute) = text.split_once(':').ok_or("when?")?;
+        let hour = hour.parse()?;
+        let minute = minute.parse()?;
+        Ok(Self { hour, minute })
+    }
+}
+# Only twelve numbers are months
+impl TryFrom<u8> for Month {
+    type Error = String;
+    fn try_from(number: u8) -> Result<Self, Self::Error> {
+        match number {
+            1..=12 => Ok(Self(number)),
+            _ => Err(format!("there is no month {number}")),
+        }
+    }
+}
+# Print a square of the board
+impl fmt::Display for Square {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let file = char::from(b'a' + self.column);
+        write!(f, "{file}{}", self.row + 1)
+    }
+}
+# Teach every text to shout
+trait Shout {
+    fn shout(&self) -> String;
+}
+impl<T: AsRef<str>> Shout for T {
+    fn shout(&self) -> String {
+        self.as_ref().to_uppercase() + "!"
+    }
+}
+# A quilt of a fixed size
+struct Quilt<const R: usize, const C: usize>([[Color; C]; R]);
+impl<const R: usize, const C: usize> Quilt<R, C> {
+    const PATCHES: usize = R * C;
+    fn plain(color: Color) -> Self {
+        Self([[color; C]; R])
+    }
+}
+# A pile of anything
+impl<T> Pile<T> {
+    pub fn put(&mut self, item: T) {
+        self.items.push(item);
+    }
+    pub fn top(&self) -> Option<&T> {
+        self.items.last()
+    }
+}
+# Print a list of anything
+fn print_list<T: Display>(title: &str, items: &[T]) {
+    println!("{title}");
+    for item in items {
+        println!("- {item}");
+    }
+}
+# The first sticker found twice
+fn first_repeat<T: Eq + Hash>(items: &[T]) -> Option<&T> {
+    let mut seen = HashSet::new();
+    items.iter().find(|item| !seen.insert(*item))
+}
+# A farm with many voices
+let farm: Vec<Box<dyn Animal>> = vec![
+    Box::new(Rooster),
+    Box::new(Sheep { lambs: 2 }),
+    Box::new(Donkey::new("gray")),
+];
+for animal in &farm {
+    println!("{}", animal.voice());
+}
+# Knock until somebody answers
+fn knock_until<F>(limit: u32, mut answered: F) -> Option<u32>
+where
+    F: FnMut() -> bool,
+{
+    (1..=limit).find(|_| answered())
+}
+# Turn a pair around
+struct Pair<A, B>(A, B);
+impl<A, B> Pair<A, B> {
+    fn flip(self) -> Pair<B, A> {
+        Pair(self.1, self.0)
+    }
+}
+# Count the wagons of a train
+fn count_wagons(mut wagon: &Wagon) -> usize {
+    let mut total = 1;
+    while let Some(next) = &wagon.next {
+        wagon = next;
+        total += 1;
+    }
+    total
+}
+# The first free table
+fn seat_guests(tables: &mut [Table], guests: u8) -> bool {
+    let free = tables
+        .iter_mut()
+        .find(|table| table.guests == 0 && table.chairs >= guests);
+    let Some(table) = free else { return false };
+    table.guests = guests;
+    true
+}
+# Tie one more kite tail
+fn tie(kite: &mut Kite, color: &str) {
+    let mut end = &mut kite.tail;
+    while let Some(ribbon) = end {
+        end = &mut ribbon.next;
+    }
+    let color = color.to_owned();
+    *end = Some(Box::new(Ribbon { color, next: None }));
+}
+# Search a tree of names
+fn contains(tree: Option<&Node>, name: &str) -> bool {
+    let Some(node) = tree else { return false };
+    match name.cmp(&node.name) {
+        Ordering::Less => contains(node.left.as_deref(), name),
+        Ordering::Greater => contains(node.right.as_deref(), name),
+        Ordering::Equal => true,
+    }
+}
+# Both halves of the field
+fn change_ends(field: &mut [Player]) {
+    let middle = field.len() / 2;
+    let (home, away) = field.split_at_mut(middle);
+    home.swap_with_slice(&mut away[..middle]);
+}
+# A leaf that knows its branch
+struct Leaf {
+    branch: RefCell<Weak<Branch>>,
+}
+impl Leaf {
+    fn is_attached(&self) -> bool {
+        self.branch.borrow().upgrade().is_some()
+    }
+}
+# Take the note off the board
+impl Board {
+    fn take_note(&mut self) -> Option<String> {
+        self.note.take()
+    }
+    fn is_empty(&self) -> bool {
+        self.note.is_none()
+    }
+}
+# Two frames of the same film
+let mut shown = vec![0; 64];
+let mut hidden = vec![0; 64];
+for step in 1..=24 {
+    draw(&mut hidden, step);
+    mem::swap(&mut shown, &mut hidden);
+}
+# Lend the ladder, keep it
+fn reaches(ladder: &Ladder, height: f64) -> bool {
+    f64::from(ladder.steps) * 0.3 >= height
+}
+fn main() {
+    let ladder = Ladder { steps: 9 };
+    let roof = reaches(&ladder, 2.5);
+    println!("Roof: {roof}, back in the shed: {ladder:?}");
+}
+# Is the choir ready
+impl Deref for Choir {
+    type Target = [Singer];
+    fn deref(&self) -> &Self::Target {
+        &self.singers
+    }
+}
+fn can_begin(choir: &Choir) -> bool {
+    choir.len() >= 8 && choir.iter().all(Singer::is_ready)
+}
+# A title that may be missing
+impl Painting {
+    fn title(&self) -> &str {
+        self.title.as_deref().unwrap_or("untitled")
+    }
+}
+# Somebody is at the piano
+fn practice(piano: &RefCell<Piano>) {
+    match piano.try_borrow_mut() {
+        Ok(mut piano) => piano.play_scale(),
+        Err(_) => println!("The piano is taken"),
+    }
+}
+# Count the visits to a page
+impl Page {
+    fn read(&self) -> &str {
+        self.visits.set(self.visits.get() + 1);
+        &self.text
+    }
+}
+# Pour from glass to glass
+fn pour(glasses: &mut [u32], from: usize, to: usize) {
+    if let Ok([full, cup]) = glasses.get_disjoint_mut([from, to]) {
+        *cup += mem::take(full);
+    }
+}
+# Who has the shed key
+let key = Rc::new("shed");
+let neighbor = Rc::clone(&key);
+println!("{} people have it", Rc::strong_count(&key));
+drop(neighbor);
+println!("now only {}", Rc::strong_count(&key));
+# A window on a long novel
+struct Excerpt<'a> {
+    text: &'a str,
+}
+impl<'a> Excerpt<'a> {
+    fn first_sentence(&self) -> &'a str {
+        self.text.split_inclusive('.').next().unwrap_or("")
+    }
+}
+# Draw the star map only once
+static STAR_MAP: LazyLock<Vec<Star>> = LazyLock::new(|| {
+    println!("Drawing the map");
+    (0..500).map(Star::at_random_place).collect()
+});
+fn brightest() -> Option<&'static Star> {
+    STAR_MAP.iter().max_by_key(|star| star.brightness)
+}
+# Equal cups or the same cup
+let blue = Rc::new(Cup { color: "blue" });
+let twin = Rc::new(Cup { color: "blue" });
+let same = Rc::clone(&blue);
+assert!(blue == twin && !Rc::ptr_eq(&blue, &twin));
+assert!(Rc::ptr_eq(&blue, &same));
+# Copy the text only if needed
+fn without_tabs(line: &str) -> Cow<'_, str> {
+    if line.contains('\t') {
+        Cow::Owned(line.replace('\t', "    "))
+    } else {
+        Cow::Borrowed(line)
+    }
+}
+# My own copy of the score
+let printed = Rc::new(vec!["do", "re", "mi"]);
+let mut mine = Rc::clone(&printed);
+Rc::make_mut(&mut mine).push("fa");
+assert_eq!(printed.len(), 3);
+assert_eq!(mine.len(), 4);

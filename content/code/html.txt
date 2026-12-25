@@ -318,3 +318,1144 @@
     <mi>t</mi>
   </mfrac>
 </math>
+# Abbreviation spelled out
+<p>
+  The <abbr title="estimated time of arrival">ETA</abbr> of the
+  night ferry is six in the morning, if the wind agrees. The bar on
+  board opens at five.
+</p>
+# Verse with its line breaks
+<p>
+  The kettle hums, the window rains,<br />
+  the cat inspects the counterpanes,<br />
+  and nobody goes out for trains.
+</p>
+# Short quotation in a sentence
+<p>
+  The label on the oldest violin only says
+  <q>Play me, do not polish me</q>, and visitors always smile. The
+  one on the drum says <q>Please do not</q>.
+</p>
+# Letter from the lighthouse
+<h2>Letter from the lighthouse</h2>
+<p>The fog came in at noon and stayed for tea.</p>
+<p>By nine the lamp was the only one still awake.</p>
+<p>Send biscuits with the next boat, and a new pack of cards.</p>
+# Address of the clock mender
+<h2>Where to find us</h2>
+<address>
+  The Slow Hand, clock repairs<br />
+  12 Mill Lane, second courtyard<br />
+  Ring twice, the owner is winding something
+</address>
+# Note before the rehearsal
+<p>
+  We start at seven <em>sharp</em>, and this time the second act
+  goes <strong>without the script</strong>.
+</p>
+<p>Whoever forgets a line buys the soup for everybody.</p>
+# Words found by a search
+<h2>Three results for heron</h2>
+<p>
+  The gray <mark>heron</mark> of the canal is the most patient of
+  all. The other <mark>herons</mark> only come for the bread.
+</p>
+# Foreign word in a menu
+<p>
+  The cook calls it <i lang="fr">mise en place</i>: every bowl is
+  ready before the first pan gets warm. The waiters call it
+  <i lang="it">finalmente</i>.
+</p>
+# Formula of baking soda
+<p>
+  Baking soda is NaHCO<sub>3</sub>: with vinegar it gives off
+  CO<sub>2</sub>, and that is what lifts the pancakes. A pan of 700
+  cm<sup>2</sup> holds four of them.
+</p>
+# New term explained in place
+<p>
+  <dfn id="ballast">Ballast</dfn> is the bed of stones under the
+  rails. It drains the rain and keeps the sleepers still.
+</p>
+<p>Weeds love <a href="#ballast">ballast</a> too.</p>
+# How long the play lasts
+<p>
+  The play lasts
+  <time datetime="PT2H15M">2 hours 15 minutes</time>, with one
+  break. Doors open at <time datetime="20:30">half past eight</time>
+  and close at the first bell.
+</p>
+# Link that opens a new tab
+<p>
+  The full scores are on
+  <a href="https://example.com/chess" target="_blank">
+    the site of the chess club (opens in a new tab)
+  </a>
+</p>
+# Message with a ready subject
+<h2>Lost an umbrella on the tram?</h2>
+<p>
+  Write to
+  <a href="mailto:lost@example.com?subject=Umbrella">
+    the lost property office
+  </a>
+</p>
+# Phone number to tap
+<h2>Locked out of the boathouse?</h2>
+<p>
+  Call the harbor office at
+  <a href="tel:+12025550142">202 555 0142</a>, day or night, and
+  have the number of your locker ready.
+</p>
+# What the weather station printed
+<p>Run <code>station --today</code> and read the last line:</p>
+<pre><samp>wind   12 km/h  NW
+rain    3 mm
+frost  none</samp></pre>
+# Tags shown as text
+<p>
+  Write <code>&lt;main&gt;</code> once in a page, and close it with
+  <code>&lt;/main&gt;</code> before the footer.
+</p>
+# Correction to a bus notice
+<p>
+  Bus 14 leaves from
+  <del datetime="2026-03-02">the station</del>
+  <ins datetime="2026-03-02">the old post office</ins>
+  until the end of the month.
+</p>
+# Timetable to download
+<h2>Winter timetable</h2>
+<p>
+  <a href="/files/winter.pdf" download="trains.pdf">All trains</a>
+  <small>(PDF, 240 kB, two pages)</small>
+</p>
+# Jump links inside an article
+<p>
+  Jump to <a href="#soil">the soil</a>,
+  <a href="#seeds">the seeds</a> or <a href="#water">the water</a>.
+</p>
+<h2 id="soil">The soil</h2>
+<p>Crumble it by hand: it should smell of rain.</p>
+# Footnote with a way back
+<p>The bell was cast twice.<a id="ref-1" href="#note-1">[1]</a></p>
+<p id="note-1">
+  1. The first one cracked in the frost.
+  <a href="#ref-1" aria-label="Back to the text">Back</a>
+</p>
+# Recipe that goes on later
+<p>Leave the dough alone for an hour, then go on.</p>
+<ol start="4">
+  <li>Roll it out as thin as a coin.</li>
+  <li>Cut it into ribbons.</li>
+  <li>Dust the ribbons with semolina.</li>
+</ol>
+# Countdown to the launch
+<h2>Launch of the paper rocket</h2>
+<ol reversed>
+  <li>Fold the wings along the dotted line</li>
+  <li>Check which way the wind blows</li>
+  <li>Let it go and run</li>
+</ol>
+# Two readings of one word
+<dl>
+  <dt>Bass</dt>
+  <dd>A fish that lives in lakes and rivers.</dd>
+  <dd>The lowest voice of a choir.</dd>
+  <dt>Bow</dt>
+  <dd>What plays a violin, and the front of a ship.</dd>
+</dl>
+# Answers with letters
+<p>Which of these birds can fly backwards?</p>
+<ol type="A">
+  <li>The barn swallow</li>
+  <li>The hummingbird</li>
+  <li>The magpie, but only on Sundays</li>
+</ol>
+# Instruments by family
+<ul>
+  <li>
+    Strings
+    <ul>
+      <li>Viola, tuned a fifth below the violin</li>
+      <li>Double bass, usually played standing up</li>
+    </ul>
+  </li>
+</ul>
+# Podium with a tie
+<h2>Pie contest, final ranking</h2>
+<ol>
+  <li>Team Walrus</li>
+  <li>Team Badger</li>
+  <li value="2">Team Otter, by the same number of votes</li>
+  <li value="4">Team Pigeon</li>
+</ol>
+# Table with nothing in it yet
+<table>
+  <tr>
+    <td colspan="3">
+      Nobody has lost a glove this week.
+      <a href="/gloves/new">Report the first one</a>
+    </td>
+  </tr>
+</table>
+# Buttons in a menu list
+<menu>
+  <li><button type="button">Shuffle the deck</button></li>
+  <li><button type="button">Deal seven cards</button></li>
+  <li><button type="button">Count the points</button></li>
+</menu>
+# Column that can be sorted
+<table>
+  <tr>
+    <th scope="col" aria-sort="ascending">
+      <button type="button">Height</button>
+    </th>
+    <th scope="col">Mountain</th>
+  </tr>
+</table>
+# Row with a box to tick
+<table>
+  <tr>
+    <td>
+      <input type="checkbox" name="loom" aria-label="Pick loom 4" />
+    </td>
+    <th scope="row">Loom 4</th>
+    <td>Free since noon</td>
+  </tr>
+</table>
+# Facts about a night train
+<h2>Night train 47</h2>
+<dl>
+  <dt>Departure</dt>
+  <dd>22:47, platform 5</dd>
+  <dt>Dining car</dt>
+  <dd>Open until midnight</dd>
+</dl>
+# Columns with their own style
+<table>
+  <colgroup class="planet"></colgroup>
+  <colgroup span="2" class="number"></colgroup>
+  <tr>
+    <th scope="row">Saturn</th>
+    <td>9.6 au</td>
+    <td>29.4 years</td>
+  </tr>
+</table>
+# Cell that can be edited
+<table>
+  <tr>
+    <th scope="row" id="rye">Rye loaves</th>
+    <td>
+      <input type="number" name="rye" aria-labelledby="rye" />
+    </td>
+  </tr>
+</table>
+# One ferry for two islands
+<table>
+  <tr>
+    <th rowspan="2" scope="rowgroup">Ferry 7</th>
+    <td>Goat Island</td>
+  </tr>
+  <tr>
+    <td>Lantern Rock</td>
+  </tr>
+</table>
+# Total at the foot
+<table>
+  <tfoot>
+    <tr>
+      <th scope="row">Tickets sold on Friday</th>
+      <td>312</td>
+      <td><strong>2,496 euros</strong></td>
+    </tr>
+  </tfoot>
+</table>
+# Short headers in a league table
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Team</th>
+      <th scope="col"><abbr title="Goals scored">GS</abbr></th>
+      <th scope="col"><abbr title="Points">Pts</abbr></th>
+    </tr>
+  </thead>
+</table>
+# Chapters of a mystery
+<ol>
+  <li><a href="/chapters/1">The empty birdcage</a></li>
+  <li><a href="/chapters/2">Mud on the piano</a></li>
+  <li><a href="/chapters/3">Eleven spoons</a></li>
+</ol>
+# Wide table that scrolls
+<section class="scroller" aria-label="High water" tabindex="0">
+  <table>
+    <tr>
+      <th scope="row">Monday</th>
+      <td>05:12</td>
+      <td>17:38</td>
+    </tr>
+  </table>
+</section>
+# Row that links to details
+<table>
+  <tr>
+    <th scope="row"><a href="/trees/oak-31">Oak 31</a></th>
+    <td>Planted in 1904</td>
+    <td><data value="18.5">18 and a half meters</data></td>
+  </tr>
+</table>
+# Dates that machines can read
+<table>
+  <tr>
+    <th scope="row">Solar eclipse</th>
+    <td><time datetime="2026-08-12">12 August 2026</time></td>
+    <td><time datetime="2027-08-02">2 August 2027</time></td>
+  </tr>
+</table>
+# Several addresses in one field
+<label for="guests">Guests, separated by commas</label>
+<input
+  id="guests"
+  name="guests"
+  type="email"
+  multiple
+  placeholder="mole@example.com, toad@example.com"
+/>
+# Switch for the porch light
+<label>
+  <input type="checkbox" role="switch" name="porch" checked />
+  Porch light after sunset
+</label>
+# Serial number of a violin
+<label for="serial">Serial number, inside the violin</label>
+<input
+  id="serial"
+  name="serial"
+  autocapitalize="characters"
+  autocomplete="off"
+  spellcheck="false"
+  maxlength="12"
+/>
+# Sign in without a password
+<form action="/session" method="post">
+  <label for="user">Your name at the chess club</label>
+  <input id="user" name="user" autocomplete="username webauthn" />
+  <button>Sign in with a passkey</button>
+</form>
+# Field with a hint
+<label for="call">Radio call sign</label>
+<input id="call" name="call" aria-describedby="call-hint" />
+<p id="call-hint">One short word, easy to say in the wind.</p>
+# Field with an error
+<label for="depth">Depth of the pond</label>
+<input
+  id="depth"
+  name="depth"
+  value="deep"
+  aria-invalid="true"
+  aria-describedby="depth-error"
+/>
+<p id="depth-error">Write a number of meters, such as 1.5</p>
+# Two ways to send a story
+<form action="/stories" method="post">
+  <label for="story">Your story</label>
+  <textarea id="story" name="story" required></textarea>
+  <button>Publish</button>
+  <button formaction="/drafts" formnovalidate>Save a draft</button>
+</form>
+# Where to send the postcard
+<fieldset>
+  <legend>Where does the postcard go?</legend>
+  <label for="street">Street and number</label>
+  <input id="street" name="street" autocomplete="address-line1" />
+  <label for="zip">Postal code</label>
+  <input id="zip" name="zip" autocomplete="postal-code" />
+</fieldset>
+# Group that is switched off
+<fieldset disabled>
+  <legend>Lifeboat seats, all taken</legend>
+  <label for="boat">Boat number</label>
+  <input id="boat" name="boat" value="3" />
+</fieldset>
+# Several voices in one list
+<label for="voices">Voices you can sing</label>
+<select id="voices" name="voices" multiple size="4">
+  <option>Soprano</option>
+  <option>Alto</option>
+  <option>Tenor</option>
+  <option>Bass</option>
+</select>
+# Time for the oven
+<label for="bake">Start the oven at</label>
+<input id="bake" name="bake" type="time" step="300" value="06:30" />
+<p>The bread will be ready fifty minutes later.</p>
+# Reply in a chat
+<form action="/chat" method="post">
+  <label for="reply">Reply to the crew</label>
+  <input id="reply" name="reply" enterkeyhint="send" />
+  <button>Send</button>
+</form>
+# Button outside its form
+<form id="survey" action="/survey" method="post">
+  <label for="mood">How was the concert?</label>
+  <input id="mood" name="mood" maxlength="80" />
+</form>
+<button form="survey">Send the answer</button>
+# Toppings for a pizza
+<fieldset>
+  <legend>Toppings</legend>
+  <input id="basil" type="checkbox" name="topping" value="basil" />
+  <label for="basil">Basil</label>
+  <input id="olive" type="checkbox" name="topping" value="olive" />
+  <label for="olive">Olives</label>
+</fieldset>
+# Vote with a hidden number
+<h2>Accordion in the rain</h2>
+<form action="/votes" method="post">
+  <input type="hidden" name="song" value="214" />
+  <button>Vote for this song</button>
+</form>
+# Paint for a model train
+<label for="paint">Color of the locomotive</label>
+<input id="paint" name="paint" type="color" value="#7a1f2b" />
+<label for="roof">Color of the roof</label>
+<input id="roof" name="roof" type="color" value="#d9c9a3" />
+# Filter for a plant list
+<form action="/plants">
+  <label for="light">Light</label>
+  <select id="light" name="light">
+    <option value="">Any</option>
+    <option value="shade">Shade</option>
+    <option value="sun">Full sun</option>
+  </select>
+  <button>Show the plants</button>
+</form>
+# Slider that marks its stops
+<label for="flame">Flame under the pot</label>
+<input id="flame" name="flame" type="range" max="2" list="flames" />
+<datalist id="flames">
+  <option value="0" label="Low"></option>
+  <option value="1" label="Medium"></option>
+  <option value="2" label="High"></option>
+</datalist>
+# Phone field with a pattern
+<label for="phone">Phone of the ship's agent</label>
+<input
+  id="phone"
+  name="phone"
+  type="tel"
+  autocomplete="tel"
+  pattern="[0-9 ]{7,15}"
+/>
+# Night in a mountain hut
+<label for="night">Night in the hut</label>
+<input
+  id="night"
+  name="night"
+  type="date"
+  min="2026-06-01"
+  max="2026-09-30"
+  required
+/>
+# Photo with a caption
+<figure>
+  <img src="/bridge.jpg" alt="A rope bridge between two cliffs" />
+  <figcaption>
+    The bridge on the day it opened. Nobody wanted to go first.
+  </figcaption>
+</figure>
+# Interview with its transcript
+<audio controls src="/keeper.mp3"></audio>
+<details>
+  <summary>Read the transcript</summary>
+  <p>I have counted the seals every morning since I was nine.</p>
+</details>
+# Sea sounds in two formats
+<audio controls loop>
+  <source src="/waves.opus" type="audio/ogg" />
+  <source src="/waves.mp3" type="audio/mpeg" />
+  Your browser cannot play the sound of the sea.
+</audio>
+# Thirty seconds of a match
+<figure>
+  <video controls src="/match.mp4#t=75,105"></video>
+  <figcaption>
+    The only goal of the evening, scored by a goalkeeper
+  </figcaption>
+</figure>
+# Lecture split into chapters
+<h2>Comets, a short history</h2>
+<video controls src="/lectures/comets.mp4">
+  <track kind="chapters" src="/lectures/comets.vtt" srclang="en" />
+</video>
+<p>Forty minutes, five chapters and one long tail.</p>
+# Picture that says nothing
+<p>
+  <img src="/leaf.svg" alt="" width="24" height="24" />
+  Everything on this menu grows within ten miles, except for the
+  coffee.
+</p>
+# Silent loop of falling snow
+<video autoplay loop muted playsinline width="480" height="270">
+  <source src="/snow.webm" type="video/webm" />
+  <p>Snow falls slowly on a row of beach huts.</p>
+</video>
+# Player from another site
+<iframe
+  src="https://example.com/embed/tango"
+  title="Tango lesson, part one"
+  allow="fullscreen; picture-in-picture"
+  loading="lazy"
+></iframe>
+# Two photos under one caption
+<figure>
+  <img src="/barn-1950.jpg" alt="A barn without a roof" />
+  <img src="/barn-today.jpg" alt="The same barn, now a library" />
+  <figcaption>The barn, then and now</figcaption>
+</figure>
+# Crop for a narrow screen
+<picture>
+  <source media="(max-width: 40rem)" srcset="/stage-tall.jpg" />
+  <img src="/stage-wide.jpg" alt="An empty stage, lit from above" />
+</picture>
+<p>The best seats are the two behind the pillar.</p>
+# Video that loads little at first
+<video
+  controls
+  preload="metadata"
+  src="/films/glassblower.mp4"
+  width="640"
+  height="360"
+></video>
+<p>Eleven minutes, filmed next to a very hot oven.</p>
+# Drawing board with a fallback
+<canvas id="board" width="600" height="400">
+  <p>A chess board after the first move of the white pawn.</p>
+</canvas>
+<button type="button">Clear the board</button>
+# First image of the page
+<img
+  src="/regatta.avif"
+  alt="Forty sails at the start of the regatta"
+  width="1200"
+  height="500"
+  fetchpriority="high"
+/>
+# Sharper badge on dense screens
+<img
+  src="/badge.png"
+  srcset="/badge.png 1x, /badge-2x.png 2x, /badge-3x.png 3x"
+  width="64"
+  height="64"
+  alt="Winner of the pie contest"
+/>
+# Logo for the dark mode
+<picture>
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="/anchor-light.svg"
+  />
+  <img src="/anchor-dark.svg" alt="Anchor Rowing Club" />
+</picture>
+# Film with subtitles to choose
+<video controls src="/films/baker.mp4">
+  <track
+    kind="subtitles"
+    src="/films/baker-it.vtt"
+    srclang="it"
+    label="Italiano"
+  />
+</video>
+# Screenshot of a game
+<figure>
+  <a href="/shots/level-9.png">
+    <img src="/shots/small-9.png" alt="A maze seen from above" />
+  </a>
+  <figcaption>Level 9, <cite>The Salt Maze</cite></figcaption>
+</figure>
+# Sheet music in the page
+<object data="/scores/waltz.pdf" type="application/pdf" width="600">
+  <p><a href="/scores/waltz.pdf">Open the waltz as a PDF</a></p>
+</object>
+# Thumbnail that picks its size
+<img
+  src="/fox-400.webp"
+  srcset="/fox-400.webp 400w, /fox-900.webp 900w"
+  sizes="auto, 50vw"
+  loading="lazy"
+  width="400"
+  height="300"
+  alt="A fox asleep on a compost heap"
+/>
+# Icon from a shared sheet
+<a href="/tides/alarm">
+  <svg width="24" height="24" aria-hidden="true">
+    <use href="/icons.svg#bell" />
+  </svg>
+  Wake me up at high tide
+</a>
+# Section with its own title
+<section aria-labelledby="tonight">
+  <h2 id="tonight">Tonight at the observatory</h2>
+  <p>Jupiter rises at ten. Bring a scarf and something warm.</p>
+</section>
+# Title with a line below
+<hgroup>
+  <h1>The Beekeeper's Year</h1>
+  <p>Twelve months, forty hives and one very old smoker</p>
+</hgroup>
+# Article from the school paper
+<article>
+  <header>
+    <h2>The goat is back</h2>
+    <p>By the fifth-year reporters</p>
+  </header>
+  <p>It walked in during math and sat in the front row.</p>
+  <footer>Filed under animals</footer>
+</article>
+# Three parts of a page
+<body>
+  <header>Museum of Lost Buttons</header>
+  <main>
+    <h1>The green room</h1>
+    <p>Nine hundred buttons, and not two of them alike.</p>
+  </main>
+  <footer>Closed on Mondays</footer>
+</body>
+# Alert that is read at once
+<div role="alert">
+  <h2>Storm on its way</h2>
+  <p>The last cable car goes down at four instead of six.</p>
+  <a href="/shelters">Find a shelter near you</a>
+</div>
+# Heading only for the ear
+<section aria-labelledby="scores">
+  <h2 id="scores" class="visually-hidden">Latest scores</h2>
+  <p>Owls 3, Wolves 3. The replay is on Thursday.</p>
+</section>
+# When scripts are off
+<main id="app">
+  <noscript>
+    <p>
+      The live departures need JavaScript. The
+      <a href="/departures/print">printed table</a> does not.
+    </p>
+  </noscript>
+</main>
+# Page with two languages
+<html lang="it">
+  <head>
+    <title>Orario dei traghetti</title>
+  </head>
+  <body>
+    <p>Il primo parte alle sei di mattina.</p>
+    <p lang="en">The first one leaves at six in the morning.</p>
+  </body>
+</html>
+# Comments below a post
+<section aria-labelledby="comments">
+  <h2 id="comments">One comment so far</h2>
+  <article id="comment-1">
+    <h3>Night owl</h3>
+    <p>My sourdough also refuses to rise on Mondays.</p>
+  </article>
+</section>
+# Tools above a text
+<div role="toolbar" aria-label="Text style" aria-controls="editor">
+  <button type="button" aria-pressed="true">Bold</button>
+  <button type="button" aria-pressed="false">Italic</button>
+</div>
+<textarea id="editor" aria-label="Your chapter"></textarea>
+# Where you are in a booking
+<ol aria-label="Booking steps">
+  <li>Choose the cabin</li>
+  <li aria-current="step">Name the travelers</li>
+  <li>Pay and pack</li>
+</ol>
+# Page that waits behind
+<div id="page" inert>
+  <h1>Seat map</h1>
+  <button type="button">Choose seat 14C</button>
+</div>
+<p role="status">Loading the free seats...</p>
+# Bottom of the page
+<footer>
+  <p>Made on a barge by the friends of the canal.</p>
+  <p>
+    <a href="/privacy">Privacy</a> <a href="/contact">Contact</a>
+  </p>
+</footer>
+# List that is still loading
+<section aria-labelledby="next" aria-busy="true">
+  <h2 id="next">Next departures</h2>
+  <div class="skeleton" aria-hidden="true"></div>
+  <div class="skeleton" aria-hidden="true"></div>
+</section>
+# Logo that leads home
+<header class="site-header">
+  <a href="/" aria-label="Paper Moon Theater, home page">
+    <img src="/moon.svg" alt="" width="48" height="48" />
+  </a>
+</header>
+# Column of related stories
+<aside aria-label="Related stories">
+  <ul>
+    <li><a href="/stories/ghost-tram">The ghost tram</a></li>
+    <li><a href="/stories/ink-well">A well full of ink</a></li>
+  </ul>
+</aside>
+# Choice of language
+<nav aria-label="Language">
+  <a href="/en" lang="en" aria-current="true">English</a>
+  <a href="/it" lang="it" hreflang="it">Italiano</a>
+  <a href="/nl" lang="nl" hreflang="nl">Nederlands</a>
+</nav>
+# Contents of a long guide
+<nav aria-labelledby="contents">
+  <h2 id="contents">In this guide</h2>
+  <ol>
+    <li><a href="#wood">Choosing the wood</a></li>
+    <li><a href="#glue">Glue and patience</a></li>
+  </ol>
+</nav>
+# Button for a small menu
+<nav aria-label="Library">
+  <button type="button" aria-expanded="true">Shelves</button>
+  <ul>
+    <li><a href="/shelves/poetry">Poetry</a></li>
+    <li><a href="/shelves/maps">Maps</a></li>
+  </ul>
+</nav>
+# Path to this page
+<nav aria-label="Breadcrumb">
+  <ol>
+    <li><a href="/museum">Museum</a></li>
+    <li><a href="/museum/clocks">Clocks</a></li>
+    <li aria-current="page">Cuckoo clocks</li>
+  </ol>
+</nav>
+# Long description of a chart
+<figure>
+  <img src="/rain.svg" alt="Rain by month, highest in November" />
+  <details>
+    <summary>Read the chart in words</summary>
+    <p>It rains little until August, then more every month.</p>
+  </details>
+</figure>
+# Dialog without any script
+<button type="button" commandfor="rules" command="show-modal">
+  Read the rules
+</button>
+<dialog id="rules" aria-label="Rules of the pool">
+  <p>No running, no diving, no inflatable whales.</p>
+  <button commandfor="rules" command="close">Close</button>
+</dialog>
+# Notice that stays until closed
+<div id="platform" popover="manual">
+  <p>Your train now leaves from platform 2.</p>
+  <button popovertarget="platform" popovertargetaction="hide">
+    Close
+  </button>
+</div>
+# Click outside to close
+<dialog id="legend" closedby="any" aria-labelledby="legend-title">
+  <h2 id="legend-title">Map symbols</h2>
+  <p>A blue drop is a fountain, a red cross is a first aid post.</p>
+</dialog>
+# Section with a folding title
+<details open>
+  <summary><h3>Day one: the glacier</h3></summary>
+  <p>Six hours on foot, with a stop at the blue cave.</p>
+</details>
+# Text that a search can open
+<h3>Found on the beach</h3>
+<div id="found" hidden="until-found">
+  <p>One trombone, two left boots, a cactus in good health.</p>
+</div>
+# Popover opened by a command
+<button type="button" commandfor="tuning" command="toggle-popover">
+  Show the tuning
+</button>
+<div id="tuning" popover>
+  <p>From low to high: E, A, D, G, B, E.</p>
+</div>
+# Dialog for a gentle goodbye
+<dialog id="leave" aria-labelledby="leave-title">
+  <h2 id="leave-title">Leave the workshop?</h2>
+  <p>Your chair still has only three legs.</p>
+  <button type="button" commandfor="leave" command="request-close">
+    Stay a little longer
+  </button>
+</dialog>
+# Spoiler inside a spoiler
+<details>
+  <summary>Who stole the cello?</summary>
+  <p>Someone who cannot play it.</p>
+  <details>
+    <summary>Tell me the name</summary>
+    <p>The conductor.</p>
+  </details>
+</details>
+# Photo that grows on click
+<button type="button" commandfor="zoom" command="show-modal">
+  <img src="/reef-small.jpg" alt="Enlarge the photo of the reef" />
+</button>
+<dialog id="zoom" closedby="any" aria-label="Photo of the reef">
+  <img src="/reef-large.jpg" alt="Clownfish between two anemones" />
+</dialog>
+# Search field in a popover
+<button type="button" popovertarget="finder">Find a song</button>
+<search id="finder" popover>
+  <label for="song">Title or first line</label>
+  <input id="song" name="song" type="search" autofocus />
+</search>
+# Welcome opened by a script
+<dialog id="welcome" aria-label="Welcome">
+  <p>The gallery is quiet today, so take your time.</p>
+  <form method="dialog"><button>Come in</button></form>
+</dialog>
+<script>
+  document.querySelector("#welcome").showModal();
+</script>
+# Dialog that asks for attention
+<dialog role="alertdialog" aria-labelledby="oven">
+  <h2 id="oven">Turn off the oven?</h2>
+  <p>The bread needs nine more minutes.</p>
+  <form method="dialog">
+    <button value="no" autofocus>Keep baking</button>
+    <button value="yes">Turn it off</button>
+  </form>
+</dialog>
+# Help next to a field
+<label for="grit">Grit of the sandpaper</label>
+<input id="grit" name="grit" type="number" value="120" />
+<button type="button" popovertarget="grit-help">Which one?</button>
+<div id="grit-help" popover>
+  <p>The higher the number, the smoother the wood.</p>
+</div>
+# Popover that hangs below its button
+<button type="button" popovertarget="tide">High tide</button>
+<p id="tide" popover>The path is under water until 17:38.</p>
+<style>
+  #tide {
+    position-area: bottom;
+    margin: 0;
+  }
+</style>
+# Name for a saved game
+<dialog id="save" aria-label="Save the game">
+  <form method="dialog">
+    <label for="slot">Name of this game</label>
+    <input id="slot" name="slot" required autofocus />
+    <button value="save">Save</button>
+    <button value="cancel" formnovalidate>Cancel</button>
+  </form>
+</dialog>
+# Panel that is not modal
+<dialog open aria-labelledby="hint-title">
+  <h2 id="hint-title">Hint number one</h2>
+  <p>Look again at the clock in the hall.</p>
+  <form method="dialog"><button>Got it</button></form>
+</dialog>
+# Toast after a new record
+<div id="record" popover="manual" role="status">
+  <p>New record: 48 cranes folded in an hour!</p>
+  <a href="/records">See the other records</a>
+</div>
+# Menu with the languages
+<button type="button" popovertarget="tongues">Subtitles</button>
+<menu id="tongues" popover>
+  <li><button type="button">English</button></li>
+  <li><button type="button">Italian</button></li>
+</menu>
+# Side menu on a phone
+<button type="button" popovertarget="drawer">Menu</button>
+<nav id="drawer" popover aria-label="Main">
+  <a href="/tours">Tours</a>
+  <a href="/guides">Guides</a>
+  <a href="/prices">Prices</a>
+</nav>
+# Title and description
+<title>Swings of the old town</title>
+<meta
+  name="description"
+  content="Where to find a swing, and which ones creak at night."
+/>
+# Room for the screen keyboard
+<title>Chat with the lighthouse</title>
+<meta
+  name="viewport"
+  content="width=device-width, interactive-widget=resizes-content"
+/>
+# Theme chosen before the paint
+<script>
+  const theme = localStorage.getItem("theme") ?? "light";
+  document.documentElement.dataset.theme = theme;
+</script>
+<link rel="stylesheet" href="/css/themes.css" />
+# Policy for what may load
+<title>Ballot for the best scarecrow</title>
+<meta
+  http-equiv="Content-Security-Policy"
+  content="default-src 'self'; img-src 'self' data:"
+/>
+# Page kept out of searches
+<meta charset="utf-8" />
+<title>Rehearsal room, members only</title>
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="same-origin" />
+<meta name="author" content="The understudies" />
+# Feed for the news
+<title>News from the bakery</title>
+<link
+  rel="alternate"
+  type="application/rss+xml"
+  title="Bakery news"
+  href="/feed.xml"
+/>
+# Page that has moved
+<title>The aquarium has moved</title>
+<meta http-equiv="refresh" content="0; url=/new-tank" />
+<meta name="description" content="Same fish, much more water." />
+<link rel="canonical" href="https://example.com/new-tank" />
+# App that can be installed
+<title>Mushroom finder</title>
+<link rel="manifest" href="/app.webmanifest" />
+<meta name="application-name" content="Mushroom finder" />
+<meta name="mobile-web-app-capable" content="yes" />
+# Font that arrives early
+<title>Posters of the old circus</title>
+<link
+  rel="preload"
+  href="/fonts/slab.woff2"
+  as="font"
+  type="font/woff2"
+  crossorigin
+/>
+# Connections opened in advance
+<title>Map of the cycle paths</title>
+<link rel="preconnect" href="https://tiles.example.com" />
+<link rel="dns-prefetch" href="https://sounds.example.com" />
+<link rel="stylesheet" href="/css/map.css" />
+# Style sheet for the printer
+<title>Crossword of the week</title>
+<link rel="stylesheet" href="/css/screen.css" media="screen" />
+<link rel="stylesheet" href="/css/print.css" media="print" />
+# Two scripts, two manners
+<title>Next trams from the square</title>
+<script src="/js/visits.js" async></script>
+<script src="/js/timetable.js" defer></script>
+<script type="module" src="/js/countdown.js"></script>
+# Layers in a fixed order
+<style>
+  @layer reset, theme, parts;
+  @import url("/css/reset.css") layer(reset);
+  @import url("/css/theme.css") layer(theme);
+</style>
+# Modules loaded side by side
+<title>Chess by post</title>
+<link rel="modulepreload" href="/js/board.js" />
+<link rel="modulepreload" href="/js/pieces.js" />
+<script type="module" src="/js/chess.js"></script>
+# Soft step between two pages
+<style>
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-group(*) {
+    animation-duration: 0.3s;
+  }
+</style>
+# Style for no scripts
+<noscript>
+  <style>
+    .needs-script {
+      display: none;
+    }
+  </style>
+  <link rel="stylesheet" href="/css/plain.css" />
+</noscript>
+# Base for short addresses
+<head>
+  <base href="https://example.com/almanac/" />
+  <link rel="stylesheet" href="moon.css" />
+  <script src="phases.js" defer></script>
+</head>
+# Pages fetched before the click
+<title>The lost chapter</title>
+<script type="speculationrules">
+  {
+    "prefetch": [{ "where": { "href_matches": "/chapters/*" } }]
+  }
+</script>
+# Icons for every screen
+<title>Bread, day by day</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32" />
+<link rel="icon" href="/loaf.svg" type="image/svg+xml" />
+<link rel="icon" href="/loaf-192.png" sizes="192x192" />
+# Concert that machines understand
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    "name": "Concert for nine tubas",
+    "startDate": "2027-05-21T20:00"
+  }
+</script>
+# Line of the temperature
+<svg viewBox="0 0 120 40" width="240">
+  <title>Temperature, up in the afternoon</title>
+  <polyline
+    points="0,35 20,30 40,18 60,8 80,12 100,24 120,32"
+    fill="none"
+    stroke="crimson"
+    stroke-width="2"
+  />
+</svg>
+# Words along a curve
+<svg viewBox="0 0 200 110" width="400">
+  <title>Sign of the velodrome</title>
+  <path id="track" d="M20 100a80 80 0 0 1 160 0" fill="none" />
+  <text font-size="22" text-anchor="middle">
+    <textPath href="#track" startOffset="50%">Round we go</textPath>
+  </text>
+</svg>
+# Sky at sunset
+<svg viewBox="0 0 100 60" width="300">
+  <title>Sunset with no clouds</title>
+  <linearGradient id="dusk" x2="0" y2="1">
+    <stop stop-color="indigo" />
+    <stop offset="1" stop-color="orange" />
+  </linearGradient>
+  <rect width="100" height="60" fill="url(#dusk)" />
+</svg>
+# Ripple on a pond
+<svg viewBox="0 0 100 100" width="200">
+  <title>A frog has just jumped in</title>
+  <rect width="100" height="100" fill="darkslategray" />
+  <circle cx="50" cy="50" r="4" fill="none" stroke="white">
+    <animate attributeName="r" to="48" dur="3s" repeatCount="5" />
+  </circle>
+</svg>
+# Slice of a cake
+<svg viewBox="-50 -50 100 100" width="150">
+  <title>One slice out of four</title>
+  <circle r="45" fill="mistyrose" />
+  <path d="M0 0V-45A45 45 0 0 1 45 0z" fill="hotpink" />
+</svg>
+# Ring that fills up
+<svg viewBox="-20 -20 40 40" width="120">
+  <title>Water tank, 70 percent full</title>
+  <g fill="none" stroke="teal" stroke-width="5">
+    <circle r="16" opacity=".2" />
+    <circle r="16" pathLength="100" stroke-dasharray="70 100" />
+  </g>
+</svg>
+# Waves under a boat
+<svg viewBox="0 0 120 60" width="360">
+  <title>A boat at sea</title>
+  <path d="M35 34h50l-10 12H45zM60 8v24h18z" fill="saddlebrown" />
+  <path d="M0 46q15-8 30 0t30 0 30 0 30 0v14H0z" fill="steelblue" />
+</svg>
+# Flag of the finish line
+<svg viewBox="0 0 80 40" width="160">
+  <title>Checkered flag</title>
+  <pattern id="check" width=".25" height=".5">
+    <path d="M0 0h10v10H0zM10 10h10v10H10z" />
+  </pattern>
+  <rect width="80" height="40" fill="url(#check)" stroke="black" />
+</svg>
+# Star with five points
+<svg viewBox="0 0 100 100" width="120">
+  <title>Gold star on a blue medal</title>
+  <circle cx="50" cy="51" r="49" fill="navy" />
+  <polygon points="50,5 78,92 5,38 95,38 22,92" fill="gold" />
+</svg>
+# Red umbrella
+<svg viewBox="0 0 100 100" width="150">
+  <title>Umbrella</title>
+  <path d="M8 50a42 42 0 0 1 84 0z" fill="crimson" />
+  <path d="M50 50v34a8 8 0 0 0 16 0" fill="none" stroke="black" />
+</svg>
+# Needle of a compass
+<svg viewBox="-50 -50 100 100" width="200">
+  <title>Compass pointing north-east</title>
+  <circle r="46" fill="ivory" stroke="black" />
+  <g transform="rotate(45)">
+    <path d="M-8 0L0-38 8 0z" fill="red" />
+    <path d="M-8 0L0 38 8 0z" fill="navy" />
+  </g>
+</svg>
+# Number on a race bib
+<svg viewBox="0 0 120 80" width="240">
+  <title>Runner number 27</title>
+  <rect width="120" height="80" rx="6" fill="lemonchiffon" />
+  <text x="60" y="56" font-size="44" text-anchor="middle">27</text>
+</svg>
+# Pin on a map
+<svg viewBox="0 0 24 24" width="48">
+  <title>You are here</title>
+  <path
+    d="M12 23C8 17 4 13 4 9a8 8 0 0 1 16 0c0 4-4 8-8 14z"
+    fill="tomato"
+  />
+  <circle cx="12" cy="9" r="3" fill="white" />
+</svg>
+# Football pitch from above
+<svg viewBox="0 0 105 68" width="420">
+  <title>Football pitch</title>
+  <rect width="105" height="68" fill="seagreen" />
+  <g fill="none" stroke="white">
+    <path d="M52.5 0v68M0 14h16v40H0M105 14H89v40h16" />
+    <circle cx="52.5" cy="34" r="9" />
+  </g>
+</svg>
+# Signal for the trains
+<svg viewBox="0 0 40 100" height="200">
+  <title>Signal set to stop</title>
+  <rect width="40" height="100" rx="12" fill="black" />
+  <circle cx="20" cy="28" r="12" fill="red" />
+  <circle cx="20" cy="70" r="12" fill="dimgray" />
+</svg>
+# One leaf used three times
+<svg viewBox="0 0 90 40" width="270" fill="olivedrab">
+  <title>Three leaves</title>
+  <path id="leaf" d="M15 2q14 18 0 36q-14-18 0-36z" />
+  <use href="#leaf" x="30" />
+  <use href="#leaf" x="60" />
+</svg>
+# Three bars of a chart
+<svg viewBox="0 0 90 60" width="270">
+  <title>Visitors in June, July and August</title>
+  <g fill="teal">
+    <rect x="5" y="35" width="20" height="25" />
+    <rect x="35" y="20" width="20" height="40" />
+    <rect x="65" y="5" width="20" height="55" />
+  </g>
+</svg>
+# Moon with a bite missing
+<svg viewBox="0 0 100 100" width="200">
+  <title>Crescent moon</title>
+  <mask id="bite">
+    <circle cx="50" cy="50" r="40" fill="white" />
+    <circle cx="68" cy="42" r="34" />
+  </mask>
+  <rect width="100" height="100" fill="khaki" mask="url(#bite)" />
+</svg>
+# Face of a cat
+<svg viewBox="0 0 100 100" width="150">
+  <title>A cat that wants dinner</title>
+  <path d="M15 10l22 18h26l22-18v50a35 32 0 0 1-70 0z" />
+  <g fill="yellow">
+    <circle cx="36" cy="52" r="7" />
+    <circle cx="64" cy="52" r="7" />
+  </g>
+</svg>
+# Clock at ten past ten
+<svg viewBox="0 0 100 100" width="150" stroke="black">
+  <title>Ten past ten</title>
+  <circle cx="50" cy="50" r="45" fill="white" stroke-width="4" />
+  <line x1="50" y1="50" x2="30" y2="36" stroke-width="5" />
+  <line x1="50" y1="50" x2="81" y2="32" stroke-width="3" />
+</svg>

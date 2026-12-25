@@ -283,3 +283,1206 @@ VALUES
     ('Library', 1, 24),
     ('Studio', 2, 8),
     ('Terrace', 3, 40);
+# Keep bridges that share third place
+SELECT name, river, length_m
+FROM bridges
+WHERE NOT is_footbridge
+ORDER BY length_m DESC
+FETCH FIRST 3 ROWS WITH TIES;
+# Put unknown dates at the end
+SELECT title, director, premiere_on
+FROM plays
+WHERE acts > 1
+ORDER BY premiere_on DESC NULLS LAST, title;
+# Find trains that carry bicycles
+SELECT train_number, departs_at, platform
+FROM departures
+WHERE destination = 'Verona'
+    AND carries_bicycles
+    AND NOT is_cancelled
+ORDER BY departs_at;
+# Spot doors that changed colour
+SELECT house_number, old_colour, new_colour
+FROM doors
+WHERE old_colour IS DISTINCT FROM new_colour
+ORDER BY painted_on DESC, house_number;
+# Order a football table
+SELECT
+    team,
+    points,
+    goals_for - goals_against AS goal_difference
+FROM standings
+ORDER BY points DESC, goal_difference DESC, goals_for DESC, team;
+# Choose seeds to sow in April
+SELECT species, depth_cm, days_to_sprout, packets
+FROM seeds
+WHERE 4 BETWEEN first_month AND last_month
+    AND packets > 0
+    AND NOT needs_greenhouse
+ORDER BY days_to_sprout, species;
+# Read the newest messages in order
+SELECT author, body
+FROM (
+    SELECT author, body, sent_at
+    FROM messages
+    WHERE chat_id = 5
+    ORDER BY sent_at DESC
+    LIMIT 30
+) AS newest
+ORDER BY sent_at;
+# Serve the courses in order
+SELECT dish, course
+FROM menu
+ORDER BY
+    CASE course
+        WHEN 'starter' THEN 1
+        WHEN 'main' THEN 2
+        WHEN 'dessert' THEN 3
+        ELSE 4
+    END, dish;
+# Turn to the second page
+SELECT id, face_value, issued_on
+FROM stamps
+WHERE country = 'Malta'
+ORDER BY issued_on, id
+OFFSET 20 ROWS
+FETCH NEXT 20 ROWS ONLY;
+# Draw one card at random
+SELECT suit, face, points
+FROM cards
+WHERE deck_id = 3
+    AND NOT is_drawn
+ORDER BY RANDOM()
+LIMIT 1;
+# Sort titles without the article
+SELECT title
+FROM novels
+ORDER BY
+    CASE
+        WHEN title LIKE 'The %' THEN SUBSTRING(title, 5)
+        WHEN title LIKE 'A %' THEN SUBSTRING(title, 3)
+        ELSE title
+    END;
+# Put pinned notes before the rest
+SELECT title, colour, edited_at, is_pinned
+FROM notes
+WHERE NOT is_archived
+    AND colour IN ('yellow', 'blue')
+ORDER BY is_pinned DESC, edited_at DESC, title
+FETCH FIRST 12 ROWS ONLY;
+# Skip only the haunted castles
+SELECT name, valley, towers
+FROM castles
+WHERE is_haunted IS NOT TRUE
+    AND towers IN (2, 4, 6)
+    AND valley <> 'north'
+ORDER BY towers DESC, name;
+# Use a filter only when given
+SELECT title, genre, released_year
+FROM films
+WHERE (:genre IS NULL OR genre = :genre)
+    AND (:since IS NULL OR released_year >= :since)
+ORDER BY released_year DESC, title;
+# Find huts near a given height
+SELECT name, altitude_m, ABS(altitude_m - 1200) AS distance_m
+FROM huts
+WHERE beds > 0
+ORDER BY distance_m, name
+FETCH FIRST 5 ROWS ONLY;
+# Notice when a fridge misbehaves
+SELECT fridge, celsius, read_at, celsius - 4 AS off_by
+FROM fridge_log
+WHERE celsius NOT BETWEEN 1 AND 5
+    AND read_at >= '2026-07-01 00:00'
+ORDER BY read_at DESC;
+# Find cheeses that are ready
+SELECT name, cellar, aged_days
+FROM cheeses
+WHERE (milk = 'goat' AND aged_days >= 30)
+    OR (milk = 'cow' AND aged_days >= 90)
+ORDER BY aged_days DESC;
+# Pick the night ferries
+SELECT route, vessel, departs_at
+FROM crossings
+WHERE (departs_at >= '22:00' OR departs_at < '05:00')
+    AND cabins > 0
+ORDER BY route, departs_at;
+# Continue after the last postcard
+SELECT id, town, sent_on
+FROM postcards
+WHERE (sent_on, id) < ('2026-03-01', 418)
+ORDER BY sent_on DESC, id DESC
+FETCH FIRST 25 ROWS ONLY;
+# Look for a real percent sign
+SELECT id, slogan, printed_on
+FROM posters
+WHERE slogan LIKE '%!%%' ESCAPE '!'
+    AND printed_on > '2025-12-31'
+ORDER BY id;
+# Compare the plan with the kitchen
+SELECT
+    COALESCE(planned.dish, cooked.dish) AS dish,
+    planned.portions AS planned,
+    cooked.portions AS cooked
+FROM planned_dishes AS planned
+FULL OUTER JOIN cooked_dishes AS cooked
+    ON cooked.dish = planned.dish
+ORDER BY dish;
+# Find birds seen in both parks
+SELECT DISTINCT north.species
+FROM sightings AS north
+INNER JOIN sightings AS south ON south.species = north.species
+WHERE north.park = 'north'
+    AND south.park = 'south'
+ORDER BY north.species;
+# Warn guests about their allergies
+SELECT DISTINCT guests.name, dish_contents.dish
+FROM guests
+INNER JOIN allergies ON allergies.guest_id = guests.id
+INNER JOIN dish_contents ON dish_contents.food = allergies.food
+ORDER BY guests.name, dish_contents.dish;
+# Introduce neighbouring vegetables
+SELECT bed.vegetable, neighbour.vegetable AS grows_beside
+FROM garden_beds AS bed
+INNER JOIN garden_beds AS neighbour
+    ON neighbour.strip = bed.strip
+    AND neighbour.place = bed.place + 1
+ORDER BY bed.strip, bed.place;
+# Show the last job per gardener
+SELECT gardeners.name, latest.job, latest.done_on
+FROM gardeners
+CROSS JOIN LATERAL (
+    SELECT job, done_on
+    FROM garden_diary
+    WHERE garden_diary.gardener_id = gardeners.id
+    ORDER BY done_on DESC
+    FETCH FIRST 1 ROW ONLY
+) AS latest;
+# Turn exam points into marks
+SELECT exams.pupil, exams.points, mark_bands.mark
+FROM exams
+INNER JOIN mark_bands
+    ON exams.points BETWEEN mark_bands.lowest AND mark_bands.highest
+ORDER BY exams.points DESC, exams.pupil;
+# Bring trail lengths to metres
+SELECT
+    trails.name,
+    ROUND(trails.distance * length_units.metres) AS metres
+FROM trails
+INNER JOIN length_units ON length_units.code = trails.unit
+WHERE trails.distance > 0
+ORDER BY metres DESC;
+# Match pupils with their lockers
+SELECT name, class_name, corridor, number
+FROM pupils
+INNER JOIN lockers USING (pupil_id)
+WHERE corridor = 'east'
+ORDER BY number;
+# Plan a round of table tennis
+SELECT one.name AS first_player, two.name AS second_player
+FROM club_players AS one
+INNER JOIN club_players AS two ON two.id > one.id
+WHERE NOT one.is_injured
+    AND NOT two.is_injured
+ORDER BY one.name, two.name;
+# Translate signs with a fallback
+SELECT
+    signs.id,
+    COALESCE(translations.wording, signs.default_text) AS wording
+FROM signs
+LEFT JOIN translations
+    ON translations.sign_id = signs.id
+    AND translations.language = 'it'
+ORDER BY signs.id;
+# Find roles without an actor
+SELECT roles.play_title, roles.name
+FROM roles
+LEFT JOIN castings ON castings.role_id = roles.id
+WHERE castings.role_id IS NULL
+ORDER BY roles.play_title, roles.name;
+# Name both teams of a match
+SELECT played_on, home.name AS home_team, away.name AS away_team
+FROM matches
+INNER JOIN teams AS home ON home.id = matches.home_id
+INNER JOIN teams AS away ON away.id = matches.away_id
+ORDER BY played_on, home.name;
+# Name every square of a chessboard
+SELECT board_files.letter || board_ranks.number AS square
+FROM board_files
+CROSS JOIN board_ranks
+ORDER BY board_ranks.number DESC, board_files.letter;
+# Find trains sharing a platform
+SELECT early.train, late.train AS other_train, early.platform
+FROM stops AS early
+INNER JOIN stops AS late
+    ON late.platform = early.platform
+    AND late.arrives_at > early.arrives_at
+    AND late.arrives_at < early.leaves_at;
+# Find a journey with one change
+SELECT outward.leaves_at, outward.destination, onward.arrives_at
+FROM bus_legs AS outward
+INNER JOIN bus_legs AS onward
+    ON onward.origin = outward.destination
+    AND onward.leaves_at > outward.arrives_at
+WHERE outward.origin = 'Lecce'
+    AND onward.destination = 'Matera'
+ORDER BY onward.arrives_at;
+# List islands and Sunday boats
+SELECT islands.name, boats.name AS boat, boats.leaves_at
+FROM islands
+LEFT JOIN boats
+    ON boats.island_id = islands.id
+    AND boats.runs_on_sunday
+ORDER BY islands.name, boats.leaves_at;
+# See who has which tool
+SELECT members.name, tools.name AS tool, tool_loans.lent_on
+FROM tool_loans
+INNER JOIN members ON members.id = tool_loans.member_id
+INNER JOIN tools ON tools.id = tool_loans.tool_id
+WHERE tool_loans.returned_on IS NULL
+ORDER BY tool_loans.lent_on;
+# Compare a harvest with the last
+SELECT
+    this_year.orchard,
+    this_year.crates - last_year.crates AS more_crates
+FROM harvests AS this_year
+INNER JOIN harvests AS last_year
+    ON last_year.orchard = this_year.orchard
+    AND last_year.picked_year = this_year.picked_year - 1
+WHERE this_year.picked_year = 2026;
+# Find the empty seats tonight
+SELECT seats.seat_row, seats.seat_number
+FROM seats
+LEFT JOIN sold_seats
+    ON sold_seats.seat_row = seats.seat_row
+    AND sold_seats.seat_number = seats.seat_number
+    AND sold_seats.show_id = 31
+WHERE seats.hall = 'A'
+    AND sold_seats.show_id IS NULL;
+# Join a list written by hand
+WITH colours (code, name) AS (
+    VALUES ('R', 'red'), ('G', 'green'), ('B', 'blue')
+)
+SELECT flags.country, colours.name AS first_stripe
+FROM flags
+INNER JOIN colours ON colours.code = flags.stripe_code
+ORDER BY colours.name, flags.country;
+# Find the longest trip per ship
+SELECT ship, MAX(nautical_miles) AS longest_trip
+FROM voyages
+WHERE arrived_on IS NOT NULL
+GROUP BY ship
+ORDER BY longest_trip DESC, ship;
+# Find the least steady oven
+SELECT oven, MAX(celsius) - MIN(celsius) AS swing
+FROM oven_checks
+GROUP BY oven
+ORDER BY swing DESC
+FETCH FIRST 1 ROW ONLY;
+# Sum the kilometres of every line
+SELECT line, zone, SUM(kilometres) AS open_kilometres
+FROM metro_sections
+WHERE is_open
+GROUP BY line, zone
+ORDER BY line, zone;
+# Find the median wait per ride
+SELECT
+    ride,
+    PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY minutes) AS median
+FROM queue_times
+GROUP BY ride
+ORDER BY median DESC;
+# Write each crew on one line
+SELECT
+    lifeboat,
+    STRING_AGG(surname, ', ' ORDER BY surname) AS crew
+FROM crew_members
+GROUP BY lifeboat
+ORDER BY lifeboat;
+# Put a total under the list
+SELECT
+    COALESCE(timber, 'all timber') AS timber,
+    SUM(planks) AS planks
+FROM wood_stock
+WHERE timber IS NOT NULL
+GROUP BY ROLLUP (timber)
+ORDER BY GROUPING(timber), timber;
+# Turn seasons into columns
+SELECT
+    museum,
+    SUM(CASE WHEN season = 'spring' THEN visitors END) AS spring,
+    SUM(CASE WHEN season = 'summer' THEN visitors END) AS summer,
+    SUM(CASE WHEN season = 'autumn' THEN visitors END) AS autumn,
+    SUM(CASE WHEN season = 'winter' THEN visitors END) AS winter
+FROM museum_visits
+GROUP BY museum;
+# Count different birds each day
+SELECT
+    noted_on,
+    COUNT(*) AS sightings,
+    COUNT(DISTINCT species) AS species_count
+FROM bird_notes
+GROUP BY noted_on
+ORDER BY noted_on;
+# Weigh the honey of each hive
+SELECT hive, COUNT(*) AS jars, SUM(grams) AS total_grams
+FROM honey_jars
+GROUP BY hive
+ORDER BY total_grams DESC;
+# Count wins, draws and losses
+SELECT
+    team,
+    COUNT(*) FILTER (WHERE scored > conceded) AS wins,
+    COUNT(*) FILTER (WHERE scored = conceded) AS draws,
+    COUNT(*) FILTER (WHERE scored < conceded) AS losses
+FROM results
+GROUP BY team
+ORDER BY wins DESC, draws DESC;
+# Keep choirs with enough voices
+SELECT choir, COUNT(*) AS voices
+FROM singers
+WHERE left_on IS NULL
+GROUP BY choir
+HAVING COUNT(*) >= 3
+    AND COUNT(DISTINCT voice) >= 2
+ORDER BY voices DESC;
+# Find guides with three languages
+SELECT guide
+FROM guide_languages
+WHERE language IN ('it', 'en', 'de')
+GROUP BY guide
+HAVING COUNT(DISTINCT language) = 3
+ORDER BY guide;
+# Average the rain by decade
+SELECT
+    recorded_year / 10 * 10 AS decade,
+    ROUND(AVG(millimetres)) AS average_rain
+FROM yearly_rain
+WHERE station = 'Alba'
+GROUP BY recorded_year / 10
+ORDER BY decade;
+# Find lifts loaded too much
+SELECT lifts.name, SUM(lift_loads.load_kg) AS load_kg
+FROM lifts
+INNER JOIN lift_loads ON lift_loads.lift = lifts.name
+GROUP BY lifts.name, lifts.limit_kg
+HAVING SUM(lift_loads.load_kg) > lifts.limit_kg
+ORDER BY lifts.name;
+# Measure how full a theatre is
+SELECT
+    theatre,
+    ROUND(100.0 * SUM(sold) / SUM(capacity), 1) AS percent_full
+FROM shows
+WHERE performed_on < CURRENT_DATE
+GROUP BY theatre
+HAVING SUM(capacity) > 0
+ORDER BY percent_full DESC;
+# Find pupils who passed everything
+SELECT pupil, COUNT(*) AS tests, ROUND(AVG(score), 1) AS average
+FROM test_scores
+GROUP BY pupil
+HAVING MIN(score) >= 6
+ORDER BY average DESC, pupil;
+# See what rain does to beaches
+SELECT
+    beach,
+    AVG(visitors) FILTER (WHERE rain_mm = 0) AS on_dry_days,
+    AVG(visitors) FILTER (WHERE rain_mm > 0) AS on_wet_days
+FROM beach_days
+GROUP BY beach
+ORDER BY beach;
+# Find dances with a single tempo
+SELECT dance, MIN(beats_per_minute) AS tempo
+FROM dances
+GROUP BY dance
+HAVING COUNT(*) > 1
+    AND MIN(beats_per_minute) = MAX(beats_per_minute)
+ORDER BY tempo;
+# Count surnames by first letter
+SELECT
+    UPPER(SUBSTRING(surname, 1, 1)) AS initial,
+    COUNT(*) AS surnames
+FROM phone_book
+GROUP BY UPPER(SUBSTRING(surname, 1, 1))
+ORDER BY surnames DESC, initial;
+# Sort climbers into age bands
+SELECT
+    CASE
+        WHEN age < 18 THEN 'under 18'
+        WHEN age < 60 THEN '18 to 59'
+        ELSE '60 and over'
+    END AS age_band,
+    COUNT(*) AS climbers
+FROM climbers
+GROUP BY age_band;
+# Count the days until opening
+SELECT title, opens_on - CURRENT_DATE AS days_left
+FROM exhibitions
+WHERE opens_on > CURRENT_DATE
+ORDER BY days_left, title;
+# Find rhymes for a poem
+SELECT word, LENGTH(word) AS letters
+FROM rhyming_words
+WHERE word LIKE '%ight'
+    AND syllables = 2
+ORDER BY letters, word;
+# Tidy up village names
+SELECT DISTINCT LOWER(TRIM(village)) AS village
+FROM raw_villages
+WHERE village IS NOT NULL
+    AND TRIM(village) <> ''
+ORDER BY village;
+# Find birthdays in this month
+SELECT name, EXTRACT(DAY FROM born_on) AS day_of_month
+FROM band_members
+WHERE EXTRACT(MONTH FROM born_on)
+    = EXTRACT(MONTH FROM CURRENT_DATE)
+ORDER BY day_of_month, name;
+# Tell the age each boat reaches
+SELECT
+    name,
+    EXTRACT(YEAR FROM CURRENT_DATE)
+        - EXTRACT(YEAR FROM launched_on) AS age_this_year
+FROM rowing_boats
+WHERE launched_on < CURRENT_DATE - INTERVAL '10' YEAR
+ORDER BY launched_on;
+# See which passes expire soon
+SELECT holder, valid_until
+FROM ski_passes
+WHERE valid_until >= CURRENT_DATE
+    AND valid_until < CURRENT_DATE + INTERVAL '7' DAY
+ORDER BY valid_until, holder;
+# Work out when dough is ready
+SELECT
+    loaf,
+    mixed_at,
+    mixed_at + INTERVAL '18' HOUR AS bake_at
+FROM doughs
+WHERE NOT is_rye
+ORDER BY mixed_at;
+# Count photos by hour
+SELECT
+    EXTRACT(HOUR FROM taken_at) AS hour_of_day,
+    COUNT(*) AS photo_count
+FROM photos
+WHERE camera = 'roof'
+GROUP BY EXTRACT(HOUR FROM taken_at)
+ORDER BY hour_of_day;
+# Search names with an apostrophe
+SELECT name, region, residents
+FROM towns
+WHERE name = 'L''Aquila'
+    OR name LIKE 'Val d''%'
+ORDER BY residents DESC;
+# Write a date the Italian way
+SELECT title, TO_CHAR(held_on, 'DD/MM/YYYY') AS shown_date
+FROM concerts
+WHERE held_on >= CURRENT_DATE
+    AND NOT is_sold_out
+ORDER BY held_on, title;
+# Give every storm its season
+SELECT
+    name,
+    CASE
+        WHEN EXTRACT(MONTH FROM seen_on) IN (12, 1, 2) THEN 'winter'
+        WHEN EXTRACT(MONTH FROM seen_on) <= 5 THEN 'spring'
+        WHEN EXTRACT(MONTH FROM seen_on) <= 8 THEN 'summer'
+        ELSE 'autumn'
+    END AS season
+FROM storms;
+# Put zeros before a race number
+SELECT
+    runner,
+    LPAD(CAST(bib AS VARCHAR(4)), 4, '0') AS printed_bib
+FROM race_numbers
+WHERE bib BETWEEN 1 AND 9999
+ORDER BY bib;
+# Find the leap years
+SELECT year_number
+FROM calendar_years
+WHERE year_number % 4 = 0
+    AND (year_number % 100 <> 0 OR year_number % 400 = 0)
+ORDER BY year_number;
+# Split a name at the comma
+SELECT
+    SUBSTRING(author, 1, POSITION(',' IN author) - 1) AS surname,
+    TRIM(SUBSTRING(author, POSITION(',' IN author) + 1)) AS given
+FROM catalogue_cards
+WHERE author LIKE '%,%'
+ORDER BY surname;
+# Count the words of a verse
+SELECT
+    line_number,
+    LENGTH(line) - LENGTH(REPLACE(line, ' ', '')) + 1 AS word_count
+FROM verses
+WHERE LENGTH(line) > 0
+ORDER BY line_number;
+# Turn a headline into an address
+SELECT
+    headline,
+    '/posts/' || LOWER(REPLACE(TRIM(headline), ' ', '-')) AS path
+FROM blog_posts
+WHERE NOT is_draft
+ORDER BY headline;
+# Write minutes as hours
+SELECT
+    title,
+    (minutes / 60) || ' h ' || (minutes % 60) || ' min' AS duration
+FROM operas
+WHERE minutes >= 60
+ORDER BY minutes DESC;
+# Print initials on luggage tags
+SELECT
+    surname,
+    SUBSTRING(first_name, 1, 1) || '. '
+        || SUBSTRING(surname, 1, 1) || '.' AS initials
+FROM travellers
+ORDER BY surname, first_name;
+# Find festivals during a holiday
+SELECT name, town, starts_on, ends_on
+FROM festivals
+WHERE (starts_on, ends_on)
+    OVERLAPS (DATE '2026-08-08', DATE '2026-08-23')
+ORDER BY starts_on, name;
+# Hide most of a card number
+SELECT
+    holder,
+    '**** **** **** ' || SUBSTRING(card_number, 13, 4) AS card
+FROM library_cards
+WHERE LENGTH(card_number) = 16
+ORDER BY holder;
+# Bring the market to the pantry
+MERGE INTO pantry
+USING market_basket AS bought ON bought.food = pantry.food
+WHEN MATCHED THEN
+    UPDATE SET grams = pantry.grams + bought.grams
+WHEN NOT MATCHED THEN
+    INSERT (food, grams) VALUES (bought.food, bought.grams);
+# Delete doubles and keep the first
+DELETE FROM coins
+WHERE id NOT IN (
+    SELECT MIN(id)
+    FROM coins
+    GROUP BY country, minted_year
+);
+# Undo only the last step
+BEGIN;
+UPDATE puppets SET box = 3 WHERE box = 2;
+SAVEPOINT before_cleaning;
+DELETE FROM puppets WHERE box = 5;
+ROLLBACK TO SAVEPOINT before_cleaning;
+COMMIT;
+# Remove tags that nobody uses
+DELETE FROM tags
+WHERE NOT is_locked
+    AND NOT EXISTS (
+        SELECT 1
+        FROM photo_tags
+        WHERE photo_tags.tag_id = tags.id
+    );
+# Make short rehearsals longer
+UPDATE rehearsals
+SET minutes = minutes + 15
+WHERE ensemble = 'quartet'
+    AND minutes < 60
+    AND held_on > CURRENT_DATE
+RETURNING id, minutes;
+# Take new weights from a delivery
+UPDATE flours
+SET stock_kg = flours.stock_kg + deliveries.kilos
+FROM deliveries
+WHERE deliveries.flour_id = flours.id
+    AND deliveries.id = 55;
+# Correct a spelling everywhere
+UPDATE programmes
+SET title = REPLACE(title, 'Tchaikovski', 'Tchaikovsky')
+WHERE title LIKE '%Tchaikovski%'
+    AND printed_on IS NULL
+RETURNING id, title;
+# Save a page nobody else changed
+UPDATE wiki_pages
+SET body = 'Bring boots and a map.',
+    version = version + 1,
+    edited_at = CURRENT_TIMESTAMP
+WHERE id = 40
+    AND version = 3
+RETURNING version;
+# Clear the stale bread
+DELETE FROM loaves
+WHERE baked_on < CURRENT_DATE
+    AND NOT is_frozen
+    AND shelf IN ('top', 'window')
+RETURNING id, shelf, baked_on;
+# Take the last free place
+UPDATE workshops
+SET places_left = places_left - 1,
+    last_booking_on = CURRENT_DATE
+WHERE id = 21
+    AND places_left > 0
+RETURNING name, places_left;
+# Turn a match around
+UPDATE fixtures
+SET home_team = away_team,
+    away_team = home_team,
+    venue = 'Lakeside'
+WHERE id = 77
+    AND NOT is_played
+RETURNING home_team, away_team, venue;
+# Get the new letter number
+INSERT INTO letters (sender, recipient, written_at)
+VALUES ('Lighthouse', 'Harbour', CURRENT_TIMESTAMP)
+RETURNING id, written_at;
+# Clean a journal in small steps
+DELETE FROM sensor_journal
+WHERE id IN (
+    SELECT id
+    FROM sensor_journal
+    WHERE noted_at < '2026-01-01'
+    ORDER BY noted_at, id
+    FETCH FIRST 1000 ROWS ONLY
+);
+# Hand over a key
+BEGIN;
+UPDATE spare_keys
+SET holder = 'gardener'
+WHERE id = 6;
+INSERT INTO key_history (key_id, holder, since)
+VALUES (6, 'gardener', CURRENT_TIMESTAMP);
+COMMIT;
+# Water the thirsty pots
+UPDATE flower_pots
+SET is_dry = FALSE,
+    litres_given = litres_given + 0.5,
+    watered_on = CURRENT_DATE
+WHERE room = 'hall'
+    AND is_dry;
+# Copy a timetable to Saturday
+INSERT INTO tram_times (line, weekday, leaves_at)
+SELECT line, 6, leaves_at
+FROM tram_times
+WHERE weekday = 5
+    AND line = 4
+    AND leaves_at >= '08:00';
+# Count each visit to a page
+INSERT INTO page_visits (path, visited_on, visits)
+VALUES
+    ('/map', CURRENT_DATE, 1),
+    ('/ferries', CURRENT_DATE, 3)
+ON CONFLICT (path, visited_on) DO UPDATE
+SET visits = page_visits.visits + EXCLUDED.visits;
+# Add a flavour only if missing
+INSERT INTO flavours (name, colour, is_vegan)
+VALUES
+    ('lemon', 'yellow', TRUE),
+    ('hazelnut', 'brown', FALSE),
+    ('pistachio', 'green', FALSE)
+ON CONFLICT (name) DO NOTHING;
+# Swap the bunks of two hikers
+UPDATE hut_bunks
+SET bunk = CASE bunk
+    WHEN 'A1' THEN 'B4'
+    ELSE 'A1'
+END
+WHERE hut_id = 8
+    AND bunk IN ('A1', 'B4');
+# Write down the first moves
+INSERT INTO chess_moves (game_id, turn, white, black)
+VALUES
+    (12, 1, 'e4', 'c5'),
+    (12, 2, 'Nf3', 'd6'),
+    (12, 3, 'd4', 'cxd4'),
+    (12, 4, 'Nxd4', 'Nf6');
+# Decide who may change the map
+CREATE ROLE cartographer;
+GRANT SELECT ON trails TO PUBLIC;
+GRANT SELECT, INSERT, UPDATE ON trails TO cartographer;
+REVOKE UPDATE ON trails FROM trainee;
+# Rename a column and a table
+ALTER TABLE buses
+RENAME COLUMN colour TO line_colour;
+ALTER TABLE buses
+RENAME TO bus_lines;
+# Make an old column compulsory
+UPDATE trams
+SET depot = 'north'
+WHERE depot IS NULL;
+ALTER TABLE trams
+ALTER COLUMN depot SET NOT NULL;
+# Limit the seats of kayaks
+ALTER TABLE kayaks
+ADD CONSTRAINT sensible_seats CHECK (seats BETWEEN 1 AND 4);
+# Keep a summary as a table
+CREATE TABLE pool_summary AS
+SELECT
+    pool,
+    COUNT(DISTINCT swimmer) AS swimmers,
+    SUM(lengths) AS total_lengths
+FROM swims
+GROUP BY pool;
+# Replace a view and its index
+DROP VIEW IF EXISTS fresh_herbs;
+DROP INDEX IF EXISTS herbs_by_name;
+CREATE INDEX herbs_by_jar ON herbs (jar, name);
+CREATE VIEW fresh_herbs AS
+SELECT name, jar
+FROM herbs
+WHERE dried_on IS NULL;
+# Number the rows by themselves
+CREATE TABLE kites (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    maker VARCHAR(80) NOT NULL,
+    wingspan_cm INTEGER NOT NULL,
+    first_flown_on DATE
+);
+# Keep a table with one row
+CREATE TABLE clock_settings (
+    id INTEGER DEFAULT 1 PRIMARY KEY CHECK (id = 1),
+    chimes_at_night BOOLEAN DEFAULT FALSE NOT NULL,
+    minutes_fast INTEGER DEFAULT 0 NOT NULL
+);
+# Hide a join behind a view
+CREATE VIEW beekeeper_hives (name, village, hives) AS
+SELECT beekeepers.name, beekeepers.village, SUM(apiaries.hives)
+FROM beekeepers
+INNER JOIN apiaries ON apiaries.beekeeper_id = beekeepers.id
+GROUP BY beekeepers.id, beekeepers.name, beekeepers.village;
+# Let a column compute itself
+CREATE TABLE carpets (
+    id INTEGER PRIMARY KEY,
+    width_cm INTEGER NOT NULL,
+    length_cm INTEGER NOT NULL,
+    area_cm2 INTEGER
+        GENERATED ALWAYS AS (width_cm * length_cm) STORED
+);
+# Allow one captain per team
+CREATE UNIQUE INDEX one_captain_per_team
+ON rowers (team_id)
+WHERE is_captain;
+# Remove pages with their notebook
+CREATE TABLE notebook_pages (
+    notebook_id INTEGER NOT NULL
+        REFERENCES notebooks (id) ON DELETE CASCADE,
+    page_number INTEGER NOT NULL,
+    content VARCHAR(4000) DEFAULT '' NOT NULL,
+    PRIMARY KEY (notebook_id, page_number)
+);
+# Sell each seat only once
+CREATE TABLE opera_tickets (
+    id INTEGER PRIMARY KEY,
+    show_id INTEGER NOT NULL,
+    seat_row CHAR(1) NOT NULL,
+    seat_number INTEGER NOT NULL,
+    sold_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    UNIQUE (show_id, seat_row, seat_number)
+);
+# Refer to a double key
+CREATE TABLE compost_loads (
+    id INTEGER PRIMARY KEY,
+    garden VARCHAR(40) NOT NULL,
+    plot_number INTEGER NOT NULL,
+    FOREIGN KEY (garden, plot_number)
+        REFERENCES plots (garden, plot_number)
+);
+# Give a rule its own name
+CREATE TABLE kiosks (
+    id INTEGER PRIMARY KEY,
+    square VARCHAR(80) NOT NULL,
+    opens_at TIME NOT NULL,
+    closes_at TIME NOT NULL,
+    CONSTRAINT opens_before_closing CHECK (opens_at < closes_at)
+);
+# Point caves at other caves
+CREATE TABLE caves (
+    id INTEGER PRIMARY KEY,
+    name VARCHAR(80) NOT NULL,
+    reached_from INTEGER REFERENCES caves (id) ON DELETE SET NULL,
+    CHECK (reached_from <> id)
+);
+# Ask for phone or email
+CREATE TABLE contacts (
+    id INTEGER PRIMARY KEY,
+    full_name VARCHAR(120) NOT NULL,
+    phone VARCHAR(20),
+    email VARCHAR(254),
+    CHECK (phone IS NOT NULL OR email IS NOT NULL)
+);
+# Index names without capitals
+CREATE INDEX actors_by_lower_name
+ON actors (LOWER(surname), LOWER(first_name));
+ANALYZE actors;
+# Accept only a few states
+CREATE TABLE repairs (
+    id INTEGER PRIMARY KEY,
+    bicycle VARCHAR(80) NOT NULL,
+    state VARCHAR(10) DEFAULT 'waiting' NOT NULL
+        CHECK (state IN ('waiting', 'started', 'ready'))
+);
+# Check the shape of a code
+CREATE TABLE seed_packets (
+    code CHAR(6) PRIMARY KEY,
+    weight_grams INTEGER NOT NULL CHECK (weight_grams > 0),
+    CHECK (code LIKE '__-___' AND code = UPPER(code))
+);
+# Find puzzles nobody has borrowed
+SELECT title, pieces
+FROM puzzles
+WHERE id NOT IN (
+    SELECT puzzle_id
+    FROM puzzle_loans
+    WHERE puzzle_id IS NOT NULL
+)
+ORDER BY pieces DESC;
+# Count down for a rocket
+WITH RECURSIVE countdown (seconds) AS (
+    VALUES (10)
+    UNION ALL
+    SELECT seconds - 1
+    FROM countdown
+    WHERE seconds > 0
+)
+SELECT seconds
+FROM countdown;
+# Follow a stream to the sea
+WITH RECURSIVE course AS (
+    SELECT id, name, flows_into FROM streams WHERE name = 'Brook'
+    UNION ALL
+    SELECT streams.id, streams.name, streams.flows_into
+    FROM streams
+    INNER JOIN course ON streams.id = course.flows_into
+)
+SELECT name FROM course;
+# Count every part of a clock
+WITH RECURSIVE pieces (name, quantity) AS (
+    SELECT name, quantity FROM parts WHERE part_of = 'clock'
+    UNION ALL
+    SELECT parts.name, parts.quantity * pieces.quantity
+    FROM parts INNER JOIN pieces ON parts.part_of = pieces.name
+)
+SELECT name, SUM(quantity) AS total FROM pieces GROUP BY name;
+# Name the steps of a question
+WITH monthly_rain AS (
+    SELECT month, SUM(millimetres) AS total
+    FROM rain_days
+    GROUP BY month
+), wettest AS (
+    SELECT MAX(total) AS total FROM monthly_rain
+)
+SELECT monthly_rain.month
+FROM monthly_rain INNER JOIN wettest USING (total);
+# Find gifts that outweigh all others
+SELECT gifts.donor, gifts.amount, totals.amount AS of_total
+FROM gifts
+INNER JOIN (
+    SELECT library, SUM(amount) AS amount
+    FROM gifts
+    GROUP BY library
+) AS totals ON totals.library = gifts.library
+WHERE gifts.amount * 2 > totals.amount;
+# Find who has seen every film
+SELECT name
+FROM viewers
+WHERE NOT EXISTS (
+    SELECT 1 FROM cycle_films
+    WHERE NOT EXISTS (
+        SELECT 1 FROM viewings
+        WHERE film_id = cycle_films.id AND viewer_id = viewers.id
+    )
+);
+# Beat the average of your group
+SELECT name, age_group, seconds
+FROM sprinters
+WHERE seconds < (
+    SELECT AVG(peers.seconds)
+    FROM sprinters AS peers
+    WHERE peers.age_group = sprinters.age_group
+)
+ORDER BY age_group, seconds;
+# Find gaps in the raffle numbers
+SELECT number + 1 AS missing_from
+FROM raffle_tickets
+WHERE number < (SELECT MAX(number) FROM raffle_tickets)
+    AND NOT EXISTS (
+        SELECT 1
+        FROM raffle_tickets AS next_ticket
+        WHERE next_ticket.number = raffle_tickets.number + 1
+    )
+ORDER BY number;
+# Keep the limits in one place
+WITH limits AS (
+    SELECT 21.5 AS target, 2.0 AS margin
+)
+SELECT greenhouses.name, greenhouses.celsius
+FROM greenhouses
+CROSS JOIN limits
+WHERE ABS(greenhouses.celsius - limits.target) > limits.margin;
+# Write full folder paths
+WITH RECURSIVE paths (id, path) AS (
+    SELECT id, CAST(name AS TEXT) FROM folders
+    WHERE parent_id IS NULL
+    UNION ALL
+    SELECT folders.id, paths.path || '/' || folders.name
+    FROM folders
+    INNER JOIN paths ON folders.parent_id = paths.id
+)
+SELECT path FROM paths ORDER BY path;
+# Match pairs against a list
+SELECT athlete, event, games_year
+FROM medals
+WHERE (event, games_year) IN (
+    SELECT event, games_year
+    FROM records
+    WHERE is_world_record
+)
+ORDER BY games_year, event;
+# Find villages within two hops
+WITH RECURSIVE reached (village, hops) AS (
+    VALUES ('Arco', 0)
+    UNION
+    SELECT roads.end_village, reached.hops + 1
+    FROM roads
+    INNER JOIN reached ON reached.village = roads.start_village
+    WHERE reached.hops < 2
+)
+SELECT village, MIN(hops) AS hops FROM reached GROUP BY village;
+# Find orchards with ripe pears
+SELECT name, village
+FROM orchards
+WHERE EXISTS (
+    SELECT 1
+    FROM fruit_trees
+    WHERE fruit_trees.orchard_id = orchards.id
+        AND fruit_trees.fruit = 'pear'
+        AND fruit_trees.is_ripe
+);
+# List the stops after the harbour
+SELECT stop_order, stop_name
+FROM route_stops
+WHERE route = 9
+    AND stop_order > (
+        SELECT stop_order
+        FROM route_stops
+        WHERE route = 9 AND stop_name = 'Harbour'
+    )
+ORDER BY stop_order;
+# See how much thread is left
+SELECT colour, metres - COALESCE((
+    SELECT SUM(sewing_jobs.metres)
+    FROM sewing_jobs
+    WHERE sewing_jobs.spool_id = spools.id
+), 0) AS metres_left
+FROM spools
+ORDER BY metres_left;
+# Find the heaviest pumpkin
+SELECT grower, kilos
+FROM pumpkins
+WHERE fair_year = 2026
+    AND kilos = (
+        SELECT MAX(kilos)
+        FROM pumpkins
+        WHERE fair_year = 2026
+    );
+# Count the keys beside each lock
+SELECT
+    door,
+    (
+        SELECT COUNT(*)
+        FROM door_keys
+        WHERE door_keys.lock_id = locks.id
+    ) AS key_count
+FROM locks
+ORDER BY key_count, door;
+# Write the first Fibonacci numbers
+WITH RECURSIVE fibonacci (step, term, next_term) AS (
+    VALUES (1, 0, 1)
+    UNION ALL
+    SELECT step + 1, next_term, term + next_term
+    FROM fibonacci
+    WHERE step < 15
+)
+SELECT step, term FROM fibonacci;
+# Find an average of counts
+SELECT ROUND(AVG(daily.ascents), 1) AS ascents_per_day
+FROM (
+    SELECT climbed_on, COUNT(*) AS ascents
+    FROM wall_climbs
+    WHERE climbed_on >= '2026-01-01'
+    GROUP BY climbed_on
+) AS daily;
+# Compare a voice with the others
+SELECT
+    singer,
+    decibels - AVG(decibels) OVER (
+        ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+        EXCLUDE CURRENT ROW
+    ) AS louder_by
+FROM choir_levels
+ORDER BY louder_by DESC;
+# Find the end of every chapter
+SELECT DISTINCT
+    chapter,
+    LAST_VALUE(line) OVER (
+        PARTITION BY chapter
+        ORDER BY line_number
+        ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING
+    ) AS last_line
+FROM chapter_lines;
+# Compare a cake with its kind
+SELECT
+    name,
+    kind,
+    minutes - AVG(minutes) OVER (PARTITION BY kind) AS difference
+FROM cakes
+ORDER BY kind, difference DESC;
+# Fill the water tanks
+SELECT
+    tank,
+    filled_at,
+    SUM(litres) OVER (
+        PARTITION BY tank ORDER BY filled_at
+        ROWS UNBOUNDED PRECEDING
+    ) AS litres_so_far
+FROM refills
+ORDER BY tank, filled_at;
+# Rank divers and respect ties
+SELECT
+    RANK() OVER (ORDER BY points DESC) AS place,
+    diver,
+    points
+FROM dives
+ORDER BY place, diver;
+# Split the runners into four waves
+SELECT
+    bib,
+    expected_minutes,
+    NTILE(4) OVER (ORDER BY expected_minutes, bib) AS wave
+FROM marathon_runners
+WHERE expected_minutes IS NOT NULL
+ORDER BY wave, bib;
+# Measure the gap to the leader
+SELECT
+    rider,
+    seconds - FIRST_VALUE(seconds) OVER (
+        ORDER BY seconds
+    ) AS seconds_behind
+FROM cyclists
+WHERE stage = 3
+ORDER BY seconds_behind, rider;
+# Follow a record as it grows
+SELECT
+    jumped_on,
+    athlete,
+    centimetres,
+    MAX(centimetres) OVER (
+        ORDER BY jumped_on ROWS UNBOUNDED PRECEDING
+    ) AS record_so_far
+FROM long_jumps
+ORDER BY jumped_on;
+# Hand out medals without gaps
+SELECT athlete, metres, medal
+FROM (
+    SELECT athlete, metres, DENSE_RANK() OVER (
+        ORDER BY metres DESC
+    ) AS medal
+    FROM throwers
+) AS ranked
+WHERE medal <= 3
+ORDER BY medal, athlete;
+# Smooth the tide levels
+SELECT
+    measured_at,
+    ROUND(AVG(centimetres) OVER (
+        ORDER BY measured_at
+        ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING
+    ), 1) AS smooth_level
+FROM tide_levels
+ORDER BY measured_at;
+# Show two jams per fruit
+WITH placed AS (
+    SELECT fruit, maker, votes, ROW_NUMBER() OVER (
+        PARTITION BY fruit ORDER BY votes DESC, maker
+    ) AS place
+    FROM jams
+)
+SELECT fruit, maker, votes
+FROM placed
+WHERE place <= 2;
+# Notice when the wind turns
+SELECT noted_at, direction
+FROM (
+    SELECT noted_at, direction, LAG(direction) OVER (
+        ORDER BY noted_at
+    ) AS direction_before
+    FROM wind_log
+) AS changes
+WHERE direction <> direction_before
+ORDER BY noted_at;
+# Give a window its own name
+SELECT
+    lane,
+    swimmer,
+    MIN(seconds) OVER by_lane AS best,
+    MAX(seconds) OVER by_lane AS slowest,
+    COUNT(*) OVER by_lane AS swims
+FROM pool_times
+WINDOW by_lane AS (PARTITION BY lane)
+ORDER BY lane, swimmer;
+# Measure hotel nights against last year
+SELECT
+    month_start,
+    nights,
+    nights - LAG(nights, 12) OVER (
+        ORDER BY month_start
+    ) AS more_than_last_year
+FROM hotel_nights
+ORDER BY month_start DESC
+FETCH FIRST 12 ROWS ONLY;
+# Show how many results there are
+SELECT
+    title,
+    COUNT(*) OVER () AS total_found
+FROM folk_songs
+WHERE village = 'Arco'
+ORDER BY title
+FETCH FIRST 2 ROWS ONLY;
+# Number the scenes of a play
+SELECT
+    ROW_NUMBER() OVER (ORDER BY starts_on_page) AS scene_number,
+    title,
+    starts_on_page
+FROM scenes
+ORDER BY scene_number;
+# Find the longest runs of practice
+WITH marked AS (
+    SELECT day_number, day_number - ROW_NUMBER() OVER (
+        ORDER BY day_number
+    ) AS run_id
+    FROM practice_days
+)
+SELECT MIN(day_number) AS first_day, COUNT(*) AS days
+FROM marked
+GROUP BY run_id ORDER BY days DESC;
+# See when the next tram comes
+SELECT
+    stop_name,
+    tram,
+    calls_at,
+    LEAD(calls_at) OVER (
+        PARTITION BY stop_name ORDER BY calls_at
+    ) AS next_call
+FROM tram_calls
+ORDER BY stop_name, calls_at;
+# Place each tower among the others
+SELECT
+    name,
+    height_m,
+    100 * PERCENT_RANK() OVER (ORDER BY height_m) AS taller_than
+FROM towers
+ORDER BY height_m DESC;
+# Cover most of the bakery sales
+SELECT
+    name,
+    sold,
+    ROUND(100.0 * SUM(sold) OVER (ORDER BY sold DESC, name)
+        / SUM(sold) OVER (), 1) AS percent_covered
+FROM pastries
+ORDER BY sold DESC, name;

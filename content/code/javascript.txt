@@ -359,3 +359,1240 @@ const entities = {
 };
 const escapeHtml = (text) =>
   text.replace(/[&<>"']/g, (symbol) => entities[symbol]);
+# Count the vowels of a verse
+const vowels = "aeiou";
+function countVowels(verse) {
+  let count = 0;
+  for (const letter of verse.toLowerCase()) {
+    if (vowels.includes(letter)) count += 1;
+  }
+  return count;
+}
+# Hide a card number
+function maskCard(cardNumber) {
+  const digits = cardNumber.replaceAll(" ", "");
+  const lastFour = digits.slice(-4);
+  return lastFour.padStart(digits.length, "*");
+}
+# Find the type of a file
+function extensionOf(fileName) {
+  const dot = fileName.lastIndexOf(".");
+  if (dot < 1) return "";
+  return fileName.slice(dot + 1).toLowerCase();
+}
+# Shorten a long title
+function shortenTitle(title, limit = 40) {
+  if (title.length <= limit) return title;
+  const start = title.slice(0, limit - 3);
+  return start.trimEnd() + "...";
+}
+# Label for a jam jar
+const fruit = "apricot";
+const year = 2031;
+const label = fruit.toUpperCase() + " JAM " + year;
+console.log(label);
+console.log("-".repeat(label.length));
+# Check a locker code
+const lockerCode = /^[A-F]\d{3}$/;
+function isLockerCode(text) {
+  const code = text.trim().toUpperCase();
+  return lockerCode.test(code);
+}
+console.log(isLockerCode(" c204 "));
+# Mark a searched word
+function markWord(sentence, word) {
+  const pattern = new RegExp(RegExp.escape(word), "gi");
+  return sentence.replace(pattern, "**$&**");
+}
+console.log(markWord("Owls hunt at night", "owl"));
+# Write a secret letter
+function caesar(text, shift) {
+  return text.replace(/[a-z]/g, (letter) => {
+    const place = letter.charCodeAt(0) - 97 + shift;
+    return String.fromCharCode((place % 26) + 97);
+  });
+}
+console.log(caesar("meet me at the mill", 3));
+# Spot a palindrome
+function isPalindrome(phrase) {
+  const letters = phrase.toLowerCase().replaceAll(" ", "");
+  const reversed = [...letters].reverse().join("");
+  return letters === reversed;
+}
+# Collect the hashtags
+function hashtags(caption) {
+  const found = caption.matchAll(/#(\w+)/g);
+  return Array.from(found, ([, tag]) => tag.toLowerCase());
+}
+console.log(hashtags("Snow on the pass #Alps #winter"));
+# Choose between a and an
+function withArticle(noun) {
+  const first = noun.at(0).toLowerCase();
+  const article = "aeiou".includes(first) ? "an" : "a";
+  return article + " " + noun;
+}
+console.log(withArticle("owl"), "and", withArticle("fox"));
+# Initials of a full name
+function initials(fullName) {
+  const words = fullName.trim().split(/\s+/);
+  const letters = words.map((word) => word[0].toUpperCase());
+  return letters.join("");
+}
+# Print a ferry ticket
+function ferryTicket({ port, island, deck, seat }) {
+  const route = `From ${port} to ${island}`;
+  const place = `deck ${deck}, seat ${seat}`;
+  return route + ", " + place;
+}
+# Read a match result
+const row = "Falcons; Herons; 3; 1";
+const cells = row.split(";").map((cell) => cell.trim());
+const [home, away, ...goals] = cells;
+const [scored, conceded] = goals.map(Number);
+console.log(home, "beat", away, "by", scored - conceded);
+# Fill in a party invitation
+const invitation = "Dear {guest}, come at {hour} with {gift}.";
+function fillIn(text, values) {
+  return text.replace(/\{(\w+)\}/g, (blank, name) => {
+    return values[name] ?? blank;
+  });
+}
+console.log(fillIn(invitation, { guest: "Olga", hour: "8" }));
+# Align a train timetable
+const departures = [
+  ["Genoa", "7:05"],
+  ["Bologna", "12:40"],
+];
+for (const [city, time] of departures) {
+  console.log(city.padEnd(12, ".") + time.padStart(6));
+}
+# Squeeze repeated letters
+const squeeze = (text) =>
+  text.replace(/(.)\1+/g, (run, letter) => letter + run.length);
+const stretch = (text) =>
+  text.replace(/(\D)(\d+)/g, (_, letter, n) => letter.repeat(n));
+console.log(squeeze("brrrr"), stretch("zo4m"));
+# Draw a frame around a title
+function framed(title) {
+  const edge = "+" + "-".repeat(title.length + 2) + "+";
+  return `${edge}\n| ${title} |\n${edge}`;
+}
+console.log(framed("Tonight: Hamlet"));
+# Tidy up a pasted recipe
+function tidyLines(recipe) {
+  return recipe
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "")
+    .join("\n");
+}
+# Send a message in Morse
+const morse = { e: ".", o: "---", s: "...", t: "-" };
+function toMorse(word) {
+  const letters = [...word.toLowerCase()];
+  return letters.map((letter) => morse[letter]).join(" ");
+}
+console.log(toMorse("SOS"));
+# Running total of the rain
+function runningTotal(readings) {
+  let total = 0;
+  return readings.map((millimetres) => {
+    total += millimetres;
+    return total;
+  });
+}
+# Average of the votes
+function average(votes) {
+  if (votes.length === 0) return 0;
+  let sum = 0;
+  for (const vote of votes) sum += vote;
+  return sum / votes.length;
+}
+# Rank a football table
+function rankTeams(teams) {
+  return teams.toSorted((a, b) => {
+    if (a.points !== b.points) return b.points - a.points;
+    return b.goalDifference - a.goalDifference;
+  });
+}
+# Find the hottest day
+const temperatures = [21, 24, 19, 27, 25, 22, 20];
+const hottest = Math.max(...temperatures);
+const day = temperatures.indexOf(hottest) + 1;
+console.log("Day", day, "reached", hottest, "degrees");
+# Separate ripe from unripe
+function partition(items, test) {
+  const [passed, failed] = [[], []];
+  for (const item of items) {
+    const pile = test(item) ? passed : failed;
+    pile.push(item);
+  }
+  return [passed, failed];
+}
+# Smooth a nervous barometer
+function smooth(values, width = 3) {
+  return values.slice(width - 1).map((_, index) => {
+    const nearby = values.slice(index, index + width);
+    return nearby.reduce((sum, value) => sum + value) / width;
+  });
+}
+# Line up at the bakery
+const queue = ["Marta", "Oscar", "Irene"];
+queue.push("Dario");
+const served = queue.shift();
+console.log(served, "gets the last bun");
+console.log("Still waiting:", queue.length);
+# Plan every match
+function allMatches(teams) {
+  return teams.flatMap((home, index) => {
+    const rivals = teams.slice(index + 1);
+    return rivals.map((away) => ({ home, away }));
+  });
+}
+# Are all the sailors aboard
+const crew = [
+  { name: "Astrid", aboard: true },
+  { name: "Pavel", aboard: false },
+];
+const ready = crew.every((sailor) => sailor.aboard);
+const late = crew.find((sailor) => !sailor.aboard);
+console.log(ready ? "Set sail" : "Wait for " + late.name);
+# Follow the level of a river
+const levels = [2.1, 2.4, 2.2, 3.5];
+const changes = levels
+  .slice(1)
+  .map((level, index) => level - levels[index]);
+const steepest = Math.max(...changes);
+console.log("Rose by", steepest.toFixed(1), "metres in a day");
+# Change a playlist safely
+const playlist = ["Prelude", "Nocturne", "Waltz", "March"];
+const shorter = playlist.toSpliced(1, 1);
+const renamed = playlist.with(0, "Overture");
+console.log(shorter.join(", "));
+console.log(renamed.join(", "));
+# Rotate the kitchen duty
+function rotateDuty(names, weeks) {
+  const start = weeks % names.length;
+  return [...names.slice(start), ...names.slice(0, start)];
+}
+console.log(rotateDuty(["Ines", "Karl", "Tomas"], 4));
+# Find the missing pages
+function missingPages(pages) {
+  const last = Math.max(...pages);
+  const every = Array.from({ length: last }, (_, i) => i + 1);
+  return every.filter((page) => !pages.includes(page));
+}
+# Catch the last night bus
+const buses = ["21:10", "22:25", "23:40"];
+const lastBus = buses.at(-1);
+const calmBus = buses.findLast((time) => time < "23:00");
+console.log("Run for the", lastBus);
+console.log("Or stroll to the", calmBus);
+# Deal cards around the table
+function deal(deck, players) {
+  const hands = Array.from({ length: players }, () => []);
+  deck.forEach((card, turn) => {
+    hands[turn % players].push(card);
+  });
+  return hands;
+}
+# Match runners and times
+const runners = ["Lia", "Bruno", "Nora"];
+const times = [312, 298, 305];
+const results = runners.map((name, lane) => [name, times[lane]]);
+results.sort(([, first], [, second]) => first - second);
+const podium = results.map(([name]) => name);
+# Seats still free tonight
+const seats = [
+  { row: "C", number: 12, taken: true },
+  { row: "C", number: 13, taken: false },
+  { row: "F", number: 2, taken: false },
+];
+const free = seats.filter((seat) => !seat.taken);
+console.log(free.map((seat) => seat.row + seat.number));
+# Read out a nested menu
+const menu = ["Soup", ["Rice", ["Peas", "Mint"]], ["Cake"]];
+const dishes = menu.flat(Infinity);
+for (const [index, dish] of dishes.entries()) {
+  console.log(index + 1, dish);
+}
+# Plant a square garden
+const garden = Array.from({ length: 4 }, () => Array(4).fill("."));
+garden[1][2] = "rose";
+garden[3][0] = "fern";
+for (const row of garden) {
+  console.log(row.map((spot) => spot.padEnd(4)).join(" "));
+}
+# Turn rows into columns
+const transpose = (grid) =>
+  grid[0].map((_, column) => grid.map((row) => row[column]));
+const quilt = [
+  ["red", "blue"],
+  ["grey", "pink"],
+];
+console.log(transpose(quilt)[1]);
+# See which answers changed
+function changedAnswers(before, after) {
+  const questions = Object.keys(after);
+  return questions.filter(
+    (question) => !Object.is(before[question], after[question]),
+  );
+}
+# Rules that nobody can bend
+const rules = Object.freeze({ players: 4, rounds: 10 });
+const quickGame = { ...rules, rounds: 3 };
+quickGame.players = 2;
+console.log(Object.isFrozen(rules), rules.players);
+console.log(Object.isFrozen(quickGame), quickGame.players);
+# Take stock of a toolbox
+const toolbox = { hammer: 1, screws: 120, clamps: 4 };
+let pieces = 0;
+for (const [tool, amount] of Object.entries(toolbox)) {
+  console.log(tool, "x", amount);
+  pieces += amount;
+}
+# Complete a campsite booking
+function completeBooking(booking) {
+  booking.tents ??= 1;
+  booking.electricity ??= true;
+  booking.pitch ||= "any";
+  return booking;
+}
+console.log(completeBooking({ tents: 0, pitch: "" }));
+# Repaint a bicycle
+const bicycle = { color: "green", gears: 7, bell: true };
+const repainted = { ...bicycle, color: "yellow" };
+const { bell, ...withoutBell } = repainted;
+console.log(bicycle.color, withoutBell, bell);
+# Forget the oldest page
+function rememberPage(visits, page, limit = 50) {
+  visits.delete(page);
+  visits.set(page, Date.now());
+  if (visits.size > limit) {
+    const [oldest] = visits.keys();
+    visits.delete(oldest);
+  }
+}
+# Find the platform of a ticket
+function platformOf(ticket) {
+  const nextStop = ticket.train?.stops?.[0];
+  return nextStop?.platform ?? "not announced yet";
+}
+console.log(platformOf({ train: { stops: [] } }));
+# Key cupboard of a hotel
+const borrowed = new Map();
+borrowed.set(101, "Reception");
+borrowed.set(204, "Cleaning");
+borrowed.delete(101);
+for (const [room, holder] of borrowed) {
+  console.log("Room", room, "is with", holder);
+}
+# Thermostat with two scales
+const thermostat = {
+  celsius: 20,
+  get fahrenheit() {
+    return this.celsius * 1.8 + 32;
+  },
+  set fahrenheit(degrees) {
+    this.celsius = (degrees - 32) / 1.8;
+  },
+};
+# Rewrite a melody on a copy
+const melody = {
+  title: "Evening",
+  notes: [{ pitch: "A", beats: 2 }],
+};
+const variation = structuredClone(melody);
+variation.notes[0].beats = 4;
+console.log(melody.notes[0].beats);
+# Add up the league points
+const worth = { W: 3, D: 1, L: 0 };
+const season = { Herons: "WDW", Foxes: "LLW" };
+const standings = {};
+for (const [team, games] of Object.entries(season)) {
+  standings[team] = 0;
+  for (const game of games) standings[team] += worth[game];
+}
+# Keep only the public fields
+function pick(source, names) {
+  const entries = names.map((name) => [name, source[name]]);
+  return Object.fromEntries(entries);
+}
+const actor = { stage: "Lola", role: "Queen", salary: 900 };
+console.log(pick(actor, ["stage", "role"]));
+# Private notes about plants
+const notes = new WeakMap();
+const notesOn = (plant) => notes.get(plant) ?? [];
+function annotate(plant, note) {
+  notes.set(plant, [...notesOn(plant), note]);
+}
+const fern = { name: "Fern" };
+annotate(fern, "Likes the shade");
+# Languages two sailors share
+const captain = new Set(["Greek", "Danish", "Welsh"]);
+const cook = new Set(["Danish", "Basque", "Greek"]);
+const shared = captain.intersection(cook);
+const spoken = captain.union(cook);
+console.log([...shared].join(" and "), spoken.size);
+# Connect the metro stops
+const network = new Map();
+function connect(from, to) {
+  if (!network.has(from)) network.set(from, new Set());
+  if (!network.has(to)) network.set(to, new Set());
+  network.get(from).add(to);
+  network.get(to).add(from);
+}
+connect("Harbour", "Market");
+# Air out a greenhouse
+const greenhouse = {
+  door: "closed",
+  degrees: 31,
+  airOut() {
+    this.door = "open";
+    this.degrees -= 6;
+  },
+};
+greenhouse.airOut();
+# Mix two sets of preferences
+function mergePreferences(base, changes) {
+  return {
+    ...base,
+    ...changes,
+    colors: { ...base.colors, ...changes.colors },
+  };
+}
+# Doorman with a guest list
+const guests = new Set(["Clara", "Hugo"]);
+guests.add("Selma");
+guests.add("Hugo");
+guests.delete("Clara");
+console.log("Expected:", guests.size);
+console.log("Hugo may enter:", guests.has("Hugo"));
+# Look up a book by code
+const books = [
+  { code: "N12", title: "Winter Birds" },
+  { code: "P07", title: "Salt and Stone" },
+];
+const byCode = new Map(books.map((book) => [book.code, book]));
+console.log(byCode.get("P07").title);
+# Most borrowed instruments
+const loans = new Map([
+  ["violin", 14],
+  ["oboe", 3],
+  ["cello", 9],
+]);
+const ranking = [...loans].sort(([, a], [, b]) => b - a);
+const favourites = ranking.slice(0, 2).map(([name]) => name);
+# Show the reading progress
+const page = document.documentElement;
+const progress = document.querySelector("progress");
+window.addEventListener("scroll", () => {
+  const distance = page.scrollHeight - page.clientHeight;
+  progress.value = page.scrollTop / distance;
+});
+# Tell when the network is gone
+const banner = document.querySelector("#offline");
+function updateBanner() {
+  banner.hidden = navigator.onLine;
+}
+window.addEventListener("online", updateBanner);
+window.addEventListener("offline", updateBanner);
+updateBanner();
+# Adapt the menu to the screen
+const wideScreen = window.matchMedia("(min-width: 60rem)");
+const menu = document.querySelector("nav details");
+function arrangeMenu() {
+  menu.open = wideScreen.matches;
+}
+wideScreen.addEventListener("change", arrangeMenu);
+arrangeMenu();
+# Count the letters left
+const postcard = document.querySelector("textarea");
+const lettersLeft = document.querySelector("output");
+postcard.addEventListener("input", () => {
+  lettersLeft.value = postcard.maxLength - postcard.textLength;
+});
+# Pin postcards from a template
+const template = document.querySelector("#postcard");
+function pinPostcard(wall, town) {
+  const card = template.content.cloneNode(true);
+  card.querySelector("h2").textContent = town;
+  wall.append(card);
+}
+# Fit a drawing to its box
+const drawing = document.querySelector("canvas");
+const observer = new ResizeObserver(([entry]) => {
+  const { width, height } = entry.contentRect;
+  drawing.width = width;
+  drawing.height = height;
+  paintHarbour(drawing);
+});
+observer.observe(drawing);
+# Copy a link with a click
+const copyButton = document.querySelector("#copy-link");
+copyButton.addEventListener("click", async () => {
+  await navigator.clipboard.writeText(location.href);
+  copyButton.textContent = "Copied";
+});
+# Add a river to a table
+function addRiver(table, river) {
+  const row = table.insertRow();
+  row.insertCell().textContent = river.name;
+  row.insertCell().textContent = river.length + " km";
+}
+# Check the dates of a stay
+const from = document.querySelector("#from");
+const to = document.querySelector("#to");
+function checkDates() {
+  const wrong = to.value <= from.value;
+  to.setCustomValidity(wrong ? "Stay at least a night" : "");
+}
+from.addEventListener("input", checkDates);
+to.addEventListener("input", checkDates);
+# Filter a list of birds
+const filter = document.querySelector("#filter");
+const birds = document.querySelectorAll("#birds li");
+filter.addEventListener("input", () => {
+  const typed = filter.value.toLowerCase();
+  for (const bird of birds) {
+    const name = bird.textContent.toLowerCase();
+    bird.hidden = !name.includes(typed);
+  }
+});
+# Preview a chosen photo
+const picker = document.querySelector("input[type=file]");
+const preview = document.querySelector("img.preview");
+picker.addEventListener("change", () => {
+  const [photo] = picker.files;
+  if (!photo) return;
+  URL.revokeObjectURL(preview.src);
+  preview.src = URL.createObjectURL(photo);
+});
+# Write the menu of the day
+function showDishes(list, dishes) {
+  const items = dishes.map((dish) => {
+    const item = document.createElement("li");
+    item.textContent = dish;
+    return item;
+  });
+  list.replaceChildren(...items);
+}
+# Drop a card into a basket
+const basket = document.querySelector(".basket");
+basket.addEventListener("dragover", (event) => {
+  event.preventDefault();
+});
+basket.addEventListener("drop", (event) => {
+  event.preventDefault();
+  const id = event.dataTransfer.getData("text/plain");
+  basket.append(document.getElementById(id));
+});
+# Announce a goal to the page
+function announceGoal(team, minute) {
+  const detail = { team, minute };
+  document.dispatchEvent(new CustomEvent("goal", { detail }));
+}
+document.addEventListener("goal", ({ detail }) => {
+  console.log(detail.team, "scored at", detail.minute);
+});
+# Focus the search with a key
+const search = document.querySelector("input[type=search]");
+document.addEventListener("keydown", (event) => {
+  const typing = event.target.closest("input, textarea");
+  if (event.key !== "/" || typing) return;
+  event.preventDefault();
+  search.focus();
+});
+# Warn before leaving the page
+let unsaved = false;
+document.addEventListener("input", () => {
+  unsaved = true;
+});
+window.addEventListener("beforeunload", (event) => {
+  if (unsaved) event.preventDefault();
+});
+# Ask before leaving a game
+const question = document.querySelector("dialog");
+const exit = document.querySelector("#exit");
+exit.addEventListener("click", () => question.showModal());
+question.addEventListener("close", () => {
+  if (question.returnValue === "yes") leaveGame();
+});
+# Go back without reloading
+window.addEventListener("popstate", ({ state }) => {
+  showRoom(state?.room ?? "entrance");
+});
+function openRoom(room) {
+  const address = "?room=" + encodeURIComponent(room);
+  history.pushState({ room }, "", address);
+  showRoom(room);
+}
+# Play a drum kit with keys
+const drums = { a: "kick", s: "snare", d: "cymbal" };
+window.addEventListener("keydown", ({ key, repeat }) => {
+  if (repeat || !Object.hasOwn(drums, key)) return;
+  const sound = document.getElementById(drums[key]);
+  sound.currentTime = 0;
+  sound.play();
+});
+# Colour the stars of a review
+const stars = [...document.querySelectorAll("button.star")];
+stars.forEach((star, position) => {
+  star.addEventListener("click", () => {
+    stars.forEach((other, index) => {
+      other.classList.toggle("gold", index <= position);
+    });
+  });
+});
+# Convert miles to kilometres
+const kilometresPerMile = 1.609344;
+function toKilometres(miles) {
+  return miles * kilometresPerMile;
+}
+console.log(toKilometres(26.2).toFixed(1));
+# Work out a tree's age
+function ageOn(planted, today) {
+  const years = today.getFullYear() - planted.getFullYear();
+  const birthday = new Date(planted);
+  birthday.setFullYear(today.getFullYear());
+  return today < birthday ? years - 1 : years;
+}
+# Split the dinner bill
+function splitBill(totalCents, people) {
+  const share = Math.ceil(totalCents / people);
+  return (share / 100).toFixed(2);
+}
+console.log("Each one pays", splitBill(9450, 4));
+# Count the days of a month
+function daysInMonth(year, month) {
+  const lastDay = new Date(year, month, 0);
+  return lastDay.getDate();
+}
+console.log("February 2032:", daysInMonth(2032, 2));
+# Wait for the Friday market
+function nextFriday(today) {
+  const friday = new Date(today);
+  const daysLeft = (12 - today.getDay()) % 7 || 7;
+  friday.setDate(today.getDate() + daysLeft);
+  return friday;
+}
+# One moment in two cities
+const concert = new Date("2031-03-08T18:30:00Z");
+for (const timeZone of ["Asia/Tokyo", "Africa/Nairobi"]) {
+  const options = { timeZone, timeStyle: "short" };
+  const time = concert.toLocaleTimeString("en-GB", options);
+  console.log(timeZone, time);
+}
+# Is it a prime number
+function isPrime(number) {
+  if (number < 2) return false;
+  for (let divisor = 2; divisor ** 2 <= number; divisor++) {
+    if (number % divisor === 0) return false;
+  }
+  return true;
+}
+# Keep a volume within limits
+function clamp(value, lowest, highest) {
+  return Math.min(Math.max(value, lowest), highest);
+}
+const volume = clamp(130, 0, 100);
+const balance = clamp(-0.4, -1, 1);
+console.log(volume, balance);
+# Grains on a chessboard
+const squares = 64n;
+const grains = 2n ** squares - 1n;
+const perSack = 1_000_000n;
+console.log(grains.toLocaleString("en"), "grains of rice");
+console.log((grains / perSack).toLocaleString("en"), "sacks");
+# Shorten very big numbers
+const compact = new Intl.NumberFormat("en", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+console.log(compact.format(1250), "steps");
+console.log(compact.format(8400000), "stars");
+# Print the days of a fair
+const fair = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
+const opening = new Date(Date.UTC(2031, 4, 9));
+const closing = new Date(Date.UTC(2031, 4, 12));
+console.log(fair.formatRange(opening, closing));
+# Hours on a Roman clock
+const numerals = { X: 10, IX: 9, V: 5, IV: 4, I: 1 };
+function toRoman(hour) {
+  let roman = "";
+  for (const [letters, value] of Object.entries(numerals)) {
+    roman += letters.repeat(Math.floor(hour / value));
+    hour %= value;
+  }
+  return roman;
+}
+# Length of a track
+function trackLength(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  const rest = String(seconds % 60).padStart(2, "0");
+  return minutes + ":" + rest;
+}
+console.log([187, 242, 65].map(trackLength).join(" - "));
+# Read a row of switches
+const switches = "10110";
+const value = Number.parseInt(switches, 2);
+const back = value.toString(2).padStart(8, "0");
+const third = (value >> 2) & 1;
+console.log(value, back, third === 1 ? "on" : "off");
+# Join ingredients in Italian
+const ingredients = ["pane", "olio", "sale"];
+const list = new Intl.ListFormat("it", {
+  style: "long",
+  type: "conjunction",
+});
+console.log("Servono " + list.format(ingredients));
+# Read a number from a field
+function readQuantity(text) {
+  const quantity = Number(text.replace(",", "."));
+  if (text.trim() === "" || Number.isNaN(quantity)) {
+    return null;
+  }
+  return quantity;
+}
+# Say how long ago
+const relative = new Intl.RelativeTimeFormat("en", {
+  numeric: "auto",
+});
+console.log("Watered", relative.format(-1, "day"));
+console.log("Pruned", relative.format(-3, "week"));
+# Throw three dice
+function rollDie(sides = 6) {
+  return Math.floor(Math.random() * sides) + 1;
+}
+const dice = [rollDie(), rollDie(), rollDie()];
+const sum = dice.reduce((total, die) => total + die, 0);
+console.log(dice.join(" + "), "=", sum);
+# Name the wind
+const winds = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+function windName(degrees) {
+  const index = Math.round(degrees / 45) % winds.length;
+  return winds[index];
+}
+console.log(windName(230), windName(350));
+# First, second and third place
+const rules = new Intl.PluralRules("en", { type: "ordinal" });
+const endings = { one: "st", two: "nd", few: "rd", other: "th" };
+const ordinal = (place) => place + endings[rules.select(place)];
+console.log([1, 2, 3, 11, 22].map(ordinal).join(", "));
+# Let passengers board a ferry
+class Ferry {
+  freeSeats = 120;
+  board(passengers) {
+    if (passengers > this.freeSeats) return false;
+    this.freeSeats -= passengers;
+    return true;
+  }
+}
+# Build a temperature two ways
+class Temperature {
+  constructor(celsius) {
+    this.celsius = celsius;
+  }
+  static fromFahrenheit(degrees) {
+    return new Temperature(((degrees - 32) * 5) / 9);
+  }
+}
+const sauna = Temperature.fromFahrenheit(185);
+# Read all the pages of results
+async function* allResults(loadPage) {
+  let page = 1;
+  while (page) {
+    const { results, nextPage } = await loadPage(page);
+    yield* results;
+    page = nextPage;
+  }
+}
+# Say which squares exist
+export const boardSize = 8;
+export const colors = ["white", "black"];
+export default function isInside({ row, column }) {
+  const inRows = row >= 0 && row < boardSize;
+  const inColumns = column >= 0 && column < boardSize;
+  return inRows && inColumns;
+}
+# Number every raffle ticket
+class RaffleTicket {
+  static #sold = 0;
+  constructor(buyer) {
+    RaffleTicket.#sold += 1;
+    this.number = RaffleTicket.#sold;
+    this.buyer = buyer;
+  }
+}
+# Compare weights like numbers
+class Weight {
+  constructor(grams) {
+    this.grams = grams;
+  }
+  valueOf() {
+    return this.grams;
+  }
+}
+console.log(new Weight(750) > new Weight(500));
+# A drum is an instrument
+class Drum extends Instrument {
+  constructor(skin) {
+    super("drum");
+    this.skin = skin;
+  }
+  play() {
+    return super.play() + " and the floor shakes";
+  }
+}
+# Load the map only when needed
+async function showMap(place) {
+  const { drawMap } = await import("./map.js");
+  const map = drawMap(place);
+  document.body.append(map);
+}
+# Oven that says it is hot
+import { EventEmitter } from "node:events";
+class Oven extends EventEmitter {
+  heat(degrees) {
+    if (degrees >= 180) this.emit("ready", degrees);
+  }
+}
+const oven = new Oven();
+oven.on("ready", (degrees) => console.log("Hot:", degrees));
+oven.heat(200);
+# Save a recipe as text
+class Recipe {
+  constructor(title, minutes) {
+    Object.assign(this, { title, minutes });
+  }
+  toJSON() {
+    return { title: this.title, time: this.minutes + " min" };
+  }
+}
+console.log(JSON.stringify([new Recipe("Focaccia", 90)]));
+# One door for many modules
+export { Board } from "./board.js";
+export { Clock } from "./clock.js";
+export { default as Player } from "./player.js";
+export * as rules from "./rules.js";
+# Radio with a volume limit
+class Radio {
+  #volume = 5;
+  get volume() {
+    return this.#volume;
+  }
+  set volume(level) {
+    this.#volume = Math.min(Math.max(level, 0), 10);
+  }
+}
+# Guide a turtle step by step
+class Turtle {
+  position = { x: 0, y: 0 };
+  walk(east, north) {
+    this.position.x += east;
+    this.position.y += north;
+    return this;
+  }
+}
+const turtle = new Turtle().walk(3, 4).walk(-1, 2);
+# Walk through a family tree
+function* walkTree({ name, children = [] }) {
+  yield name;
+  for (const child of children) {
+    yield* walkTree(child);
+  }
+}
+const family = { name: "Rosa", children: [{ name: "Ivo" }] };
+console.log([...walkTree(family)]);
+# First ten Fibonacci numbers
+function* fibonacci() {
+  let [current, next] = [0, 1];
+  while (true) {
+    yield current;
+    [current, next] = [next, current + next];
+  }
+}
+console.log(fibonacci().take(10).toArray());
+# Change a traffic light
+function* trafficLight() {
+  while (true) {
+    yield* ["green", "yellow", "red"];
+  }
+}
+const light = trafficLight();
+console.log(light.next().value, light.next().value);
+# Undo the last brush stroke
+class Painting {
+  #strokes = [];
+  add(stroke) {
+    this.#strokes.push(stroke);
+  }
+  undo() {
+    return this.#strokes.pop();
+  }
+}
+# Add the wind to a boat
+class Vector {
+  constructor(x, y) {
+    Object.assign(this, { x, y });
+  }
+  plus({ x, y }) {
+    return new Vector(this.x + x, this.y + y);
+  }
+}
+const course = new Vector(4, 1).plus(new Vector(-1, 2));
+# Loop over a whole train
+class Train {
+  #coaches = ["engine", "bar", "sleeper"];
+  *[Symbol.iterator]() {
+    yield* this.#coaches;
+  }
+}
+const [first, ...others] = new Train();
+console.log(first, "pulls", others.length, "coaches");
+# Lay out all the dominoes
+function* dominoes(highest = 6) {
+  for (let left = 0; left <= highest; left++) {
+    for (let right = left; right <= highest; right++) {
+      yield [left, right];
+    }
+  }
+}
+const doubles = [...dominoes()].filter(([a, b]) => a === b);
+# Load a picture in memory
+async function loadPicture(address) {
+  const picture = new Image();
+  picture.src = address;
+  await picture.decode();
+  return picture;
+}
+# Find the warmest station
+async function warmestStation(stations) {
+  const readings = stations.map(readTemperature);
+  const degrees = await Promise.all(readings);
+  const warmest = Math.max(...degrees);
+  return stations[degrees.indexOf(warmest)];
+}
+# Count the bytes of a song
+async function countBytes(address) {
+  const response = await fetch(address);
+  let bytes = 0;
+  for await (const chunk of response.body) {
+    bytes += chunk.length;
+    console.log("Received so far:", bytes);
+  }
+  return bytes;
+}
+# Weather from yesterday
+const lastForecasts = new Map();
+async function forecast(town) {
+  try {
+    lastForecasts.set(town, await loadForecast(town));
+  } catch {
+    console.warn("Offline, showing the last forecast");
+  }
+  return lastForecasts.get(town);
+}
+# Cancel the previous search
+let controller;
+async function searchTrains(city) {
+  controller?.abort();
+  controller = new AbortController();
+  const { signal } = controller;
+  const query = new URLSearchParams({ city });
+  return fetch("/trains?" + query, { signal });
+}
+# Cook one dish after another
+async function cookMenu(dishes) {
+  for (const dish of dishes) {
+    await cook(dish);
+    console.log(dish, "is ready");
+  }
+  console.log("Dinner is served");
+}
+# Wait for a single click
+function nextClick(element) {
+  return new Promise((resolve) => {
+    element.addEventListener("click", resolve, { once: true });
+  });
+}
+const click = await nextClick(document.body);
+console.log("Clicked at", click.clientX, click.clientY);
+# Fetch the same map only once
+let mapRequest;
+function loadMap() {
+  mapRequest ??= fetchMap().catch((error) => {
+    mapRequest = undefined;
+    throw error;
+  });
+  return mapRequest;
+}
+# Measure a slow job
+async function timed(name, job) {
+  const start = performance.now();
+  const result = await job();
+  const elapsed = performance.now() - start;
+  console.log(name, "took", Math.round(elapsed), "ms");
+  return result;
+}
+# Wait for the printer
+import { setTimeout as sleep } from "node:timers/promises";
+async function waitForPrint(job) {
+  while (true) {
+    const { status, pages } = await askPrinter(job);
+    if (status === "done") return pages;
+    if (status === "jammed") throw new Error("Paper jam");
+    await sleep(500);
+  }
+}
+# Wash dishes with three sponges
+async function washAll(dishes, sponges = 3) {
+  const pile = dishes.values();
+  const washer = async () => {
+    for (const dish of pile) await wash(dish);
+  };
+  await Promise.all(Array.from({ length: sponges }, washer));
+}
+# Write the log of a ship
+import { appendFile } from "node:fs/promises";
+async function writeLog(message) {
+  const time = new Date().toISOString();
+  await appendFile("ship.log", time + " " + message + "\n");
+}
+await writeLog("Dolphins on the left side");
+# Open a gate from outside
+const gate = Promise.withResolvers();
+async function drive(car) {
+  const guard = await gate.promise;
+  console.log(car, "enters, thanks to", guard);
+}
+const trips = ["Van", "Taxi"].map(drive);
+gate.resolve("Matteo");
+await Promise.all(trips);
+# Ring a bell three times
+import { setInterval } from "node:timers/promises";
+let rings = 0;
+for await (const sound of setInterval(1000, "Ding")) {
+  console.log(sound);
+  rings += 1;
+  if (rings === 3) break;
+}
+# Take the fastest mirror
+async function downloadBook(path) {
+  const mirrors = [
+    "https://north.example.com",
+    "https://south.example.com",
+  ];
+  const requests = mirrors.map((mirror) => fetch(mirror + path));
+  return Promise.any(requests);
+}
+# Send a score to the server
+async function sendScore(player, points) {
+  const response = await fetch("https://example.com/scores", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ player, points }),
+  });
+  return response.status === 201;
+}
+# Hurry up a slow chef
+function patience(minutes) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, minutes * 60_000, "Just bread, thanks");
+  });
+}
+const dish = await Promise.race([chef.cook(), patience(20)]);
+console.log(dish);
+# Ask a program for its version
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+const run = promisify(execFile);
+const { stdout } = await run("node", ["--version"]);
+console.log("Running on", stdout.trim());
+# Take turns with one shovel
+let previous = Promise.resolve();
+function takeTurn(job) {
+  const result = previous.then(() => job());
+  previous = result.catch(() => {});
+  return result;
+}
+# Chain a quiet morning
+openShutters()
+  .then(() => boilWater({ cups: 2 }))
+  .then((water) => makeTea(water))
+  .then((tea) => console.log("Ready:", tea))
+  .catch((error) => console.error("Back to bed:", error));
+# Type a sentence by itself
+async function typewriter(element, sentence, pause = 60) {
+  element.textContent = "";
+  for (const letter of sentence) {
+    element.textContent += letter;
+    await new Promise((next) => setTimeout(next, pause));
+  }
+}
+# Slide a cloud with every frame
+let cloudX = 0;
+let lastTime = performance.now();
+function frame(now) {
+  cloudX = (cloudX + (now - lastTime) * 0.05) % canvas.width;
+  lastTime = now;
+  drawCloud(cloudX);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+# Guess the secret number
+const secret = Math.floor(Math.random() * 100) + 1;
+function answer(guess) {
+  if (guess < secret) return "Higher";
+  if (guess > secret) return "Lower";
+  return "You got it";
+}
+# Paint a sun on the canvas
+const canvas = document.querySelector("canvas");
+const context = canvas.getContext("2d");
+context.fillStyle = "gold";
+context.beginPath();
+context.arc(80, 60, 40, 0, Math.PI * 2);
+context.fill();
+# Time a lap with a stopwatch
+function startStopwatch() {
+  const start = performance.now();
+  return () => {
+    const seconds = (performance.now() - start) / 1000;
+    return seconds.toFixed(2) + " s";
+  };
+}
+const readLap = startStopwatch();
+# Scatter stars in the sky
+function drawStars(context, amount) {
+  const { width, height } = context.canvas;
+  context.fillStyle = "white";
+  for (let star = 0; star < amount; star++) {
+    const x = Math.random() * width;
+    const y = Math.random() * height;
+    context.fillRect(x, y, 2, 2);
+  }
+}
+# Do two spaceships touch
+function touch(first, second) {
+  return (
+    first.x < second.x + second.width &&
+    second.x < first.x + first.width &&
+    first.y < second.y + second.height &&
+    second.y < first.y + first.height
+  );
+}
+# Flash the game over sign
+const sign = document.querySelector("#game-over");
+let flashes = 0;
+const flashing = setInterval(() => {
+  sign.hidden = !sign.hidden;
+  flashes += 1;
+  if (flashes === 6) clearInterval(flashing);
+}, 400);
+# Search for buried treasure
+const treasure = { x: 310, y: 145 };
+function hint(x, y) {
+  const steps = Math.hypot(x - treasure.x, y - treasure.y);
+  if (steps < 20) return "Dig here";
+  return steps < 100 ? "Warm" : "Freezing";
+}
+# Draw an empty chessboard
+function drawBoard(context, side) {
+  for (let square = 0; square < 64; square++) {
+    const x = square % 8;
+    const y = Math.floor(square / 8);
+    context.fillStyle = (x + y) % 2 ? "sienna" : "wheat";
+    context.fillRect(x * side, y * side, side, side);
+  }
+}
+# Let the frog jump
+const gravity = 0.5;
+const frog = { height: 0, speed: 0 };
+function jump() {
+  if (frog.height === 0) frog.speed = 9;
+}
+function fall() {
+  frog.height = Math.max(0, frog.height + frog.speed);
+  frog.speed -= gravity;
+}
+# Steer with the keys held down
+const held = new Set();
+window.addEventListener("keydown", ({ code }) => held.add(code));
+window.addEventListener("keyup", ({ code }) => held.delete(code));
+function steering() {
+  const right = held.has("ArrowRight") ? 1 : 0;
+  const left = held.has("ArrowLeft") ? 1 : 0;
+  return right - left;
+}
+# Keep the five best scores
+function addScore(best, player, points) {
+  const scores = [...best, { player, points }];
+  scores.sort((a, b) => b.points - a.points);
+  return scores.slice(0, 5);
+}
+# Rock, paper or scissors
+const beats = {
+  rock: "scissors",
+  paper: "rock",
+  scissors: "paper",
+};
+function winner(first, second) {
+  if (first === second) return "draw";
+  return beats[first] === second ? "first" : "second";
+}
+# Three in a row wins
+const lines = "012 345 678 036 147 258 048 246".split(" ");
+function hasWon(board, player) {
+  return lines.some((line) =>
+    [...line].every((square) => board[square] === player),
+  );
+}
+console.log(hasWon("XOOXXOO-X", "X"));
+# Count the living neighbours
+function neighbours(cells, row, column) {
+  let alive = 0;
+  for (const y of [row - 1, row, row + 1]) {
+    for (const x of [column - 1, column, column + 1]) {
+      if (y !== row || x !== column) alive += cells[y]?.[x] ?? 0;
+    }
+  }
+  return alive;
+}
+# Move a hungry snake
+function moveSnake(snake, { dx, dy }, apple) {
+  const [{ x, y }] = snake;
+  const head = { x: x + dx, y: y + dy };
+  const hasEaten = head.x === apple.x && head.y === apple.y;
+  const body = hasEaten ? snake : snake.slice(0, -1);
+  return [head, ...body];
+}
+# Spill paint on a picture
+function spill(picture, x, y, paint, old = picture[y][x]) {
+  if (paint === old || picture[y]?.[x] !== old) return;
+  picture[y][x] = paint;
+  spill(picture, x - 1, y, paint, old);
+  spill(picture, x + 1, y, paint, old);
+  spill(picture, x, y - 1, paint, old);
+  spill(picture, x, y + 1, paint, old);
+}
+# Bounce a ball off the walls
+const ball = { x: 20, y: 30, dx: 3, dy: 2 };
+function moveBall(width, height) {
+  if (ball.x < 0 || ball.x > width) ball.dx *= -1;
+  if (ball.y < 0 || ball.y > height) ball.dy *= -1;
+  ball.x += ball.dx;
+  ball.y += ball.dy;
+}
+# Reveal the letters of hangman
+const word = "lantern";
+const guessed = new Set(["n", "e"]);
+const letters = [...word].map((letter) =>
+  guessed.has(letter) ? letter : "_",
+);
+console.log(letters.join(" "));
+console.log(letters.includes("_") ? "Go on" : "Saved");

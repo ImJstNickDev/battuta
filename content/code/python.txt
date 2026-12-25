@@ -270,3 +270,1019 @@ for year, month, day in pattern.findall(text):
 host = os.getenv("APP_HOST", "127.0.0.1")
 port = int(os.getenv("APP_PORT", "8000"))
 debug = os.getenv("APP_DEBUG", "").lower() in {"1", "true"}
+# Write a secret message
+def caesar(message: str, shift: int) -> str:
+    alphabet = string.ascii_lowercase
+    rotated = alphabet[shift:] + alphabet[:shift]
+    table = str.maketrans(alphabet, rotated)
+    return message.lower().translate(table)
+# Split a recipe line
+line = "250 grams of dark chocolate"
+amount, unit, ingredient = line.split(maxsplit=2)
+ingredient = ingredient.removeprefix("of ")
+print(ingredient.capitalize(), "-", int(amount) * 2, unit)
+# Find every place of a word
+def positions(text, word):
+    found = []
+    start = text.find(word)
+    while start != -1:
+        found.append(start)
+        start = text.find(word, start + len(word))
+    return found
+# Check a seat code
+def is_seat(code: str) -> bool:
+    row, dash, number = code.partition("-")
+    if not dash or not number.isdecimal():
+        return False
+    return row in set("ABCDEFGH") and 1 <= int(number) <= 24
+# Take the accents off a word
+def plain(text: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", text)
+    letters = decomposed.encode("ascii", errors="ignore")
+    return letters.decode("ascii").lower()
+# Recognise an anagram
+def is_anagram(first, second):
+    if first.lower() == second.lower():
+        return False
+    return sorted(first.lower()) == sorted(second.lower())
+# Squeeze repeated letters
+def compress(text: str) -> str:
+    parts = []
+    for letter, group in groupby(text):
+        size = len(list(group))
+        parts.append(letter if size == 1 else f"{size}{letter}")
+    return "".join(parts)
+# Show the hangman word
+def show(word: str, guessed: set[str]) -> str:
+    letters = [char if char in guessed else "_" for char in word]
+    missing = letters.count("_")
+    return f"{' '.join(letters)} ({missing} to find)"
+# Print a theatre poster
+title = "The Clockmaker's Parrot"
+width = len(title) + 8
+print("*" * width)
+print(title.upper().center(width))
+print("doors open at eight".center(width))
+print("*" * width)
+# Clean up a subject line
+subject = "Re: Fwd: Re: Choir practice on Monday"
+while subject.startswith(("Re: ", "Fwd: ")):
+    subject = subject.partition(": ")[2]
+print(subject)
+# Join names in a sentence
+def join_names(names):
+    if len(names) < 2:
+        return "".join(names)
+    *others, last = names
+    return ", ".join(others) + " and " + last
+# Initials of an actor
+def initials(full_name: str) -> str:
+    letters = [name[0].upper() for name in full_name.split()]
+    return ".".join(letters) + "."
+# Hide a library card number
+def mask_card(number: str, visible: int = 4) -> str:
+    digits = number.replace(" ", "")
+    return digits[-visible:].rjust(len(digits), "*")
+# Shorten a headline
+def shorten(text: str, width: int) -> str:
+    if len(text) <= width:
+        return text
+    cut = text.rfind(" ", 0, width - 2)
+    if cut == -1:
+        cut = width - 3
+    return text[:cut] + "..."
+# Count with the right plural
+def count_of(number: int, one: str, many: str = "") -> str:
+    if number == 1:
+        return f"1 {one}"
+    return f"{number or 'no'} {many or one + 's'}"
+# Fill in a letter
+letter = Template("Dear $name, your seat is $seat in row $row.")
+guests = [
+    {"name": "Olga", "seat": 14, "row": "C"},
+    {"name": "Bruno", "seat": 3, "row": "F"},
+]
+for guest in guests:
+    print(letter.substitute(guest))
+# Draw the rain of a week
+rain = {"Mon": 3, "Tue": 0, "Wed": 12, "Thu": 7, "Fri": 1}
+widest = max(rain.values())
+for day, millimetres in rain.items():
+    bar = "#" * round(millimetres / widest * 30)
+    print(f"{day} {bar:<30} {millimetres:>3} mm")
+# Print a train timetable
+departures = [("Verona", "09:12", 4), ("Trieste", "09:47", 11)]
+print(f"{'Destination':<14}{'Time':>6}{'Platform':>10}")
+for city, time, platform in departures:
+    print(f"{city:<14}{time:>6}{platform:>10}")
+# Turn camel case into snake case
+def snake_case(name: str) -> str:
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", name)
+    return spaced.replace("-", "_").lower()
+# Spell a word in Morse code
+MORSE = {"A": ".-", "E": ".", "N": "-.", "O": "---", "S": "..."}
+word = "season"
+signals = [MORSE[letter] for letter in word.upper()]
+print(" / ".join(signals))
+# Find the longest winning streak
+def longest_streak(results):
+    best = current = 0
+    for result in results:
+        if result == "win":
+            current += 1
+            best = max(best, current)
+        else:
+            current = 0
+    return best
+# Measure climbs between stops
+heights = [340, 610, 580, 920, 1150, 1105]
+steps = [after - before for before, after in pairwise(heights)]
+climb = sum(step for step in steps if step > 0)
+descent = -sum(step for step in steps if step < 0)
+print(f"Up {climb} m, down {descent} m")
+# Sort numbers by insertion
+def insertion_sort(numbers):
+    for index in range(1, len(numbers)):
+        value = numbers[index]
+        hole = index
+        while hole > 0 and numbers[hole - 1] > value:
+            numbers[hole] = numbers[hole - 1]
+            hole -= 1
+        numbers[hole] = value
+# Keep the ten best scores
+def add_score(table: list[int], score: int, keep: int = 10) -> bool:
+    bisect.insort(table, score, key=operator.neg)
+    del table[keep:]
+    return score in table
+# Flatten the library shelves
+shelves = [
+    ["Atlas of Clouds", "The Salt Road"],
+    ["Bread at Dawn"],
+    ["Small Engines", "Knots and Sails"],
+]
+catalogue = [title for shelf in shelves for title in shelf]
+catalogue.sort(key=str.lower)
+# Average over a sliding window
+def smooth(readings: list[float], size: int = 3) -> list[float]:
+    averages = []
+    for end in range(size, len(readings) + 1):
+        window = readings[end - size : end]
+        averages.append(sum(window) / size)
+    return averages
+# Rotate the kitchen shifts
+def rotate(cooks, weeks):
+    if not cooks:
+        return []
+    turn = weeks % len(cooks)
+    return cooks[turn:] + cooks[:turn]
+# Sort the tomatoes into baskets
+ripe, green = [], []
+for tomato in harvest:
+    basket = ripe if tomato.colour == "red" else green
+    basket.append(tomato)
+print(f"{len(ripe)} for the sauce, {len(green)} for the sun")
+# Shuffle and deal the cards
+random.shuffle(deck)
+hands = [deck[player::4] for player in range(4)]
+for number, hand in enumerate(hands, start=1):
+    print("Player", number, "holds", sorted(hand))
+# Slide the tiles to the left
+def slide(row):
+    tiles = [tile for tile in row if tile]
+    for place in range(len(tiles) - 1):
+        if tiles[place] == tiles[place + 1]:
+            tiles[place] *= 2
+            tiles[place + 1] = 0
+    merged = [tile for tile in tiles if tile]
+    return merged + [0] * (len(row) - len(merged))
+# Unpack a podium
+finishers = ["Greta", "Omar", "Lucia", "Pavel", "Ines"]
+gold, silver, bronze, *others = finishers
+print("The winner is", gold)
+print("Also on the podium:", silver, "and", bronze)
+print(len(others), "more runners finished the race")
+# Undo and redo a stroke
+strokes = ["circle", "line", "square"]
+undone = []
+undone.append(strokes.pop())
+undone.append(strokes.pop())
+strokes.append(undone.pop())
+print("On the canvas:", strokes)
+print("Ready to redo:", undone)
+# Check a sudoku row
+def is_complete(row: list[int]) -> bool:
+    return sorted(row) == list(range(1, 10))
+# Win at noughts and crosses
+def winner(board: list[str]) -> str:
+    lines = board + ["".join(column) for column in zip(*board)]
+    lines.append(board[0][0] + board[1][1] + board[2][2])
+    lines.append(board[0][2] + board[1][1] + board[2][0])
+    for player in "XO":
+        if player * 3 in lines:
+            return player
+    return ""
+# Leave a seat between guests
+row = list(range(1, 21))
+odd_seats = row[::2]
+even_seats = row[1::2]
+print("First show:", odd_seats)
+print("Second show:", even_seats)
+# Remove dry plants in place
+plants = ["basil", "dry fern", "mint", "dry rose", "sage"]
+plants[:] = [name for name in plants if not name.startswith("dry")]
+plants.append("thyme")
+print("Still alive:", ", ".join(plants))
+# Print a menu with prices
+dishes = ["Onion soup", "Baked trout", "Pear tart"]
+prices = [6.5, 14, 5.25]
+for dish, price in zip(dishes, prices, strict=True):
+    dots = "." * (24 - len(dish))
+    print(f"{dish} {dots} {price:>6.2f}")
+# Change songs in a set list
+set_list = ["Overture", "Waltz", "Tango", "March", "Finale"]
+set_list[1:3] = ["Nocturne"]
+set_list.insert(-1, "Lullaby")
+encore = set_list.pop()
+print(set_list, "and then", encore)
+# Find the hottest day
+days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+highs = [21.5, 23.0, 26.4, 25.1, 22.8, 19.9, 20.3]
+high, day = max(zip(highs, days, strict=True))
+print(f"{day} was the hottest day, with {high} degrees")
+# Build an empty sea map
+WIDTH, HEIGHT = 12, 8
+sea = [["."] * WIDTH for _ in range(HEIGHT)]
+for x, y in [(2, 1), (3, 1), (4, 1), (9, 5)]:
+    sea[y][x] = "S"
+for row in sea:
+    print(" ".join(row))
+# Describe a weather report
+class Report(TypedDict):
+    station: str
+    temperature: float
+    humidity: int
+    wind: NotRequired[float]
+# Look up recipes by ingredient
+def index_recipes(recipes):
+    index = {}
+    for name, ingredients in recipes.items():
+        for ingredient in ingredients:
+            index.setdefault(ingredient, []).append(name)
+    return index
+# Make two people friends
+def befriend(friends, first, second):
+    if first == second:
+        raise ValueError("Nobody can befriend themselves")
+    friends[first].add(second)
+    friends[second].add(first)
+# Swap spare stickers
+def fair_swap(mine: Counter, yours: Counter) -> tuple[set, set]:
+    my_spares = {card for card in mine if mine[card] > 1}
+    your_spares = {card for card in yours if yours[card] > 1}
+    return my_spares - set(yours), your_spares - set(mine)
+# Update a football table
+def add_match(points, home, away, home_goals, away_goals):
+    if home_goals > away_goals:
+        points[home] += 3
+    elif home_goals < away_goals:
+        points[away] += 3
+    else:
+        points[home] += 1
+        points[away] += 1
+# Turn a dictionary around
+lockers = {"Vera": 12, "Hugo": 7, "Lin": 31}
+owners = {number: name for name, number in lockers.items()}
+assert len(owners) == len(lockers), "Two people share a locker"
+print("Locker 7 belongs to", owners[7])
+# Play one round of life
+def step(alive):
+    near = Counter()
+    for (x, y), (dx, dy) in product(alive, AROUND):
+        near[x + dx, y + dy] += 1
+    born = {cell for cell in near if near[cell] == 3}
+    return born | {cell for cell in alive if near[cell] == 2}
+# Find the most borrowed book
+loans = {"The Salt Road": 41, "Bread at Dawn": 58, "Low Tide": 23}
+favourite = max(loans, key=loans.get)
+share = loans[favourite] / sum(loans.values())
+print(f"{favourite} makes up {share:.0%} of all loans")
+# Find who can sing and play
+pianists = {"Nadia", "Tom", "Elio", "Ruth"}
+singers = {"Ruth", "Marco", "Nadia"}
+both = pianists & singers
+only_piano = pianists - singers
+print("One person is enough:", sorted(both))
+print("Need a singer:", sorted(only_piano))
+# Return a lost umbrella
+lost = {"umbrella": "bench", "scarf": "bar", "keys": "stage"}
+item = "umbrella"
+place = lost.pop(item, None)
+if place is None:
+    print("Nobody has found it yet")
+else:
+    print(f"Your {item} was at the {place}")
+# Check the letters in the bag
+def can_spell(word: str, bag: str) -> bool:
+    return Counter(word.lower()) <= Counter(bag.lower())
+# See what the pantry lacks
+pantry = {"flour", "eggs", "sugar", "milk", "salt"}
+pancakes = {"flour", "eggs", "milk"}
+if pancakes <= pantry:
+    print("Heat the pan")
+else:
+    print("Buy", pancakes - pantry)
+# Choose an operation by its sign
+OPERATIONS = {
+    "+": operator.add,
+    "-": operator.sub,
+    "*": operator.mul,
+    "/": operator.truediv,
+}
+left, sign, right = "12 * 3.5".split()
+print(OPERATIONS[sign](float(left), float(right)))
+# Look up a distance both ways
+DISTANCES = {
+    frozenset({"Oslo", "Bergen"}): 463,
+    frozenset({"Oslo", "Trondheim"}): 494,
+}
+start, end = "Bergen", "Oslo"
+print(DISTANCES[frozenset({start, end})], "km")
+# Read a nested forecast
+forecast = {
+    "monday": {"wind": 12, "sky": "cloudy"},
+    "tuesday": {"wind": 31, "sky": "clear"},
+}
+for day, weather in forecast.items():
+    if weather["wind"] < 20:
+        print(day.title(), "is good for a picnic")
+# React to a player message
+match message:
+    case {"type": "move", "x": int(x), "y": int(y)}:
+        board.place(player, x, y)
+    case {"type": "chat", "text": str(text)} if text.strip():
+        room.say(player, text)
+    case {"type": kind}:
+        print(f"Unknown message: {kind}")
+# Sort the medal table
+medals = {"Selby": (3, 6, 9), "Norvik": (3, 8, 2), "Ros": (2, 7, 8)}
+ranking = sorted(medals.items(), key=itemgetter(1), reverse=True)
+for village, (gold, silver, bronze) in ranking:
+    print(f"{village:<10}{gold:>3}{silver:>3}{bronze:>3}")
+# Translate a menu
+words = {"pane": "bread", "burro": "butter", "miele": "honey"}
+order = ["pane", "miele", "fichi"]
+for word in order:
+    print(word, "is", words.get(word, "a mystery"))
+# Count birds hour by hour
+seen = [("06:15", "robin"), ("06:40", "wren"), ("07:05", "owl")]
+per_hour = defaultdict(Counter)
+for time, bird in seen:
+    per_hour[time[:2]][bird] += 1
+for hour, birds in per_hour.items():
+    print(f"{hour}:00", dict(birds))
+# Put the steps in order
+steps = {
+    "knead": {"weigh", "mix"},
+    "mix": {"weigh"},
+    "bake": {"knead", "heat the oven"},
+    "taste": {"bake"},
+}
+order = TopologicalSorter(steps).static_order()
+print("First", ", then ".join(order))
+# Work in a temporary folder
+with TemporaryDirectory(prefix="mosaic-") as name:
+    workshop = Path(name)
+    for index, tile in enumerate(tiles):
+        tile.save(workshop / f"tile-{index:04}.png")
+    build_mosaic(workshop, output=Path("mosaic.png"))
+# Tidy the downloads folder
+downloads = Path.home() / "Downloads"
+for path in list(downloads.iterdir()):
+    if path.is_dir() or not path.suffix:
+        continue
+    drawer = downloads / path.suffix[1:].lower()
+    drawer.mkdir(exist_ok=True)
+    path.rename(drawer / path.name)
+# Find the largest file
+def largest_file(folder: Path) -> Path:
+    files = [path for path in folder.rglob("*") if path.is_file()]
+    if not files:
+        raise FileNotFoundError(f"No files in {folder}")
+    return max(files, key=lambda path: path.stat().st_size)
+# Load events line by line
+def read_events(path: Path) -> Iterator[dict]:
+    with path.open(encoding="utf-8") as file:
+        for line in file:
+            if line.strip():
+                yield json.loads(line)
+# Recognise a picture by its bytes
+def picture_type(path):
+    with open(path, "rb") as file:
+        header = file.read(8)
+    if header.startswith(b"\x89PNG"):
+        return "png"
+    if header.startswith(b"\xff\xd8\xff"):
+        return "jpeg"
+    return None
+# Warn when the disk is full
+usage = shutil.disk_usage("/")
+free = usage.free / usage.total
+if free < 0.1:
+    print(f"Only {free:.1%} of the disk is free")
+else:
+    print("There is room for more films")
+# Save without losing the old copy
+def save_safely(path: Path, text: str) -> None:
+    draft = path.with_suffix(".tmp")
+    try:
+        draft.write_text(text, encoding="utf-8")
+        draft.replace(path)
+    finally:
+        draft.unlink(missing_ok=True)
+# Pack the songs in an archive
+songs = Path("songs")
+with ZipFile("songs.zip", "w", compression=ZIP_DEFLATED) as archive:
+    for path in sorted(songs.rglob("*.mid")):
+        archive.write(path, path.relative_to(songs))
+# Back up a file by date
+def back_up(path: Path, folder: Path) -> Path:
+    stamp = date.today().isoformat()
+    copy = folder / f"{path.stem}-{stamp}{path.suffix}"
+    folder.mkdir(parents=True, exist_ok=True)
+    return shutil.copy2(path, copy)
+# Throw away old recordings
+WEEK = 7 * 24 * 60 * 60
+oldest = time.time() - WEEK
+for recording in Path("recordings").glob("*.wav"):
+    if recording.stat().st_mtime < oldest:
+        recording.unlink()
+        print("Deleted", recording.name)
+# Read the start of a log
+with open("station.log", encoding="utf-8") as log:
+    for line in islice(log, 5):
+        print(line.rstrip())
+# Read the end of a file
+def tail(path: str, count: int = 10) -> list[str]:
+    with open(path, encoding="utf-8", errors="replace") as file:
+        return [line.rstrip("\n") for line in deque(file, count)]
+# Print a folder as a tree
+def print_tree(folder: Path, depth: int = 0) -> None:
+    for path in sorted(folder.iterdir()):
+        slash = "/" if path.is_dir() else ""
+        print("  " * depth + path.name + slash)
+        if slash:
+            print_tree(path, depth + 1)
+# Prepare folders for a season
+season = Path("garden") / "2027"
+for month in ["march", "april", "may", "june"]:
+    folder = season / month
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "notes.txt").touch()
+# Bind the chapters into a book
+chapters = sorted(Path("novel").glob("chapter-*.txt"))
+with open("novel.txt", "w", encoding="utf-8") as book:
+    for number, chapter in enumerate(chapters, start=1):
+        book.write(f"Chapter {number}\n\n")
+        book.write(chapter.read_text(encoding="utf-8").strip())
+        book.write("\n\n\n")
+# Read a level of a game
+with open("levels/cave.toml", "rb") as file:
+    level = tomllib.load(file)
+print("Entering", level["name"])
+for monster in level.get("monsters", []):
+    print(monster["kind"], "at", monster["position"])
+# Compare two versions of a play
+before = Path("draft.txt").read_text(encoding="utf-8").splitlines()
+after = Path("final.txt").read_text(encoding="utf-8").splitlines()
+changes = difflib.unified_diff(before, after, lineterm="", n=0)
+for line in changes:
+    if not line.startswith(("---", "+++", "@@")):
+        print(line)
+# Show a size people understand
+def human_size(size: float) -> str:
+    for unit in ["bytes", "KB", "MB", "GB"]:
+        if size < 1000:
+            return f"{size:.1f} {unit}"
+        size /= 1000
+    return f"{size:.1f} TB"
+# Keep a ship's diary
+def write_entry(diary: Path, text: str) -> None:
+    now = datetime.now().strftime("%d %B, %H:%M")
+    with diary.open("a", encoding="utf-8") as file:
+        file.write(f"{now} - {text}\n")
+# Write the tides to a table
+tides = [("04:10", 0.4), ("10:22", 3.1), ("16:35", 0.6)]
+with open("tides.csv", "w", newline="", encoding="utf-8") as file:
+    writer = csv.writer(file)
+    writer.writerow(["time", "height"])
+    writer.writerows(tides)
+# A place that never changes
+@dataclass(frozen=True, slots=True)
+class Place:
+    name: str
+    latitude: float
+    longitude: float
+    altitude: int = 0
+# Name the parts of a ticket
+class Ticket(NamedTuple):
+    show: str
+    row: str
+    seat: int
+    price: float = 12.5
+    reduced: bool = False
+# A violin is an instrument
+class Violin(Instrument):
+    def play(self, note):
+        if note not in self.range:
+            raise ValueError("Too low or too high for a violin")
+        super().play(note)
+        self.bow.move()
+# Patients in order of urgency
+@dataclass(order=True)
+class Patient:
+    urgency: int
+    arrival: datetime
+    name: str = field(compare=False)
+    notes: str = field(compare=False, default="", repr=False)
+# Anything that can float
+@runtime_checkable
+class Floats(Protocol):
+    def can_carry(self, passengers: int, cargo: float) -> bool:
+        """Say if it stays above the water with this load."""
+# Compute the length only once
+class Recording(Sound):
+    @cached_property
+    def seconds(self) -> float:
+        frames = sum(1 for _ in self.read_frames())
+        return frames / self.sample_rate
+# What a visitor may do
+class Permission(Flag):
+    READ = auto()
+    COMMENT = auto()
+    EDIT = auto()
+    GUEST = READ | COMMENT
+    OWNER = GUEST | EDIT
+# Ask a playlist for a song
+class Playlist(UserList):
+    def __contains__(self, title: object) -> bool:
+        return any(song.title == title for song in self)
+# Measure different shapes
+def area(shape: Shape) -> float:
+    match shape:
+        case Circle(radius=r):
+            return math.pi * r**2
+        case Rectangle(width=w, height=h):
+            return w * h
+        case _:
+            raise TypeError(f"Cannot measure {shape!r}")
+# Every game has an end
+class Game(ABC):
+    @abstractmethod
+    def is_over(self) -> bool:
+        """Say if nobody can make another move."""
+# Read a track from its path
+class FileTrack(Track):
+    @classmethod
+    def from_path(cls, path: Path) -> Self:
+        number, _, title = path.stem.partition(" ")
+        return cls(title, int(number), album=path.parent.name)
+# A lamp that remembers its state
+class Lamp:
+    def __init__(self, colour="white"):
+        self.colour = colour
+        self.is_on = False
+        self.brightness = 50
+# The plate on top
+class Pile[T](list[T]):
+    @property
+    def top(self) -> T:
+        if not self:
+            raise IndexError("The pile is empty")
+        return self[-1]
+# Load a ferry with cars
+ferry = Ferry("Aurora", places=40)
+for car in waiting_cars:
+    if ferry.is_full():
+        break
+    ferry.board(car)
+print(ferry.name, "leaves with", len(ferry.cars), "cars")
+# Print a class as JSON
+report = Report(station="Harbour", wind=[12.5, 14.0], rain=0.2)
+data = asdict(report) | {"unit": "km/h"}
+data["strongest"] = max(report.wind)
+print(json.dumps(data, sort_keys=True))
+# Collect every plugin by name
+class Plugin:
+    def __init_subclass__(cls, *, name: str, **options) -> None:
+        super().__init_subclass__(**options)
+        cls.name = name
+        plugins[name] = cls
+# Leave blanks for missing words
+class Blanks(dict[str, str]):
+    def __missing__(self, word: str) -> str:
+        return "_" * len(word)
+# Try the jumps of a knight
+knight = Piece("knight", column=2, row=1)
+jumps = [
+    replace(knight, column=knight.column + dx, row=knight.row + dy)
+    for dx, dy in [(1, 2), (2, 1), (-1, 2)]
+]
+print(*jumps, sep="\n")
+# A number that prints as degrees
+class Celsius(float):
+    def __str__(self) -> str:
+        return f"{self:+.1f} C"
+# The four directions of a robot
+class Direction(Enum):
+    NORTH = (0, -1)
+    EAST = (1, 0)
+    SOUTH = (0, 1)
+    WEST = (-1, 0)
+# Refuse an oven too hot
+def set_oven(degrees):
+    if degrees < 50:
+        raise ValueError("The oven starts at 50 degrees")
+    if degrees > 250:
+        raise ValueError("The oven stops at 250 degrees")
+    oven.target = degrees
+# Handle a group of errors
+try:
+    launch_all(probes)
+except* TimeoutError as group:
+    print(len(group.exceptions), "probes never answered")
+except* OSError as group:
+    for error in group.exceptions:
+        print("Broken probe:", error)
+# Wait no more than five seconds
+async def read_sensor(sensor):
+    try:
+        async with asyncio.timeout(5):
+            return await sensor.read()
+    except TimeoutError:
+        logger.warning("%s is asleep", sensor.name)
+        return sensor.last_value
+# Add a hint to an error
+for number, line in enumerate(score_lines, start=1):
+    try:
+        notes.append(Note.parse(line))
+    except ValueError as error:
+        error.add_note(f"Look at line {number} of the score")
+        raise
+# Ignore a file already gone
+with suppress(FileNotFoundError):
+    os.remove("saved-game.tmp")
+    print("The unfinished game was deleted")
+# Always turn off the stage lights
+lights.turn_on()
+try:
+    play.perform()
+except ActorMissingError as error:
+    announce(f"Tonight {error.actor} is ill, the show is cancelled")
+finally:
+    lights.turn_off()
+# Warn about an old function
+def find_train(code: str) -> Train:
+    warnings.warn(
+        "find_train is old, use search_trains",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return next(search_trains(code=code))
+# Report every mistake together
+def check_form(form: dict[str, str]) -> None:
+    problems = [
+        ValueError(f"{name} is empty")
+        for name, value in form.items()
+        if not value.strip()
+    ]
+    if problems:
+        raise ExceptionGroup("The form is not complete", problems)
+# Move honey between two jars
+def pour(database, source, target, grams):
+    with database:
+        change = "UPDATE jars SET grams = grams + ? WHERE id = ?"
+        database.execute(change, (-grams, source))
+        database.execute(change, (grams, target))
+# Give every test its own library
+@pytest.fixture
+def library(tmp_path: Path) -> Iterator[Library]:
+    with Library(tmp_path / "books.db") as library:
+        library.add("The Salt Road", copies=2)
+        yield library
+# A seat that is already taken
+class SeatTakenError(LookupError):
+    def __str__(self) -> str:
+        row, number = self.args
+        return f"Seat {number} in row {row} is already taken"
+# Try three weather stations
+for station in ["summit", "valley", "harbour"]:
+    try:
+        reading = ask(station)
+    except (ConnectionError, TimeoutError):
+        continue
+    print(f"{station}: {reading} degrees")
+    break
+else:
+    print("No station is answering")
+# Lock the till while counting
+def sell_ticket(till, price):
+    with till.lock:
+        if till.tickets == 0:
+            raise RuntimeError("Sold out")
+        till.tickets -= 1
+        till.cash += price
+# Stop politely with the keyboard
+try:
+    while True:
+        print("Listening to the radio...")
+        time.sleep(1)
+except KeyboardInterrupt:
+    print("Good night!")
+# Explain where an error comes from
+def load_map(name: str) -> Map:
+    try:
+        return Map.parse(read_resource(f"maps/{name}.json"))
+    except (KeyError, json.JSONDecodeError) as error:
+        raise MapError(f"The map {name!r} is damaged") from error
+# Explain a missing key
+try:
+    capital = capitals[country]
+except KeyError:
+    close = get_close_matches(country, capitals, n=1)
+    hint = f", did you mean {close[0]}?" if close else ""
+    print(f"I do not know {country}{hint}")
+else:
+    print(f"The capital of {country} is {capital}")
+# Catch what a function prints
+def output_of(action: Callable[[], None]) -> str:
+    screen = io.StringIO()
+    with redirect_stdout(screen):
+        action()
+    return screen.getvalue()
+# Read a number or give up
+def to_number(text):
+    try:
+        return float(text.replace(",", "."))
+    except ValueError:
+        return None
+# Test that a wrong move fails
+def test_rook_cannot_move_diagonally():
+    board = Board.empty()
+    board.place("rook", "a1")
+    with pytest.raises(IllegalMove, match="rook"):
+        board.move("a1", "c3")
+    assert board.at("a1") == "rook"
+# Copy the poem in capitals
+with (
+    open("poem.txt", encoding="utf-8") as source,
+    open("loud.txt", "w", encoding="utf-8") as target,
+):
+    for line in source:
+        target.write(line.upper())
+# Generate Fibonacci numbers forever
+def fibonacci():
+    current, following = 0, 1
+    while True:
+        yield current
+        current, following = following, current + following
+# Keep an average up to date
+def running_average():
+    total = count = 0
+    average = None
+    while True:
+        value = yield average
+        total += value
+        count += 1
+        average = total / count
+# Open boxes inside boxes
+def unpack(box):
+    for thing in box:
+        if isinstance(thing, (list, tuple)):
+            yield from unpack(thing)
+        else:
+            yield thing
+# Count down to the launch
+def countdown(start):
+    while start > 0:
+        yield start
+        start -= 1
+    yield "Lift off!"
+# Find primes one by one
+def primes() -> Iterator[int]:
+    found = []
+    for number in count(2):
+        limit = math.isqrt(number)
+        small = takewhile(lambda prime: prime <= limit, found)
+        if all(number % prime for prime in small):
+            found.append(number)
+            yield number
+# Merge two sorted diaries
+def merge_diaries(*diaries):
+    entries = heapq.merge(*diaries, key=lambda entry: entry.day)
+    for day, group in groupby(entries, key=lambda entry: entry.day):
+        texts = [entry.text for entry in group]
+        yield day, " ".join(texts)
+# Look at neighbours in a melody
+def windows[T](notes: Iterable[T], size: int) -> Iterator[tuple]:
+    recent = deque(maxlen=size)
+    for note in notes:
+        recent.append(note)
+        if len(recent) == size:
+            yield tuple(recent)
+# Follow a number down to one
+def collatz(number: int) -> Iterator[int]:
+    while number != 1:
+        yield number
+        if number % 2 == 0:
+            number //= 2
+        else:
+            number = number * 3 + 1
+    yield 1
+# Read a film in blocks
+def blocks(path: Path, size: int = 65536) -> Iterator[bytes]:
+    with path.open("rb") as film:
+        while block := film.read(size):
+            yield block
+# A calendar you can loop over
+class Holiday:
+    def __iter__(self) -> Iterator[date]:
+        day = self.first_day
+        while day <= self.last_day:
+            yield day
+            day += timedelta(days=1)
+# Skip the header of a letter
+def body_lines(lines):
+    rest = dropwhile(lambda line: line.strip() != "", lines)
+    next(rest, None)
+    for line in rest:
+        if line.startswith("-- "):
+            return
+        yield line.rstrip()
+# Watch the water tank
+changes = [40, -15, -10, 25, -60, 30]
+levels = list(accumulate(changes, initial=100))
+lowest = min(levels)
+print("Levels:", *levels)
+print(f"The tank went down to {lowest} litres")
+# Follow the next page
+def all_concerts(client, path="/concerts"):
+    while path:
+        page = client.get(path).json()
+        yield from page["results"]
+        path = page["next"]
+# Group ferries by harbour
+sailings.sort(key=attrgetter("harbour", "time"))
+for harbour, group in groupby(sailings, key=attrgetter("harbour")):
+    times = [sailing.time for sailing in group]
+    print(f"{harbour}: {', '.join(times)}")
+# Plan a chess tournament
+players = ["Ingrid", "Paolo", "Chen", "Amira"]
+games = list(combinations(players, 2))
+random.shuffle(games)
+for table, (white, black) in enumerate(games, start=1):
+    print(f"Game {table}: {white} against {black}")
+# Split children into teams
+teams = cycle(["red", "blue", "yellow"])
+for child, team in zip(children, teams):
+    print(child, "plays with the", team, "team")
+    shirts[team] += 1
+# Print photos three to a page
+photos = ["bridge", "market", "tower", "garden", "station"]
+for page, group in enumerate(batched(photos, 3), start=1):
+    captions = " | ".join(f"{photo:^10}" for photo in group)
+    print(f"Page {page}: {captions}")
+# Compare two teams of runners
+rows = zip_longest(blue_times, green_times, fillvalue="absent")
+for lane, (blue, green) in enumerate(rows, start=1):
+    print(f"{lane:>2}. {blue!s:>8} {green!s:>8}")
+# Add up a long walk
+walks = [("lake", 7.5), ("mill", 4.2), ("lake", 7.5), ("bay", 12.8)]
+total = sum(distance for _, distance in walks)
+long_walks = sum(1 for _, distance in walks if distance > 5)
+print(f"{total:.1f} km in all, {long_walks} long walks")
+# Build a deck of cards
+suits = ["clubs", "diamonds", "hearts", "spades"]
+ranks = [*range(2, 11), "jack", "queen", "king", "ace"]
+deck = [f"{rank} of {suit}" for suit, rank in product(suits, ranks)]
+assert len(deck) == 52
+# Find a square root by hand
+def square_root(number: float) -> float:
+    if number < 0:
+        raise ValueError("A negative number has no real root")
+    guess = number
+    while not math.isclose(guess * guess, number):
+        guess = (guess + number / guess) / 2
+    return guess
+# Write a year in Roman numerals
+def to_roman(number: int) -> str:
+    result = ""
+    for value, letters in ROMAN:
+        times, number = divmod(number, value)
+        result += letters * times
+    return result
+# Scale a cake for more guests
+def scale(recipe, guests, serves=8):
+    factor = Fraction(guests, serves)
+    return {name: cups * factor for name, cups in recipe.items()}
+# Find the next market day
+def next_market(today: date) -> date:
+    saturday = 6
+    days = (saturday - today.isoweekday()) % 7
+    return today + timedelta(days=days or 7)
+# Say how late a train is
+planned = datetime.fromisoformat("2027-01-15T23:50")
+arrived = datetime.fromisoformat("2027-01-16T00:14")
+delay = (arrived - planned) // timedelta(minutes=1)
+if delay > 5:
+    print(f"The train arrived {delay} minutes late")
+# Find where a month ends
+def last_day(year: int, month: int) -> date:
+    _, length = calendar.monthrange(year, month)
+    return date(year, month, length)
+# Feel the wind on your face
+def wind_chill(celsius: float, wind: float) -> float:
+    if celsius > 10 or wind < 5:
+        return celsius
+    gust = wind**0.16
+    still = 13.12 + 0.6215 * celsius
+    return round(still + (0.3965 * celsius - 11.37) * gust, 1)
+# Calculate an age
+def age_on(day: date, birthday: date) -> int:
+    years = day.year - birthday.year
+    if (day.month, day.day) < (birthday.month, birthday.day):
+        years -= 1
+    return years
+# Study the laps of a swimmer
+laps = [31.4, 30.9, 32.2, 30.1, 33.0, 31.7]
+typical = statistics.median(laps)
+spread = statistics.stdev(laps)
+print(f"A typical lap takes {typical:.1f} seconds")
+print(f"Most laps are within {spread:.1f} seconds of it")
+# When two ferries meet again
+blue_every, white_every = 45, 60
+minutes = math.lcm(blue_every, white_every)
+together = datetime(2027, 6, 1, 8, 0) + timedelta(minutes=minutes)
+print("Both leave again at", together.strftime("%H:%M"))
+# Mix two colours
+def mix(first: str, second: str) -> str:
+    left, right = bytes.fromhex(first), bytes.fromhex(second)
+    pairs = zip(left, right, strict=True)
+    return bytes((a + b) // 2 for a, b in pairs).hex()
+# Estimate pi by throwing darts
+def estimate_pi(darts: int) -> float:
+    inside = 0
+    for _ in range(darts):
+        x, y = random.random(), random.random()
+        if math.hypot(x, y) <= 1:
+            inside += 1
+    return 4 * inside / darts
+# Distance between two lighthouses
+def distance_km(lat1, lon1, lat2, lon2):
+    lat1, lat2 = math.radians(lat1), math.radians(lat2)
+    height = math.sin((lat2 - lat1) / 2) ** 2
+    width = math.sin(math.radians(lon2 - lon1) / 2) ** 2
+    chord = height + math.cos(lat1) * math.cos(lat2) * width
+    return 2 * 6371 * math.asin(math.sqrt(chord))
+# Split a bill between friends
+def split_bill(cents: int, people: int) -> list[int]:
+    share, left = divmod(cents, people)
+    return [share + 1] * left + [share] * (people - left)
+# Watch savings grow
+balance = Decimal(1200)
+for year in range(1, 6):
+    interest = balance * Decimal("0.03")
+    balance += interest.quantize(Decimal("0.01"), ROUND_HALF_UP)
+    print(f"After year {year}: {balance:,}")
+# Predict the growth of a plant
+weeks = [1, 2, 3, 4, 5]
+heights = [4.1, 6.0, 8.3, 9.9, 12.2]
+slope, start = statistics.linear_regression(weeks, heights)
+print(f"It grows {slope:.1f} cm a week")
+print(f"In week ten it will reach {start + slope * 10:.0f} cm")
+# Draw a thousand prizes
+prizes = {"teddy bear": 5, "balloon": 60, "nothing": 35}
+weights = list(prizes.values())
+drawn = Counter(random.choices(list(prizes), weights, k=1000))
+for name, times in drawn.most_common():
+    print(f"{name}: {times / 1000:.1%}")
+# Check the code of a book
+def is_valid_isbn(code: str) -> bool:
+    digits = [int(char) for char in code if char.isdecimal()]
+    if len(digits) != 13:
+        return False
+    return (sum(digits[::2]) + 3 * sum(digits[1::2])) % 10 == 0
+# Read a date written by hand
+def read_date(text: str) -> date | None:
+    for pattern in ["%d/%m/%Y", "%d %B %Y", "%Y-%m-%d"]:
+        try:
+            return datetime.strptime(text.strip(), pattern).date()
+        except ValueError:
+            continue
+    return None
+# Call a friend in another city
+rome = ZoneInfo("Europe/Rome")
+meeting = datetime(2027, 3, 4, 15, 30, tzinfo=rome)
+for zone in ["America/Lima", "Africa/Nairobi", "Asia/Tokyo"]:
+    local = meeting.astimezone(ZoneInfo(zone))
+    city = zone.split("/")[1]
+    print(f"{city}: {local:%A %H:%M}")

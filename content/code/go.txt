@@ -356,3 +356,1257 @@ var page = template.Must(template.New("page").Parse(`
 func render(w io.Writer, data any) error {
     return page.Execute(w, data)
 }
+# Tidy up a station name
+func tidyStation(name string) string {
+    name = strings.TrimSpace(name)
+    return strings.ToLower(name)
+}
+# Initials of an author
+func initials(author string) string {
+    var letters strings.Builder
+    for _, part := range strings.Fields(author) {
+        first, _ := utf8.DecodeRuneInString(part)
+        letters.WriteRune(first)
+    }
+    return letters.String()
+}
+# Count the vowels of a verse
+func countVowels(verse string) int {
+    vowels := 0
+    for _, letter := range verse {
+        if strings.ContainsRune("aeiou", letter) {
+            vowels++
+        }
+    }
+    return vowels
+}
+# Split a line of a recipe
+func splitRecipe(line string) (string, string) {
+    name, amount, found := strings.Cut(line, ":")
+    if !found {
+        return line, "to taste"
+    }
+    return name, strings.TrimSpace(amount)
+}
+# From a headline to an address
+func slug(headline string) string {
+    words := strings.FieldsFunc(headline, func(r rune) bool {
+        return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+    })
+    return strings.ToLower(strings.Join(words, "-"))
+}
+# Shorten the title of a play
+func shorten(title string, limit int) string {
+    letters := []rune(title)
+    if len(letters) <= limit {
+        return title
+    }
+    return string(letters[:limit]) + "..."
+}
+# A secret for a treasure map
+func shift(message string, places rune) string {
+    return strings.Map(func(letter rune) rune {
+        if letter < 'a' || letter > 'z' {
+            return letter
+        }
+        return 'a' + (letter-'a'+places)%26
+    }, message)
+}
+# A word that reads both ways
+func isPalindrome(word string) bool {
+    letters := []rune(strings.ToLower(word))
+    for i := range len(letters) / 2 {
+        if letters[i] != letters[len(letters)-1-i] {
+            return false
+        }
+    }
+    return true
+}
+# Where to sit in the theater
+func parseSeat(label string) (row byte, seat int, err error) {
+    if len(label) < 2 {
+        return 0, 0, errors.New("seat label is too short")
+    }
+    seat, err = strconv.Atoi(label[1:])
+    return label[0], seat, err
+}
+# Center a poster title
+func center(title string, width int) string {
+    free := max(width-utf8.RuneCountInString(title), 0)
+    left := strings.Repeat(" ", free/2)
+    right := strings.Repeat(" ", free-free/2)
+    return left + title + right
+}
+# Pick out the pictures
+func isPicture(name string) bool {
+    pictures := []string{".png", ".gif", ".webp"}
+    ending := strings.ToLower(filepath.Ext(name))
+    return slices.Contains(pictures, ending)
+}
+# Two words, same letters
+func sameLetters(first, second string) bool {
+    a, b := []rune(first), []rune(second)
+    slices.Sort(a)
+    slices.Sort(b)
+    return slices.Equal(a, b)
+}
+# Number the lines of a poem
+func numberVerses(poem string) {
+    number := 1
+    for verse := range strings.Lines(poem) {
+        fmt.Printf("%3d  %s", number, verse)
+        number++
+    }
+}
+# Hide a ticket code
+func maskTicket(code string) string {
+    hidden := max(len(code)-4, 0)
+    return strings.Repeat("*", hidden) + code[hidden:]
+}
+# Compress a row of knitting
+func compress(row string) string {
+    var packed strings.Builder
+    for len(row) > 0 {
+        rest := strings.TrimLeft(row, row[:1])
+        fmt.Fprintf(&packed, "%d%c", len(row)-len(rest), row[0])
+        row = rest
+    }
+    return packed.String()
+}
+# Times in a ferry timetable
+var departure = regexp.MustCompile("[0-9]{2}:[0-9]{2}")
+func departures(timetable string) []string {
+    return departure.FindAllString(timetable, -1)
+}
+# Red, green and blue
+func parseColor(hex string) (red, green, blue uint8, err error) {
+    hex = strings.TrimPrefix(hex, "#")
+    value, err := strconv.ParseUint(hex, 16, 24)
+    return uint8(value >> 16), uint8(value >> 8), uint8(value), err
+}
+# Tap a message in code
+var morse = map[rune]string{'s': "...", 'o': "---", 'e': "."}
+func toMorse(word string) string {
+    var signals []string
+    for _, letter := range word {
+        signals = append(signals, morse[letter])
+    }
+    return strings.Join(signals, " ")
+}
+# Rename the notes of a tune
+tune := "do re mi re do"
+names := strings.NewReplacer("do", "C", "re", "D", "mi", "E")
+fmt.Println(names.Replace(tune))
+# A chart of rainy days
+for day, rain := range []int{3, 0, 7, 12, 5} {
+    bar := strings.Repeat("#", rain)
+    fmt.Printf("day %d %2d mm %s\n", day+1, rain, bar)
+}
+# Give back a borrowed book
+func giveBack(loans map[string]string, title string) bool {
+    if _, borrowed := loans[title]; !borrowed {
+        return false
+    }
+    delete(loans, title)
+    return true
+}
+# From shirt number to player
+func byNumber(shirts map[string]int) map[int]string {
+    players := make(map[int]string, len(shirts))
+    for player, number := range shirts {
+        players[number] = player
+    }
+    return players
+}
+# Every tag only once
+func uniqueTags(tags []string) []string {
+    sorted := slices.Clone(tags)
+    slices.Sort(sorted)
+    return slices.Compact(sorted)
+}
+# Remove the dry plants
+func removeDry(plants []Plant) []Plant {
+    return slices.DeleteFunc(plants, func(plant Plant) bool {
+        return plant.Leaves == 0
+    })
+}
+# One page of an album
+func albumPage(photos []Photo, number, size int) []Photo {
+    start := min(number*size, len(photos))
+    end := min(start+size, len(photos))
+    return photos[start:end]
+}
+# A road goes both ways
+func connect(roads map[string][]string, from, to string) {
+    roads[from] = append(roads[from], to)
+    roads[to] = append(roads[to], from)
+}
+# Put books on their shelves
+func byShelf(books []Book) map[string][]Book {
+    shelves := make(map[string][]Book)
+    for _, book := range books {
+        shelves[book.Shelf] = append(shelves[book.Shelf], book)
+    }
+    return shelves
+}
+# Back in the same port
+visited := map[string]bool{}
+for _, port := range route {
+    if visited[port] {
+        fmt.Println("We are back in", port)
+    }
+    visited[port] = true
+}
+# Whose turn is next
+func nextTurn(players []string) []string {
+    if len(players) < 2 {
+        return players
+    }
+    return slices.Concat(players[1:], players[:1])
+}
+# Fill one wagon at a time
+for wagon := range slices.Chunk(passengers, 40) {
+    fmt.Println("A wagon with", len(wagon), "passengers")
+}
+# Rain since the first day
+func rainSoFar(rain []float64) []float64 {
+    totals := make([]float64, len(rain))
+    sum := 0.0
+    for day, millimeters := range rain {
+        sum += millimeters
+        totals[day] = sum
+    }
+    return totals
+}
+# The longest bridge
+bridges := map[string]int{"Old Mill": 95, "Harbor": 1280}
+longest := slices.Max(slices.Collect(maps.Values(bridges)))
+fmt.Println("The longest bridge is", longest, "meters")
+# Turn a puzzle on its side
+func flip(puzzle [4][4]int) (flipped [4][4]int) {
+    for y, row := range puzzle {
+        for x, piece := range row {
+            flipped[x][y] = piece
+        }
+    }
+    return flipped
+}
+# Three warm days in a row
+func warmestStart(days []int) int {
+    best, start := math.MinInt, 0
+    for i := range len(days) - 2 {
+        if sum := days[i] + days[i+1] + days[i+2]; sum > best {
+            best, start = sum, i
+        }
+    }
+    return start
+}
+# Is the die fair
+var faces [6]int
+for range 600 {
+    faces[rand.IntN(6)]++
+}
+for face, times := range faces {
+    fmt.Printf("%d came up %d times\n", face+1, times)
+}
+# Where to get off
+stops := []string{"Harbor", "Market", "Castle", "Airport"}
+if index := slices.Index(stops, "Castle"); index >= 0 {
+    fmt.Println("Get off at stop number", index+1)
+}
+# Follow the river upstream
+queue := []string{"delta"}
+for len(queue) > 0 {
+    river := queue[0]
+    queue = append(queue[1:], sources[river]...)
+    fmt.Println("Rowing up the", river)
+}
+# Specials change the menu
+menu := map[string]int{"soup": 6, "salad": 5}
+specials := map[string]int{"soup": 4, "risotto": 9}
+maps.Copy(menu, specials)
+fmt.Println(len(menu), "dishes, soup for", menu["soup"])
+# Shuffle a deck of cards
+func shuffle(deck []Card) {
+    rand.Shuffle(len(deck), func(i, j int) {
+        deck[i], deck[j] = deck[j], deck[i]
+    })
+}
+# Results by pair of teams
+type Match struct{ Home, Away string }
+results := map[Match]string{
+    {"Lions", "Bears"}:  "2-1",
+    {"Bears", "Wolves"}: "0-0",
+}
+fmt.Println(results[Match{"Lions", "Bears"}])
+# Room for one more group
+type Ferry struct{ seats, aboard int }
+func (f *Ferry) Board(group int) bool {
+    if f.aboard+group > f.seats {
+        return false
+    }
+    f.aboard += group
+    return true
+}
+# What a cabin offers
+type Extras uint8
+const (
+    Window Extras = 1 << iota
+    Shower
+    Balcony
+)
+func (e Extras) Has(wanted Extras) bool {
+    return e&wanted == wanted
+}
+# A brand new guitar
+type Guitar struct {
+    Strings int
+    Tuned   bool
+}
+func NewGuitar() *Guitar {
+    return &Guitar{Strings: 6}
+}
+# How much water spills
+type Tank struct{ level, capacity int }
+func (t *Tank) Fill(liters int) (spilled int) {
+    t.level += liters
+    spilled = max(t.level-t.capacity, 0)
+    t.level -= spilled
+    return spilled
+}
+# The same boat, repainted
+type Boat struct {
+    Name, Color string
+}
+func (b Boat) Painted(color string) Boat {
+    b.Color = color
+    return b
+}
+var ferry = Boat{"Seagull", "green"}
+var winterFerry = ferry.Painted("white")
+# The season of a theater
+type Season struct {
+    Start, End time.Time
+}
+func (s Season) Covers(evening time.Time) bool {
+    return !evening.Before(s.Start) && evening.Before(s.End)
+}
+# Half of a third
+type Fraction struct{ Top, Bottom int }
+func (f Fraction) Times(g Fraction) Fraction {
+    return Fraction{f.Top * g.Top, f.Bottom * g.Bottom}
+}
+func (f Fraction) Equal(g Fraction) bool {
+    return f.Top*g.Bottom == g.Top*f.Bottom
+}
+# A clock that starts again
+type Clock struct{ minutes int }
+func (c Clock) Add(minutes int) Clock {
+    const day = 24 * 60
+    return Clock{((c.minutes+minutes)%day + day) % day}
+}
+# Build a pizza step by step
+func (p *Pizza) With(topping string) *Pizza {
+    p.toppings = append(p.toppings, topping)
+    return p
+}
+func gardenPizza() *Pizza {
+    return new(Pizza).With("basil").With("olives")
+}
+# Play one track after another
+type Track struct {
+    Title string
+    Next  *Track
+}
+func (t *Track) PlayAll() {
+    for track := t; track != nil; track = track.Next {
+        fmt.Println("Playing", track.Title)
+    }
+}
+# A lamp with one button
+type Lamp struct {
+    on      bool
+    presses int
+}
+func (l *Lamp) Press() {
+    l.on = !l.on
+    l.presses++
+}
+# Two cups unless you ask
+type Tea struct {
+    Cups, Minutes int
+}
+func (t Tea) WithDefaults() Tea {
+    t.Cups = cmp.Or(t.Cups, 2)
+    t.Minutes = cmp.Or(t.Minutes, 4)
+    return t
+}
+# A lift knows its limits
+type Lift struct {
+    floor, top int
+}
+func (l *Lift) GoTo(floor int) {
+    l.floor = min(max(floor, 0), l.top)
+}
+func (l *Lift) Climb(floors int) {
+    l.GoTo(l.floor + floors)
+}
+# How tall is the tree
+type Branch struct {
+    Left, Right *Branch
+}
+func (b *Branch) Height() int {
+    if b == nil {
+        return 0
+    }
+    return 1 + max(b.Left.Height(), b.Right.Height())
+}
+# From buoy to buoy
+type Buoy struct {
+    X, Y float64
+}
+func (b Buoy) DistanceTo(other Buoy) float64 {
+    return math.Hypot(b.X-other.X, b.Y-other.Y)
+}
+func (b Buoy) Drift(x, y float64) Buoy {
+    return Buoy{b.X + x, b.Y + y}
+}
+# Degrees for two continents
+type Celsius float64
+func (c Celsius) Fahrenheit() float64 {
+    return float64(c)*9/5 + 32
+}
+func (c Celsius) Kelvin() float64 {
+    return float64(c) + 273.15
+}
+# A traffic light
+type Light int
+func (l Light) Next() Light {
+    return (l + 1) % 3
+}
+func (l Light) String() string {
+    return [...]string{"green", "yellow", "red"}[l]
+}
+# Three planets and their moons
+planets := []struct {
+    name  string
+    moons int
+}{
+    {"Venus", 0}, {"Earth", 1}, {"Mars", 2},
+}
+for _, planet := range planets {
+    fmt.Println(planet.name, planet.moons)
+}
+# A tiny drum kit
+type Drum struct{ sound string }
+func (d Drum) Hit() { fmt.Print(d.sound, " ") }
+func main() {
+    boom, tap := Drum{"boom"}.Hit, Drum{"tap"}.Hit
+    for _, hit := range []func(){boom, tap, tap, boom} {
+        hit()
+    }
+}
+# A robot on a grid
+type Robot struct{ x, y, dx, dy int }
+func (r *Robot) TurnLeft() {
+    r.dx, r.dy = -r.dy, r.dx
+}
+func (r *Robot) Step() {
+    r.x += r.dx
+    r.y += r.dy
+}
+# No seats for tonight
+type SoldOutError string
+func (show SoldOutError) Error() string {
+    return "no seats left for " + string(show)
+}
+var errTonight error = SoldOutError("the evening concert")
+# Dinner is late tonight
+func serveDinner(ctx context.Context) error {
+    err := cook(ctx)
+    if errors.Is(err, context.DeadlineExceeded) {
+        fmt.Println("Dinner is late, have some bread")
+        return nil
+    }
+    return err
+}
+# Ask the next library
+func borrow(title string, libraries ...Library) error {
+    for _, library := range libraries {
+        if err := library.Lend(title); err == nil {
+            return nil
+        }
+    }
+    return fmt.Errorf("nobody has a copy of %q", title)
+}
+# Skip a broken thermometer
+for _, reading := range readings {
+    degrees, err := strconv.ParseFloat(reading, 64)
+    if err != nil {
+        log.Println("skipping a bad reading:", err)
+        continue
+    }
+    total += degrees
+}
+# Knock more than once
+func retry(times int, knock func() error) (err error) {
+    for attempt := range times {
+        time.Sleep(time.Duration(attempt) * time.Second)
+        if err = knock(); err == nil {
+            return nil
+        }
+    }
+    return fmt.Errorf("gave up after %d knocks: %w", times, err)
+}
+# Read the number of a shelf
+func shelfNumber(label string) (int, error) {
+    number, err := strconv.Atoi(label)
+    if err != nil || number < 1 {
+        return 0, fmt.Errorf("%q is not a shelf number", label)
+    }
+    return number, nil
+}
+# Slow is not broken
+var slow interface{ Timeout() bool }
+if errors.As(err, &slow) && slow.Timeout() {
+    fmt.Println("The weather station is slow today")
+}
+# Why the ship came back
+ctx, turnBack := context.WithCancelCause(context.Background())
+turnBack(errors.New("the captain forgot the maps"))
+<-ctx.Done()
+fmt.Println(context.Cause(ctx))
+# All the problems at once
+err := errors.Join(
+    checkName(booking.Name),
+    checkDate(booking.Date),
+    checkGuests(booking.Guests),
+)
+if err != nil {
+    fmt.Println("Please correct these points:", err)
+}
+# Either it works or we stop
+func must[T any](value T, err error) T {
+    if err != nil {
+        panic(err)
+    }
+    return value
+}
+var lisbon = must(time.LoadLocation("Europe/Lisbon"))
+# Why the oven stays cold
+switch err := oven.Heat(220); {
+case err == nil:
+    fmt.Println("Bake for forty minutes")
+case errors.Is(err, ErrDoorOpen):
+    fmt.Println("Close the door first")
+default:
+    fmt.Println("Call somebody who fixes ovens:", err)
+}
+# A scratch on the record
+type TrackError struct {
+    Track int
+    Err   error
+}
+func (e *TrackError) Error() string {
+    return fmt.Sprintf("track %d: %v", e.Track, e.Err)
+}
+func (e *TrackError) Unwrap() error { return e.Err }
+# Notice a file that fails late
+func saveScore(path, score string) (err error) {
+    file, err := os.Create(path)
+    if err != nil {
+        return err
+    }
+    defer func() { err = errors.Join(err, file.Close()) }()
+    _, err = file.WriteString(score)
+    return err
+}
+# Which step of the plan failed
+steps := []func() error{unlockGate, startPump, openValve}
+for number, step := range steps {
+    if err := step(); err != nil {
+        return fmt.Errorf("step %d: %w", number+1, err)
+    }
+}
+return nil
+# The show must go on
+func safely(play func()) (err error) {
+    defer func() {
+        if problem := recover(); problem != nil {
+            err = fmt.Errorf("the show stopped: %v", problem)
+        }
+    }()
+    play()
+    return nil
+}
+# The last line has no end
+func readNote(notes *bufio.Reader) (string, error) {
+    note, err := notes.ReadString('\n')
+    if errors.Is(err, io.EOF) && note != "" {
+        return note, nil
+    }
+    return note, err
+}
+# Start from a fresh page
+notes, err := os.ReadFile("notes.txt")
+if errors.Is(err, fs.ErrNotExist) {
+    notes, err = []byte("A fresh page"), nil
+}
+if err != nil {
+    log.Fatal(err)
+}
+fmt.Println(string(notes))
+# Which file is lost
+if lost, ok := errors.AsType[*fs.PathError](err); ok {
+    fmt.Println("Cannot", lost.Op, "the file", lost.Path)
+}
+# A note that cannot exist
+func noteName(step int) string {
+    names := []string{"C", "D", "E", "F", "G", "A", "B"}
+    if step < 0 || step >= len(names) {
+        panic(fmt.Sprintf("no note for step %d", step))
+    }
+    return names[step]
+}
+# Tell the shell that it failed
+func main() {
+    if err := run(os.Args[1:]); err != nil {
+        fmt.Fprintln(os.Stderr, "sorry:", err)
+        os.Exit(1)
+    }
+}
+# A function that can greet
+type Host interface {
+    Welcome(guest string) string
+}
+type HostFunc func(guest string) string
+func (f HostFunc) Welcome(guest string) string {
+    return f(guest)
+}
+# Print plus scan makes a copy
+type Printer interface{ Print(page string) }
+type Scanner interface{ Scan() string }
+type Copier interface {
+    Printer
+    Scanner
+}
+func copyPage(machine Copier) {
+    machine.Print(machine.Scan())
+}
+# A calendar frozen in time
+type Calendar interface {
+    Today() time.Time
+}
+type frozen struct {
+    day time.Time
+}
+func (f frozen) Today() time.Time {
+    return f.day
+}
+# What is in the box
+func describe(content any) string {
+    switch content := content.(type) {
+    case nil:
+        return "an empty box"
+    case []string:
+        return fmt.Sprintf("a box of %d letters", len(content))
+    }
+    return "a mystery"
+}
+# Everybody in the band
+type Instrument interface{ Play(note string) }
+func rehearse(band []Instrument, notes ...string) {
+    for _, note := range notes {
+        for _, instrument := range band {
+            instrument.Play(note)
+        }
+    }
+}
+# A meter on the water pipe
+type Meter struct {
+    io.Reader
+    Total int
+}
+func (m *Meter) Read(data []byte) (int, error) {
+    count, err := m.Reader.Read(data)
+    m.Total += count
+    return count, err
+}
+# An average for many numbers
+type Number interface{ int | int64 | float64 }
+func average[N Number](values []N) float64 {
+    var sum N
+    for _, value := range values {
+        sum += value
+    }
+    return float64(sum) / float64(len(values))
+}
+# Stop only what can stop
+type Stopper interface{ Stop() }
+func turnOff(devices []any) {
+    for _, device := range devices {
+        if machine, ok := device.(Stopper); ok {
+            machine.Stop()
+        }
+    }
+}
+# The closest of them all
+func closest[T any](items []T, distance func(T) float64) T {
+    return slices.MinFunc(items, func(a, b T) int {
+        return cmp.Compare(distance(a), distance(b))
+    })
+}
+# Fold a list into one value
+func fold[T, R any](items []T, start R, join func(R, T) R) R {
+    result := start
+    for _, item := range items {
+        result = join(result, item)
+    }
+    return result
+}
+# A flag that you can repeat
+type Stops []string
+func (s *Stops) String() string {
+    return strings.Join(*s, ", ")
+}
+func (s *Stops) Set(stop string) error {
+    *s = append(*s, stop)
+    return nil
+}
+var _ flag.Value = new(Stops)
+# Change every item of a list
+func convert[In, Out any](items []In, change func(In) Out) []Out {
+    changed := make([]Out, len(items))
+    for i, item := range items {
+        changed[i] = change(item)
+    }
+    return changed
+}
+# Names on one line
+func joinNames[T fmt.Stringer](things []T) string {
+    names := make([]string, 0, len(things))
+    for _, thing := range things {
+        names = append(names, thing.String())
+    }
+    return strings.Join(names, ", ")
+}
+# A queue at the bakery
+type Queue[T any] struct{ waiting []T }
+func (q *Queue[T]) Next() (first T, ok bool) {
+    if len(q.waiting) == 0 {
+        return first, false
+    }
+    first, q.waiting = q.waiting[0], q.waiting[1:]
+    return first, true
+}
+# The first or a spare one
+func firstOr[T any](items []T, spare T) T {
+    if len(items) == 0 {
+        return spare
+    }
+    return items[0]
+}
+# Never compute it twice
+func remember[K comparable, V any](work func(K) V) func(K) V {
+    known := map[K]V{}
+    return func(key K) V {
+        if _, found := known[key]; !found {
+            known[key] = work(key)
+        }
+        return known[key]
+    }
+}
+# Cards that know their name
+type Suit int
+func (s Suit) MarshalText() ([]byte, error) {
+    names := []string{"clubs", "diamonds", "hearts", "spades"}
+    return []byte(names[s]), nil
+}
+# Two things that trade places
+type Pair[A, B any] struct {
+    First  A
+    Second B
+}
+func swap[A, B any](pair Pair[A, B]) Pair[B, A] {
+    return Pair[B, A]{pair.Second, pair.First}
+}
+# Walk through a sorted tree
+func (t *Tree[T]) Walk(visit func(T)) {
+    if t == nil {
+        return
+    }
+    t.Left.Walk(visit)
+    visit(t.Value)
+    t.Right.Walk(visit)
+}
+# A set of anything
+type Set[T comparable] map[T]struct{}
+func (s Set[T]) Add(item T) {
+    s[item] = struct{}{}
+}
+func (s Set[T]) Has(item T) bool {
+    _, found := s[item]
+    return found
+}
+# A seat if there is one
+func offer(seats chan<- string, guest string) bool {
+    select {
+    case seats <- guest:
+        return true
+    default:
+        return false
+    }
+}
+# A mailbox for two letters
+mailbox := make(chan string, 2)
+mailbox <- "a postcard from the lake"
+mailbox <- "the program of the festival"
+fmt.Println(len(mailbox), "letters are waiting")
+# Many look, one writes
+type Board struct {
+    mutex    sync.RWMutex
+    arrivals map[string]time.Time
+}
+func (b *Board) Arrival(train string) time.Time {
+    b.mutex.RLock()
+    defer b.mutex.RUnlock()
+    return b.arrivals[train]
+}
+# Wait or change your mind
+func wait(ctx context.Context, pause time.Duration) error {
+    select {
+    case <-time.After(pause):
+        return nil
+    case <-ctx.Done():
+        return context.Cause(ctx)
+    }
+}
+# The curtain opens once
+var curtain sync.Once
+for range 3 {
+    curtain.Do(func() {
+        fmt.Println("The curtain opens, and only once")
+    })
+}
+# Lunch while somebody paints
+painted := make(chan struct{})
+go func() {
+    defer close(painted)
+    paintFence()
+}()
+fmt.Println("Time for a sandwich")
+<-painted
+fmt.Println("The fence is blue, do not touch it")
+# A baker at work
+func baker(orders <-chan string, shelf chan<- string) {
+    for order := range orders {
+        time.Sleep(10 * time.Millisecond)
+        shelf <- "warm " + order
+    }
+}
+# Five postcards a second
+limiter := time.Tick(200 * time.Millisecond)
+for _, friend := range friends {
+    <-limiter
+    fmt.Println("Writing to", friend)
+    go sendPostcard(friend)
+}
+# Close the shutters politely
+ctx, stop := signal.NotifyContext(
+    context.Background(), os.Interrupt,
+)
+defer stop()
+<-ctx.Done()
+fmt.Println("Closing the shutters, good night")
+# Three vans, many parcels
+var vans sync.WaitGroup
+for range 3 {
+    vans.Go(func() {
+        for parcel := range parcels {
+            deliver(parcel)
+        }
+    })
+}
+vans.Wait()
+# The fastest kitchen wins
+func fastest(kitchens []Kitchen) string {
+    dishes := make(chan string, len(kitchens))
+    for _, kitchen := range kitchens {
+        go func() { dishes <- kitchen.Cook() }()
+    }
+    return <-dishes
+}
+# Labels from a shared drawer
+var pool = sync.Pool{New: func() any { return new(bytes.Buffer) }}
+func label(plant string, height int) string {
+    buffer := pool.Get().(*bytes.Buffer)
+    defer pool.Put(buffer)
+    buffer.Reset()
+    fmt.Fprintf(buffer, "%s, %d cm", plant, height)
+    return buffer.String()
+}
+# Measure all the towers
+heights := make([]float64, len(towers))
+var climbers sync.WaitGroup
+for i, tower := range towers {
+    climbers.Go(func() { heights[i] = measure(tower) })
+}
+climbers.Wait()
+# Do not forget the pasta
+fmt.Println("Meanwhile, lay the table")
+alarm := time.AfterFunc(8*time.Minute, func() {
+    fmt.Println("The pasta is ready")
+})
+defer alarm.Stop()
+# Guests until closing time
+for {
+    select {
+    case guest := <-door:
+        fmt.Println("Welcome,", guest)
+    case <-closing:
+        fmt.Println("See you tomorrow")
+        return
+    }
+}
+# Many authors, one magazine
+pages := make(chan string)
+var writers sync.WaitGroup
+for _, author := range authors {
+    writers.Go(func() { pages <- author.Write() })
+}
+go func() {
+    writers.Wait()
+    close(pages)
+}()
+# Points from every table
+var scores sync.Map
+scores.Store("blue team", 12)
+if score, ok := scores.Load("blue team"); ok {
+    fmt.Println("The blue team has", score, "points")
+}
+# Read the catalog when needed
+var catalog = sync.OnceValue(func() []string {
+    fmt.Println("Reading the whole catalog")
+    return []string{"atlas", "novel", "poems"}
+})
+# Eight gates of a stadium
+var fans atomic.Int64
+var gates sync.WaitGroup
+for range 8 {
+    gates.Go(func() { fans.Add(25) })
+}
+gates.Wait()
+fmt.Println(fans.Load(), "people came in")
+# A game of table tennis
+table := make(chan int)
+go func() {
+    for ball := range table {
+        table <- ball + 1
+    }
+}()
+table <- 0
+fmt.Println("Shots so far:", <-table)
+# A second copy of the map
+func duplicate(source, target string) error {
+    data, err := os.ReadFile(source)
+    if err != nil {
+        return err
+    }
+    return os.WriteFile(target, data, 0o644)
+}
+# Ask before you delete
+func confirm(question string) bool {
+    var answer string
+    fmt.Print(question, " [y/n] ")
+    fmt.Scanln(&answer)
+    return strings.HasPrefix(strings.ToLower(answer), "y")
+}
+# Never leave the archive
+func readInside(folder, name string) ([]byte, error) {
+    root, err := os.OpenRoot(folder)
+    if err != nil {
+        return nil, err
+    }
+    defer root.Close()
+    return root.ReadFile(name)
+}
+# Make a big file small
+func pack(target io.Writer, source io.Reader) error {
+    zipped := gzip.NewWriter(target)
+    if _, err := io.Copy(zipped, source); err != nil {
+        return err
+    }
+    return zipped.Close()
+}
+# A quiet way to work
+var quiet bool
+flag.BoolVar(&quiet, "quiet", false, "print only the problems")
+flag.BoolVar(&quiet, "q", false, "short for quiet")
+flag.Parse()
+if !quiet {
+    fmt.Println("Checking all the signals")
+}
+# Start and stop a race
+switch command := flag.Arg(0); command {
+case "start":
+    startRace()
+case "stop":
+    stopRace()
+default:
+    fmt.Println("I do not know the command", command)
+}
+# Recipes inside the program
+//go:embed recipes
+var recipes embed.FS
+func recipe(name string) ([]byte, error) {
+    return recipes.ReadFile("recipes/" + name + ".txt")
+}
+# How many files in the attic
+files := 0
+visit := func(path string, entry fs.DirEntry, err error) error {
+    if err == nil && !entry.IsDir() {
+        files++
+    }
+    return err
+}
+err := filepath.WalkDir("attic", visit)
+return files, err
+# A workshop for one hour
+folder, err := os.MkdirTemp("", "workshop")
+if err != nil {
+    log.Fatal(err)
+}
+defer os.RemoveAll(folder)
+fmt.Println("Cutting and gluing in", folder)
+# A copy with the date
+func datedName(path string, day time.Time) string {
+    ending := filepath.Ext(path)
+    name := strings.TrimSuffix(path, ending)
+    return name + day.Format("-2006-01-02") + ending
+}
+# The end of the logbook
+func lastLines(path string, count int) ([]string, error) {
+    data, err := os.ReadFile(path)
+    if err != nil {
+        return nil, err
+    }
+    lines := strings.Split(strings.TrimSpace(string(data)), "\n")
+    return lines[max(len(lines)-count, 0):], nil
+}
+# A table with semicolons
+func readTable(input io.Reader) ([][]string, error) {
+    table := csv.NewReader(input)
+    table.Comma = ';'
+    table.Comment = '#'
+    return table.ReadAll()
+}
+# Where the books are kept
+folder, set := os.LookupEnv("BOOKS_DIR")
+if !set {
+    folder = "library"
+}
+fmt.Println("Looking for books in", folder)
+# The last commit in one line
+func lastCommit() (string, error) {
+    command := exec.Command("git", "log", "-1", "--oneline")
+    output, err := command.Output()
+    return strings.TrimSpace(string(output)), err
+}
+# The board of the station
+board := tabwriter.NewWriter(os.Stdout, 0, 8, 2, ' ', 0)
+fmt.Fprintln(board, "Train\tPlatform\tDelay")
+fmt.Fprintln(board, "Night express\t4\t12 min")
+fmt.Fprintln(board, "Coast line\t11\tnone")
+board.Flush()
+# How far the copy has gone
+for done := range 101 {
+    fmt.Printf("\rCopying the archive: %3d%%", done)
+    time.Sleep(20 * time.Millisecond)
+}
+fmt.Println()
+# One more line in the diary
+flags := os.O_APPEND | os.O_CREATE | os.O_WRONLY
+diary, err := os.OpenFile("diary.txt", flags, 0o644)
+if err != nil {
+    return err
+}
+defer diary.Close()
+_, err = fmt.Fprintln(diary, "The swallows are back")
+return err
+# Explain how to use it
+if len(os.Args) != 3 {
+    fmt.Fprintln(os.Stderr, "usage: resize <width> <height>")
+    os.Exit(2)
+}
+# How old is the score
+info, err := os.Stat("sonata.mid")
+if err != nil {
+    log.Fatal(err)
+}
+age := time.Since(info.ModTime())
+fmt.Println(info.Name(), "is", age.Round(time.Hour), "old")
+# A folder for every month
+for month := range 12 {
+    folder := fmt.Sprintf("diary/2031/%02d", month+1)
+    if err := os.MkdirAll(folder, 0o755); err != nil {
+        log.Fatal(err)
+    }
+}
+# Cooking times such as 1h30m
+func (c *CookingTime) UnmarshalJSON(data []byte) error {
+    var text string
+    if err := json.Unmarshal(data, &text); err != nil {
+        return err
+    }
+    length, err := time.ParseDuration(text)
+    c.Duration = length
+    return err
+}
+# Only for members of the club
+func membersOnly(next http.Handler) http.HandlerFunc {
+    return func(w http.ResponseWriter, r *http.Request) {
+        if !isMember(r) {
+            http.Error(w, "members only", http.StatusForbidden)
+            return
+        }
+        next.ServeHTTP(w, r)
+    }
+}
+# Ask for a page in Italian
+func getItalian(address string) (*http.Response, error) {
+    request, err := http.NewRequest(http.MethodGet, address, nil)
+    if err != nil {
+        return nil, err
+    }
+    request.Header.Set("Accept-Language", "it")
+    return http.DefaultClient.Do(request)
+}
+# JSON that people can read
+func show(family any) error {
+    printer := json.NewEncoder(os.Stdout)
+    printer.SetIndent("", "  ")
+    return printer.Encode(family)
+}
+# When the next ferry leaves
+func nextFerry(client *http.Client) (*Ferry, error) {
+    response, err := client.Get("https://example.com/ferry")
+    if err != nil {
+        return nil, err
+    }
+    defer response.Body.Close()
+    ferry := new(Ferry)
+    return ferry, json.NewDecoder(response.Body).Decode(ferry)
+}
+# Sign the guest book
+func signBook(w http.ResponseWriter, r *http.Request) {
+    message := r.FormValue("message")
+    guestBook.Add(message)
+    http.Redirect(w, r, "/guests", http.StatusSeeOther)
+}
+# Check that the menu opens
+request := httptest.NewRequest("GET", "/menu", nil)
+recorder := httptest.NewRecorder()
+showMenu(recorder, request)
+if recorder.Code != http.StatusOK {
+    t.Fatal("the menu did not open:", recorder.Code)
+}
+# Ten seconds to liftoff
+func countdown(w http.ResponseWriter, r *http.Request) {
+    for second := 10; second > 0; second-- {
+        fmt.Fprintln(w, second)
+        http.NewResponseController(w).Flush()
+        time.Sleep(time.Second)
+    }
+    fmt.Fprintln(w, "Liftoff")
+}
+# Refuse a strange ticket
+decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
+decoder.DisallowUnknownFields()
+if err := decoder.Decode(&ticket); err != nil {
+    http.Error(w, err.Error(), http.StatusBadRequest)
+    return
+}
+# Let the last guests finish
+server := &http.Server{Addr: ":8080", Handler: mux}
+go server.ListenAndServe()
+<-ctx.Done()
+fmt.Println("Serving the last guests")
+if err := server.Shutdown(context.Background()); err != nil {
+    log.Println("somebody had to leave early:", err)
+}
+# Look for a title
+func search(w http.ResponseWriter, r *http.Request) {
+    title := r.URL.Query().Get("title")
+    if title == "" {
+        http.Error(w, "title is missing", http.StatusBadRequest)
+        return
+    }
+    fmt.Fprintln(w, len(catalog.Find(title)), "books found")
+}
+# A cookie for a month
+func rememberTheme(w http.ResponseWriter, theme string) {
+    http.SetCookie(w, &http.Cookie{
+        Name:     "theme",
+        Value:    theme,
+        MaxAge:   30 * 24 * 60 * 60,
+        HttpOnly: true,
+        SameSite: http.SameSiteLaxMode,
+    })
+}
+# When did the page change
+client := &http.Client{Timeout: 5 * time.Second}
+response, err := client.Head("https://example.com")
+if err != nil {
+    log.Fatal(err)
+}
+response.Body.Close()
+fmt.Println(response.Header.Get("Last-Modified"))
+# The weather as JSON
+forecast := map[string]any{"city": "Genoa", "rain": true}
+data, err := json.Marshal(forecast)
+if err != nil {
+    log.Fatal(err)
+}
+fmt.Println(string(data))
+# Answer with JSON
+func sendJSON(w http.ResponseWriter, data any) {
+    w.Header().Set("Content-Type", "application/json")
+    if err := json.NewEncoder(w).Encode(data); err != nil {
+        log.Println("cannot send:", err)
+    }
+}
+# A recipe of unknown shape
+var recipe map[string]any
+if err := json.Unmarshal(data, &recipe); err != nil {
+    log.Fatal(err)
+}
+if steps, ok := recipe["steps"].([]any); ok {
+    fmt.Println("This recipe has", len(steps), "steps")
+}
+# Serve a folder of posters
+posters := http.FileServer(http.Dir("posters"))
+http.Handle("/posters/", http.StripPrefix("/posters/", posters))
+# Reserve a seat from code
+seat := strings.NewReader(`{"row": "C", "number": 14}`)
+response, err := http.Post(
+    "https://example.com/seats", "application/json", seat,
+)
+if err != nil {
+    log.Fatal(err)
+}
+defer response.Body.Close()
+fmt.Println("The box office says", response.Status)
+# A small jukebox service
+mux := http.NewServeMux()
+mux.HandleFunc("GET /songs", listSongs)
+mux.HandleFunc("POST /songs", addSong)
+mux.HandleFunc("DELETE /songs/{id}", removeSong)
+# The address of a train search
+query := url.Values{"from": {"Pisa"}, "to": {"Lucca"}}
+address := url.URL{
+    Scheme:   "https",
+    Host:     "example.com",
+    Path:     "/trains",
+    RawQuery: query.Encode(),
+}
+fmt.Println(address.String())

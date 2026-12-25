@@ -335,3 +335,1540 @@ a[href^="https:"]:not([href*="example.com"])::after {
   content: " (new site)";
   font-size: 0.8em;
 }
+# Links with a dotted underline
+.glossary a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: slategray;
+  text-decoration-thickness: 2px;
+  text-underline-position: under;
+}
+# Real fractions in a recipe
+.ingredients .amount {
+  font-variant-numeric: diagonal-fractions;
+  font-weight: 700;
+}
+.ingredients .unit {
+  color: dimgray;
+  font-style: italic;
+  font-size: smaller;
+}
+# Code listing that never wraps
+.listing code {
+  display: block;
+  overflow-x: auto;
+  padding: 1rem 1.25rem;
+  font-family: ui-monospace, monospace;
+  font-variant-ligatures: none;
+  tab-size: 2;
+  white-space: pre;
+}
+# Digits that line up in columns
+.departures .time {
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+  padding-inline: 1.5ch;
+}
+# Chapters numbered on two levels
+.manual ol {
+  counter-reset: chapter;
+  list-style: none;
+}
+.manual li::before {
+  counter-increment: chapter;
+  content: counters(chapter, ".") " ";
+  font-weight: bold;
+}
+# Footnote numbers above the line
+.footnote-ref {
+  font-size: 0.7em;
+  font-weight: normal;
+  line-height: 0;
+  vertical-align: super;
+  text-decoration: none;
+  margin-inline-start: 0.1em;
+  scroll-margin-block: 4rem;
+}
+# Marker pen over selected words
+.lesson ::selection {
+  background: khaki;
+  color: black;
+}
+.lesson mark {
+  background: linear-gradient(transparent 60%, gold 60%);
+  color: inherit;
+  font-weight: 500;
+}
+# Vertical title on a book spine
+.spine {
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  block-size: 2.5rem;
+  inline-size: 14rem;
+  font-stretch: condensed;
+  text-align: center;
+}
+# Hollow letters on a jersey
+.jersey-number {
+  color: transparent;
+  font: 900 8rem / 1 sans-serif;
+  font-variant-numeric: lining-nums;
+  letter-spacing: -0.04em;
+  -webkit-text-stroke: 3px navy;
+}
+# Poem that keeps its line breaks
+.poem {
+  max-inline-size: max-content;
+  margin: 3rem auto;
+  font-family: ui-serif, serif;
+  font-size: 1.25rem;
+  font-style: italic;
+  line-height: 1.8;
+  white-space: pre-line;
+}
+# Newspaper page in three columns
+.gazette {
+  columns: 3 18ch;
+  column-gap: 2rem;
+  column-rule: 1px solid silver;
+  hyphens: auto;
+  h2 {
+    column-span: all;
+  }
+}
+# Keys drawn inside the text
+.shortcut kbd {
+  min-width: 1.6em;
+  padding: 0.1em 0.4em;
+  font-family: ui-monospace, monospace;
+  font-size: 0.85em;
+  border: 1px solid darkgray;
+  border-bottom-width: 3px;
+  border-radius: 4px;
+}
+# Theater program in small capitals
+.cast-list {
+  font-family: ui-serif, serif;
+  font-variant-caps: small-caps;
+  letter-spacing: 0.06em;
+  line-height: 1.7;
+  text-align: center;
+  text-wrap: balance;
+  font-size: 1.125rem;
+}
+# Indent from the second paragraph
+.novel p + p {
+  margin-block-start: 0;
+  text-indent: 1.5em;
+  text-align: justify;
+  hyphens: auto;
+  hyphenate-limit-chars: 6 3 2;
+  orphans: 3;
+  widows: 3;
+}
+# Fine tuning of a variable font
+.poster-title {
+  font-family: "Harbor Flex", sans-serif;
+  font-weight: 640;
+  font-stretch: 85%;
+  font-optical-sizing: none;
+  font-variation-settings:
+    "GRAD" 80,
+    "SOFT" 50;
+}
+# Neon sign above the cinema
+.neon-sign {
+  color: mistyrose;
+  font-size: clamp(2rem, 8vw, 5rem);
+  font-family: cursive;
+  text-shadow:
+    0 0 4px white,
+    0 0 12px hotpink,
+    0 0 40px deeppink;
+}
+# Only the digits from another font
+@font-face {
+  font-family: "Station Digits";
+  src: url("/fonts/station.woff2") format("woff2");
+  unicode-range: U+30-39;
+}
+.clock {
+  font-family: "Station Digits", sans-serif;
+}
+# Reading help above foreign words
+ruby {
+  ruby-position: over;
+  ruby-align: center;
+  line-height: 2.4;
+}
+ruby > rt {
+  font-size: clamp(0.6rem, 0.5em, 1rem);
+  letter-spacing: 0.02em;
+}
+# Font size from a musical ratio
+.song-list {
+  --ratio: 1.25;
+  .song-title {
+    font-size: calc(1rem * pow(var(--ratio), 4));
+  }
+  .song-artist {
+    font-size: calc(1rem * pow(var(--ratio), 2));
+  }
+}
+# Quotation marks for each language
+.phrasebook :lang(en) > q {
+  quotes: "\201c" "\201d" "\2018" "\2019";
+}
+.phrasebook :lang(it) > q {
+  quotes: "\ab" "\bb" "\201c" "\201d";
+}
+# Ship log in a scrolling box
+.ship-log {
+  max-height: 20rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: teal azure;
+  font-family: monospace;
+}
+# Postcard with a double frame
+.postcard {
+  width: fit-content;
+  padding: 1.5rem;
+  border: 6px double steelblue;
+  outline: 1px solid lightsteelblue;
+  outline-offset: 6px;
+  background: ivory;
+  box-sizing: content-box;
+}
+# Long catalog that renders in pieces
+.catalog-shelf {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 40rem;
+  margin-block-end: 2rem;
+  padding-block: 1rem;
+  border-block-end: 1px solid gainsboro;
+}
+# Album photo with paper corners
+.album-photo::before {
+  content: "";
+  position: absolute;
+  inset: -6px auto auto -6px;
+  border: 20px solid transparent;
+  border-top-color: beige;
+  border-left-color: beige;
+  pointer-events: none;
+}
+# Highlight that breaks across lines
+.announcement span {
+  padding: 0.2em 0.5em;
+  border-radius: 6px;
+  background: midnightblue;
+  color: white;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  line-height: 1.8;
+}
+# Warning beside a workshop step
+.warning {
+  margin-block: 1.5rem;
+  padding-block: 0.5rem;
+  padding-inline: 1rem 2rem;
+  border-inline-start: 5px solid orange;
+  border-start-end-radius: 12px;
+  background: papayawhip;
+}
+# Ticket with a line to tear
+.ticket-stub {
+  padding: 1rem 1.5rem;
+  border: 1px solid tan;
+  border-left: 3px dashed tan;
+  border-radius: 0 8px 8px 0;
+  background: oldlace;
+  box-shadow: 2px 2px 6px lightgray;
+}
+# Frame painted with a gradient
+.portrait {
+  display: block;
+  max-inline-size: 24rem;
+  padding: 0.5rem;
+  background: floralwhite;
+  border: 10px solid peru;
+  border-image: linear-gradient(45deg, peru, gold, peru) 1;
+}
+# Cards held like a fan
+.playing-card {
+  width: 6rem;
+  aspect-ratio: 5 / 7;
+  margin-left: -3rem;
+  border: 1px solid dimgray;
+  border-radius: 6px;
+  transform-origin: bottom center;
+  rotate: calc(var(--place) * 7deg);
+}
+# Notes panel that people can resize
+.notes-panel {
+  resize: both;
+  overflow: auto;
+  inline-size: 20rem;
+  min-inline-size: 12rem;
+  max-inline-size: 100%;
+  min-block-size: 8rem;
+  border: 1px solid thistle;
+}
+# Speech bubble in a comic
+.bubble {
+  max-width: 24ch;
+  padding: 0.75rem 1rem;
+  border: 2px solid black;
+  border-radius: 1.5rem;
+  border-end-start-radius: 0;
+  background: white;
+  filter: drop-shadow(3px 3px 0 black);
+}
+# Text that flows around the moon
+.moon {
+  float: right;
+  width: 14rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  shape-outside: circle(50%);
+  shape-margin: 1.5rem;
+  background: radial-gradient(white, lightgray);
+}
+# League table without double borders
+.league {
+  width: 100%;
+  border-collapse: collapse;
+  caption-side: bottom;
+  :is(th, td) {
+    padding: 0.4rem 0.8rem;
+    border-bottom: 1px solid lightgray;
+  }
+}
+# Synthesizer key pressed down
+.synth-key {
+  border-radius: 0 0 4px 4px;
+  box-shadow: 0 4px 0 dimgray;
+}
+.synth-key:active {
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 45%);
+  translate: 0 4px;
+  background: linear-gradient(white, lightgray);
+}
+# Map as wide as the window
+.wide-map {
+  width: 100vw;
+  height: 60vh;
+  margin-inline: calc(50% - 50vw);
+  border-block: 4px solid darkseagreen;
+  object-fit: cover;
+  object-position: 50% 30%;
+  display: block;
+}
+# Corners that follow the outer box
+.console {
+  --radius: 24px;
+  --gap: 10px;
+  padding: var(--gap);
+  border-radius: var(--radius);
+  .screen {
+    border-radius: calc(var(--radius) - var(--gap));
+  }
+}
+# Egg made with one radius
+.painted-egg {
+  inline-size: 9rem;
+  block-size: 12rem;
+  margin: 1rem auto;
+  background: cornsilk;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  box-shadow: inset -1rem -1rem 2rem wheat;
+}
+# Folder tab with a cut corner
+.folder-tab {
+  height: 2.5rem;
+  margin-block-end: -1px;
+  padding-inline: 1rem 2.5rem;
+  background: moccasin;
+  clip-path: polygon(0 0, 85% 0, 100% 100%, 0 100%);
+  font-weight: 600;
+  cursor: pointer;
+}
+# Coupon with two round notches
+.discount-coupon {
+  background: salmon;
+  mask:
+    radial-gradient(circle at 0 50%, #0000 12px, #000 13px),
+    radial-gradient(circle at 100% 50%, #0000 12px, #000 13px);
+  mask-composite: intersect;
+}
+# Wooden sign with soft shadows
+.garden-sign {
+  padding: 1rem 2rem;
+  background: burlywood;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 20%),
+    0 4px 8px rgb(0 0 0 / 15%),
+    0 16px 32px rgb(0 0 0 / 10%);
+}
+# Graph paper behind a drawing
+.graph-paper {
+  background-color: white;
+  background-image:
+    linear-gradient(lightblue 1px, transparent 1px),
+    linear-gradient(90deg, lightblue 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+# Sunset behind the harbor
+.harbor-sky {
+  min-height: 50vh;
+  background-color: midnightblue;
+  background-image: linear-gradient(
+    midnightblue 10%,
+    mediumvioletred 60%,
+    orange
+  );
+}
+# Icon that copies the text color
+.wind-icon {
+  inline-size: 1.25em;
+  block-size: 1.25em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  vertical-align: text-bottom;
+}
+# Pie chart of a village vote
+.vote-chart {
+  inline-size: 12rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(mediumseagreen var(--yes), tomato 0);
+}
+# Closed workshops turn gray
+.workshop[data-open="no"] {
+  filter: grayscale(100%) opacity(60%);
+  cursor: not-allowed;
+}
+.workshop[data-open="yes"] {
+  border-color: mediumseagreen;
+  background-color: honeydew;
+}
+# Yellow stripes on the platform
+.platform-edge {
+  block-size: 1.5rem;
+  background: repeating-linear-gradient(
+    -45deg,
+    gold 0 12px,
+    black 12px 24px
+  );
+  border-block: 2px solid black;
+}
+# Two inks on an old photo
+.old-photo {
+  background: darkslateblue;
+  isolation: isolate;
+  img {
+    filter: grayscale(100%) contrast(120%);
+    mix-blend-mode: screen;
+    opacity: 0.9;
+  }
+}
+# Status lights of the ferries
+.ferry {
+  border-top: 4px solid var(--light, lightslategray);
+  &[data-status="docked"] {
+    --light: limegreen;
+  }
+  &[data-status="delayed"] {
+    --light: orangered;
+  }
+}
+# Dotted cloth for a picnic
+.picnic-cloth {
+  --dot: radial-gradient(white 20%, transparent 21%);
+  background-color: indianred;
+  background-image: var(--dot), var(--dot);
+  background-position:
+    0 0,
+    12px 12px;
+  background-size: 24px 24px;
+}
+# Title over a dimmed photo
+.concert-banner {
+  color: white;
+  background:
+    linear-gradient(rgb(0 0 0 / 10%), rgb(0 0 0 / 70%)),
+    url("/images/stage.webp") center / cover no-repeat;
+  padding: 6rem 1.5rem 2rem;
+  text-shadow: 0 1px 3px black;
+}
+# Rainbow along the color wheel
+.rainbow-bar {
+  height: 1rem;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right in oklch longer hue,
+    oklch(75% 0.15 0),
+    oklch(75% 0.15 0)
+  );
+}
+# Jersey split in two halves
+.jersey {
+  --home: crimson;
+  --away: midnightblue;
+  background-image: linear-gradient(
+    to right,
+    var(--home) 0 50%,
+    var(--away) 50% 100%
+  );
+}
+# Glass that lets the garden through
+.greenhouse-panel {
+  --glass: mintcream;
+  background: color-mix(in srgb, var(--glass) 55%, transparent);
+  backdrop-filter: blur(12px) saturate(140%);
+  border: 1px solid rgb(255 255 255 / 40%);
+  border-radius: 1.25rem;
+}
+# Plan readable in the dark
+@media (prefers-color-scheme: dark) {
+  .floor-plan {
+    filter: invert(100%) hue-rotate(180deg) contrast(90%);
+  }
+  .room-photo {
+    filter: brightness(85%) saturate(90%);
+  }
+}
+# Spotlight on an empty stage
+.spotlight {
+  min-block-size: 20rem;
+  background-color: black;
+  background-image: radial-gradient(
+    ellipse 40% 25% at 50% 80%,
+    rgb(255 250 205 / 80%),
+    transparent
+  );
+}
+# Brighter red on wide screens
+.kite {
+  background: #f03a2e;
+  border: 1px solid #a81f16;
+  @media (color-gamut: p3) {
+    background: color(display-p3 1 0.2 0.12);
+    border-color: color(display-p3 0.7 0.1 0.05);
+  }
+}
+# Shades made from one green
+.pine-theme {
+  --pine: oklch(45% 0.1 160);
+  --pine-soft: oklch(from var(--pine) 92% 0.03 h);
+  --pine-dark: oklch(from var(--pine) calc(l - 0.15) c h);
+  color: var(--pine-dark);
+  background: var(--pine-soft);
+}
+# Shadow around a cut picture
+.kettle {
+  width: 16rem;
+  transition: filter 200ms;
+  filter: drop-shadow(0 8px 6px rgb(60 40 20 / 35%));
+}
+.kettle:hover {
+  filter: drop-shadow(0 14px 10px rgb(60 40 20 / 25%));
+}
+# Heat map of the rainy days
+.rain-cell {
+  --rain: 0;
+  padding: 0.25rem;
+  background: hsl(210 80% calc(95% - var(--rain) * 6%));
+  color: hsl(210 60% 20%);
+  border: 1px solid hsl(210 30% 85%);
+  font-variant-numeric: tabular-nums;
+}
+# Colors of the metro lines
+:root {
+  --line-north: oklch(62% 0.19 25);
+  --line-river: oklch(58% 0.14 250);
+  --line-market: oklch(70% 0.16 145);
+}
+.stop {
+  border-color: var(--line, var(--line-river));
+}
+# Score between two teams
+.scoreboard {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  column-gap: 1.5rem;
+  padding: 1rem;
+  color: white;
+  background: darkgreen;
+}
+# Wagons behind the engine
+.train {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 4px;
+  overflow-x: auto;
+  border-block-end: 3px solid gray;
+}
+# Knobs evenly spaced on a mixer
+.mixer {
+  display: flex;
+  flex-flow: row wrap;
+  justify-content: space-evenly;
+  align-content: center;
+  row-gap: 2rem;
+  min-block-size: 30vh;
+  background: dimgray;
+}
+# Radio messages from the newest
+.radio-log {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.5rem;
+  height: 24rem;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+# My moves on the right
+.chess-chat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.chess-chat > .move[data-player="me"] {
+  align-self: flex-end;
+  background: lightcyan;
+}
+# Header, forecast and wind stacked
+.weather-card {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  > .wind {
+    margin-block-start: auto;
+    border-block-start: 1px solid skyblue;
+  }
+}
+# Big temperature and small unit
+.temperature {
+  display: inline-flex;
+  align-items: baseline;
+  column-gap: 0.15em;
+}
+.temperature > abbr[title] {
+  font-size: 0.4em;
+  text-decoration: none;
+}
+# Last tool on the far side
+.drawing-tools {
+  display: flex;
+  align-items: center;
+  padding-inline: clamp(0.5rem, 2vw, 1.5rem);
+}
+.drawing-tools > button:last-child {
+  margin-inline-start: auto;
+  border-radius: 8px;
+}
+# Small counter inside a label
+.unread-count {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding-inline: 0.35rem;
+  border-radius: 1rem;
+}
+# Credits always at the bottom
+.cinema-page {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100svh;
+}
+.cinema-page > main {
+  flex: 1 0 auto;
+  padding-block: 2rem;
+}
+# Books standing on a shelf
+.bookshelf {
+  display: flex;
+  align-items: flex-end;
+  border-block-end: 1rem solid saddlebrown;
+}
+.bookshelf > .book {
+  flex: 0 0 var(--thickness, 2rem);
+  block-size: var(--height, 14rem);
+}
+# Search field that takes the space
+.station-search {
+  display: flex;
+  max-inline-size: 32rem;
+  border-block-end: 2px solid black;
+  input[type="search"] {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+}
+# Stops joined by a line
+.route li {
+  display: flex;
+  align-items: center;
+  &:not(:first-child)::before {
+    content: "";
+    flex: 1 0 2rem;
+    border-top: 2px solid currentcolor;
+  }
+}
+# Bird picture beside its story
+.bird-sighting {
+  display: flex;
+  align-items: flex-start;
+  column-gap: clamp(0.75rem, 3vw, 2rem);
+}
+.bird-sighting > img {
+  flex: 0 0 72px;
+  border-radius: 8px;
+}
+# Map before the text on phones
+@media (max-width: 40rem) {
+  .trail-page {
+    display: flex;
+    flex-flow: column nowrap;
+  }
+  .trail-page > :is(.trail-map, .altitude) {
+    order: -1;
+  }
+}
+# Columns of exactly equal width
+.lineups {
+  display: flex;
+  gap: 1.5rem;
+}
+.lineups > section {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  border-block-start: 4px solid var(--team);
+}
+# Bars of the monthly harvest
+.harvest-chart {
+  display: flex;
+  align-items: flex-end;
+  block-size: 12rem;
+  > li {
+    flex: 1 1 2rem;
+    height: calc(100% * var(--crates) / var(--best));
+  }
+}
+# Main area that wraps when tight
+.bakery {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 2rem 1rem;
+}
+.bakery > .bread-list {
+  flex: 999 1 60%;
+  min-inline-size: min(18rem, 100%);
+}
+# Piano with narrow black keys
+.black-key {
+  flex: 0 0 1.5rem;
+  align-self: flex-start;
+  height: 60%;
+  margin-inline: -0.75rem;
+  z-index: 1;
+  background: linear-gradient(to top, #333, #000);
+  border-radius: 0 0 4px 4px;
+}
+# Two buttons that become a column
+.dialog-actions {
+  --limit: 24rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  > button {
+    flex: 1 1 calc((var(--limit) - 100%) * 999);
+  }
+}
+# Dashboard of a weather station
+.station {
+  display: grid;
+  grid-template-areas:
+    "radar radar wind"
+    "radar radar rain"
+    "hours hours hours";
+  grid-template-rows: 1fr 1fr auto;
+  gap: 1rem;
+}
+# New books in a sliding row
+.new-books {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 9rem;
+  gap: 1rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-block-end: 1rem;
+}
+# Four beds and a path
+.vegetable-plot {
+  display: grid;
+  grid:
+    "beans path carrots" 1fr
+    "beans path onions" 1fr
+    "gate path compost" 4rem
+    / 1fr 3rem 1fr;
+  gap: 0.5rem;
+}
+# Timetable with a fixed first column
+.timetable {
+  display: grid;
+  grid-template-columns: 10rem repeat(12, 5rem);
+  overflow-x: auto;
+  .station-name {
+    position: sticky;
+    inset-inline-start: 0;
+  }
+}
+# Dishes and prices share columns
+.menu > li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  padding-block: 0.75rem;
+  border-block-end: 1px dotted gray;
+  column-gap: 1.5rem;
+}
+# Mosaic without empty holes
+.mosaic {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 8rem);
+  grid-auto-rows: 8rem;
+  grid-auto-flow: dense;
+  > .large {
+    grid-area: span 2 / span 2;
+  }
+}
+# Caption on top of a picture
+.exhibit {
+  display: grid;
+  grid-template-areas: "picture";
+}
+.exhibit > :is(img, figcaption) {
+  grid-area: picture;
+  align-self: end;
+  max-inline-size: 100%;
+}
+# Side column that never grows much
+.archive {
+  display: grid;
+  grid-template-columns: fit-content(18rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 2.5rem;
+  margin-inline: auto;
+  max-inline-size: 75rem;
+  padding: 2rem 1rem;
+}
+# Labels as wide as they need
+.booking-form {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.75rem 1.5rem;
+}
+.booking-form > button {
+  grid-column: 2;
+}
+# Theater seats filled by column
+.stalls {
+  display: grid;
+  grid-template-rows: repeat(8, 2rem);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(1.5rem, 2.5rem);
+  gap: 0.25rem;
+  justify-content: center;
+  align-content: start;
+}
+# Answer that opens with a slide
+.answer {
+  display: grid;
+  overflow: hidden;
+  grid-template-rows: minmax(0, 0fr);
+  transition: grid-template-rows 300ms ease-out;
+  [aria-expanded="true"] + & {
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+# Month that starts on Thursday
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
+  row-gap: 0.5rem;
+  > time:first-child {
+    grid-column-start: 4;
+  }
+}
+# Crossword with thin black lines
+.crossword {
+  display: inline-grid;
+  grid-template: repeat(9, 2.5rem) / repeat(9, 2.5rem);
+  gap: 1px;
+  background: black;
+  > span {
+    background: white;
+  }
+}
+# Recipe card with a wide photo
+.recipe-card {
+  display: grid;
+  grid-template-columns: minmax(12rem, 2fr) 3fr;
+  column-gap: 1.5rem;
+}
+.recipe-card > .photo {
+  grid-row: 1 / span 3;
+  object-fit: cover;
+}
+# Concerts placed on the hours
+.concert-day {
+  display: grid;
+  grid-template-rows: repeat(24, minmax(3rem, auto));
+}
+.concert-day > article {
+  grid-row: var(--from) / span var(--hours);
+  margin-inline: 0.5rem;
+}
+# First article takes the full row
+.magazine {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 2rem 1.5rem;
+  > article:first-child {
+    grid-column: 1 / -1;
+  }
+}
+# Named lines for a travel diary
+.travel-diary {
+  display: grid;
+  row-gap: 1.5rem;
+  grid-template-columns:
+    [wide-start] minmax(1rem, 1fr)
+    [text-start] minmax(0, 60ch)
+    [text-end] minmax(1rem, 1fr)
+    [wide-end];
+}
+# Goalkeeper on the right line
+.pitch {
+  display: grid;
+  grid-template: repeat(6, 1fr) / repeat(5, 1fr);
+  place-items: center;
+  aspect-ratio: 2 / 3;
+  > .goalkeeper {
+    grid-area: 6 / 3;
+  }
+}
+# Pocket calculator with a wide zero
+.calculator {
+  display: grid;
+  grid: auto-flow 3.5rem / repeat(4, 3.5rem);
+  gap: 0.5rem;
+  justify-content: center;
+  > [value="0"] {
+    grid-column: span 2;
+  }
+}
+# Tiles that fit small phones
+.plant-tiles {
+  --tile: 14rem;
+  display: grid;
+  gap: clamp(0.5rem, 2vw, 1.5rem);
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, var(--tile)), 1fr)
+  );
+}
+# System colors in high contrast
+@media (forced-colors: active) {
+  .tide-chart .bar {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border: 1px solid CanvasText;
+  }
+}
+# Stronger lines for more contrast
+@media (prefers-contrast: more) {
+  .seat-map .seat {
+    border: 2px solid black;
+    background: white;
+    color: black;
+    font-weight: bold;
+  }
+}
+# Tall panel turns into a list
+.instruments {
+  container: cockpit / size;
+}
+@container cockpit (orientation: portrait) and (height > 25rem) {
+  .dial {
+    display: block;
+    margin-block: 1rem;
+  }
+}
+# Plan for browsers without anchors
+@supports not (anchor-name: --buoy) {
+  .buoy-note {
+    position: fixed;
+    inset: auto 1rem 1rem;
+    padding: 1rem;
+    border: 2px solid orangered;
+    background: white;
+  }
+}
+# Game board on a sideways phone
+@media (orientation: landscape) and (height < 30rem) {
+  .game {
+    display: flex;
+    flex-direction: row-reverse;
+  }
+  .game .status {
+    writing-mode: vertical-rl;
+  }
+}
+# Back button for the installed app
+@media (display-mode: standalone) {
+  .back-button {
+    display: inline-flex;
+    align-items: center;
+    margin-top: env(safe-area-inset-top, 1rem);
+    min-inline-size: 3rem;
+  }
+}
+# Recipe steps in one piece
+@media print {
+  .cooking-method li {
+    break-inside: avoid;
+    margin-block-end: 0.5cm;
+    font-family: ui-serif, serif;
+    font-size: 11pt;
+    color: black;
+  }
+}
+# Test for a selector first
+@supports selector(:has(a)) {
+  .old-browser-note {
+    display: none;
+  }
+  .train-row:has(> .canceled) {
+    text-decoration: line-through;
+  }
+}
+# Sharp logo on dense screens
+.club-crest {
+  background: url("/crest.png") center / contain no-repeat;
+}
+@media (min-resolution: 2dppx) {
+  .club-crest {
+    background-image: url("/crest-large.png");
+  }
+}
+# Small paper with wide margins
+@page songbook {
+  size: A5 portrait;
+  margin: 2cm 1.5cm 2.5cm;
+}
+.sheet-music {
+  page: songbook;
+  break-inside: avoid-page;
+  font: 10pt serif;
+}
+# Number as large as its box
+.pressure-gauge {
+  container-type: size;
+  block-size: 8rem;
+}
+.pressure-gauge > output {
+  font-size: min(40cqi, 80cqb);
+  line-height: 100cqb;
+  text-align: center;
+}
+# Picture chosen by the browser
+.orchard {
+  background: center / cover no-repeat;
+  background-image: image-set(
+    url("/orchard.avif") type("image/avif"),
+    url("/orchard.jpg") type("image/jpeg")
+  );
+  min-height: 24rem;
+}
+# Cinema mode for very wide windows
+@media screen and (aspect-ratio > 21 / 9) {
+  .film-player {
+    position: fixed;
+    inset: 0;
+    margin-inline: auto;
+    block-size: 100vh;
+    inline-size: auto;
+  }
+}
+# Styles that arrive on condition
+@import url("base.css") layer(base);
+@import url("atlas.css") layer(pages) screen and (width > 60rem);
+@import url("booklet.css") print;
+@layer pages {
+  .atlas {
+    margin: 0;
+  }
+}
+# Larger buttons for fingers
+@media (pointer: coarse) {
+  .remote-control button {
+    min-width: 48px;
+    min-height: 48px;
+    margin: 0.5rem;
+    font-size: 1.25rem;
+    touch-action: manipulation;
+  }
+}
+# Player that looks at its panel
+.now-playing {
+  container: player / inline-size;
+}
+@container player (22rem <= inline-size < 40rem) {
+  .song :is(.lyrics, .volume, .composer) {
+    font-size: smaller;
+    opacity: 0.8;
+  }
+}
+# Two columns from tablets upwards
+@media screen and (width >= 48rem) {
+  .museum-guide {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-inline: 3rem;
+    gap: 2rem;
+  }
+}
+# Kiosk without any script
+@media (scripting: none) {
+  :is(.live-map, .zoom-buttons, .route-finder) {
+    display: none;
+  }
+  .paper-map {
+    display: block;
+    max-inline-size: 100%;
+  }
+}
+# Addresses printed after the links
+@media print {
+  .field-guide a[href^="http"]::after {
+    content: " <" attr(href) ">";
+    font-size: 9pt;
+    font-style: italic;
+    word-break: break-all;
+  }
+}
+# Only between phone and desktop
+@media (30rem <= width < 64rem) {
+  .deck-plan {
+    max-inline-size: min(80%, 48rem);
+    margin-inline: auto;
+    border: 1px solid navy;
+    font-size: 0.9375rem;
+  }
+}
+# Reading bar moved by the scroll
+.reading-bar {
+  animation: advance linear both;
+  animation-timeline: scroll(root block);
+}
+@keyframes advance {
+  from {
+    transform: translateX(-100%);
+  }
+}
+# Boat that rocks on the waves
+.sailing-boat {
+  transform: rotate(4deg);
+  animation: rock 4s ease-in-out infinite alternate;
+}
+@keyframes rock {
+  from {
+    transform: rotate(-4deg);
+  }
+}
+# Record that spins until paused
+.vinyl-record {
+  animation: spin 1.8s linear infinite;
+  animation-play-state: var(--state, running);
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+# Slow change between two pages
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.5s;
+  animation-timing-function: ease-in-out;
+  animation-delay: 80ms;
+}
+# News that runs without an end
+.news-ticker {
+  inline-size: max-content;
+  animation: slide-left 30s linear infinite;
+}
+@keyframes slide-left {
+  to {
+    transform: translateX(calc(-50% - 1rem));
+  }
+}
+# Memory card that turns over
+.memory-card {
+  inline-size: 7rem;
+  transform-style: preserve-3d;
+  transition: transform 600ms ease-in-out;
+}
+.memory-card[data-revealed] {
+  transform: perspective(800px) rotateY(180deg);
+}
+# Water that fills the tank
+@property --level {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+.tank {
+  background: linear-gradient(to top, aqua var(--level), white 0);
+  transition: --level 2s ease-out;
+}
+# Arrow that follows the open panel
+.season summary::after {
+  content: ">";
+  display: inline-block;
+  margin-inline-start: 0.5rem;
+  transition: rotate 200ms ease;
+}
+.season[open] summary::after {
+  rotate: 90deg;
+}
+# Lock that refuses the code
+.lock[data-state="refused"] {
+  border: 2px solid firebrick;
+  animation: shake 90ms ease-in-out 4;
+}
+@keyframes shake {
+  50% {
+    transform: translateX(6px);
+  }
+}
+# Names that appear one by one
+.crew-names > li {
+  animation: appear 400ms ease-out backwards;
+  animation-delay: calc(var(--index) * 80ms);
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+# Drawer that slides from below
+.cutlery-drawer {
+  position: fixed;
+  inset: auto 0 0;
+  translate: 0 100%;
+  transition: translate 300ms ease-out;
+}
+.cutlery-drawer[data-open] {
+  translate: 0 0;
+}
+# Underline that grows from the left
+.nav-link {
+  background: linear-gradient(teal, teal) no-repeat 0 100%;
+  background-size: 0 2px;
+  transition: background-size 250ms;
+}
+.nav-link:is(:hover, :focus-visible) {
+  background-size: 100% 2px;
+}
+# Route drawn on the map
+.route-line {
+  stroke-dasharray: 100 100;
+  animation: draw 3s ease-in 500ms backwards;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+# Bars that dance with the music
+.equalizer > i {
+  animation: dance 0.8s ease-in-out infinite alternate;
+  animation-delay: calc(var(--bar) * -0.13s);
+}
+@keyframes dance {
+  to {
+    scale: 1 0.3;
+  }
+}
+# Second hand of a station clock
+.second-hand {
+  transform-origin: 50% 100%;
+  animation: tick 60s steps(60, end) infinite;
+}
+@keyframes tick {
+  to {
+    transform: rotate(360deg);
+  }
+}
+# Telegram typed letter by letter
+.telegram-text {
+  clip-path: inset(0);
+  animation: typing 3s steps(24, end) 500ms backwards;
+}
+@keyframes typing {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+# Path of a falling leaf
+@keyframes leaf-fall {
+  50% {
+    transform: translate(4rem, 45vh) rotate(60deg);
+  }
+  to {
+    transform: translate(-3rem, 100vh) rotate(-40deg);
+  }
+}
+# Little train on a curved track
+.toy-train {
+  offset-path: path("M 0 80 C 40 0, 160 0, 200 80");
+  animation: travel 6s ease-in-out infinite;
+}
+@keyframes travel {
+  to {
+    offset-distance: 100%;
+  }
+}
+# Dice that jump when pressed
+.dice {
+  transition: scale 150ms cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+.dice:is(:hover, :focus-visible) {
+  scale: 1.1;
+}
+.dice:active {
+  scale: 0.92 0.88;
+}
+# Spring written with a few points
+.trampoline {
+  --bounce: linear(0, 0.6 20%, 1.15 40%, 0.95 65%, 1);
+  transition: translate 700ms var(--bounce);
+  &.jump {
+    translate: 0 -6rem;
+  }
+}
+# Pizza sizes as big buttons
+.pizza-size input:checked + label {
+  background: tomato;
+  color: white;
+}
+.pizza-size input:focus-visible + label {
+  outline: 3px solid black;
+  outline-offset: 3px;
+  text-decoration: underline;
+}
+# Message when the nest is empty
+.nest:empty::before {
+  content: "No eggs yet, come back in spring";
+  display: block;
+  padding: 2rem;
+  border: 2px dashed tan;
+  color: gray;
+  text-align: center;
+  font-style: italic;
+}
+# Locked fields of a member card
+.member-card input:read-only {
+  border-color: transparent;
+  background: whitesmoke;
+}
+.member-card input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+# Oven temperature out of range
+.oven-dial input[type="number"]:in-range {
+  border-color: olivedrab;
+}
+.oven-dial input[type="number"]:out-of-range {
+  border: 2px solid red;
+  background: mistyrose;
+  color: darkred;
+}
+# Label that floats above the field
+.floating label {
+  transition: translate 150ms;
+}
+.floating input:placeholder-shown:not(:focus) + label {
+  translate: 0 1.5rem;
+}
+.floating input:focus + label {
+  color: teal;
+}
+# Search box awake while in use
+.library-search {
+  border: 1px solid silver;
+  transition: box-shadow 150ms;
+  &:focus-within {
+    border-color: darkcyan;
+    box-shadow: 0 0 0 4px paleturquoise;
+  }
+}
+# Page that stays still behind
+html:has(dialog:modal) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+dialog:modal {
+  max-inline-size: min(90vw, 40rem);
+  border: 2px solid slategray;
+  border-radius: 1rem;
+}
+# File button like the others
+.photo-upload input::file-selector-button {
+  margin-inline-end: 1rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  background: slateblue;
+  color: white;
+  cursor: pointer;
+  border-radius: 0.5rem;
+}
+# Packing list with half checked boxes
+.packing-list :indeterminate + span {
+  font-style: italic;
+}
+.packing-list label:has(:checked) {
+  text-decoration: line-through;
+}
+.packing-list :required:not(:checked) + span::after {
+  content: " *";
+}
+# First and last free seat
+.seat-row > .seat:nth-child(1 of .free) {
+  outline: 2px solid seagreen;
+  outline-offset: 2px;
+}
+.seat-row > .seat:nth-last-child(1 of .free) {
+  outline: 2px dashed seagreen;
+  background: honeydew;
+}
+# Defaults that are easy to override
+:where(ul, ol, menu, [role="list"]) {
+  padding-inline-start: 0;
+  list-style: none;
+}
+:where(button, input, select, textarea) {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+# Post with a picture inside
+.blog-post:has(> img:first-child) {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) 2fr;
+}
+.blog-post:has(video, audio) {
+  padding-block-end: 3rem;
+  background: whitesmoke;
+}
+# First three teams on the podium
+.ranking li:nth-child(-n + 3) {
+  font-weight: bold;
+  background: palegoldenrod;
+}
+.ranking li:nth-last-child(-n + 2) {
+  color: firebrick;
+  text-decoration: line-through;
+  opacity: 0.8;
+}
+# Stamp on the letters already sent
+.letter[data-stamp]:not(.draft, [hidden])::after {
+  content: attr(data-stamp) " / " attr(data-country);
+  float: right;
+  padding: 0.5rem;
+  border: 2px solid crimson;
+  text-transform: uppercase;
+  rotate: -8deg;
+}
+# Slash between the crumbs
+.breadcrumbs li {
+  display: inline-block;
+}
+.breadcrumbs li:not(:last-child)::after {
+  content: "/" / "";
+  margin-inline: 0.5rem;
+  color: darkgray;
+}
+# Styles that stop at the comments
+@scope (.travel-story) to (.comments) {
+  :scope {
+    line-height: 1.7;
+  }
+  a:not(:hover) {
+    color: darkslategray;
+    text-decoration-color: tan;
+  }
+}
+# Mark before links to documents
+a[href$=".pdf" i]:not([download])::before {
+  content: "PDF ";
+  display: inline-block;
+  font-size: 0.7em;
+  font-weight: bold;
+  color: maroon;
+  margin-inline-end: 0.3em;
+}
+# Long lists get two columns
+.club-members:has(> li:nth-child(8)) {
+  columns: 2 14rem;
+  column-gap: 3rem;
+}
+.club-members > li:only-child {
+  list-style-type: none;
+  text-align: center;
+  font-size: 1.25rem;
+}
+# Other posters fade on hover
+.film-posters > a {
+  transition: opacity 200ms ease-out;
+}
+.film-posters:has(> a:is(:hover, :focus)) {
+  > a:not(:hover, :focus) {
+    opacity: 0.4;
+  }
+}
+# Night theme from a menu
+html:has(#theme option[value="night"]:checked) {
+  --sky: #0b1026;
+  --stars: #f5f3ce;
+  color-scheme: dark;
+  color: var(--stars);
+  background: var(--sky);
+  accent-color: var(--stars);
+}

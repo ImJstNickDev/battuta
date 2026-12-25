@@ -1300,6 +1300,83 @@
           },
           "source": "file:languages/it/branches/long.txt#43-55",
           "recipe": "texts-beat"
+        },
+        {
+          "id": "it.typing.everyday",
+          "kind": "sentences",
+          "names": {
+            "en": "Everyday sentences",
+            "it": "Frasi di tutti i giorni"
+          },
+          "source": "sentences:everyday"
+        },
+        {
+          "id": "it.typing.letters",
+          "kind": "texts",
+          "names": {
+            "en": "Letters to strangers",
+            "it": "Lettere a sconosciuti"
+          },
+          "source": "file:languages/it/branches/long.txt#56-68"
+        },
+        {
+          "id": "it.typing.own-3",
+          "kind": "words",
+          "names": {
+            "en": "Your pairs once more",
+            "it": "Di nuovo le tue coppie"
+          },
+          "source": "own",
+          "recipe": "words-beat"
+        },
+        {
+          "id": "it.typing.true-episodes",
+          "kind": "texts",
+          "names": {
+            "en": "It really happened",
+            "it": "Successo davvero"
+          },
+          "source": "file:languages/it/branches/long.txt#69-81",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.typing.absurd",
+          "kind": "sentences",
+          "names": {
+            "en": "Absurd sentences",
+            "it": "Frasi assurde"
+          },
+          "source": "sentences:absurd",
+          "recipe": "sentences-beat"
+        },
+        {
+          "id": "it.typing.ask-who-does-it",
+          "kind": "texts",
+          "names": {
+            "en": "Ask someone who does it",
+            "it": "Chiedilo a chi lo fa"
+          },
+          "source": "file:languages/it/branches/long.txt#82-94"
+        },
+        {
+          "id": "it.typing.hands",
+          "kind": "words",
+          "names": {
+            "en": "One hand at a time",
+            "it": "Una mano alla volta"
+          },
+          "source": "words:one-hand",
+          "recipe": "words-rain"
+        },
+        {
+          "id": "it.typing.wrong-evenings",
+          "kind": "texts",
+          "names": {
+            "en": "Evenings gone sideways",
+            "it": "Serate storte"
+          },
+          "source": "file:languages/it/branches/long.txt#95-107",
+          "recipe": "texts-beat"
         }
       ]
     },
@@ -1374,13 +1451,89 @@
           "recipe": "texts-beat"
         },
         {
+          "id": "it.code.javascript.strings",
+          "kind": "texts",
+          "names": {
+            "en": "Texts and secret messages",
+            "it": "Testi e messaggi segreti"
+          },
+          "keys": ["|", "^", "_"],
+          "source": "file:code/javascript.txt#46-65"
+        },
+        {
+          "id": "it.code.javascript.lists",
+          "kind": "texts",
+          "names": {
+            "en": "Lists, turns and rankings",
+            "it": "Liste, turni e classifiche"
+          },
+          "source": "file:code/javascript.txt#66-85",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.javascript.objects-maps-sets",
+          "kind": "texts",
+          "names": {
+            "en": "Objects, maps and sets",
+            "it": "Oggetti, mappe e insiemi"
+          },
+          "source": "file:code/javascript.txt#86-105"
+        },
+        {
+          "id": "it.code.javascript.page-events",
+          "kind": "texts",
+          "names": {
+            "en": "Pages that respond",
+            "it": "Pagine che rispondono"
+          },
+          "source": "file:code/javascript.txt#106-125",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.javascript.dates-numbers",
+          "kind": "texts",
+          "names": {
+            "en": "Dates, times and numbers",
+            "it": "Date, orari e numeri"
+          },
+          "source": "file:code/javascript.txt#126-145"
+        },
+        {
+          "id": "it.code.javascript.classes-generators",
+          "kind": "texts",
+          "names": {
+            "en": "Classes and generators",
+            "it": "Classi e generatori"
+          },
+          "source": "file:code/javascript.txt#146-165",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.javascript.promises",
+          "kind": "texts",
+          "names": {
+            "en": "Promises and waiting",
+            "it": "Promesse e attese"
+          },
+          "source": "file:code/javascript.txt#166-185"
+        },
+        {
+          "id": "it.code.javascript.small-games",
+          "kind": "texts",
+          "names": {
+            "en": "Small games",
+            "it": "Piccoli giochi"
+          },
+          "source": "file:code/javascript.txt#186-205",
+          "recipe": "texts-beat"
+        },
+        {
           "id": "it.code.javascript.dense",
           "kind": "texts",
           "names": {
             "en": "Dense snippets",
             "it": "Pezzi fitti"
           },
-          "keys": ["^", "|"],
           "source": "file:code/javascript.txt#31-45"
         }
       ]
@@ -1455,13 +1608,91 @@
           "recipe": "texts-beat"
         },
         {
+          "id": "it.code.typescript.everyday-data",
+          "kind": "texts",
+          "names": {
+            "en": "Everyday data",
+            "it": "Dati di ogni giorno"
+          },
+          "source": "file:code/typescript.txt#46-65"
+        },
+        {
+          "id": "it.code.typescript.typed-functions",
+          "kind": "texts",
+          "names": {
+            "en": "Typed functions",
+            "it": "Funzioni tipizzate"
+          },
+          "source": "file:code/typescript.txt#66-85",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.typescript.unions",
+          "kind": "texts",
+          "names": {
+            "en": "One thing or another",
+            "it": "Una cosa o l'altra"
+          },
+          "keys": ["\\"],
+          "source": "file:code/typescript.txt#86-105"
+        },
+        {
+          "id": "it.code.typescript.classes",
+          "kind": "texts",
+          "names": {
+            "en": "Classes and interfaces",
+            "it": "Classi e interfacce"
+          },
+          "source": "file:code/typescript.txt#106-125",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.typescript.generics",
+          "kind": "texts",
+          "names": {
+            "en": "Generics",
+            "it": "Tipi generici"
+          },
+          "source": "file:code/typescript.txt#126-145"
+        },
+        {
+          "id": "it.code.typescript.utility-types",
+          "kind": "texts",
+          "names": {
+            "en": "Types made from types",
+            "it": "Tipi fatti da altri tipi"
+          },
+          "source": "file:code/typescript.txt#146-165",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.typescript.async-fetch",
+          "kind": "texts",
+          "names": {
+            "en": "Promises and fetch",
+            "it": "Promesse e fetch"
+          },
+          "source": "file:code/typescript.txt#166-185"
+        },
+        {
+          "id": "it.code.typescript.tests",
+          "kind": "texts",
+          "names": {
+            "en": "Tests and assertions",
+            "it": "Test e asserzioni"
+          },
+          "keys": ["@"],
+          "source": "file:code/typescript.txt#186-205",
+          "recipe": "texts-beat"
+        },
+        {
           "id": "it.code.typescript.dense",
           "kind": "texts",
           "names": {
             "en": "Dense snippets",
             "it": "Pezzi fitti"
           },
-          "keys": ["^", "\\"],
+          "keys": ["^"],
           "source": "file:code/typescript.txt#31-45"
         }
       ]
@@ -1518,13 +1749,91 @@
           "recipe": "texts-beat"
         },
         {
+          "id": "it.code.python.strings",
+          "kind": "texts",
+          "names": {
+            "en": "Strings and words",
+            "it": "Stringhe e parole"
+          },
+          "keys": ["$", "#"],
+          "source": "file:code/python.txt#46-65"
+        },
+        {
+          "id": "it.code.python.lists",
+          "kind": "texts",
+          "names": {
+            "en": "Lists and slices",
+            "it": "Liste e fette"
+          },
+          "source": "file:code/python.txt#66-85",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.python.dicts-sets",
+          "kind": "texts",
+          "names": {
+            "en": "Dictionaries and sets",
+            "it": "Dizionari e insiemi"
+          },
+          "keys": ["&"],
+          "source": "file:code/python.txt#86-105"
+        },
+        {
+          "id": "it.code.python.files",
+          "kind": "texts",
+          "names": {
+            "en": "Files and folders",
+            "it": "File e cartelle"
+          },
+          "source": "file:code/python.txt#106-125",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.python.classes",
+          "kind": "texts",
+          "names": {
+            "en": "Classes and objects",
+            "it": "Classi e oggetti"
+          },
+          "source": "file:code/python.txt#126-145"
+        },
+        {
+          "id": "it.code.python.errors",
+          "kind": "texts",
+          "names": {
+            "en": "Errors and remedies",
+            "it": "Errori e rimedi"
+          },
+          "source": "file:code/python.txt#146-165",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.python.generators",
+          "kind": "texts",
+          "names": {
+            "en": "Iterators and generators",
+            "it": "Iteratori e generatori"
+          },
+          "keys": ["^"],
+          "source": "file:code/python.txt#166-185"
+        },
+        {
+          "id": "it.code.python.dates-numbers",
+          "kind": "texts",
+          "names": {
+            "en": "Dates and numbers",
+            "it": "Date e numeri"
+          },
+          "source": "file:code/python.txt#186-205",
+          "recipe": "texts-beat"
+        },
+        {
           "id": "it.code.python.dense",
           "kind": "texts",
           "names": {
             "en": "Dense snippets",
             "it": "Pezzi fitti"
           },
-          "keys": ["^"],
           "source": "file:code/python.txt#31-45"
         }
       ]
@@ -1599,6 +1908,84 @@
           },
           "keys": ["#"],
           "source": "file:code/rust.txt#16-30",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.rust.structs",
+          "kind": "texts",
+          "names": {
+            "en": "Structs and methods",
+            "it": "Struct e metodi"
+          },
+          "source": "file:code/rust.txt#46-65"
+        },
+        {
+          "id": "it.code.rust.strings",
+          "kind": "texts",
+          "names": {
+            "en": "Strings and characters",
+            "it": "Stringhe e caratteri"
+          },
+          "keys": ["\\"],
+          "source": "file:code/rust.txt#66-85",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.rust.iterators",
+          "kind": "texts",
+          "names": {
+            "en": "Vectors and iterators",
+            "it": "Vettori e iteratori"
+          },
+          "source": "file:code/rust.txt#86-105"
+        },
+        {
+          "id": "it.code.rust.enums",
+          "kind": "texts",
+          "names": {
+            "en": "Enums and match",
+            "it": "Enum e match"
+          },
+          "keys": ["@"],
+          "source": "file:code/rust.txt#106-125",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.rust.errors",
+          "kind": "texts",
+          "names": {
+            "en": "Errors and Result",
+            "it": "Errori e Result"
+          },
+          "source": "file:code/rust.txt#126-145"
+        },
+        {
+          "id": "it.code.rust.files",
+          "kind": "texts",
+          "names": {
+            "en": "Files and the command line",
+            "it": "File e riga di comando"
+          },
+          "source": "file:code/rust.txt#146-165",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.rust.traits",
+          "kind": "texts",
+          "names": {
+            "en": "Traits and generics",
+            "it": "Trait e generici"
+          },
+          "source": "file:code/rust.txt#166-185"
+        },
+        {
+          "id": "it.code.rust.pointers",
+          "kind": "texts",
+          "names": {
+            "en": "Borrows and pointers",
+            "it": "Prestiti e puntatori"
+          },
+          "source": "file:code/rust.txt#186-205",
           "recipe": "texts-beat"
         },
         {
@@ -1682,13 +2069,89 @@
           "recipe": "texts-beat"
         },
         {
+          "id": "it.code.go.strings",
+          "kind": "texts",
+          "names": {
+            "en": "Words and strings",
+            "it": "Parole e stringhe"
+          },
+          "keys": ["|", "#", "\\"],
+          "source": "file:code/go.txt#46-65"
+        },
+        {
+          "id": "it.code.go.slices-maps",
+          "kind": "texts",
+          "names": {
+            "en": "Slices and maps",
+            "it": "Slice e mappe"
+          },
+          "source": "file:code/go.txt#66-85",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.go.structs",
+          "kind": "texts",
+          "names": {
+            "en": "Structs and methods",
+            "it": "Struct e metodi"
+          },
+          "source": "file:code/go.txt#86-105"
+        },
+        {
+          "id": "it.code.go.errors",
+          "kind": "texts",
+          "names": {
+            "en": "When things go wrong",
+            "it": "Quando qualcosa va storto"
+          },
+          "source": "file:code/go.txt#106-125",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.go.interfaces",
+          "kind": "texts",
+          "names": {
+            "en": "Interfaces and generics",
+            "it": "Interfacce e generici"
+          },
+          "source": "file:code/go.txt#126-145"
+        },
+        {
+          "id": "it.code.go.goroutines",
+          "kind": "texts",
+          "names": {
+            "en": "Goroutines and channels",
+            "it": "Goroutine e canali"
+          },
+          "source": "file:code/go.txt#146-165",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.go.files",
+          "kind": "texts",
+          "names": {
+            "en": "Files and command line",
+            "it": "File e riga di comando"
+          },
+          "source": "file:code/go.txt#166-185"
+        },
+        {
+          "id": "it.code.go.http-json",
+          "kind": "texts",
+          "names": {
+            "en": "HTTP and JSON",
+            "it": "HTTP e JSON"
+          },
+          "source": "file:code/go.txt#186-205",
+          "recipe": "texts-beat"
+        },
+        {
           "id": "it.code.go.dense",
           "kind": "texts",
           "names": {
             "en": "Dense snippets",
             "it": "Pezzi fitti"
           },
-          "keys": ["\\"],
           "source": "file:code/go.txt#31-45"
         }
       ]
@@ -1766,13 +2229,90 @@
           "recipe": "texts-beat"
         },
         {
+          "id": "it.code.c.structs",
+          "kind": "texts",
+          "names": {
+            "en": "Structs and their fields",
+            "it": "Le struct e i loro campi"
+          },
+          "source": "file:code/c.txt#46-65"
+        },
+        {
+          "id": "it.code.c.functions",
+          "kind": "texts",
+          "names": {
+            "en": "Functions and macros",
+            "it": "Funzioni e macro"
+          },
+          "source": "file:code/c.txt#66-85",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.c.files",
+          "kind": "texts",
+          "names": {
+            "en": "Files to read and write",
+            "it": "File da leggere e scrivere"
+          },
+          "keys": ["|"],
+          "source": "file:code/c.txt#86-105"
+        },
+        {
+          "id": "it.code.c.arrays",
+          "kind": "texts",
+          "names": {
+            "en": "Arrays and pointers",
+            "it": "Array e puntatori"
+          },
+          "source": "file:code/c.txt#106-125",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.c.strings",
+          "kind": "texts",
+          "names": {
+            "en": "Words and characters",
+            "it": "Parole e caratteri"
+          },
+          "source": "file:code/c.txt#126-145"
+        },
+        {
+          "id": "it.code.c.memory",
+          "kind": "texts",
+          "names": {
+            "en": "Borrowed memory",
+            "it": "Memoria in prestito"
+          },
+          "source": "file:code/c.txt#146-165",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.c.bits",
+          "kind": "texts",
+          "names": {
+            "en": "One bit at a time",
+            "it": "Un bit alla volta"
+          },
+          "source": "file:code/c.txt#166-185"
+        },
+        {
+          "id": "it.code.c.drawings",
+          "kind": "texts",
+          "names": {
+            "en": "Drawings in the terminal",
+            "it": "Disegni nel terminale"
+          },
+          "keys": ["@"],
+          "source": "file:code/c.txt#186-205",
+          "recipe": "texts-beat"
+        },
+        {
           "id": "it.code.c.dense",
           "kind": "texts",
           "names": {
             "en": "Dense snippets",
             "it": "Pezzi fitti"
           },
-          "keys": ["|"],
           "source": "file:code/c.txt#31-45"
         }
       ]
@@ -1826,6 +2366,84 @@
           },
           "keys": ["[", "]", "{", "}"],
           "source": "file:code/html.txt#16-30",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.html.text-links",
+          "kind": "texts",
+          "names": {
+            "en": "Texts and links",
+            "it": "Testi e link"
+          },
+          "keys": ["&", "_", "@", "+"],
+          "source": "file:code/html.txt#46-65"
+        },
+        {
+          "id": "it.code.html.lists-tables",
+          "kind": "texts",
+          "names": {
+            "en": "Lists and tables",
+            "it": "Elenchi e tabelle"
+          },
+          "source": "file:code/html.txt#66-85",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.html.forms",
+          "kind": "texts",
+          "names": {
+            "en": "Forms and their fields",
+            "it": "Moduli e campi"
+          },
+          "source": "file:code/html.txt#86-105"
+        },
+        {
+          "id": "it.code.html.media",
+          "kind": "texts",
+          "names": {
+            "en": "Pictures, sound and video",
+            "it": "Immagini, audio e video"
+          },
+          "source": "file:code/html.txt#106-125",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.html.page-skeleton",
+          "kind": "texts",
+          "names": {
+            "en": "The skeleton of a page",
+            "it": "Lo scheletro della pagina"
+          },
+          "source": "file:code/html.txt#126-145"
+        },
+        {
+          "id": "it.code.html.dialogs",
+          "kind": "texts",
+          "names": {
+            "en": "Dialogs and popovers",
+            "it": "Finestre a comparsa"
+          },
+          "source": "file:code/html.txt#146-165",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.html.head",
+          "kind": "texts",
+          "names": {
+            "en": "Inside the head tag",
+            "it": "Dentro il tag head"
+          },
+          "keys": ["*"],
+          "source": "file:code/html.txt#166-185"
+        },
+        {
+          "id": "it.code.html.svg-drawings",
+          "kind": "texts",
+          "names": {
+            "en": "Small drawings in SVG",
+            "it": "Piccoli disegni in SVG"
+          },
+          "source": "file:code/html.txt#186-205",
           "recipe": "texts-beat"
         },
         {
@@ -1891,13 +2509,92 @@
           "recipe": "texts-beat"
         },
         {
+          "id": "it.code.css.type",
+          "kind": "texts",
+          "names": {
+            "en": "Fonts and text",
+            "it": "Caratteri e testo"
+          },
+          "keys": ["\\", "+"],
+          "source": "file:code/css.txt#46-65"
+        },
+        {
+          "id": "it.code.css.boxes",
+          "kind": "texts",
+          "names": {
+            "en": "Borders, corners, shadows",
+            "it": "Bordi, angoli e ombre"
+          },
+          "source": "file:code/css.txt#66-85",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.css.colors",
+          "kind": "texts",
+          "names": {
+            "en": "Colors and gradients",
+            "it": "Colori e sfumature"
+          },
+          "keys": ["="],
+          "source": "file:code/css.txt#86-105"
+        },
+        {
+          "id": "it.code.css.flex",
+          "kind": "texts",
+          "names": {
+            "en": "Rows and columns with flex",
+            "it": "Righe e colonne con flex"
+          },
+          "source": "file:code/css.txt#106-125",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.css.grid",
+          "kind": "texts",
+          "names": {
+            "en": "Grids and cells",
+            "it": "Griglie e caselle"
+          },
+          "source": "file:code/css.txt#126-145"
+        },
+        {
+          "id": "it.code.css.queries",
+          "kind": "texts",
+          "names": {
+            "en": "Adapting to the screen",
+            "it": "Adattarsi allo schermo"
+          },
+          "keys": ["^"],
+          "source": "file:code/css.txt#146-165",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.css.motion",
+          "kind": "texts",
+          "names": {
+            "en": "Animations and transitions",
+            "it": "Animazioni e transizioni"
+          },
+          "source": "file:code/css.txt#166-185"
+        },
+        {
+          "id": "it.code.css.selectors",
+          "kind": "texts",
+          "names": {
+            "en": "Picking with selectors",
+            "it": "Scegliere con i selettori"
+          },
+          "keys": ["$"],
+          "source": "file:code/css.txt#186-205",
+          "recipe": "texts-beat"
+        },
+        {
           "id": "it.code.css.dense",
           "kind": "texts",
           "names": {
             "en": "Dense snippets",
             "it": "Pezzi fitti"
           },
-          "keys": ["+", "^", "="],
           "source": "file:code/css.txt#31-45"
         }
       ]
@@ -1953,13 +2650,89 @@
           "recipe": "texts-beat"
         },
         {
+          "id": "it.code.sql.filter-sort",
+          "kind": "texts",
+          "names": {
+            "en": "Filters and order",
+            "it": "Filtri e ordine"
+          },
+          "source": "file:code/sql.txt#46-65"
+        },
+        {
+          "id": "it.code.sql.joins",
+          "kind": "texts",
+          "names": {
+            "en": "Tables that meet",
+            "it": "Tabelle che si uniscono"
+          },
+          "keys": ["|"],
+          "source": "file:code/sql.txt#66-85",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.sql.groups",
+          "kind": "texts",
+          "names": {
+            "en": "Groups and totals",
+            "it": "Gruppi e totali"
+          },
+          "source": "file:code/sql.txt#86-105"
+        },
+        {
+          "id": "it.code.sql.dates-text",
+          "kind": "texts",
+          "names": {
+            "en": "Dates and words",
+            "it": "Date e parole"
+          },
+          "source": "file:code/sql.txt#106-125",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.sql.changes",
+          "kind": "texts",
+          "names": {
+            "en": "Add, change, remove",
+            "it": "Aggiungi, cambia, togli"
+          },
+          "source": "file:code/sql.txt#126-145"
+        },
+        {
+          "id": "it.code.sql.tables-views",
+          "kind": "texts",
+          "names": {
+            "en": "Tables, views, indexes",
+            "it": "Tabelle, viste e indici"
+          },
+          "source": "file:code/sql.txt#146-165",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.code.sql.subqueries",
+          "kind": "texts",
+          "names": {
+            "en": "Queries inside queries",
+            "it": "Query dentro le query"
+          },
+          "source": "file:code/sql.txt#166-185"
+        },
+        {
+          "id": "it.code.sql.windows",
+          "kind": "texts",
+          "names": {
+            "en": "Rankings and comparisons",
+            "it": "Classifiche e confronti"
+          },
+          "source": "file:code/sql.txt#186-205",
+          "recipe": "texts-beat"
+        },
+        {
           "id": "it.code.sql.dense",
           "kind": "texts",
           "names": {
             "en": "Dense snippets",
             "it": "Pezzi fitti"
           },
-          "keys": ["|"],
           "source": "file:code/sql.txt#31-45"
         }
       ]
@@ -2105,6 +2878,53 @@
           },
           "keys": ["=", "*", "$", "+"],
           "source": "file:languages/it/branches/office.txt#45-55"
+        },
+        {
+          "id": "it.office.school",
+          "kind": "texts",
+          "names": {
+            "en": "School and families",
+            "it": "Scuola e famiglie"
+          },
+          "source": "file:languages/it/branches/office.txt#56-66"
+        },
+        {
+          "id": "it.office.hiring",
+          "kind": "texts",
+          "names": {
+            "en": "Job ads and interviews",
+            "it": "Annunci e colloqui"
+          },
+          "source": "file:languages/it/branches/office.txt#67-77",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.office.neighbours",
+          "kind": "texts",
+          "names": {
+            "en": "The neighbours",
+            "it": "Vicini di casa"
+          },
+          "source": "file:languages/it/branches/office.txt#78-88"
+        },
+        {
+          "id": "it.office.trips",
+          "kind": "texts",
+          "names": {
+            "en": "Trains and hotels",
+            "it": "Treni e alberghi"
+          },
+          "source": "file:languages/it/branches/office.txt#89-99",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.office.parcels",
+          "kind": "texts",
+          "names": {
+            "en": "Parcels gone astray",
+            "it": "Pacchi fuori strada"
+          },
+          "source": "file:languages/it/branches/office.txt#100-110"
         }
       ]
     },
@@ -2220,6 +3040,53 @@
           "recipe": "texts-beat"
         },
         {
+          "id": "it.tongue.same-finger",
+          "kind": "texts",
+          "names": {
+            "en": "Same finger twice",
+            "it": "Lo stesso dito due volte"
+          },
+          "source": "file:languages/it/branches/tongue.txt#81-104"
+        },
+        {
+          "id": "it.tongue.row-jumps",
+          "kind": "texts",
+          "names": {
+            "en": "Leaps between rows",
+            "it": "Salti tra le righe"
+          },
+          "source": "file:languages/it/branches/tongue.txt#105-128",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.tongue.double-letters",
+          "kind": "texts",
+          "names": {
+            "en": "Double letters galore",
+            "it": "Doppie a non finire"
+          },
+          "source": "file:languages/it/branches/tongue.txt#129-152"
+        },
+        {
+          "id": "it.tongue.one-hand-words",
+          "kind": "texts",
+          "names": {
+            "en": "One hand per word",
+            "it": "Parole con una mano sola"
+          },
+          "source": "file:languages/it/branches/tongue.txt#153-176",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.tongue.near-twins",
+          "kind": "texts",
+          "names": {
+            "en": "Near-twin words",
+            "it": "Parole quasi gemelle"
+          },
+          "source": "file:languages/it/branches/tongue.txt#177-200"
+        },
+        {
           "id": "it.tongue.dizzy",
           "kind": "texts",
           "names": {
@@ -2310,6 +3177,63 @@
           },
           "source": "file:code/terminal.tsv#187-240",
           "recipe": "texts-beat"
+        },
+        {
+          "id": "it.terminal.rows-columns",
+          "kind": "texts",
+          "names": {
+            "en": "Rows and columns",
+            "it": "Righe e colonne"
+          },
+          "source": "file:code/terminal.tsv#241-280"
+        },
+        {
+          "id": "it.terminal.find-and-act",
+          "kind": "texts",
+          "names": {
+            "en": "Find, count and copy",
+            "it": "Cerca, conta e copia"
+          },
+          "source": "file:code/terminal.tsv#281-320",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.terminal.web-data",
+          "kind": "texts",
+          "names": {
+            "en": "Data from the web",
+            "it": "Dati dal web"
+          },
+          "source": "file:code/terminal.tsv#321-360"
+        },
+        {
+          "id": "it.terminal.containers",
+          "kind": "texts",
+          "names": {
+            "en": "Containers at work",
+            "it": "Container in funzione"
+          },
+          "source": "file:code/terminal.tsv#361-400",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.terminal.two-computers",
+          "kind": "texts",
+          "names": {
+            "en": "Between two computers",
+            "it": "Da un computer all'altro"
+          },
+          "source": "file:code/terminal.tsv#401-440"
+        },
+        {
+          "id": "it.terminal.script-lines",
+          "kind": "texts",
+          "names": {
+            "en": "A script, line by line",
+            "it": "Uno script riga per riga"
+          },
+          "source": "file:code/terminal.tsv#441-480",
+          "recipe": "texts-beat"
         }
       ]
     },
@@ -2370,6 +3294,54 @@
             "it": "Persone celebri e pianeti"
           },
           "source": "file:languages/it/branches/names.txt#37-45"
+        },
+        {
+          "id": "it.names.squares",
+          "kind": "texts",
+          "names": {
+            "en": "Squares, bridges, towers",
+            "it": "Piazze, ponti e torri"
+          },
+          "source": "file:languages/it/branches/names.txt#46-54"
+        },
+        {
+          "id": "it.names.heroes",
+          "kind": "texts",
+          "names": {
+            "en": "Stars and heroes",
+            "it": "Stelle ed eroi"
+          },
+          "source": "file:languages/it/branches/names.txt#55-63",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.names.table",
+          "kind": "texts",
+          "names": {
+            "en": "Around the world in bites",
+            "it": "Giro del mondo a tavola"
+          },
+          "source": "file:languages/it/branches/names.txt#64-72"
+        },
+        {
+          "id": "it.names.animals",
+          "kind": "texts",
+          "names": {
+            "en": "Dogs, horses and penguins",
+            "it": "Cani, cavalli e pinguini"
+          },
+          "source": "file:languages/it/branches/names.txt#73-81",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "it.names.alphabets",
+          "kind": "texts",
+          "names": {
+            "en": "Names and alphabets",
+            "it": "Nomi e alfabeti"
+          },
+          "keys": ["&"],
+          "source": "file:languages/it/branches/names.txt#82-90"
         }
       ]
     }

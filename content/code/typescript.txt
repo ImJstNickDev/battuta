@@ -366,3 +366,1136 @@ const openingHours: Record<Weekday, string> = {
   thu: "9-22",
   fri: "9-20",
 };
+# Reading of a weather station
+interface Reading {
+  station: string;
+  takenAt: Date;
+  degrees: number;
+  humidity: number;
+}
+const isFreezing = (reading: Reading) => reading.degrees < 0;
+# Distance of a star
+const metresPerSecond = 299_792_458n;
+const secondsPerYear = 31_557_600n;
+const lightYear: bigint = metresPerSecond * secondsPerYear;
+console.log((lightYear * 25n).toLocaleString("en"), "metres");
+# Describe a ferry crossing
+type Crossing = {
+  from: string;
+  to: string;
+  departure: Date;
+  minutes: number;
+  carsAllowed: boolean;
+};
+# Parcel still on its way
+interface Parcel {
+  code: string;
+  grams: number;
+  deliveredAt: Date | null;
+}
+const arrived = (parcel: Parcel) => parcel.deliveredAt !== null;
+# Position of a lighthouse
+type Coordinates = readonly [number, number];
+const lighthouse: Coordinates = [44.41, 8.9];
+const [latitude, longitude] = lighthouse;
+const hemisphere = latitude >= 0 ? "north" : "south";
+console.log(hemisphere, longitude);
+# Recipe with an optional tip
+interface Recipe {
+  title: string;
+  servings: number;
+  tip?: string;
+}
+const pancakes: Recipe = { title: "Pancakes", servings: 4 };
+pancakes.tip = "Let the batter rest";
+# Books out on loan
+const onLoan = new Set<number>([104, 221, 350]);
+function giveBack(book: number): string {
+  const wasOut = onLoan.delete(book);
+  return wasOut ? "Thank you" : "This book was not on loan";
+}
+# Tags of a photograph
+interface Photo {
+  file: string;
+  taken: Date;
+  tags: Set<string>;
+}
+function addTag(photo: Photo, tag: string): void {
+  photo.tags.add(tag.toLowerCase());
+}
+# Museum with a nested address
+interface Museum {
+  name: string;
+  address: { street: string; city: string };
+}
+const where = (museum: Museum) =>
+  museum.name + ", " + museum.address.city;
+# Length of a playlist
+type Track = { title: string; seconds: number };
+const playlist: Track[] = [
+  { title: "Slow river", seconds: 214 },
+  { title: "Paper boats", seconds: 187 },
+];
+let total = 0;
+for (const track of playlist) total += track.seconds;
+# One second of sound
+const sampleRate = 44_100;
+const samples = new Float32Array(sampleRate);
+const pitch = 440;
+for (let i = 0; i < samples.length; i++) {
+  samples[i] = Math.sin((2 * Math.PI * pitch * i) / sampleRate);
+}
+# Points of a football team
+type Team = {
+  name: string;
+  won: number;
+  drawn: number;
+  lost: number;
+};
+const points = (team: Team) => team.won * 3 + team.drawn;
+# Greenhouse with default values
+type Greenhouse = { degrees?: number; lamps?: number };
+const north: Greenhouse = { degrees: 19 };
+const { degrees = 22, lamps = 4 } = north;
+const summary = [degrees, "degrees,", lamps, "lamps"].join(" ");
+# Screws and hinges in stock
+const stock: Record<string, number> = {
+  screws: 240,
+  hinges: 18,
+  handles: 6,
+};
+stock.screws -= 12;
+const pieces = Object.values(stock).reduce((sum, n) => sum + n);
+# Seconds as a race time
+const race: { bib: number; seconds: number } = {
+  bib: 27,
+  seconds: 754,
+};
+const minutes = Math.floor(race.seconds / 60);
+const rest = String(race.seconds % 60).padStart(2, "0");
+const time = `${minutes}:${rest}`;
+# Menu with its courses
+type Course = "starter" | "main" | "dessert";
+const today: Record<Course, string[]> = {
+  starter: ["onion soup"],
+  main: ["baked trout", "mushroom risotto"],
+  dessert: ["lemon cake"],
+};
+today.dessert.push("pears in syrup");
+# Platforms of the station
+const platforms = new Map<string, number>([
+  ["Northgate", 2],
+  ["Old Harbour", 5],
+]);
+platforms.set("Millbrook", 3);
+const platform = platforms.get("Northgate") ?? 1;
+# Hikes grouped by difficulty
+type Hike = { name: string; hard: boolean };
+const hikes: Hike[] = [
+  { name: "Lake loop", hard: false },
+  { name: "North ridge", hard: true },
+];
+const groups = Map.groupBy(hikes, (hike) => hike.hard);
+const easy = groups.get(false) ?? [];
+# Free seats of a theatre
+type Seat = { row: string; place: number; taken: boolean };
+const seats: Seat[] = [
+  { row: "A", place: 1, taken: true },
+  { row: "B", place: 4, taken: false },
+];
+const free = seats.filter((seat) => !seat.taken);
+# Empty board for a game
+type Cell = "x" | "o" | null;
+const size = 3;
+const board: Cell[][] = Array.from({ length: size }, () =>
+  Array<Cell>(size).fill(null),
+);
+board[1][1] = "x";
+# Water for the vegetable garden
+function litresNeeded(squareMetres: number, rain = 0): number {
+  const wanted = squareMetres * 5;
+  const fallen = squareMetres * rain;
+  return Math.max(0, wanted - fallen);
+}
+# From Celsius to Fahrenheit
+function toFahrenheit(celsius: number): number {
+  return celsius * 1.8 + 32;
+}
+const oven = toFahrenheit(180);
+console.log("Heat the oven to", oven);
+# Price of a train ticket
+type Fare = { adult: number; child: number };
+function ticketPrice(fare: Fare, adults: number, children = 0) {
+  const full = fare.adult * adults + fare.child * children;
+  return adults + children >= 6 ? full * 0.9 : full;
+}
+# Stop with a clear message
+function fail(message: string): never {
+  throw new Error(message);
+}
+function parseGate(text: string): number {
+  return Number(text) || fail("No such gate");
+}
+# Scale of a map
+function scale(factor: number): (centimetres: number) => number {
+  return (centimetres) => (centimetres * factor) / 100_000;
+}
+const toKilometres = scale(25_000);
+const walk = toKilometres(18);
+# Order matches by kick-off
+type Match = { home: string; kickOff: number };
+function byKickOff(a: Match, b: Match): number {
+  return a.kickOff - b.kickOff || a.home.localeCompare(b.home);
+}
+const order = (matches: Match[]) => matches.toSorted(byKickOff);
+# Stop listening to the window
+type Cleanup = () => void;
+function onResize(action: (width: number) => void): Cleanup {
+  const listener = () => action(window.innerWidth);
+  window.addEventListener("resize", listener);
+  return () => window.removeEventListener("resize", listener);
+}
+# Brew a pot of tea
+type Brew = { grams: number; minutes?: number };
+function taste({ grams, minutes = 4 }: Brew): string {
+  if (grams < 2) return "Too weak";
+  return minutes > 6 ? "Strong and bitter" : "Just right";
+}
+# Quotient and remainder together
+function pack(eggs: number, perBox: number): [number, number] {
+  const boxes = Math.floor(eggs / perBox);
+  return [boxes, eggs % perBox];
+}
+const [boxes, left] = pack(50, 12);
+# Names in one sentence
+function sentence(names: string[], language = "en"): string {
+  return new Intl.ListFormat(language).format(names);
+}
+const cast = sentence(["the fox", "the crow", "the miller"]);
+# Mean of the judges' marks
+function average(...marks: number[]): number {
+  let sum = 0;
+  for (const mark of marks) sum += mark;
+  return marks.length > 0 ? sum / marks.length : 0;
+}
+const score = average(8, 9.5, 7);
+# Chain filters on a pixel
+type Filter = (pixel: number) => number;
+const chain = (first: Filter, second: Filter): Filter => {
+  return (pixel) => second(first(pixel));
+};
+const invert: Filter = (pixel) => 255 - pixel;
+const negative = chain(invert, Math.sqrt);
+# Boat that describes itself
+type Boat = { name: string; metres: number };
+function describe(this: Boat): string {
+  return this.name + ", " + this.metres + " metres";
+}
+const label = describe.call({ name: "Seagull", metres: 9 });
+# Rules for a secret word
+type Rule = (guess: string) => boolean;
+const longEnough: Rule = (guess) => guess.length >= 5;
+const noSpaces: Rule = (guess) => !guess.includes(" ");
+const isValid: Rule = (guess) =>
+  longEnough(guess) && noSpaces(guess);
+# Mark the words of a guide
+function shout(parts: TemplateStringsArray, ...names: string[]) {
+  return parts.reduce(
+    (text, part, i) => text + names[i - 1].toUpperCase() + part,
+  );
+}
+const sign = shout`Turn left at ${"the mill"} and stop.`;
+# Notes above a base tone
+type Interval = 3 | 4 | 5 | 7 | 12;
+function above(hertz: number, interval: Interval): number {
+  return hertz * 2 ** (interval / 12);
+}
+const chord = ([4, 7, 12] as const).map((step) => above(220, step));
+# Ring a bell each hour
+type Bell = (hour: number) => void;
+function strike(from: number, to: number, ring: Bell): void {
+  for (let hour = from; hour <= to; hour++) ring(hour);
+}
+strike(9, 12, (hour) => console.log("It is", hour));
+# Dots in a table of contents
+type Style = { width?: number; mark?: string };
+function row(text: string, { width = 24, mark = "." }: Style = {}) {
+  return text.padEnd(width, mark);
+}
+const rows = [row("Soups"), row("Cakes", { width: 12 })];
+# Tell when the bread is ready
+type Oven = { minutes: number; onReady?: () => void };
+function bake({ minutes, onReady }: Oven): void {
+  setTimeout(() => onReady?.(), minutes * 60_000);
+}
+bake({ minutes: 35, onReady: () => console.log("Bread!") });
+# Table of small operations
+type Operation = (a: number, b: number) => number;
+const operations: Record<string, Operation> = {
+  "+": (a, b) => a + b,
+  "*": (a, b) => a * b,
+};
+const result = operations["*"](6, 7);
+# Exit code of a problem
+class LostSignal extends Error {}
+function exitCode(problem: unknown): number {
+  if (problem instanceof LostSignal) return 3;
+  if (problem instanceof Error) return 1;
+  return 0;
+}
+# Key, finger or mouse
+function pressedWith(event: KeyboardEvent | PointerEvent): string {
+  if (event instanceof KeyboardEvent) return event.key;
+  return event.pointerType === "touch" ? "finger" : "mouse";
+}
+# Year from many kinds of date
+function yearOf(value: Date | string | number): number {
+  if (typeof value === "number") return value;
+  const date = value instanceof Date ? value : new Date(value);
+  return date.getFullYear();
+}
+# Unknown data from a sensor
+function readSensor(data: unknown): number | undefined {
+  if (typeof data === "number") return data;
+  if (Array.isArray(data)) return readSensor(data[0]);
+  return undefined;
+}
+# Members pay less
+type Visitor =
+  { member: true; since: number } | { member: false; age: number };
+function entryPrice(visitor: Visitor): number {
+  if (visitor.member) return visitor.since < 2020 ? 0 : 5;
+  return visitor.age < 12 ? 4 : 10;
+}
+# Places left in a hall
+type Hall = { places: number; sold: number };
+function placesLeft(hall: Hall | null): number {
+  if (hall === null) return 0;
+  return hall.places - hall.sold;
+}
+# Train or bus on the board
+type Train = { platform: number };
+type Bus = { bay: string };
+function whereToWait(ride: Train | Bus): string {
+  if ("platform" in ride) return "Platform " + ride.platform;
+  return "Bay " + ride.bay;
+}
+# States of a forecast
+type Forecast =
+  { status: "loading" } | { status: "ready"; degrees: number };
+function show(forecast: Forecast): string {
+  if (forecast.status === "loading") return "One moment";
+  return forecast.degrees + " degrees";
+}
+# Keep only the open gates
+type Gate = { code: string; open: boolean };
+function isUsable(gate: Gate | undefined): gate is Gate {
+  return gate?.open === true;
+}
+const usable = (gates: (Gate | undefined)[]) =>
+  gates.filter(isUsable);
+# Read the size of a stamp
+type Length = `${number}mm` | `${number}cm`;
+function millimetres(length: Length): number {
+  const value = Number.parseFloat(length);
+  return length.endsWith("cm") ? value * 10 : value;
+}
+# Zoom that can fit the page
+type Zoom = "fit" | number;
+function pageWidth(zoom: Zoom, screen: number): number {
+  const width = zoom === "fit" ? screen : 800 * zoom;
+  return Math.min(4000, Math.max(200, width));
+}
+# Minutes from text or number
+function toMinutes(time: number | string): number {
+  if (typeof time === "number") return time;
+  const [hours, minutes] = time.split(":");
+  return Number(hours) * 60 + Number(minutes);
+}
+# Every tool has its drawer
+type Tool = "hammer" | "saw";
+function drawerFor(tool: Tool): number {
+  switch (tool) {
+    case "hammer":
+      return 1;
+    case "saw":
+      return 2;
+  }
+}
+# Moves of a small robot
+type Move =
+  | { kind: "forward"; steps: number }
+  | { kind: "turn"; degrees: number };
+function energy(move: Move): number {
+  return move.kind === "turn" ? move.degrees / 90 : move.steps * 2;
+}
+# A fixed number or a dice
+type Source = number | (() => number);
+function read(source: Source): number {
+  return typeof source === "function" ? source() : source;
+}
+const fixed = read(21);
+const dice = read(() => Math.ceil(Math.random() * 6));
+# States of a door
+type Door = "open" | "closed" | "locked";
+const afterPush: Record<Door, Door> = {
+  open: "closed",
+  closed: "open",
+  locked: "locked",
+};
+let door: Door = "closed";
+door = afterPush[door];
+# Seat by number or by name
+let seat: string | number = "aisle";
+console.log(seat.toUpperCase());
+seat = 14;
+const side = seat % 2 === 0 ? "right" : "left";
+# Pieces that slide far
+type Piece = "king" | "queen" | "rook" | "knight";
+type Slider = "queen" | "rook";
+const slides = (piece: Piece): piece is Slider =>
+  piece === "queen" || piece === "rook";
+const reach = (piece: Piece) => (slides(piece) ? 7 : 1);
+# Commands for a drawing
+type Command = ["line", number] | ["text", string] | ["clear"];
+function run(command: Command): string {
+  if (command[0] === "clear") return "";
+  if (command[0] === "text") return command[1];
+  return "-".repeat(command[1]);
+}
+# Parts of a page of text
+type Block =
+  | { type: "title"; text: string }
+  | { type: "list"; items: string[] };
+const render = (block: Block): string =>
+  block.type === "title"
+    ? block.text.toUpperCase()
+    : block.items.map((item) => "- " + item).join("\n");
+# Violin and other instruments
+class Instrument {
+  constructor(readonly strings: number) {}
+}
+class Violin extends Instrument {
+  constructor(readonly maker: string) {
+    super(4);
+  }
+}
+# Error for a sold out show
+class SoldOutError extends Error {
+  override name = "SoldOutError";
+  constructor(readonly show: string) {
+    super("No seats left for " + show);
+  }
+}
+const problem = new SoldOutError("the Saturday concert");
+# Letters that can be compared
+interface Comparable<Other> {
+  compareTo(other: Other): number;
+}
+class Envelope implements Comparable<Envelope> {
+  constructor(readonly grams: number) {}
+  compareTo(other: Envelope): number {
+    return this.grams - other.grams;
+  }
+}
+# Duration made from hours
+class Duration {
+  private constructor(readonly seconds: number) {}
+  static hours(value: number): Duration {
+    return new Duration(value * 3600);
+  }
+}
+const film = Duration.hours(2);
+# Clock as a new element
+class HarbourClock extends HTMLElement {
+  connectedCallback(): void {
+    const now = new Date();
+    this.textContent = now.toLocaleTimeString("en");
+  }
+}
+customElements.define("harbour-clock", HarbourClock);
+# Kettle with a computed property
+class Kettle {
+  constructor(public degrees: number) {}
+  get boiling(): boolean {
+    return this.degrees >= 100;
+  }
+}
+const kettle = new Kettle(96);
+# Lamp with two abilities
+type Switchable = { toggle(): void };
+type Dimmable = { brightness: number };
+class Lamp implements Switchable, Dimmable {
+  brightness = 0;
+  toggle(): void {
+    this.brightness = this.brightness > 0 ? 0 : 100;
+  }
+}
+# Lift that knows its floors
+class Lift {
+  floor = 0;
+  constructor(readonly highest: number) {}
+  goTo(floor: number): boolean {
+    if (floor < 0 || floor > this.highest) return false;
+    this.floor = floor;
+    return true;
+  }
+}
+# Number for each customer
+class Ticket {
+  static #last = 0;
+  readonly number: number;
+  constructor(readonly counter: string) {
+    this.number = ++Ticket.#last;
+  }
+}
+const first = new Ticket("Post");
+const second = new Ticket("Savings");
+# Taxi with a changing tariff
+type Tariff = (kilometres: number) => number;
+class Taxi {
+  constructor(private tariff: Tariff) {}
+  drive(kilometres: number): string {
+    return this.tariff(kilometres).toFixed(2);
+  }
+}
+const nightTaxi = new Taxi((distance) => 6 + distance * 1.5);
+# Duck that swims and walks
+type Swimmer = { swim(metres: number): string };
+type Walker = { walk(metres: number): string };
+interface Duck extends Swimmer, Walker {
+  name: string;
+}
+const cross = (duck: Duck) => [duck.walk(3), duck.swim(10)];
+# Shelf that sorts its books
+class Shelf implements Iterable<string> {
+  constructor(private titles: string[]) {}
+  *[Symbol.iterator](): Iterator<string> {
+    yield* this.titles.toSorted();
+  }
+}
+const [firstTitle] = new Shelf(["Tides", "Bridges"]);
+# Snack machine with slots
+class SnackMachine {
+  constructor(private slots: Record<string, string[]>) {}
+  buy(code: string): string | undefined {
+    return this.slots[code]?.pop();
+  }
+}
+const machine = new SnackMachine({ A1: ["nuts", "raisins"] });
+# Heating with a safe range
+class Heating {
+  #target = 19;
+  get target(): number {
+    return this.#target;
+  }
+  set target(degrees: number) {
+    this.#target = Math.min(24, Math.max(12, degrees));
+  }
+}
+# Draw cards from a deck
+class Deck {
+  constructor(private cards: string[]) {}
+  draw(count = 1): string[] {
+    return this.cards.splice(0, count);
+  }
+  get isEmpty(): boolean {
+    return this.cards.length === 0;
+  }
+}
+# Save a garden as JSON
+class Garden {
+  #beds = new Map<string, number>();
+  plant(name: string, rows: number): void {
+    this.#beds.set(name, rows);
+  }
+  toJSON(): Record<string, number> {
+    return Object.fromEntries(this.#beds);
+  }
+}
+# Stopwatch for swimmers
+class Stopwatch {
+  #start = performance.now();
+  readonly laps: number[] = [];
+  lap(): void {
+    const now = performance.now();
+    this.laps.push(now - this.#start);
+    this.#start = now;
+  }
+}
+# Build a route by stops
+class Route {
+  readonly stops: string[] = [];
+  via(stop: string): this {
+    this.stops.push(stop);
+    return this;
+  }
+}
+const route = new Route().via("Harbour").via("Market").via("Hill");
+# Tell everyone at the stop
+class BusStop {
+  #waiting: ((line: number) => void)[] = [];
+  wait(callback: (line: number) => void): void {
+    this.#waiting.push(callback);
+  }
+  arrive(line: number): void {
+    this.#waiting.forEach((callback) => callback(line));
+  }
+}
+# Undo in a drawing
+class Drawing {
+  #lines: string[] = [];
+  add(line: string): void {
+    this.#lines.push(line);
+  }
+  undo(): string | undefined {
+    return this.#lines.pop();
+  }
+}
+# Signals with typed messages
+type Signals = { tide: number; fog: boolean };
+type Name = keyof Signals;
+function send<Key extends Name>(name: Key, value: Signals[Key]) {
+  return JSON.stringify({ name, value });
+}
+const warning = send("fog", true);
+# The longer of two things
+type Long = { length: number };
+function longer<Thing extends Long>(a: Thing, b: Thing): Thing {
+  return a.length >= b.length ? a : b;
+}
+const village = longer("Rockcliff", "Dell");
+# Grid for any game
+class Grid<Tile> {
+  #tiles = new Map<string, Tile>();
+  set(square: string, tile: Tile): void {
+    this.#tiles.set(square, tile);
+  }
+  get(square: string): Tile | undefined {
+    return this.#tiles.get(square);
+  }
+}
+# Change all the values
+type Table<Cell> = Record<string, Cell>;
+function mapValues<A, B>(table: Table<A>, to: (cell: A) => B) {
+  const rows = Object.entries(table);
+  const changed = rows.map(([key, cell]) => [key, to(cell)]);
+  return Object.fromEntries(changed) as Table<B>;
+}
+# One or many become many
+function toList<Value>(value: Value | Value[]): Value[] {
+  return Array.isArray(value) ? value : [value];
+}
+const singers = toList("soprano");
+const players = toList(["cello", "flute", "harp"]);
+# Page of any results
+interface Page<Row = string> {
+  rows: Row[];
+  next: number | null;
+}
+const streets: Page = { rows: ["Lime Row"], next: 2 };
+const heights: Page<number> = { rows: [1240, 987], next: null };
+# Count equal things
+function tally<Key>(keys: Key[]): Map<Key, number> {
+  const counts = new Map<Key, number>();
+  for (const key of keys) {
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
+}
+# Index things by their code
+function byCode<Thing extends { code: string }>(things: Thing[]) {
+  return new Map(things.map((thing) => [thing.code, thing]));
+}
+const airports = byCode([{ code: "HLK", city: "Halbrook" }]);
+# Remember every answer
+function remember<Key, Value>(work: (key: Key) => Value) {
+  const known = new Map<Key, Value>();
+  return (key: Key): Value => {
+    if (!known.has(key)) known.set(key, work(key));
+    return known.get(key) as Value;
+  };
+}
+# A box with a label
+type Box<Content> = { label: string; content: Content };
+const seeds: Box<string[]> = {
+  label: "Spring",
+  content: ["peas", "radishes"],
+};
+const buttons: Box<number> = { label: "Coat", content: 6 };
+# Swap the two halves
+function swap<Left, Right>(pair: [Left, Right]): [Right, Left] {
+  const [left, right] = pair;
+  return [right, left];
+}
+const [grams, spice] = swap(["cinnamon", 15]);
+# Accept only these words
+function oneOf<Word extends string>(...words: Word[]) {
+  return (text: string): text is Word =>
+    words.some((word) => word === text);
+}
+const isMetal = oneOf("iron", "copper", "tin");
+# Change one field safely
+function change<Row, Key extends keyof Row>(
+  row: Row,
+  key: Key,
+  value: Row[Key],
+): Row {
+  return { ...row, [key]: value };
+}
+const kayak = change({ colour: "red", seats: 1 }, "seats", 2);
+# Depth of a family tree
+type Tree<Leaf> = { leaf: Leaf; branches: Tree<Leaf>[] };
+function depth<Leaf>(tree: Tree<Leaf>): number {
+  return 1 + Math.max(0, ...tree.branches.map(depth));
+}
+const oak: Tree<string> = { leaf: "oak", branches: [] };
+# Split a list in two
+type Test<Item> = (item: Item) => boolean;
+function partition<Item>(items: Item[], test: Test<Item>) {
+  const yes = items.filter((item) => test(item));
+  const no = items.filter((item) => !test(item));
+  return [yes, no] as const;
+}
+const [ripe, green] = partition([8, 3, 9], (days) => days > 6);
+# Things in one list only
+function difference<Item>(items: Item[], others: Item[]): Item[] {
+  const known = new Set(others);
+  return items.filter((item) => !known.has(item));
+}
+const missing = difference(["tent", "rope", "map"], ["rope"]);
+# Wagons linked in a train
+type Wagon<Load> = { load: Load; next?: Wagon<Load> };
+function loads<Load>(wagon?: Wagon<Load>): Load[] {
+  return wagon ? [wagon.load, ...loads(wagon.next)] : [];
+}
+const cargo = loads({ load: "coal", next: { load: "timber" } });
+# One function after another
+type Fn<In, Out> = (value: In) => Out;
+function pipe<A, B, C>(first: Fn<A, B>, then: Fn<B, C>): Fn<A, C> {
+  return (value) => then(first(value));
+}
+const cookingTime = pipe(Number, (grams: number) => grams / 25);
+# Smallest by any measure
+type Measure<Item> = (item: Item) => number;
+function minBy<Item>(items: Item[], measure: Measure<Item>): Item {
+  return items.reduce((a, b) => (measure(b) < measure(a) ? b : a));
+}
+const shortest = minBy([{ km: 12 }, { km: 7 }], ({ km }) => km);
+# Pair two lists
+function zip<First, Second>(first: First[], second: Second[]) {
+  return first.map((one, i): [First, Second] => [one, second[i]]);
+}
+const lanes = zip(["Otter", "Heron"], [4, 5]);
+# Type of what comes back
+function measure(text: string) {
+  return { letters: text.length, lines: text.split("\n").length };
+}
+type Measures = ReturnType<typeof measure>;
+const empty: Measures = { letters: 0, lines: 0 };
+# Only some fields of a concert
+type Concert = { title: string; date: Date; fee: number };
+type Poster = Pick<Concert, "title" | "date">;
+function headline(poster: Poster): string {
+  return poster.title.toUpperCase();
+}
+# Demand only one more field
+type With<Type, Key extends keyof Type> = Type &
+  Required<Pick<Type, Key>>;
+type Bicycle = { gears?: number; basket?: string };
+function load(bicycle: With<Bicycle, "basket">): string {
+  return "Bread in the " + bicycle.basket.toLowerCase();
+}
+# Checklist for the campsite
+type Tent = { porch: string; lamp: string };
+type Checklist<Kit> = { [Part in keyof Kit]: boolean };
+const packed: Checklist<Tent> = { porch: true, lamp: false };
+const ready = Object.values(packed).every(Boolean);
+# Levels without an enum
+const Level = { Easy: 1, Normal: 2, Hard: 3 } as const;
+type Level = (typeof Level)[keyof typeof Level];
+function lives(level: Level): number {
+  return level === Level.Hard ? 1 : 6 - level;
+}
+# Total of one column
+type Player = { name: string; goals: number; passes: number };
+type Column = Exclude<keyof Player, "name">;
+function total(players: Player[], column: Column): number {
+  return players.reduce((sum, player) => sum + player[column], 0);
+}
+# Everything is required now
+type Booking = { name?: string; nights?: number };
+function complete(booking: Booking): Required<Booking> {
+  const { name = "Guest", nights = 1 } = booking;
+  return { name, nights };
+}
+# Keys that hold a number
+type NumberKeys<Type> = {
+  [Key in keyof Type]: Type[Key] extends number ? Key : never;
+}[keyof Type];
+type Cake = { name: string; slices: number; candles: number };
+const countable: NumberKeys<Cake>[] = ["slices", "candles"];
+# Replace the type of a field
+type Replace<Type, Change> = Omit<Type, keyof Change> & Change;
+type Departure = { gate: string; time: Date };
+type Saved = Replace<Departure, { time: string }>;
+const saved: Saved = { gate: "B12", time: "2024-07-01T09:40" };
+# Unlock a frozen score
+type Score = { readonly home: number; readonly away: number };
+type Editable<Type> = {
+  -readonly [Key in keyof Type]: Type[Key];
+};
+const live: Editable<Score> = { home: 2, away: 1 };
+live.away += 1;
+# What a list is made of
+type ItemOf<List> = List extends (infer Item)[] ? Item : never;
+const herbs = [{ name: "basil", sun: true }];
+type Herb = ItemOf<typeof herbs>;
+const shady = (herb: Herb): boolean => !herb.sun;
+# Days when the shop is open
+type Day = "Monday" | "Tuesday" | "Saturday" | "Sunday";
+type OpenDay = Exclude<Day, "Sunday" | "Monday">;
+const deliveries: OpenDay[] = ["Tuesday", "Saturday"];
+const nextDelivery: OpenDay = deliveries[0];
+# Cost of the stamps
+type Letter = { to: string; stamp?: { cents: number } | null };
+type Stamp = NonNullable<Letter["stamp"]>;
+function postage(stamps: Stamp[]): number {
+  return stamps.reduce((sum, { cents }) => sum + cents, 0);
+}
+# Take the drinks from the menu
+type Item =
+  | { kind: "drink"; litres: number }
+  | { kind: "dish"; spicy: boolean };
+type Drink = Extract<Item, { kind: "drink" }>;
+const water: Drink = { kind: "drink", litres: 0.75 };
+const glasses = water.litres / 0.15;
+# A cheer in capital letters
+type Loud<Text extends string> = `${Uppercase<Text>}!`;
+function cheer<Text extends string>(text: Text): Loud<Text> {
+  return (text.toUpperCase() + "!") as Loud<Text>;
+}
+const goal: "GOAL!" = cheer("goal");
+# Rain in some of the months
+type Month = "Jan" | "Feb" | "Mar" | "Apr";
+type Rainfall = Partial<Record<Month, number>>;
+const rain: Rainfall = { Jan: 88, Mar: 54 };
+rain.Apr = 61;
+const wettest = Math.max(...Object.values(rain));
+# Turn a dial by one step
+type Dial<Step> = { steps: Step[]; now: NoInfer<Step> };
+function turn<Step extends string>(dial: Dial<Step>): Step {
+  const next = dial.steps.indexOf(dial.now) + 1;
+  return dial.steps[next] ?? dial.now;
+}
+const heat = turn({ steps: ["off", "low", "high"], now: "low" });
+# Repeat the same arguments
+function cut(length: number, width: number, wood: string): string {
+  return [length, "by", width, "in", wood].join(" ");
+}
+const shelf: Parameters<typeof cut> = [80, 25, "pine"];
+const planks = [cut(...shelf), cut(...shelf)];
+# One step of a route
+interface Trip {
+  name: string;
+  legs: { by: "train" | "ferry"; minutes: number }[];
+}
+type Leg = Trip["legs"][number];
+const isLong = (leg: Leg) => leg.by === "ferry" && leg.minutes > 90;
+# Squares of a chess board
+type File = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h";
+type Rank = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+type Square = `${File}${Rank}`;
+const corners: Square[] = ["a1", "h1", "a8", "h8"];
+# Cancel the previous search
+let running: AbortController | undefined;
+async function suggest(text: string): Promise<Response> {
+  running?.abort();
+  running = new AbortController();
+  const path = "/suggest?q=" + encodeURIComponent(text);
+  return fetch(path, { signal: running.signal });
+}
+# Read the level of the river
+type River = { name: string; metres: number };
+async function riverLevel(name: string): Promise<number> {
+  const response = await fetch("/rivers/" + name);
+  const river: River = await response.json();
+  return river.metres;
+}
+# Typed fetch with a check
+type Check<Data> = (value: unknown) => value is Data;
+async function load<Data>(url: string, check: Check<Data>) {
+  const response = await fetch(url);
+  const body: unknown = await response.json();
+  return check(body) ? body : undefined;
+}
+# Look for a rare book
+type Query = { title: string; year: string };
+async function findBooks(query: Query): Promise<string[]> {
+  const search = new URLSearchParams(query);
+  const response = await fetch("/books?" + search);
+  return response.json();
+}
+# The fastest mirror wins
+async function download(mirrors: string[]): Promise<Blob> {
+  const requests = mirrors.map((url) => fetch(url));
+  const response = await Promise.any(requests);
+  return response.blob();
+}
+# Diary read from a file
+import { readFile } from "node:fs/promises";
+type Entry = { day: string; text: string };
+async function readDiary(path: string): Promise<Entry[]> {
+  const text = await readFile(path, "utf8");
+  return JSON.parse(text);
+}
+# Every page of the archive
+type Page = { titles: string[]; next?: string };
+async function* archive(url?: string): AsyncGenerator<string> {
+  while (url) {
+    const response = await fetch(url);
+    const page: Page = await response.json();
+    yield* page.titles;
+    url = page.next;
+  }
+}
+# Wait for a click
+function nextClick(button: HTMLButtonElement): Promise<Event> {
+  return new Promise((resolve) => {
+    button.addEventListener("click", resolve, { once: true });
+  });
+}
+# A plant that may not exist
+type Plant = { name: string; litres: number };
+async function findPlant(id: number): Promise<Plant | null> {
+  const response = await fetch(`https://example.com/plants/${id}`);
+  return response.ok ? response.json() : null;
+}
+# Load each picture once
+const pictures = new Map<string, Promise<Blob>>();
+async function picture(path: string): Promise<Blob> {
+  const download = async () => (await fetch(path)).blob();
+  const loading = pictures.get(path) ?? download();
+  pictures.set(path, loading);
+  return loading;
+}
+# Do not wait too long
+async function loadMap(area: string): Promise<Blob> {
+  const response = await fetch("https://example.com/maps/" + area, {
+    signal: AbortSignal.timeout(5000),
+  });
+  return response.blob();
+}
+# Temperatures one at a time
+async function* readings(port: AsyncIterable<string>) {
+  for await (const line of port) {
+    if (line !== "") yield Number(line);
+  }
+}
+# Which invitations arrived
+type Send = (guest: string) => Promise<void>;
+async function invite(guests: string[], send: Send) {
+  const results = await Promise.allSettled(guests.map(send));
+  return results.map((result) => result.status === "fulfilled");
+}
+# Send a new high score
+type Score = { player: string; points: number };
+async function sendScore(score: Score): Promise<boolean> {
+  const response = await fetch("https://example.com/scores", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(score),
+  });
+  return response.status === 201;
+}
+# Dishes leave in order
+type Cook = (dish: string) => Promise<string>;
+async function serve(dishes: string[], cook: Cook): Promise<void> {
+  for (const dish of dishes) {
+    const plate = await cook(dish);
+    console.log("Ready:", plate);
+  }
+}
+# Wait for the kettle
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+async function makeTea(): Promise<string> {
+  await wait(3000);
+  return "Tea is ready";
+}
+# Knock until somebody opens
+type Knock = () => Promise<string>;
+async function insist(knock: Knock, times = 3): Promise<string> {
+  try {
+    return await knock();
+  } catch (error) {
+    if (times <= 1) throw error;
+    return insist(knock, times - 1);
+  }
+}
+# Always lower the drawbridge
+type Bridge = Record<"raise" | "lower", () => Promise<void>>;
+async function letPass(bridge: Bridge, ship: Promise<void>) {
+  await bridge.raise();
+  try {
+    await ship;
+  } finally {
+    await bridge.lower();
+  }
+}
+# Ask two services together
+type Service = () => Promise<number>;
+async function canSail(tide: Service, wind: Service) {
+  const [metres, knots] = await Promise.all([tide(), wind()]);
+  return metres > 1.5 && knots < 20;
+}
+# Ask until the print is done
+import { setTimeout as wait } from "node:timers/promises";
+type Status = "queued" | "printing" | "done";
+async function printed(check: () => Promise<Status>) {
+  while ((await check()) !== "done") {
+    await wait(500);
+  }
+}
+# Assertion with its own message
+import { ok } from "node:assert/strict";
+type Dough = { flour: number; water: number };
+function checkDough({ flour, water }: Dough): void {
+  ok(flour >= 200, "Too little flour");
+  ok(water < flour, "The dough is too wet");
+}
+# Stop the clock in a test
+test("the egg timer rings after three minutes", () => {
+  vi.useFakeTimers();
+  const ring = vi.fn();
+  setTimeout(ring, 180_000);
+  vi.advanceTimersByTime(180_000);
+  expect(ring).toHaveBeenCalledOnce();
+});
+# Sheets for a small booklet
+import { strict as assert } from "node:assert";
+const sheets = (pages: number): number => Math.ceil(pages / 4);
+assert.equal(sheets(16), 4);
+assert.equal(sheets(17), 5);
+assert.notEqual(sheets(20), 4);
+# Refuse a negative depth
+function pressure(depth: number): number {
+  if (depth < 0) throw new RangeError("Above the water");
+  return 1 + depth / 10;
+}
+test("a diver cannot be above the water", () => {
+  expect(() => pressure(-3)).toThrow(RangeError);
+});
+# The bus is never early
+const leavesAt = (timetable: number, arrival: number) =>
+  Math.max(timetable, arrival);
+test("the bus waits when it is early", () => {
+  expect(leavesAt(614, 610)).toBe(614);
+});
+# Lock that answers later
+async function openLock(code: string): Promise<string> {
+  if (code !== "4821") throw new Error("Wrong code");
+  return "open";
+}
+test("the lock opens only with its code", async () => {
+  await expect(openLock("0000")).rejects.toThrow("Wrong code");
+});
+# Builder of test data
+type Horse = { name: string; age: number; races: number };
+function aHorse(changes: Partial<Horse> = {}): Horse {
+  return { name: "Thunder", age: 5, races: 0, ...changes };
+}
+const veteran = aHorse({ age: 14, races: 60 });
+# Test a rounded price
+import assert from "node:assert/strict";
+import { test } from "node:test";
+const roundUp = (cents: number) => Math.ceil(cents / 5) * 5;
+test("rounds up to five cents", () => {
+  assert.equal(roundUp(12), 15);
+});
+# Pretend to be the weather
+type Sky = { clouds(town: string): Promise<number> };
+const canSeeStars = async (sky: Sky, town: string) =>
+  (await sky.clouds(town)) < 20;
+test("a clear sky is full of stars", async () => {
+  const sky: Sky = { clouds: async () => 0 };
+  expect(await canSeeStars(sky, "Millbrook")).toBe(true);
+});
+# Two types that must be equal
+type Same<A, B> = [A, B] extends [B, A] ? true : false;
+type Suit = "hearts" | "clubs";
+const suits = { hearts: "red", clubs: "black" };
+const sameNames: Same<keyof typeof suits, Suit> = true;
+# A lighthouse seen from afar
+const horizon = (metres: number): number =>
+  3.57 * Math.sqrt(metres);
+test("a lighthouse is seen from far away", () => {
+  expect(horizon(25)).toBeCloseTo(17.85);
+});
+# Match part of an object
+type Puzzle = { pieces: number; solvedOn?: Date };
+const solve = (puzzle: Puzzle): Puzzle => {
+  return { ...puzzle, solvedOn: new Date() };
+};
+test("a solved puzzle keeps its pieces", () => {
+  expect(solve({ pieces: 500 })).toMatchObject({ pieces: 500 });
+});
+# Poem written down and read back
+type Poem = { title: string; verses: string[] };
+test("a poem survives a trip through JSON", () => {
+  const poem: Poem = { title: "Low tide", verses: ["One"] };
+  expect(JSON.parse(JSON.stringify(poem))).toEqual(poem);
+});
+# Two maps that differ
+test("only the kitchen has been painted", () => {
+  const before = new Map([["kitchen", "white"]]);
+  const after = new Map(before).set("kitchen", "yellow");
+  expect(after).not.toEqual(before);
+});
+# A type that must not compile
+type Compass = "north" | "south";
+const opposite = (from: Compass) =>
+  from === "north" ? "south" : "north";
+// @ts-expect-error: "up" is not on the compass
+opposite("up");
+# Count the calls to the bell
+import { expect, test, vi } from "vitest";
+const welcome = (guests: string[], ring: () => void) =>
+  guests.forEach(() => ring());
+test("the bell rings once for each guest", () => {
+  const ring = vi.fn();
+  welcome(["first", "second"], ring);
+  expect(ring).toHaveBeenCalledTimes(2);
+});
+# Group the tests of a scale
+describe("kitchen scale", () => {
+  const weigh = (grams: number, bowl = 0) => grams - bowl;
+  it("shows the weight", () => expect(weigh(80)).toBe(80));
+  it("forgets the weight of the bowl", () => {
+    expect(weigh(650, 400)).toBe(250);
+  });
+});
+# Follow the steps of a dance
+const step = (beat: number) => (beat % 3) + 1;
+test("a waltz always comes back to one", () => {
+  const steps = [0, 1, 2, 3, 4, 5].map(step);
+  expect(steps).toEqual([1, 2, 3, 1, 2, 3]);
+});
+# Fresh aquarium for each test
+let fish: Set<string>;
+beforeEach(() => {
+  fish = new Set(["guppy", "tetra"]);
+});
+test("a new fish joins the others", () => {
+  expect(fish.add("molly").size).toBe(3);
+});
+# Leap years in a table
+const isLeap = (year: number) =>
+  year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+test.each([
+  [2024, true],
+  [1900, false],
+  [2000, true],
+])("%i is a leap year: %s", (year, expected) => {
+  expect(isLeap(year)).toBe(expected);
+});
