@@ -5,6 +5,8 @@
   "lesson_field": "Scrivi qui il testo",
   "lesson_lost": "Clicca qui o premi spazio per continuare",
   "lesson_in_a_row": "{count, plural, one {parola giusta di fila} other {parole giuste di fila}}",
+  "lesson_speed_words": "parole al minuto",
+  "lesson_speed_letters": "lettere al minuto",
   "lesson_slip": "Hai premuto {typed}, qui serve {wanted}.",
   "lesson_slip_again": "Guarda lo schermo. Serve {wanted}.",
   "lesson_slip_word": "Hai premuto {typed}, serviva {wanted}. La parola ricomincia.",

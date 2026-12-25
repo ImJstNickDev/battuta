@@ -266,6 +266,18 @@ describe("begin", () => {
     vi.useRealTimers();
   });
 
+  it("tells the speed as the score counts it, and cuts a long pause", () => {
+    const speeds: number[] = [];
+    start({ onword: (_run, _share, speed) => speeds.push(Math.round(speed)) });
+    // "il " in 200 ms: too short to say, so it counts as one second.
+    press("il ");
+    clock += 60_000;
+    press("gatto");
+    // Eight letters. Of the minute away, 5 seconds count.
+    press(" ");
+    expect(speeds).toEqual([180, 95]);
+  });
+
   it("paints, and tells the way, without the first space", () => {
     const { stop } = start({});
     press(" <i");

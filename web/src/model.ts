@@ -125,6 +125,8 @@ export interface Settings {
   size: number;
   /** When the hands show the finger to use. */
   hands: "always" | "new" | "never";
+  /** What is counted while somebody types: words right in a row, their speed, or nothing. */
+  count: "row" | "speed" | "none";
   motion: "auto" | "less";
   /** Words or letters a minute. */
   unit: "words" | "letters";
@@ -167,6 +169,7 @@ export const DEFAULTS: Settings = {
   theme: "auto",
   size: 1,
   hands: "new",
+  count: "row",
   motion: "auto",
   unit: "words",
   sounds: { mistake: false, end: false, keys: false },

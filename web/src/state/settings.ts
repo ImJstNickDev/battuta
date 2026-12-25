@@ -36,6 +36,7 @@ const CHECKS: { readonly [Key in keyof Settings]: Check<Settings[Key]> } = {
   size: (value): value is number =>
     typeof value === "number" && value >= SMALLEST && value <= LARGEST,
   hands: oneOf("always", "new", "never"),
+  count: oneOf("row", "speed", "none"),
   motion: oneOf("auto", "less"),
   unit: oneOf("words", "letters"),
   sounds: (value): value is Settings["sounds"] =>

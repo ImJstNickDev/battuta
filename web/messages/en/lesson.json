@@ -5,6 +5,8 @@
   "lesson_field": "Type the text here",
   "lesson_lost": "Click here or press space to go on",
   "lesson_in_a_row": "{count, plural, one {word right in a row} other {words right in a row}}",
+  "lesson_speed_words": "words a minute",
+  "lesson_speed_letters": "letters a minute",
   "lesson_slip": "You pressed {typed}, but {wanted} goes here.",
   "lesson_slip_again": "Look at the screen. You need {wanted}.",
   "lesson_slip_word": "You pressed {typed} instead of {wanted}. The word starts again.",

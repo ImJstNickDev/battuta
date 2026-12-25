@@ -1,9 +1,10 @@
 /** Joins the keyboard, the text and the screen, with no framework in between. */
-import { ERASE, ERASE_WORD, type Glue, type Manner, type Stroke } from "../model";
+import params from "../../../shared/params.json";
+import { ERASE, ERASE_WORD, type Glue, type Manner, speedOf, type Stroke } from "../model";
 import { clockGrain } from "./clock";
 import { listen } from "./input";
 import type { Surface } from "./surface";
-import { characters, type Deed, isBlank, Typing } from "./typing";
+import { characters, CORRECTED, type Deed, isBlank, RIGHT, Typing } from "./typing";
 
 export interface Slip {
   /** Where it was: the ball may be elsewhere by now, when the word starts again. */
@@ -45,9 +46,9 @@ export interface Session {
   onslip?(slip: Slip): void;
   /** Only in `flow`: the text was put right. How many letters were skipped, or added when below 0. */
   onrealign?(letters: number): void;
-  /** A word is done, or a mistake was made: words in a row without a mistake, and how much of the
-   * text is behind, from 0 to 1. */
-  onword?(run: number, share: number): void;
+  /** A word is done, or a mistake was made: words in a row without a mistake, how much of the text
+   * is behind, from 0 to 1, and letters a minute so far, counted as in the score. */
+  onword?(run: number, share: number, speed: number): void;
   onfinish(typed: Typed): void;
 }
 
@@ -95,18 +96,25 @@ export function begin(
   let run = 0;
   let done = 0;
   let clean = true;
+  /** Of the words done: letters right in the end. The time leaves out what a pause has too much. */
+  let kept = 0;
+  let spent = 0;
   const words = (slip: boolean) => {
     let news = slip && run > 0;
     if (slip) run = 0;
     for (; done < typing.position; done++) {
       if (typing.slipped(done)) clean = false;
+      const mark = typing.mark(done);
+      if (mark === RIGHT || mark === CORRECTED) kept += 1;
       const end = done > 0 && isBlank(cells[done]) && !isBlank(cells[done - 1]);
       if (!end && done < cells.length - 1) continue;
       run = clean ? run + 1 : 0;
       clean = true;
       news = true;
     }
-    if (news) session.onword?.(run, typing.position / cells.length);
+    if (!news) return;
+    const speed = speedOf({ version: 1, typed: done, right: kept, kept, time: spent });
+    session.onword?.(run, typing.position / cells.length, speed);
   };
 
   const finish = () => {
@@ -131,7 +139,9 @@ export function begin(
       began = Date.now();
     }
     // Keyboards do not tell less than a millisecond: the rest is noise, and a third of the log.
-    const at = Math.max(Math.round(time - first), strokes.at(-1)?.at ?? 0);
+    const last = strokes.at(-1)?.at ?? 0;
+    const at = Math.max(Math.round(time - first), last);
+    spent += Math.min(at - last, params.typing.longestPause);
     const stroke = { key, at, hold: 0 };
     strokes.push(stroke);
     down.set(press, stroke);

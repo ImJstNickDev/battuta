@@ -26,6 +26,11 @@
     { value: "new", label: m.settings_hands_new() },
     { value: "never", label: m.settings_hands_never() },
   ] as const;
+  const COUNTS = [
+    { value: "row", label: m.settings_count_row() },
+    { value: "speed", label: m.settings_count_speed() },
+    { value: "none", label: m.settings_count_none() },
+  ] as const;
   const HELPS = {
     always: m.settings_hands_help_always(),
     new: m.settings_hands_help_new(),
@@ -54,6 +59,12 @@
       onchoose={keep("hands")}
     />
     <Choice label={m.settings_size()} options={SIZES} value={settings.size} onchoose={keep("size")} />
+    <Choice
+      label={m.settings_count()}
+      options={COUNTS}
+      value={settings.count}
+      onchoose={keep("count")}
+    />
   </div>
   {#if app.layout}<Small layout={app.layout} help={settings.hands} size={settings.size} />{/if}
   <div class="sounds"><Sounds /></div>

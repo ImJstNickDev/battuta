@@ -61,7 +61,7 @@
   import Hands from "../../look/Hands.svelte";
   import Way from "../../look/Way.svelte";
   import { worn } from "../../look/worn.svelte";
-  import type { Glue, Manner } from "../../model";
+  import { type Glue, LETTERS_IN_A_WORD, type Manner } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import { prepareSounds, soundKey } from "../../state/sounds";
@@ -147,6 +147,11 @@
   let row = $state(0);
   let run = $state(0);
   let share = $state(0);
+  let speed = $state(0);
+  const inWords = $derived(app.settings.unit === "words");
+  /** What is counted beside the way, when the text is not a game with a count of its own. */
+  const counted = $derived(app.settings.count);
+  const some = $derived(counted === "speed" ? speed > 0 : counted === "row" && run > 1);
 
   // svelte-ignore state_referenced_locally
   const stay = new Stay(() => onleave(), strict);
@@ -277,8 +282,8 @@
         clearTimeout(fading);
         fading = setTimeout(() => about < 0 && hush(), 4000);
       },
-      onword(now, behind) {
-        afterFrame(() => ([run, share] = [now, behind]));
+      onword(now, behind, fast) {
+        afterFrame(() => ([run, share, speed] = [now, behind, fast]));
       },
       onfinish({ strokes, at }) {
         stay.over = true;
@@ -343,8 +348,15 @@
   <header>
     <button type="button" onclick={stay.leave}>{stay.label}</button>
     {#if above}<span></span>{:else}<Way {share} {seconds} begun={stay.begun} paused={!stay.going} />{/if}
-    <div class="count" class:shown={counter !== undefined || run > 1}>
-      {#if counter}{@render counter()}{:else}<Count value={run} /><span>{m.lesson_in_a_row({ count: 2 })}</span>{/if}
+    <div class="count" class:shown={counter !== undefined || some}>
+      {#if counter}
+        {@render counter()}
+      {:else if counted === "speed"}
+        <Count value={Math.round(inWords ? speed / LETTERS_IN_A_WORD : speed)} still />
+        <span>{inWords ? m.lesson_speed_words() : m.lesson_speed_letters()}</span>
+      {:else}
+        <Count value={run} /><span>{m.lesson_in_a_row({ count: 2 })}</span>
+      {/if}
     </div>
   </header>
 
