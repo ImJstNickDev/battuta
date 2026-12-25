@@ -1,11 +1,211 @@
 <script lang="ts">
-  import type { PageProps } from "../../app/routes";
+  import { go } from "../../app/router.svelte";
+  import { LANGUAGES, LAYOUTS, loadLayout } from "../../learn/content";
+  import { systemOf } from "../../learn/layouts";
+  import type { Layout } from "../../learn/types";
+  import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";
+  import { app } from "../../state/app.svelte";
+  import { ourName } from "../account/languages";
+  import Climb, { type Step } from "./Climb.svelte";
+  import { layoutsLike } from "./keyboard";
+  import Keys from "./Keys.svelte";
+  import { afterLetters } from "./placing";
+  import { forget, hasBegun, keep, kept, lookAround, type Place, PLACES, touchOnly } from "./progress";
+  import Ready from "./Ready.svelte";
+  import { inWords, languageTitle, nameIn, titleOf } from "./words";
 
-  const { params }: PageProps = $props();
+  /** The four questions, and what may come between two of them. */
+  type Here = Place | "phone" | "other" | "list" | "show";
+  /** On which step the ball stands meanwhile. */
+  const STEP: Readonly<Record<Here, number>> = {
+    phone: 0,
+    language: 0,
+    keyboard: 1,
+    other: 1,
+    list: 1,
+    how: 2,
+    show: 2,
+    ready: 3,
+  };
+
+  const who = String(app.info?.me?.id ?? "guest");
+  const before = kept(who, hasBegun(app.runs, app.events));
+  let here = $state<Here>(touchOnly() ? "phone" : before.place);
+  let { skip } = before;
+
+  /** Until somebody chooses, the settings hold what the browser suggests. */
+  const { language } = $derived(app.settings);
+  const layouts = Promise.all(
+    layoutsLike(app.settings.layout, LAYOUTS, systemOf()).map(loadLayout),
+  );
+  let failed = $state.raw<unknown>();
+  // What shows the pages says it, and how to go on.
+  const broken = (error: unknown): never => {
+    throw error;
+  };
+  /** What the three keys write, when it is not what stands on them, or when we do not know them. */
+  let written = $state.raw<readonly string[]>([]);
+  let found = $state.raw<Layout>();
+
+  const names = $derived<readonly Step[]>([
+    { name: languageTitle(language), onchange: () => to("language") },
+    { name: app.layout ? titleOf(app.layout) : "", onchange: () => to("keyboard") },
+    { name: m.start_step_how() },
+    { name: m.start_step_ready() },
+  ]);
+  const questions = [
+    m.start_step_language(),
+    m.start_step_keyboard(),
+    m.start_step_how(),
+    m.start_step_ready(),
+  ];
+  /** Answers behind, questions ahead, and the first letters at the top. */
+  const steps = $derived<readonly Step[]>([
+    ...questions.map((name, index) => (index < at ? (names[index] ?? { name }) : { name })),
+    { name: nameIn(app.course?.units[0]?.names) },
+  ]);
+  const at = $derived(STEP[here]);
+
+  function to(next: Here): void {
+    here = next;
+    const place = PLACES.find((one) => one === next);
+    if (place) keep(who, { place, skip });
+  }
+
+  function speak(code: string): void {
+    app.set("language", code);
+    to("keyboard");
+  }
+
+  function type(layout: Layout): void {
+    app.set("layout", layout.id);
+    to("how");
+  }
+
+  function begin(after: boolean): void {
+    skip = after;
+    to("ready");
+  }
+
+  async function leave(): Promise<void> {
+    const course = await app.courseIn(language);
+    const unit = skip ? afterLetters(course) : course.units[0];
+    if (!unit) return;
+    await app.startAt(unit.id);
+    forget(who);
+    const { path } = app;
+    const place = path?.stopsOf(path.unit)[path.at]?.place;
+    go(place ? `/type/${place}` : "/", true);
+  }
 </script>
 
-<main class="battuta sky">
-  <h1>{m.start_name()}</h1>
-  <p>{JSON.stringify(params)}</p>
-</main>
+<svelte:window
+  onkeydown={({ code }) => {
+    // Only a real keyboard says which key it is.
+    if (here === "phone" && code) to(before.place);
+  }}
+/>
+
+{#if failed}
+  {broken(failed)}
+{:else if here === "phone"}
+  <Climb
+    title={m.start_phone()}
+    lead={m.start_phone_more({ host: location.host })}
+    steps={[{ name: "" }, { name: nameIn(app.course?.units[0]?.names) }]}
+    here={0}
+    answer={m.start_phone_answer()}
+    label={m.start_phone_go()}
+    onpress={() => {
+      lookAround();
+      go("/", true);
+    }}
+  >
+    <TextButton label={m.start_phone_here()} onpress={() => to(before.place)} />
+  </Climb>
+{:else if here === "language"}
+  <Climb
+    title={m.start_language()}
+    lead={m.start_language_more()}
+    {steps}
+    here={at}
+    answer={languageTitle(language)}
+    label={m.start_yes()}
+    onpress={() => speak(language)}
+  >
+    {#each LANGUAGES as { code } (code)}
+      {#if code !== language}
+        <TextButton
+          label={m.start_language_no({ language: ourName(code) })}
+          onpress={() => speak(code)}
+        />
+      {/if}
+    {/each}
+  </Climb>
+{:else if here === "keyboard" || here === "list"}
+  {#await layouts then all}
+    {#if here === "keyboard"}
+      <Keys
+        layouts={all}
+        onfound={type}
+        ondifferent={(keys, layout) => {
+          [written, found] = [keys, layout];
+          to("other");
+        }}
+        onunknown={(keys) => {
+          written = keys;
+          to("list");
+        }}
+        onback={() => to("language")}
+        onlist={() => {
+          written = [];
+          to("list");
+        }}
+      />
+    {:else}
+      {#await import("./List.svelte") then { default: List }}
+        <List layouts={all} {written} onfound={type} onkeys={() => to("keyboard")} />
+      {:catch error}
+        {broken(error)}
+      {/await}
+    {/if}
+  {:catch error}
+    {broken(error)}
+  {/await}
+{:else if here === "other"}
+  <Climb
+    title={m.start_other()}
+    lead={m.start_other_more({ keys: inWords(written) })}
+    {steps}
+    here={at}
+    answer={m.start_other_answer()}
+    label={m.start_other_retry()}
+    onpress={() => to("keyboard")}
+  >
+    <TextButton label={m.start_other_keep()} onpress={() => found && type(found)} />
+  </Climb>
+{:else if here === "how"}
+  <Climb
+    title={m.start_how()}
+    lead={m.start_how_more()}
+    {steps}
+    here={at}
+    answer={m.start_how_zero()}
+    label={m.start_yes()}
+    onpress={() => begin(false)}
+  >
+    <TextButton label={m.start_how_no()} onpress={() => to("show")} />
+  </Climb>
+{:else if here === "show"}
+  {#await import("./Show.svelte") then { default: Show }}
+    <Show {steps} here={at} onback={() => to("how")} onbegin={begin} />
+  {:catch error}
+    {broken(error)}
+  {/await}
+{:else if app.layout}
+  <Ready layout={app.layout} onback={() => to("how")}
+    ondone={() => {
+      leave().catch((error: unknown) => (failed = error));
+    }} />
+{/if}

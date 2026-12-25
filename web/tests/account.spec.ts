@@ -10,6 +10,10 @@ async function signIn(page: Page, who: string): Promise<void> {
   await page.keyboard.press("Enter");
 }
 
+/** Whoever has never typed meets the questions of the first visit, unless they are only looking around. */
+const lookAround = (page: Page) =>
+  page.addInitScript(() => sessionStorage.setItem("battuta:later", "1"));
+
 /** The first stop of the path, from its first letter to its last. */
 async function play(page: Page, address: string): Promise<void> {
   await page.goto(`${address}/type/stop:en.fj.1`);
@@ -111,6 +115,7 @@ test("after too many tries the page counts the seconds, and then listens again",
   installation,
 }) => {
   await installation.own();
+  await lookAround(page);
   await page.goto(`${installation.address}/login`);
   await name(page).fill("Olga");
   await password(page).fill(PASSWORD);
@@ -166,7 +171,7 @@ test("what a guest has typed goes to nobody without a question", async ({ page, 
   await page.keyboard.press("Space");
   await signedIn(page, "Ada");
   await expect.poll(() => exercises(page)).toBe(1);
-  await page.goto(`${address}/settings`);
+  await page.goto(`${address}/settings/account`);
   await page.getByRole("button", { name: "Sign out of this browser" }).click();
   await expect(page.getByRole("link", { name: "Ada" })).toHaveCount(0);
 
@@ -176,9 +181,10 @@ test("what a guest has typed goes to nobody without a question", async ({ page, 
   await signIn(page, "Bea");
   await page.getByRole("button", { name: "It is not mine" }).click();
   await page.getByRole("button", { name: "Erase for ever" }).click();
-  await signedIn(page, "Bea");
+  // Nobody knows anything about her, so she meets the questions of the first visit.
+  await expect(page).toHaveURL(/\/start$/u);
   expect(await exercises(page)).toBe(0);
-  await page.goto(`${address}/settings`);
+  await page.goto(`${address}/settings/account`);
   await page.getByRole("button", { name: "Sign out of this browser" }).click();
   await expect(page.getByRole("link", { name: "Bea" })).toHaveCount(0);
 
@@ -208,13 +214,14 @@ test("another language keeps the code, the name and the step", async ({ page, in
 test("a reset link gives a new password and signs in with it", async ({ page, installation }) => {
   await installation.own();
   const link = await installation.reset(await installation.person("Ada"));
+  await lookAround(page);
   await page.goto(link);
   await expect(title(page)).toHaveText("Ada, choose a new password");
   await password(page).fill("five quick black cats");
   await page.keyboard.press("Enter");
   await signedIn(page, "Ada");
   // Whoever made the link could have used it first: Ada has to know.
-  await page.goto(`${installation.address}/settings`);
+  await page.goto(`${installation.address}/settings/account`);
   await expect(page.getByText("Last link for a new password: today, made by Olga.")).toBeVisible();
   const old = await installation.ask("/login", { name: "Ada", password: PASSWORD });
   expect(old.status).toBe(401);
@@ -240,7 +247,7 @@ test("a passkey is made in the settings, and opens the door with one press", asy
     },
   });
 
-  await page.goto(`${installation.address}/settings`);
+  await page.goto(`${installation.address}/settings/account`);
   await name(page).fill("Olga");
   await password(page).fill(PASSWORD);
   await page.keyboard.press("Enter");
@@ -276,7 +283,7 @@ test("the account: the others are signed out, the password changes, and all of i
   await installation.own();
   await installation.person("Ada");
   await installation.ask("/login", { name: "Ada", password: PASSWORD });
-  await page.goto(`${installation.address}/settings`);
+  await page.goto(`${installation.address}/settings/account`);
   await name(page).fill("Ada");
   await password(page).fill(PASSWORD);
   await page.keyboard.press("Enter");
