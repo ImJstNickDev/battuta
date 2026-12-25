@@ -69,7 +69,9 @@ What somebody typed in one go. `web/src/model.ts` has the exact type.
 
 `{"k": ["i", "l", "\b", …], "t": [0, 182, …], "h": [96, 0, …]}`: what each press typed, the milliseconds since the press before, how long the key stayed down (0 when unknown). `\b` is Backspace, `\u007f` erases a word. Packed: this JSON, compressed with raw deflate; in Base64 when it travels.
 
-`replay(text, manner, strokes)` types the log again on an empty text and says what every press did. Every number comes from there, in the browser and on the server, so a better formula also improves the past.
+Times are exact to a tenth of a millisecond, and the browser writes whole milliseconds: no keyboard tells more, and the rest would be noise. Presses that did nothing are in the log too, except the spaces and the Backspaces before the first letter.
+
+`replay(text, manner, strokes, glue)` types the log again on an empty text and says what every press did, where `text` is the lines joined by `glue`. Every number comes from there, in the browser and on the server, so a better formula also improves the past. `shared/vectors/typing.json` holds the examples that both have to agree on.
 
 ### Event
 
@@ -86,6 +88,18 @@ A letter counts as right only at its first strike, whatever happens afterwards.
 - **`stop`**, in lessons: the ball does not move until the right key comes.
 - **`flow`**, in speed tests, official tests, races, and in lessons for whoever wants it: the text goes on. When a letter was skipped or added, the engine notices within a few letters, at the latest at the next space, and puts the place right: one mistake stays one mistake. After three wrong presses in a row that it cannot explain, it waits for the right key.
 - **`word`**: a mistake takes the ball back to the beginning of the word.
+
+How `flow` puts the place right, in `web/src/engine/typing.ts`:
+
+- A wrong press opens a doubt, and three right ones in a row close it. The presses of an open doubt can still be read in another way.
+- At every wrong press it looks for a place, up to three letters ahead or back, and further while the ball waits, where the last three characters typed agree with the text. Among several, the one that needs the fewest mistakes wins, then the nearest.
+- While the ball waits, three characters are weak proof: rubbish finds them somewhere by chance. They move the ball ahead only when more was typed than is missing. Twelve in a row are believed up to 200 letters ahead, so whoever skips a line, or types without looking, is always found again.
+- A space does not have to wait for three characters: it goes to the nearest end of a word. It jumps over missing letters only when more of the word was typed than is missing.
+- Then all the presses of the doubt are read again with the fewest mistakes possible. A letter skipped, added, or swapped with its neighbour is one mistake, and the letters after it are innocent. A skipped letter stays wrong; the one that met a character too many is right in the end.
+- Backspace stops at the last place put right. It also forgives the letters that were only out of place, once they are erased.
+- Near the end there are no three letters left to wait for: the last letter ends the text even when the one before it was skipped.
+
+The spaces at the beginning of a line of code are never typed and never counted. In prose, Enter is as good as a space.
 
 ## Path
 

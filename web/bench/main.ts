@@ -1,6 +1,6 @@
 import "../src/engine/surface.css";
-import { mount } from "../src/engine/mount";
-import { Typing } from "../src/engine/typing";
+import { begin } from "../src/engine/session";
+import { characters } from "../src/engine/typing";
 import { SURFACES } from "./surfaces";
 import { benchText } from "./text";
 
@@ -45,7 +45,15 @@ window.addEventListener("keydown", (event) => {
 });
 
 await document.fonts.ready;
-const typing = new Typing(benchText(Number(parameters.get("length") ?? 300)));
-mount(field, typing, new Surface(host, typing.cells), () => {});
+const text = benchText(Number(parameters.get("length") ?? 300));
+begin(field, {
+  lines: [text],
+  manner: "flow",
+  page: new Surface(host, characters(text)),
+  fresh: new Set(),
+  patience: 900,
+  onneed() {},
+  onfinish() {},
+});
 field.focus();
 document.body.dataset["ready"] = "";

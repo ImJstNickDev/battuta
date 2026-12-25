@@ -1,0 +1,170 @@
+/** Joins the keyboard, the text and the screen, with no framework in between. */
+import { ERASE, ERASE_WORD, type Glue, type Manner, type Stroke } from "../model";
+import { clockGrain } from "./clock";
+import { listen } from "./input";
+import type { Surface } from "./surface";
+import { type Deed, isBlank, Typing } from "./typing";
+
+export interface Slip {
+  readonly wanted: string;
+  readonly typed: string;
+  /** What has to be typed after it. */
+  readonly next?: string;
+  /** The ball did not move: it waits for the right key. */
+  readonly held: boolean;
+}
+
+/** What was typed, ready to become a run. */
+export interface Typed {
+  readonly strokes: readonly Stroke[];
+  /** Unix time of the first press, in milliseconds, or 0 when nothing was typed. */
+  readonly at: number;
+  /** Precision of the clock, in milliseconds. */
+  readonly grain: number;
+}
+
+export interface Session {
+  readonly lines: readonly string[];
+  readonly glue?: Glue;
+  readonly manner?: Manner;
+  /** Draws the cells of `new Typing(lines.join(glue), manner, glue)`. No layout on a key press. */
+  readonly page: Surface;
+  /** Letters that have just arrived: the hands show them without waiting. */
+  readonly fresh: ReadonlySet<string>;
+  /** Milliseconds without a key press before the hands help with any other letter: 0 to help
+   * always, `Infinity` never. */
+  readonly patience: number;
+  /** The character that the hands have to show, or nothing. */
+  onneed(character: string | undefined): void;
+  /** The first key press. */
+  onbegin?(): void;
+  /** Every key that typed something, the first one too. */
+  onpress?(did: Deed["did"]): void;
+  onslip?(slip: Slip): void;
+  /** A word is done, or a mistake was made: words in a row without a mistake, and how much of the
+   * text is behind, from 0 to 1. */
+  onword?(run: number, share: number): void;
+  onfinish(typed: Typed): void;
+}
+
+/** Starts to listen. `finish` ends the text before its last letter, `stop` gives up. */
+export function begin(
+  field: HTMLTextAreaElement,
+  session: Session,
+): { finish: () => void; stop: () => void } {
+  const { lines, glue = " ", manner = "stop", page, fresh, patience } = session;
+  const typing = new Typing(lines.join(glue), manner, glue);
+  const { cells } = typing;
+  const strokes: { key: string; at: number; hold: number }[] = [];
+  /** The strokes whose key is still down. */
+  const down = new Map<number, { hold: number }>();
+  /** The first press: on the clock of the events, and on the one of the wall. */
+  let first = 0;
+  let began = 0;
+  let over = false;
+
+  let hesitation: ReturnType<typeof setTimeout> | undefined;
+  let shown: string | undefined;
+  const need = (character: string | undefined) => {
+    if (character === shown) return;
+    shown = character;
+    session.onneed(character);
+  };
+  const moved = () => {
+    clearTimeout(hesitation);
+    page.moveCaret(typing.position);
+    const next = cells[typing.position];
+    if (next !== undefined && (patience <= 0 || fresh.has(next.toLowerCase()))) return need(next);
+    need(undefined);
+    if (patience < Number.POSITIVE_INFINITY) hesitation = setTimeout(() => need(next), patience);
+  };
+
+  /** Words in a row without a mistake. Words already done do not count twice. */
+  let run = 0;
+  let done = 0;
+  let clean = true;
+  const words = (slip: boolean) => {
+    let news = slip && run > 0;
+    if (slip) run = 0;
+    for (; done < typing.position; done++) {
+      if (typing.slipped(done)) clean = false;
+      const end = done > 0 && isBlank(cells[done]) && !isBlank(cells[done - 1]);
+      if (!end && done < cells.length - 1) continue;
+      run = clean ? run + 1 : 0;
+      clean = true;
+      news = true;
+    }
+    if (news) session.onword?.(run, typing.position / cells.length);
+  };
+
+  const finish = () => {
+    if (over) return;
+    over = true;
+    clearTimeout(hesitation);
+    session.onfinish({
+      strokes: strokes.map((stroke) => ({ ...stroke })),
+      at: began,
+      grain: clockGrain(strokes),
+    });
+  };
+
+  const pressed = (key: string, time: number, press: number, act: () => readonly number[]) => {
+    if (over) return;
+    if (strokes.length === 0) {
+      // The bar that opened the page, pressed twice, is not the first letter. Code may begin
+      // with an empty line.
+      if (isBlank(key) && key !== cells[typing.position]) return;
+      if (key === ERASE || key === ERASE_WORD) return;
+      first = time;
+      began = Date.now();
+    }
+    // Keyboards do not tell less than a millisecond: the rest is noise, and a third of the log.
+    const at = Math.max(Math.round(time - first), strokes.at(-1)?.at ?? 0);
+    const stroke = { key, at, hold: 0 };
+    strokes.push(stroke);
+    down.set(press, stroke);
+
+    const before = typing.position;
+    for (const cell of act()) page.mark(cell, typing.mark(cell));
+    // What is on the screen comes before what follows from it.
+    if (typing.position !== before) moved();
+    if (strokes.length === 1) session.onbegin?.();
+    const deed = typing.presses.at(-1);
+    if (!deed) return;
+    session.onpress?.(deed.did);
+    const slip = deed.did === "wrong" || deed.did === "held";
+    if (slip) {
+      const next = typing.after(deed.cell);
+      session.onslip?.({
+        wanted: cells[deed.cell] ?? "",
+        typed: key,
+        ...(next === undefined ? {} : { next }),
+        held: deed.did === "held",
+      });
+    }
+    words(slip);
+    if (typing.finished) finish();
+  };
+
+  const stop = listen(field, {
+    type: (character, at, press) => pressed(character, at, press, () => typing.type(character)),
+    erase: (at, press) => pressed(ERASE, at, press, () => typing.erase()),
+    eraseWord: (at, press) => pressed(ERASE_WORD, at, press, () => typing.eraseWord()),
+    release(press, hold) {
+      const stroke = down.get(press);
+      if (stroke) stroke.hold = Math.round(hold);
+      down.delete(press);
+    },
+  });
+  moved();
+
+  return {
+    finish,
+    stop() {
+      over = true;
+      clearTimeout(hesitation);
+      stop();
+      page.destroy();
+    },
+  };
+}

@@ -40,7 +40,7 @@ export function begin(
   session: Session,
 ): { finish: () => void; stop: () => void } {
   const { lines, page, fresh, patience } = session;
-  const typing = new Typing(lines.join(" "));
+  const typing = new Typing(lines.join(" "), "flow");
   const strokes: Stroke[] = [];
   const lineEnds = new Set<number>();
   lines.reduce((start, line) => {
@@ -73,10 +73,11 @@ export function begin(
     clearTimeout(hesitation);
     session.onfinish({ lines, strokes });
   };
-  const erased = (index: number, at: number) => {
-    if (index < 0) return;
-    strokes.push({ at, index });
-    page.mark(index, typing.mark(index));
+  const erased = (cells: readonly number[], at: number) => {
+    for (const index of cells) {
+      strokes.push({ at, index });
+      page.mark(index, typing.mark(index));
+    }
     moved();
   };
 
@@ -89,11 +90,12 @@ export function begin(
       const typed = enter ? " " : character;
       // The bar that opened the page, pressed twice, is not the first letter.
       if (typed === " " && strokes.length === 0) return;
-      const index = typing.type(typed);
-      if (index < 0) return;
+      if (typing.finished) return;
+      const index = typing.position;
+      const changed = typing.type(typed);
       if (strokes.length === 0) session.onbegin?.();
       strokes.push({ at, index, typed });
-      page.mark(index, typing.mark(index));
+      for (const cell of changed) page.mark(cell, typing.mark(cell));
       const wanted = typing.cells[index] ?? "";
       if (typing.mark(index) === WRONG) {
         clean = false;
@@ -114,7 +116,7 @@ export function begin(
       erased(typing.erase(), at);
     },
     eraseWord(at) {
-      for (const index of typing.eraseWord()) erased(index, at);
+      erased(typing.eraseWord(), at);
     },
   });
   moved();
