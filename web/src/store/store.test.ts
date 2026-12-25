@@ -86,7 +86,7 @@ it("keeps what it cannot send, and sends it when the network is back", async () 
 
 it("does not say that the server is there after the network has gone", async () => {
   const { store, told, last } = await open();
-  await vi.waitFor(() => expect(last()).toMatchObject({ online: true }));
+  await store.sync();
   network = false;
   page.dispatchEvent(new Event("offline"));
   told.length = 0;

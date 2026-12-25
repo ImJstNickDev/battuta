@@ -29,19 +29,19 @@
 
 {#snippet row([what, how, link]: readonly [string, string, string?])}
   <b>{what}</b>
-  <p>{how} {#if link}<a href="/settings#data">{link}</a>{/if}</p>
+  <p>{how} {#if link}<a href="/settings/data">{link}</a>{/if}</p>
 {/snippet}
 
 <Page ground="lilac" here="settings" title={m.settings_privacy()} lead={m.settings_privacy_lead()}>
   <div class="beside">
-  <section>
-    <h2>{m.settings_privacy_who()}</h2>
-    <Rows label={m.settings_privacy_who()} items={SEEN} key={([what]) => what} {row} />
-  </section>
-  <section>
-    <h2>{m.settings_privacy_kept()}</h2>
-    <Rows label={m.settings_privacy_kept()} items={KEPT} key={([what]) => what} {row} />
-  </section>
+    <section>
+      <h2>{m.settings_privacy_who()}</h2>
+      <Rows label={m.settings_privacy_who()} items={SEEN} key={([what]) => what} {row} />
+    </section>
+    <section>
+      <h2>{m.settings_privacy_kept()}</h2>
+      <Rows label={m.settings_privacy_kept()} items={KEPT} key={([what]) => what} {row} />
+    </section>
   </div>
   <section>
     <h2>{m.settings_privacy_where()}</h2>

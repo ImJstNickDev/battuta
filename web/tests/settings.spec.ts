@@ -43,7 +43,8 @@ test("an answer counts at once and stays", async ({ page }) => {
 
 test("another language of the interface speaks at once, on the same page", async ({ page }) => {
   await page.goto("/settings/look");
-  await answer(page, "Which language should we speak?", "Italiano").check();
+  // The page is read again: `check` would look for an answer that has another name by now.
+  await answer(page, "Which language should we speak?", "Italiano").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Come vuoi vedere Battuta?");
 });
 

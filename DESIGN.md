@@ -141,6 +141,7 @@ In `web/src/look/`. Use them before you draw something new, and extend them rath
 | Part | What it is |
 | --- | --- |
 | `Page` | in `web/src/app/`: ground, header, title, two sentences, and what the page is about |
+| `Parts` | in `web/src/app/` too: the names of the parts of a page that would be too long, each with an address. The ball rests on the open one |
 | `Stairs` | the steps, their jumps and the ball. With `climb` the ball touches every step on its way |
 | `Ball` | you: it waits, jumps, grows with the points |
 | `Disc` | a ball that stays still, of any size and look: in a lesson, beside a name, in the shop |

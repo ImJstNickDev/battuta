@@ -43,35 +43,39 @@
 </script>
 
 <div class="with">
-  <Offline />
-  <Part title={m.settings_copy()} help={m.settings_copy_help()}>
-    {#if !signed}<TextButton label={m.settings_copy_get()} disabled={making} onpress={copy} />
-    {:else if app.online}<TextButton label={m.settings_copy_get()} href="/api/export" />
-    {:else}<p>{m.settings_copy_failed()}</p>{/if}
-  </Part>
-  <Part title={m.settings_keys()} help={m.settings_keys_help()}>
-    <Field type="date" label={m.settings_keys_until()} max={app.today} bind:value={day} />
-    <Ask
-      label={m.settings_keys_erase()}
-      question={m.settings_keys_ask({ day: named })}
-      more={m.settings_keys_ask_more({ count, runs: inFigures(count) })}
-      yes={m.settings_keys_erase()}
-      onyes={() => erase("keys")}
-    />
-    <p role="status">{done === "keys" ? m.settings_keys_done() : ""}</p>
-  </Part>
-  <Part title={m.settings_all()}>
-    <Ask
-      label={m.settings_all_erase()}
-      question={m.settings_all_ask()}
-      more={signed ? m.settings_all_more() : m.settings_all_more_guest()}
-      yes={m.settings_all_erase()}
-      onyes={() => erase("everything")}
-    />
-    <p role="status">{done === "everything" ? m.settings_all_done() : ""}</p>
-  </Part>
-  <Part title={m.settings_more()}>
-    <TextButton label={m.settings_to_privacy()} href="/privacy" />
-    <TextButton label={m.settings_to_sources()} href="/sources" />
-  </Part>
+  <div class="stack">
+    <Part title={m.settings_copy()} help={m.settings_copy_help()}>
+      {#if !signed}<TextButton label={m.settings_copy_get()} disabled={making} onpress={copy} />
+      {:else if app.online}<TextButton label={m.settings_copy_get()} href="/api/export" />
+      {:else}<p>{m.settings_copy_failed()}</p>{/if}
+    </Part>
+    <Offline />
+    <Part title={m.settings_more()}>
+      <TextButton label={m.settings_to_privacy()} href="/privacy" />
+      <TextButton label={m.settings_to_sources()} href="/sources" />
+    </Part>
+  </div>
+  <div class="stack">
+    <Part title={m.settings_keys()} help={m.settings_keys_help()}>
+      <Field type="date" label={m.settings_keys_until()} max={app.today} bind:value={day} />
+      <Ask
+        label={m.settings_keys_erase()}
+        question={m.settings_keys_ask({ day: named })}
+        more={m.settings_keys_ask_more({ count, runs: inFigures(count) })}
+        yes={m.settings_keys_erase()}
+        onyes={() => erase("keys")}
+      />
+      <p role="status">{done === "keys" ? m.settings_keys_done() : ""}</p>
+    </Part>
+    <Part title={m.settings_all()}>
+      <Ask
+        label={m.settings_all_erase()}
+        question={m.settings_all_ask()}
+        more={signed ? m.settings_all_more() : m.settings_all_more_guest()}
+        yes={m.settings_all_erase()}
+        onyes={() => erase("everything")}
+      />
+      <p role="status">{done === "everything" ? m.settings_all_done() : ""}</p>
+    </Part>
+  </div>
 </div>

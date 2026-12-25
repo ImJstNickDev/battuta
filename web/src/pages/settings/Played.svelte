@@ -34,15 +34,15 @@
 </script>
 
 <div class="mistakes">
-<Choice
-  label={m.settings_mistake()}
-  help={m.settings_mistake_help()}
-  options={MANNERS}
-  value={settings.manner}
-  onchoose={keep("manner")}
->
-  {#snippet shown(value, on)}<Mistake manner={value} {on} />{/snippet}
-</Choice>
+  <Choice
+    label={m.settings_mistake()}
+    help={m.settings_mistake_help()}
+    options={MANNERS}
+    value={settings.manner}
+    onchoose={keep("manner")}
+  >
+    {#snippet shown(value, on)}<Mistake manner={value} {on} />{/snippet}
+  </Choice>
 </div>
 <div class="with">
   <div class="stack">

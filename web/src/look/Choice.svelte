@@ -99,7 +99,7 @@
 >
   <div class:unseen>
     <p class="label" id="{id}-label">{label}</p>
-    {#if help}<p id="{id}-help">{help}</p>{/if}
+    {#if help}<p class="help" id="{id}-help">{help}</p>{/if}
   </div>
   <div
     class="blocks"
@@ -297,6 +297,16 @@
 
     .beside .label {
       font-size: 1.25rem;
+    }
+
+    /* A long sentence takes the whole width, below the answers. */
+    .beside > :first-child {
+      display: contents;
+    }
+
+    .beside .help {
+      grid-column: 1 / -1;
+      margin-top: 0.5rem;
     }
 
     .beside .block {

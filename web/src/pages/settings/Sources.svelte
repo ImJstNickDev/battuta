@@ -52,7 +52,7 @@
       {#if app.info}{m.settings_sources_version({ version: app.info.version })}{/if}
     </p>
     <p>
-      <a href={code}>{m.settings_sources_app_link()}</a>, {m.settings_sources_licence()}:
+      <a href={code}>{m.settings_sources_app_link()}</a>. {m.settings_sources_licence()}:
       <a href="https://spdx.org/licenses/AGPL-3.0-only.html">AGPL 3.0</a>
     </p>
   </section>
