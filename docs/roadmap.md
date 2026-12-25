@@ -4,7 +4,7 @@ Version 1.0 has everything that was planned for it. [PRODUCT.md](../PRODUCT.md) 
 
 ## What we do not know yet
 
-- **How it works with real keyboards on Windows and macOS.** The [keyboards](../content/layouts) come from the data of the systems, and the tests press their keys in Chromium, Firefox and WebKit. Nobody has tried them by hand on those two systems yet. If a key is wrong, [say which one](https://github.com/ImJstNickDev/battuta/issues/new?template=problem.yml).
+- **How it works with real keyboards on Windows and macOS.** The [keyboards](../content/layouts) come from the data of the systems. The tests press the keys of a US keyboard in Chromium, Firefox and WebKit, and those of an Italian one in Chromium only. Nobody has tried them by hand on those two systems yet. If a key is wrong, [say which one](https://github.com/ImJstNickDev/battuta/issues/new?template=problem.yml).
 - **How people learn with it.** The [numbers about the course](research/course.md) come from made-up people. How long a stop lasts, how many reviews it asks for and which thresholds are right, in `shared/params.json`, wait for real exercises.
 - **How it works for somebody who uses a screen reader every day.** [What was checked](accessibility.md) comes from the browser and from a program that used Orca. No person has tried it yet.
 
