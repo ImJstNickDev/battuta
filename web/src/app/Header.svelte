@@ -215,7 +215,7 @@
   @media (min-width: 1180px) {
     .news {
       position: absolute;
-      top: 3rem;
+      top: 3.25rem;
       width: auto;
       padding: 0;
       line-height: 1.2;

@@ -25,13 +25,14 @@
   const { title, lead, won, arrived, again } = $derived(endingOf(result, app.settings.unit));
   const { standing } = $derived(after);
 
-  const born = performance.now();
+  /** The time ends in the middle of a word, and the hands go on for a while: their spaces are not an
+      answer. Counted here, because the button comes with the ball, which may still be climbing. */
+  const STILL = 800;
+  let last = performance.now();
   const go = $derived({
     label: again ? m.ranks_again() : m.ranks_on(),
     onpress() {
-      // One more space may be the habit after the last word. The button cannot count this: it
-      // comes with the ball, which may still be climbing.
-      if (performance.now() - born < 500) return;
+      if (performance.now() - last < STILL) return;
       if (again) onagain();
       else onclose();
     },
@@ -40,6 +41,7 @@
   $effect(toTitle);
 
   function onkeydown(event: KeyboardEvent): void {
+    if (event.key.length === 1 && event.key !== " ") last = performance.now();
     if (event.key === "Escape" && !event.repeat) onclose();
   }
 </script>
@@ -71,6 +73,20 @@
   @media (min-width: 641px) {
     .end :global(.told > p) {
       max-width: 46vw;
+    }
+  }
+
+  /* In a low window the emblem is as high as the words. */
+  @media (max-height: 760px) and (min-width: 641px) {
+    .end :global(.told > p) {
+      max-width: 38vw;
+    }
+  }
+
+  /* On a phone the ball and the emblem stand below the words, not over them. */
+  @media (max-width: 640px) {
+    .end :global(.told) {
+      margin-bottom: 1.5rem;
     }
   }
 

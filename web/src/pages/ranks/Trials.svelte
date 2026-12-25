@@ -35,12 +35,12 @@
     {@const done = exams[index]}
     {#if state === "now"}<div class="strike">{@render children()}</div>
     {:else if index === exam.placement}
-      <div class="all">
-        {#each ranks as { id, speeds }, rank (id)}<Emblem standing={{ rank, division: speeds.length - 1 }} size={56} />{/each}
-      </div>
       <div class="other">
         <p class="name"><Upright text={m.ranks_yours()} /></p>
         <p><Upright text={m.ranks_yours_more()} /></p>
+      </div>
+      <div class="all">
+        {#each ranks as { id, speeds }, rank (id)}<span><Emblem standing={{ rank, division: speeds.length - 1 }} size={84} /></span>{/each}
       </div>
     {:else}
       <div class="other">
@@ -67,12 +67,13 @@
   }
 
   .all {
-    position: absolute;
-    bottom: 100%;
-    left: calc(8 * var(--d));
-    display: flex;
-    gap: calc(4 * var(--d));
+    display: grid;
+    grid-template-columns: repeat(4, max-content);
+    gap: calc(16 * var(--d)) calc(14 * var(--d));
+    margin: calc(18 * var(--d)) 0 0 max(0.875rem, calc(20 * var(--d)));
+  }
+
+  .all span {
     transform: skewX(calc(-1 * var(--lean)));
-    transform-origin: 0 100%;
   }
 </style>

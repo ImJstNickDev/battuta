@@ -104,7 +104,7 @@
         onleave={leave}
       />
     {:else}
-      <Page ground="mint" here="ranks" title={m.app_failed()} lead={m.ranks_failed()}>
+      <Page ground="mint" here="ranks" title={m.ranks_failed()} lead={m.ranks_failed_more()}>
         <SpaceBar alone label={m.ranks_again()} onpress={again} />
       </Page>
     {/if}

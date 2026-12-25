@@ -6,8 +6,13 @@ import type { Judgement } from "../../state/tests.svelte";
 import { endingOf, type Result } from "./ending";
 
 /** The end of the last of these tests, or of one more that has come to nothing. */
-function endOf(speeds: readonly number[], more: Partial<Result> = {}, judged?: Judgement) {
-  const exams = speeds.map((speed, index) => examOn(`2027-01-${10 + index}`, speed));
+function endOf(
+  speeds: readonly number[],
+  more: Partial<Result> = {},
+  judged?: Judgement,
+  passage = false,
+) {
+  const exams = speeds.map((speed, index) => examOn(`2027-01-${10 + index}`, speed, { passage }));
   const upTo = (count: number) => rankOf(exams.slice(0, count), "it", "it", "2027-02-01");
   const last = exams.at(-1)!;
   const result: Result = {
@@ -46,4 +51,23 @@ test("a test that does not count says why, the first reason first", () => {
   expect(endOf(three, {}, "refused").title).toBe(m.ranks_refused());
   expect(endOf(three, {}, "away")).toMatchObject({ title: m.ranks_kept(), again: false });
   expect(endOf(three, {}, "late").again).toBe(true);
+});
+
+/** At Andante 3: Moderato 1 opens at 39, with two of three texts. */
+const passing = (...speeds: readonly number[]) =>
+  endOf([36, 36, 36, ...speeds], {}, undefined, true).lead;
+
+test("before a rank opens the page says what the texts that are left have to do", () => {
+  const rank = nameOf({ rank: 3, division: 0 });
+  const speed = m.ranks_speed({ unit: "words", speed: 39 });
+  const says = (missing: number, left: number) => m.ranks_passing({ rank, missing, left, speed });
+  expect(passing(41)).toBe(says(1, 2));
+  expect(passing(30)).toBe(says(2, 2));
+  expect(passing(41, 30)).toBe(m.ranks_passing_last({ rank, speed }));
+  expect(passing(41, 41)).toBe(says(0, 1));
+  expect(passing(30, 30)).toBe(m.ranks_passing_over({ rank, needed: 2, speed }));
+});
+
+test("whoever goes up reads the speed that did it", () => {
+  expect(endOf([31, 31, 31, 36, 37]).lead).toContain(m.ranks_speed({ unit: "words", speed: 37 }));
 });

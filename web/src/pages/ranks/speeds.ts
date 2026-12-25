@@ -1,5 +1,6 @@
 /** The speeds that the page of the ranks shows, and how it writes them. */
 import params from "../../../../shared/params.json";
+import { placeOf } from "../../game/ranks";
 import type { RankState } from "../../game/types";
 import { type Exam, LETTERS_IN_A_WORD, type Settings } from "../../model";
 import { m } from "../../paraglide/messages";
@@ -47,6 +48,13 @@ export function lately(valid: readonly Exam[], { standing, next }: RankState): r
 export function typical(valid: readonly Exam[]): number | undefined {
   const last = valid.slice(-3).map(({ speed }) => speed);
   return last.toSorted((a, b) => a - b)[Math.floor(last.length / 2)];
+}
+
+/** The rank of the last season, and the best one of those before. There is room for two. */
+export function pastOf({ past }: RankState): RankState["past"] {
+  const [last, ...before] = past;
+  const [best] = before.toSorted((a, b) => placeOf(b.standing) - placeOf(a.standing));
+  return [last, best].filter((one) => one !== undefined);
 }
 
 /** Until when a test can be handed in: Unix time in milliseconds. */

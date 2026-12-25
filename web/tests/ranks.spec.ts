@@ -63,6 +63,11 @@ test("a test is typed, handed in once and judged", async ({ page }) => {
   expect(handed).toHaveLength(1);
   expect(handed[0]).toMatchObject({ place: "exam:0192-a", lines: LINES });
   expect(handed[0]!.keys).not.toBe("");
+  // The hands go on for a moment after the end: what they type is not an answer.
+  await page.waitForTimeout(1000);
+  await page.keyboard.type("near ");
+  await page.waitForTimeout(300);
+  await expect(title(page)).toHaveText("40 words a minute");
   await page.waitForTimeout(1000);
   await page.keyboard.press("Space");
   await expect(page).toHaveURL("/ranks");

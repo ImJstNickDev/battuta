@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { examOn } from "../../game/fixtures";
 import { rankOf } from "../../game/ranks";
 import type { Exam } from "../../model";
-import { lately, typical, validOf } from "./speeds";
+import { lately, pastOf, typical, validOf } from "./speeds";
 
 const PAIR = { language: "it", layout: "it" };
 
@@ -36,4 +36,22 @@ test("other keyboards, other seasons and careless tests stay out", () => {
 test("one bad test does not change the usual speed", () => {
   expect(typical([])).toBeUndefined();
   expect(typical([30, 34, 12].map((speed, index) => examOn(day(index), speed)))).toBe(150);
+});
+
+const season = (month: string, speed: number) =>
+  [10, 11, 12].map((number) => examOn(`${month}-${number}`, speed));
+const shown = (...exams: readonly Exam[]) =>
+  pastOf(rankOf(exams, "it", "it", "2027-02-01")).map((one) => one.season);
+
+test("of the past there is the last season, and the best one before it", () => {
+  expect(shown()).toEqual([]);
+  expect(shown(...season("2026-11", 20))).toEqual(["2026-4"]);
+  expect(
+    shown(
+      ...season("2026-02", 40),
+      ...season("2026-05", 60),
+      ...season("2026-08", 30),
+      ...season("2026-11", 20),
+    ),
+  ).toEqual(["2026-4", "2026-2"]);
 });

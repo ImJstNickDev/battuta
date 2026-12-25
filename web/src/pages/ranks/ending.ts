@@ -72,16 +72,19 @@ export function endingOf(result: Result, unit: Settings["unit"]): Ending {
     // From the slowest: the one in the middle is in the middle of the sentence too.
     const speeds = valid
       .slice(0, placement)
-      .map((one) => figure(one.speed, unit))
+      .map((one) => one.speed)
       .toSorted((a, b) => a - b)
-      .map(String);
+      .map((one, index) =>
+        index < placement - 1 ? String(figure(one, unit)) : inWords(one, unit),
+      );
     const list = new Intl.ListFormat(getLocale()).format(speeds);
     return ended(`${nameOf(standing)}!`, m.ranks_placed({ speeds: list }), true, true);
   }
-  if (standing && verdict === "up") return ended(`${nameOf(standing)}!`, m.ranks_up(), true, true);
+  if (standing && verdict === "up")
+    return ended(`${nameOf(standing)}!`, m.ranks_up({ speed }), true, true);
 
   const goal = before.next;
-  if (!goal) return ended(speed, m.ranks_top(), true);
+  if (!goal || !standing) return ended(speed, m.ranks_top(), true);
   const rank = nameOf(goal.standing);
   const asked = inWords(speedOf(goal.standing) * LETTERS_IN_A_WORD, unit);
   if (verdict === "near") return ended(speed, m.ranks_near({ rank }), true);
@@ -90,11 +93,17 @@ export function endingOf(result: Result, unit: Settings["unit"]): Ending {
   if (verdict === "passing") {
     const tries = after.next?.tries ?? [];
     const missing = Math.max(0, needed - tries.filter(Boolean).length);
-    const lead =
-      missing > window - tries.length
-        ? m.ranks_passing_over({ rank, needed, speed: asked })
-        : m.ranks_passing({ rank, missing, speed: asked });
-    return ended(speed, lead, tries.at(-1) === true);
+    const left = window - tries.length;
+    const lead = () => {
+      if (missing > left) return m.ranks_passing_over({ rank, needed, speed: asked });
+      if (missing === 1 && left === 1) return m.ranks_passing_last({ rank, speed: asked });
+      return m.ranks_passing({ rank, missing, left, speed: asked });
+    };
+    return ended(speed, lead(), tries.at(-1) === true);
   }
-  return ended(speed, m.ranks_below({ rank, speed: asked }), false);
+  return ended(
+    speed,
+    m.ranks_below({ rank, speed: asked, standing: standing ? nameOf(standing) : "" }),
+    false,
+  );
 }

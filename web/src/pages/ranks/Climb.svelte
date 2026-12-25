@@ -23,11 +23,12 @@
 
   const { standing, from, guess = false, children }: Props = $props();
 
-  /** As many steps as the path has: two behind, four or more ahead. */
-  const SHOWN = 7;
+  /** Two steps behind and four ahead. Near the top there are fewer ahead, and two more behind. */
+  const [BEHIND, SHOWN, LEAST] = [2, 7, 5];
 
   const place = $derived(placeOf(standing));
-  const first = $derived(Math.max(0, Math.min(place - 2, STANDINGS.length - SHOWN)));
+  const first = $derived(Math.max(0, Math.min(place - BEHIND, STANDINGS.length - LEAST)));
+  const count = $derived(Math.min(SHOWN, STANDINGS.length - first));
   /** The ball comes from below the steps in sight, or from one of them. */
   const start = $derived(from === undefined ? undefined : Math.max(-1, from ? placeOf(from) - first : -1));
   const arrived = $derived(start !== undefined && start !== place - first);
@@ -35,14 +36,13 @@
 </script>
 
 <Stairs
-  count={SHOWN}
+  {count}
   here={place - first}
   from={start}
   climb
   tempo={params.ranks[standing.rank]?.tempo ?? 0}
   behindFirst={first > 0 || start === -1}
-  need={360}
-  tail={190}
+  need={364}
 >
   {#snippet step(index, state)}
     {@const one = STANDINGS[first + index]}
@@ -57,6 +57,8 @@
         <p class="name"><Upright text={nameOf(one)} /></p>
         {#if speed > 0}
           <p class="speed" aria-hidden="true"><Upright text={String(figure(speed, unit))} /></p>
+          <!-- The last step has room for what the numbers are. -->
+          {#if index === count - 1}<p class="unit" aria-hidden="true"><Upright text={m.ranks_unit({ unit })} /></p>{/if}
           <p class="unseen">{inWords(speed, unit)}, {state === "done" ? m.ranks_passed() : m.ranks_ahead()}</p>
         {:else}<p class="begin"><Upright text={m.ranks_begin()} /></p>{/if}
       </div>
@@ -68,10 +70,19 @@
   /* It stands on its step, at the right of the ball, and does not lean with it. */
   .mine {
     position: absolute;
-    right: 0;
+    right: calc(14 * var(--d));
     bottom: 100%;
     transform: skewX(calc(-1 * var(--lean)));
     transform-origin: 0 100%;
+  }
+
+  /* Beside the ball there is less room on a phone. */
+  @media (max-width: 640px) {
+    .mine {
+      right: 0;
+      transform: skewX(calc(-1 * var(--lean))) scale(0.82);
+      transform-origin: 100% 100%;
+    }
   }
 
   .other {
@@ -100,8 +111,19 @@
     line-height: 1.1;
   }
 
+  .unit {
+    font-size: max(1rem, calc(20 * var(--d)));
+  }
+
+  /* Only the beginning of the last step is in the window. The title has the same words. */
+  @media (max-width: 1100px) {
+    .unit {
+      display: none;
+    }
+  }
+
   .begin {
-    font-size: 1rem;
+    font-size: max(1rem, calc(16 * var(--d)));
     white-space: normal;
   }
 

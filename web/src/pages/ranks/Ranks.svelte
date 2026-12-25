@@ -15,7 +15,7 @@
   import { hands } from "../path/hands.svelte";
   import Climb from "./Climb.svelte";
   import Goal from "./Goal.svelte";
-  import { hourOf, inWords, typical, validOf } from "./speeds";
+  import { hourOf, inWords, pastOf, typical, validOf } from "./speeds";
   import Trials from "./Trials.svelte";
 
   const { settings, rank } = $derived(app);
@@ -30,7 +30,7 @@
 
   const season = $derived.by(() => {
     const [year = "", quarter = ""] = rank.season.id.split("-");
-    return m.ranks_season({ quarter, year, days: daysBetween(app.today, rank.season.to) + 1 });
+    return m.ranks_season({ quarter, year, days: daysBetween(app.today, rank.season.to) });
   });
   const seasonOf = (id: string) => {
     const [year = "", quarter = ""] = id.split("-");
@@ -82,18 +82,17 @@
   over
   name={m.ranks_name()}
   title={usual ? inWords(usual, settings.unit) : m.ranks_new()}
-  lead={season}
+  {...!guest && { lead: season }}
 >
   {#snippet told()}
     {#if tests.waiting}<p role="status">{m.ranks_waiting({ time: hourOf(tests.waiting.until) })}</p>
     {:else if typeof tests.judged?.judgement === "string"}<p role="status">{m.ranks_lost({ reason: tests.judged.judgement })}</p>{/if}
     {#if guest}<p><TextButton label={m.ranks_login()} href="/login" /></p>
     {:else if pair}<p>{pair} <TextButton label={m.ranks_change()} href="/settings" /></p>{/if}
-    {#if !guest && placement > 0 && rank.past.length === 0 && app.path?.unit.kind === "keys" && !app.path.finished}<p>{m.ranks_alphabet()}</p>{/if}
+    {#if !guest && !standing && valid.length === 0 && rank.past.length === 0 && app.path?.unit.kind === "keys" && !app.path.finished}<p>{m.ranks_alphabet()}</p>{/if}
     {#if rank.past.length > 0}
-      <!-- At the top the steps come nearer to the title. -->
       <ul class="past" aria-label={m.ranks_past()}>
-        {#each rank.past.slice(0, standing && !rank.next ? 2 : 3) as { season: id, standing: best } (id)}
+        {#each pastOf(rank) as { season: id, standing: best } (id)}
           <li><Emblem standing={best} size={58} /><span><b>{nameOf(best)}</b> {seasonOf(id)}</span></li>
         {/each}
       </ul>
@@ -117,6 +116,12 @@
     }
   }
 
+  @media (max-width: 640px) {
+    .ranks :global(.told) {
+      margin-bottom: 1.5rem;
+    }
+  }
+
   .past {
     display: flex;
     flex-wrap: wrap;
@@ -124,8 +129,8 @@
     margin-top: calc(20 * var(--d));
   }
 
-  /* In a low window the ball needs the room. */
-  @media (max-height: 760px) and (min-width: 641px) {
+  /* In a low window the ball needs the room, in a very narrow one they do not fit in a row. */
+  @media (max-height: 760px) and (min-width: 641px), (max-width: 360px) {
     .past li:nth-child(n + 2) {
       display: none;
     }

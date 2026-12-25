@@ -53,7 +53,7 @@ export function stairs(
   const last = count - 1;
   // Letters stop shrinking before the drawings do, and on a phone the button takes two lines.
   const lines = width < 480 ? 40 : 0;
-  const least = Math.min(0.75, (need * (0.72 * d + 0.28) + lines) / height);
+  const least = Math.min(0.75, (need * Math.max(d, 0.72 * d + 0.28) + lines) / height);
   const low = here < 0 ? 0.24 : Math.max(least, LOW + LOW * Math.max(0, here / last - 1 / 3));
   const fall = Math.min(FALL, (low - 0.18) / Math.max(1, here));
   const heightOf = (index: number) =>

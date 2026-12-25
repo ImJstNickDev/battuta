@@ -76,6 +76,7 @@
     font-weight: 700;
     line-height: 1.2;
     text-align: center;
+    text-wrap: balance;
     transition: scale 90ms;
   }
 
