@@ -2,7 +2,8 @@
   import { onMount, type Snippet } from "svelte";
   import Ball from "./Ball.svelte";
   import { staged } from "./stage";
-  import { during, endOf, LEAN, mix, play, shiftOf, type Stage, stairs, topOf, trace } from "./stairs";
+  import { endOf, LEAN, mix, play, shiftOf, type Stage, stairs, topOf, trace } from "./stairs";
+  import { flight } from "./trail.svelte";
 
   interface Props {
     count: number;
@@ -43,9 +44,12 @@
   let stage = $state.raw<Stage>();
   let list = $state<HTMLElement>();
   // svelte-ignore state_referenced_locally
-  let place = $state(from ?? here);
+  const start = from ?? here;
+  let place = $state(start);
+  /** Jumps done: from 1 to 2 the ball has landed, and its trail goes away. */
+  let clock = $state(0);
   /** How much of the jump is done. */
-  let share = $state(0);
+  const share = $derived(place === here ? 0 : clock);
 
   const smooth = $derived(share * share * (3 - 2 * share));
   const steps = $derived.by(() => {
@@ -69,9 +73,9 @@
   /** The ball comes in from the left edge. */
   const entry = $derived([-110 * (stage?.d ?? 1), -0.72 * (steps[0]?.height ?? 0)] as const);
   const tops = $derived(stage ? steps.map((one) => topOf(one, stage as Stage)) : []);
-  const [x, y] = $derived(
-    share > 0 ? during(tops[place] ?? entry, tops[here] ?? entry, rise, share) : (tops[place] ?? entry),
-  );
+  const { during, trace: draw, trail, Show } = $derived(flight());
+  const jumped = $derived((done: number) => during(tops[start] ?? entry, tops[here] ?? entry, rise, done));
+  const [x, y] = $derived(share > 0 ? jumped(share) : (tops[place] ?? entry));
 
   const stateOf = (index: number) => {
     if (!ball) return index <= behind ? "done" : "later";
@@ -108,9 +112,10 @@
     if (place === here) return;
     let stop: (() => void) | undefined;
     const waiting = setTimeout(() => {
-      stop = play(620, (done) => {
-        share = done;
-        if (done === 1) [place, share] = [here, 0];
+      // To the end of the trail in any case: on a slow network it comes when the jump has begun.
+      stop = play(1240, (done) => {
+        clock = 2 * done;
+        if (clock >= 1) place = here;
       });
     }, 320);
     return () => {
@@ -127,11 +132,13 @@
         {#each tops as top, index (index)}
           {#if index !== aside && (index > 0 || behindFirst)}
             {@const before = index === aside + 1 ? index - 2 : index - 1}
-            <path class={stateOf(index) === "later" ? "later" : ""} d={trace(tops[before] ?? entry, top, rise)} />
+            {@const later = stateOf(index) === "later"}
+            <path class:later d={(later && index !== here ? trace : draw)(tops[before] ?? entry, top, rise, 1)} />
           {/if}
         {/each}
-        {#if share > 0}<path d={trace(tops[place] ?? entry, tops[here] ?? entry, rise, share)} />{/if}
+        {#if share > 0}<path d={draw(tops[place] ?? entry, tops[here] ?? entry, rise, share)} />{/if}
       </svg>
+      {#if Show && clock > 0}<Show {trail} jumps={[jumped]} now={clock} d={stage.d} />{/if}
       <ol bind:this={list}>
         {#each steps as { x: left, width, height }, index (index)}
           {@const state = stateOf(index)}

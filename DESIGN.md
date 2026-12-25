@@ -79,6 +79,7 @@ Atkinson Hyperlegible Next, one file from 300 to 800. Body 500 at 1.25rem or mor
 - Things change colour when the ball touches them. A number that grows gives one pop (180 ms).
 - Nothing else moves by itself: no fades of whole sections, no parallax, no confetti. While somebody types nothing moves but the ball and the line.
 - With reduced motion everything is already where it has to arrive.
+- A trail and a celebration are bought or won, and are the only exceptions. A trail lasts as long as the jump and goes away; there is none while somebody types. A celebration takes the place of the hand after three stars: at most two seconds, then it stays still, and a key ends it. With reduced motion there is a still picture of each.
 
 ## Sounds
 
@@ -116,6 +117,8 @@ In `web/src/look/`. Use them before you draw something new, and extend them rath
 | `Stars` | three stars, won or not |
 | `Upright` | words that stand up in a leaning box |
 | `HighFive` | the hand at the end of a perfect stop |
+| `Party` | the celebration that the person wears, with the ball and its points. It stands behind the white step |
+| `TrailShow`, `PartyShow` | a trail, or a celebration, that is not worn yet: a still picture, played once when `turn` grows |
 | `Way` | how far the text, or the time, has gone |
 | `Hands` | two hands on the keyboard of the person, with the keys met so far. `/look/hands` shows every keyboard, while developing |
 | `Emblem` | a rank and its division. With `from`, what is new is built before the eyes. `/look/emblems` shows all of them, while developing |
@@ -127,6 +130,10 @@ In `web/src/look/`. Use them before you draw something new, and extend them rath
 | `Ask` | that word, and then a question in its place, before something that cannot be undone |
 
 `pnpm dev` shows all of them, in every state, at `/look`.
+
+### Trails and celebrations
+
+Each is a file in `trails/` or `parties/`, named as in the shop, and only who wears it downloads it. It draws nothing by itself: it is a function that says, for a moment, where some flat pieces are (`scene/pieces.ts`), always the same number of them in the same order. Only their transform and opacity change. Lengths are in design pixels. Where the last moment does not say what it is, `best` names the one for whoever wants nothing to move. `/look/trails` plays all of them; its view `film` puts a picture every 40 ms side by side, which is how to judge the timing.
 
 A field that is wrong gets a thick edge of ink and a sentence, never red. The first wrong one takes the focus.
 

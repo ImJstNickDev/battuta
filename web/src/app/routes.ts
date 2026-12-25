@@ -40,6 +40,7 @@ export const ROUTES: Readonly<Record<string, Load>> = {
   ...(import.meta.env.DEV && {
     "/look": () => import("../pages/look/Look.svelte"),
     "/look/hands": () => import("../pages/look/LookAtHands.svelte"),
+    "/look/trails": () => import("../pages/look/LookAtTrails.svelte"),
     "/look/balls": () => import("../pages/look/LookAtBalls.svelte"),
     "/look/lesson": () => import("../pages/look/LookAtLesson.svelte"),
     "/look/sounds": () => import("../pages/look/Sounds.svelte"),
