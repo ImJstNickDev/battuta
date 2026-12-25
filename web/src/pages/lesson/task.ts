@@ -1,5 +1,6 @@
 /** What there is to type at a place, with everything that its page has to say. */
 import params from "../../../../shared/params.json";
+import { named } from "../../app/names";
 import { characters } from "../../engine/typing";
 import { hardOfSection, hardOfWeek } from "../../game/hard";
 import { isCovered, kindAt } from "../../learn/free";
@@ -14,7 +15,6 @@ import { getLocale } from "../../paraglide/runtime";
 import { app } from "../../state/app.svelte";
 import { type Exercise, exerciseAt, type PageInfo } from "../../state/exercise";
 import { codeName } from "../free/code";
-import { named } from "../path/items";
 import type { TypingProps } from "./Typing.svelte";
 import { wayOf } from "./way";
 

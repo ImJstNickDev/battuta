@@ -1,29 +1,13 @@
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { zipOf } from "../src/learn/zip-fixture.ts";
+import { expect, field, says, test, textOf, title } from "./app.ts";
 
-test.beforeEach(({ page }) =>
-  page.route("**/api/info", (route) =>
-    route.fulfill({
-      json: {
-        version: "0.0.0",
-        setup: false,
-        guests: true,
-        boards: false,
-        language: "en",
-        password: 12,
-        hidden: {},
-        me: null,
-      },
-    }),
-  ),
-);
+test.beforeEach(({ page }) => says(page));
 
-const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const text = (page: Page) => page.locator("#text");
 
 async function type(page: Page): Promise<string> {
-  await expect(page.getByLabel("Type the text here")).toBeFocused();
-  const all = (await text(page).textContent()) ?? "";
+  const all = await textOf(page);
   await page.keyboard.type(all);
   return all;
 }
@@ -127,7 +111,7 @@ test("a text that is over begins again", async ({ page }) => {
   await expect(title(page)).toHaveText("The whole town was dark.");
   await page.getByRole("button", { name: "Press space to start" }).click();
   const all = await type(page);
-  await expect(page.getByLabel("Type the text here")).toHaveCount(0);
+  await expect(field(page)).toHaveCount(0);
   await page.goto("/free");
   await expect(page.getByText("You’ve finished it.")).toBeVisible();
   await page.getByRole("button", { name: "Press space to start" }).click();

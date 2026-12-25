@@ -1,9 +1,9 @@
 /** The end of a text: it comes while somebody types, because nobody needs it before. */
+import params from "../../../../shared/params.json";
 import { replay } from "../../engine/replay";
 import { characters } from "../../engine/typing";
-import { testAt, usualIn, wrongIn } from "../../learn/free";
-import params from "../../../../shared/params.json";
 import { loadCommon } from "../../learn/content";
+import { testAt, usualIn, wrongIn } from "../../learn/free";
 import type { Course } from "../../learn/types";
 import { LETTERS_IN_A_WORD, type Stroke } from "../../model";
 import { app, type Outcome } from "../../state/app.svelte";

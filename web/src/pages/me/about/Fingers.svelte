@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { handNow } from "../../../state/numbers";
   import type { Layout } from "../../../learn/types";
   import Hands from "../../../look/Hands.svelte";
   import Upright from "../../../look/Upright.svelte";
   import type { Slowness } from "../../../metrics/times";
   import { m } from "../../../paraglide/messages";
+  import { handNow } from "../../../state/numbers";
   import type { Keys } from "../facts";
   import { fingerName, shortFinger, slowestOf, strikersOn } from "../fingers";
   import { count } from "../say";
@@ -41,14 +41,6 @@
   let letter = $state<string>();
   const shown = $derived(letters.find((one) => one.letter === letter) ?? letters[0]);
 
-  const words = $derived({
-    space: m.hands_space(),
-    shift: m.hands_shift(),
-    altGr: m.hands_alt_gr({ system: layout.system }),
-    enter: m.hands_enter(),
-    backspace: m.hands_backspace(),
-    tab: m.hands_tab(),
-  });
   const known = $derived(new Set(keys.byLetter.keys()));
 </script>
 
@@ -95,7 +87,7 @@
         {m.me_key_slips({ count: Math.round((100 * shown.slips) / shown.strikes) })}
       {/if}
     </p>
-    <div class="hands"><Hands {layout} {known} wanted={shown.letter} {words} /></div>
+    <div class="hands"><Hands {layout} {known} wanted={shown.letter} /></div>
   {:else}
     <p>{m.me_finger_none()}</p>
   {/if}

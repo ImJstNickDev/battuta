@@ -1,9 +1,9 @@
 <script lang="ts">
+  import params from "../../../../shared/params.json";
   import { onDestroy, untrack } from "svelte";
+  import { ApiError } from "../../api/client";
   import Page from "../../app/Page.svelte";
   import { go } from "../../app/router.svelte";
-  import params from "../../../../shared/params.json";
-  import { ApiError } from "../../api/client";
   import { characters } from "../../engine/typing";
   import { rankOf } from "../../game/ranks";
   import SpaceBar from "../../look/SpaceBar.svelte";

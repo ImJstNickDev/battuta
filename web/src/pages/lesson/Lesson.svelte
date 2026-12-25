@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { isWeekly } from "../../game/hard";
   import { untrack } from "svelte";
   import { go, renew } from "../../app/router.svelte";
   import type { PageProps } from "../../app/routes";
+  import { isWeekly } from "../../game/hard";
   import { AGAIN } from "../../learn/free";
   import { m } from "../../paraglide/messages";
   import { app, type Outcome } from "../../state/app.svelte";

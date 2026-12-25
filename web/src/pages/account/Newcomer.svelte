@@ -14,8 +14,9 @@
 
 <script lang="ts">
   import { onMount, type Snippet, untrack } from "svelte";
-  import { go } from "../../app/router.svelte";
   import { readToken } from "../../api/client";
+  import { ourName, ownName } from "../../app/names";
+  import { go } from "../../app/router.svelte";
   import { toTitle } from "../../look/focus";
   import TextButton from "../../look/TextButton.svelte";
   import Upright from "../../look/Upright.svelte";
@@ -25,10 +26,9 @@
   import { Attempt } from "./attempt.svelte";
   import Climb, { type Step } from "./Climb.svelte";
   import { door, enter } from "./enter.svelte";
-  import Guest from "./Guest.svelte";
   import Entry from "./Entry.svelte";
+  import Guest from "./Guest.svelte";
   import { isLong, isName } from "./rules";
-  import { ourName, ownName } from "./languages";
   import { secretIn, takeSecret, typedBefore } from "./secret";
 
   interface Props {

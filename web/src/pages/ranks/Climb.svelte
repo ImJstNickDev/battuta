@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { type Snippet, untrack } from "svelte";
   import params from "../../../../shared/params.json";
+  import { type Snippet, untrack } from "svelte";
   import { nameOf, placeOf, speedOf, STANDINGS } from "../../game/ranks";
   import type { Standing } from "../../game/types";
   import Emblem from "../../look/Emblem.svelte";

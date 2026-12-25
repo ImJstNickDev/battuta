@@ -1,11 +1,11 @@
 <script lang="ts">
+  import { named } from "../../app/names";
   import TextButton from "../../look/TextButton.svelte";
   import { accuracyOf, type Score } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import Climb, { type Step } from "./Climb.svelte";
   import { afterLetters, makesSense, verdictOf, wordsOf } from "./placing";
-  import { nameIn } from "./words";
 
   interface Props {
     usual: Score;
@@ -41,7 +41,7 @@
   /** The way ahead ends where the path would begin. */
   const ahead = $derived.by(() => {
     const unit = after && app.course ? afterLetters(app.course) : undefined;
-    return unit ? [...steps.slice(0, -1), { name: nameIn(unit.names) }] : steps;
+    return unit ? [...steps.slice(0, -1), { name: named(unit.names) }] : steps;
   });
 </script>
 

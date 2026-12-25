@@ -12,6 +12,8 @@ import { forget, openStore } from "../store/store";
 import { Server, USER } from "../store/stories";
 import { App, type Typed } from "./app.svelte";
 
+vi.mock(import("../store/store"), { spy: true });
+
 const DAY = 86_400_000;
 const NOON = new Date(2026, 11, 25, 12).getTime();
 
@@ -71,7 +73,10 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
+afterEach(async () => {
+  // Left open, the apps of this test would hear those of the next one, and ask for the same person.
+  for (const { value } of vi.mocked(openStore).mock.results) (await value).close();
+  vi.mocked(openStore).mockClear();
   kept = new Map();
   server = new Server();
   network = true;
@@ -158,19 +163,19 @@ describe("opening", () => {
     expect(app.runs.map(({ id }) => id)).toEqual(["a", "b"]);
     expect(app.settings.theme).toBe("dark");
     expect(app.streak).toMatchObject({ days: 2, today: true });
-    await vi.waitFor(() => expect(app.online).toBe(false));
-    await vi.waitFor(() => expect(app.waiting).toBe(3));
+    await expect.poll(() => app.online).toBe(false);
+    await expect.poll(() => app.waiting).toBe(3);
     expect(app.info?.me?.name).toBe("Marta");
   });
 
   it("guesses language and keyboard until somebody chooses them", async () => {
     const app = await open();
     expect(app.settings).toMatchObject({ language: "it", layout: "it-linux" });
-    await vi.waitFor(() => expect(app.path?.unit.id).toBe("it.fj"));
+    await expect.poll(() => app.path?.unit.id).toBe("it.fj");
     app.set("layout", "us");
-    await vi.waitFor(() => expect(app.layout?.id).toBe("us"));
+    await expect.poll(() => app.layout?.id).toBe("us");
     app.set("language", "en");
-    await vi.waitFor(() => expect(app.path?.unit.id).toBe("en.fj"));
+    await expect.poll(() => app.path?.unit.id).toBe("en.fj");
     expect((await open()).settings).toMatchObject({ language: "en", layout: "us" });
   });
 
@@ -207,10 +212,10 @@ describe("opening", () => {
     const told = vi.spyOn(console, "error").mockReturnValue();
     network = false;
     await app.open();
-    await vi.waitFor(() => expect(told).toHaveBeenCalledTimes(1));
+    await expect.poll(() => told).toHaveBeenCalledTimes(1);
     expect(app.course).toBeUndefined();
     page.dispatchEvent(new globalThis.Event("focus"));
-    await vi.waitFor(() => expect(app.path?.unit.id).toBe("it.fj"));
+    await expect.poll(() => app.path?.unit.id).toBe("it.fj");
     told.mockRestore();
   });
 
@@ -218,7 +223,7 @@ describe("opening", () => {
     await keep("guest", ["locale", "en"]);
     expect(getLocale()).toBe("it");
     void new App().open();
-    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    await expect.poll(() => reload).toHaveBeenCalledTimes(1);
     expect(getLocale()).toBe("en");
     expect((await open()).ready).toBe(true);
     expect(reload).toHaveBeenCalledTimes(1);
@@ -232,7 +237,7 @@ describe("people", () => {
     me = PERSON;
     await app.change(info());
     expect(app.runs).toHaveLength(1);
-    await vi.waitFor(() => expect(server.shelf.runs).toHaveLength(1));
+    await expect.poll(() => server.shelf.runs).toHaveLength(1);
     me = null;
     await app.change(info());
     expect(app.runs).toEqual([]);
@@ -268,12 +273,12 @@ describe("people", () => {
     me = PERSON;
     const [app, other] = [await open(), await open()];
     await app.finish(typed("stop:it.fj.1", TEXT));
-    await vi.waitFor(() => expect(other.runs).toHaveLength(1));
+    await expect.poll(() => other.runs).toHaveLength(1);
     me = null;
     await app.change(info(), true);
     page.dispatchEvent(new Event("storage"));
     // The gate shows only the way in.
-    await vi.waitFor(() => expect(other.gone?.me).toBeNull());
+    await expect.poll(() => other.gone?.me).toBeNull();
   });
 
   it("keeps for its owner what is typed when the session has just been closed", async () => {
@@ -283,7 +288,7 @@ describe("people", () => {
     await app.sync();
     me = null;
     page.dispatchEvent(new globalThis.Event("online"));
-    await vi.waitFor(() => expect(app.gone?.me).toBeNull());
+    await expect.poll(() => app.gone?.me).toBeNull();
     await app.finish(typed("stop:it.fj.2", TEXT));
     expect(app.runs).toHaveLength(2);
     // Read again, the page knows nobody.
@@ -293,7 +298,7 @@ describe("people", () => {
     await app.change(info());
     expect(app.gone).toBeUndefined();
     expect(app.runs).toHaveLength(2);
-    await vi.waitFor(() => expect(server.shelf.runs).toHaveLength(2));
+    await expect.poll(() => server.shelf.runs).toHaveLength(2);
     me = null;
     await app.change(info());
     expect(app.runs).toEqual([]);
@@ -308,7 +313,7 @@ describe("people", () => {
     me = PERSON;
     await app.change(info());
     resolve();
-    await vi.waitFor(() => expect(asked).toBe(3));
+    await expect.poll(() => asked).toBe(3);
     await app.sync();
     expect(app.info?.me?.name).toBe("Marta");
     expect((await open()).info?.me?.name).toBe("Marta");
@@ -362,7 +367,7 @@ describe("people", () => {
     once.mockRestore();
     network = true;
     await app.sync();
-    await vi.waitFor(() => expect(app.whole).toBe(true));
+    await expect.poll(() => app.whole).toBe(true);
     expect(app.runs).toHaveLength(2);
   });
 
@@ -372,8 +377,8 @@ describe("people", () => {
       one.finish(typed("stop:it.fj.1", TEXT)),
       other.finish(typed("stop:it.fj.2", TEXT)),
     ]);
-    await vi.waitFor(() => expect(one.runs).toHaveLength(2));
-    await vi.waitFor(() => expect(other.runs).toHaveLength(2));
+    await expect.poll(() => one.runs).toHaveLength(2);
+    await expect.poll(() => other.runs).toHaveLength(2);
   });
 });
 
@@ -506,7 +511,7 @@ describe("the rest", () => {
 
   it("begins the path where it is told", async () => {
     const app = await open();
-    await vi.waitFor(() => expect(app.path).toBeDefined());
+    await expect.poll(() => app.path).toBeDefined();
     await app.startAt("it.sl");
     expect(app.path?.unit.id).toBe("it.sl");
   });
@@ -530,14 +535,14 @@ describe("the rest", () => {
     await app.erase("everything", Date.now());
     expect(app.runs).toEqual([]);
     const { run } = await app.finish(typed("stop:it.fj.1", TEXT));
-    await vi.waitFor(() => expect(app.runs[0]?.at).toBeGreaterThan(run.at));
+    await expect.poll(() => app.runs[0]?.at).toBeGreaterThan(run.at);
     expect((await open()).runs).toHaveLength(1);
   });
 
   it("works out again only what has changed", async () => {
     await keep("guest", old("a", 0));
     const app = await open();
-    await vi.waitFor(() => expect(app.path).toBeDefined());
+    await expect.poll(() => app.path).toBeDefined();
     const all = () => [app.path, app.wallet, app.level, app.streak, app.rank];
     const before = all();
     app.set("theme", "dark");
@@ -549,22 +554,22 @@ describe("the rest", () => {
     expect(app.ahead).toBe(0);
     ahead = 5;
     page.dispatchEvent(new globalThis.Event("online"));
-    await vi.waitFor(() => expect(app.ahead).toBe(5));
+    await expect.poll(() => app.ahead).toBe(5);
     ahead = -3;
     page.dispatchEvent(new globalThis.Event("online"));
-    await vi.waitFor(() => expect(app.ahead).toBe(-3));
+    await expect.poll(() => app.ahead).toBe(-3);
   });
 
   it("notices a new day when the computer wakes up, and asks for a new version", async () => {
     const app = await open();
-    await vi.waitFor(() => expect(asked).toBe(1));
+    await expect.poll(() => asked).toBe(1);
     vi.setSystemTime(NOON + DAY);
     page.dispatchEvent(new globalThis.Event("visibilitychange"));
     expect(app.today).toBe("2026-12-26");
-    await vi.waitFor(() => expect(asked).toBe(2));
+    await expect.poll(() => asked).toBe(2);
     // Behind other pages it can miss a challenge.
     page.dispatchEvent(new globalThis.Event("visibilitychange"));
-    await vi.waitFor(() => expect(asked).toBe(3));
+    await expect.poll(() => asked).toBe(3);
   });
 });
 

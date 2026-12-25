@@ -1,7 +1,7 @@
 /** What every subject says first: its title is its answer. */
 import params from "../../../../shared/params.json" with { type: "json" };
-import { type Special, SPECIALS } from "../../metrics/totals";
 import type { Layout } from "../../learn/types";
+import { type Special, SPECIALS } from "../../metrics/totals";
 import type { Run } from "../../model";
 import { m } from "../../paraglide/messages";
 import { boardOf, slowestKeys } from "./board";
@@ -11,11 +11,8 @@ import type { Known } from "./language";
 import { daysOf, minutesOf } from "./practice";
 import { count, inUnit, keyName, list, minutes, speedWords } from "./say";
 
-export const SUBJECTS = [
-  "speed",
-  "mistakes",
-  "minute",
-  "practice",
+/** Those that the first page says in a word, below the four that it draws. */
+export const OTHERS = [
   "keys",
   "fingers",
   "pairs",
@@ -25,6 +22,7 @@ export const SUBJECTS = [
   "language",
   "runs",
 ] as const;
+export const SUBJECTS = ["speed", "mistakes", "minute", "practice", ...OTHERS] as const;
 export type Subject = (typeof SUBJECTS)[number];
 
 export interface Head {

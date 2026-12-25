@@ -1,25 +1,10 @@
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, field, says, test, title } from "./app.ts";
 
-test.beforeEach(({ page }) =>
-  page.route("**/api/info", (route) =>
-    route.fulfill({
-      json: {
-        version: "0.0.0",
-        setup: false,
-        guests: true,
-        boards: false,
-        language: "en",
-        password: 12,
-        hidden: {},
-        me: null,
-      },
-    }),
-  ),
-);
+test.beforeEach(({ page }) => says(page));
 
-const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const text = (page: Page) => page.locator("#text");
-const ready = (page: Page) => expect(page.getByLabel("Type the text here")).toBeFocused();
+const ready = (page: Page) => expect(field(page)).toBeFocused();
 
 test("a book goes on from the word where somebody stopped", async ({ page }) => {
   await page.goto("/book/en.alice");

@@ -1,9 +1,9 @@
 <script lang="ts">
   import { type Snippet, untrack } from "svelte";
   import Ball from "../../look/Ball.svelte";
-  import { reached } from "../../look/focus";
+  import { Slide } from "../../look/slide.svelte";
   import { staged } from "../../look/stage";
-  import { endOf, JUMP, LEAN, play, SEEN, shiftOf, type Stage } from "../../look/stairs";
+  import { JUMP, play, SEEN, shiftOf, type Stage } from "../../look/stairs";
   import { flight } from "../../look/trail.svelte";
   import { between, standOf, topOf } from "./stand";
 
@@ -31,7 +31,6 @@
   const { count, here, from, tempo, slim, lookOf, step, thing, party, onland }: Props = $props();
 
   let stage = $state.raw<Stage>();
-  let list = $state<HTMLElement>();
   /** The step of the ball, until it has landed on the next one. */
   // svelte-ignore state_referenced_locally
   let place = $state(from);
@@ -55,13 +54,9 @@
     const [now, next] = [shiftOf(steps, place, stage), shiftOf(steps, here, stage)];
     return now + (next - now) * smooth;
   });
-  /** How far somebody has moved the steps by hand. The next jump brings them back. */
-  let pan = $state(0);
-  const most = $derived.by(() => {
-    const [last, room] = [steps.at(-1), stage];
-    return last && room ? Math.max(shift, endOf(last, room)) : 0;
-  });
-  const moved = $derived(Math.max(0, Math.min(most, shift + pan * (1 - smooth))));
+  /** The next jump brings back what somebody has moved by hand. */
+  const slide = new Slide(() => steps, () => stage, () => shift, () => 1 - smooth);
+  const { moved } = $derived(slide);
 
   const tops = $derived(steps.map(topOf));
   const { during, trace, trail, Show } = $derived(flight());
@@ -81,7 +76,7 @@
       if (clock < 1 || landed) return;
       place = here;
       again = false;
-      pan = 0;
+      slide.by = 0;
       onland();
     });
   }
@@ -109,43 +104,17 @@
       again = false;
     };
   });
-
-  /** A wheel goes up and down, and the page may need it. */
-  function onwheel(event: WheelEvent): void {
-    const across = Math.abs(event.deltaX) > Math.abs(event.deltaY);
-    if (event.ctrlKey || (!across && document.documentElement.scrollHeight > innerHeight)) return;
-    pan = moved - shift + (across ? event.deltaX : event.deltaY);
-  }
-
-  /** Where the finger was. */
-  let finger = 0;
-
-  function onpointermove({ pointerType, clientX }: PointerEvent): void {
-    if (pointerType === "touch") pan = moved - shift + finger - clientX;
-    finger = clientX;
-  }
-
-  /** A step that the keyboard reaches comes into the window. */
-  function onfocusin({ target }: FocusEvent): void {
-    if (!reached(target)) return;
-    const index = [...(list?.children ?? [])].findIndex((one) => one.contains(target));
-    const held = steps[index];
-    if (!held || !stage) return;
-    const left = held.x - LEAN * held.height - stage.margin;
-    const least = Math.min(left, held.x + held.width - stage.width);
-    pan = Math.max(least, Math.min(left, moved)) - shift;
-  }
 </script>
 
 <!-- As the steps of the path, with a thing on each. The ball takes the place of the one that it
      tries, and the jump is the one that is worn. -->
-<div class="stand" role="presentation" {onwheel} onpointerdown={({ clientX }) => (finger = clientX)} {onpointermove} {onfocusin} {@attach staged((room) => (stage = room))}>
+<div class="stand" {@attach slide.hand} {@attach staged((room) => (stage = room))}>
   {#if stage}
     <div class="strip" style:transform="translateX({-moved}px)">
       {#if share > 0 && place !== here}<svg aria-hidden="true"><path d={trace(spot(place), spot(here), rise, share)} /></svg>{/if}
       {#if Show && clock > 0}<Show {trail} jumps={[jumped]} now={clock} d={stage.d} />{/if}
       {#if landed}{@render party?.(x, y, stage.d)}{/if}
-      <ol bind:this={list}>
+      <ol>
         {#each steps as { x: left, width, height }, index (index)}
           {@const now = index === here && index === place}
           <li

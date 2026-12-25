@@ -212,12 +212,9 @@ export const ITEMS: readonly Item[] = [
   prize("plate", "laurel", atRank("allegro")),
 ];
 
+/** The looks of a season come back every year. */
 const isOut = ({ quarter }: Item, today: string) =>
   quarter !== undefined && !seasonOf(today).id.endsWith(`-${quarter}`);
-
-/** What is on sale today: the looks of a season come back every year. */
-export const onSale = (today: string): readonly Item[] =>
-  ITEMS.filter((item) => item.price !== undefined && !isOut(item, today));
 
 /** Why something cannot be bought now, or nothing when it can. */
 export type Obstacle =

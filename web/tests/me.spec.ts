@@ -1,13 +1,13 @@
-import { expect, test } from "@playwright/test";
+import { expect, lookAround, lookTest, noServer, test, textOf, title } from "./app.ts";
 
 test("what was typed can be looked at again, key by key", async ({ page }) => {
-  await page.route("**/api/**", (route) => route.abort());
+  await noServer(page);
   await page.goto("/type/stop:en.fj.1");
-  await expect(page.getByLabel("Type the text here")).toBeFocused();
-  const text = (await page.locator("#text").textContent()) ?? "";
+  await expect(page.locator("#intro")).toHaveText(/F and J/);
+  const text = await textOf(page);
   // Two mistakes, the first one among the first letters.
   await page.keyboard.type(`${text.slice(0, 2)}q${text.slice(2, 12)}q${text.slice(12)}`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("First stop!");
+  await expect(title(page)).toHaveText("First stop!");
 
   await page.goto("/me");
   await expect(
@@ -29,26 +29,26 @@ test("what was typed can be looked at again, key by key", async ({ page }) => {
 });
 
 test("without a run, says what is missing", async ({ page }) => {
-  await page.route("**/api/**", (route) => route.abort());
+  await noServer(page);
   await page.goto("/me");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(title(page)).toBeVisible();
   await expect(page.locator("main")).not.toHaveText(/NaN|undefined|Infinity/);
   await expect(page.locator('a[href="/me/about/speed"]')).toHaveCount(0);
 });
 
-test("before there is a speed, the first exercises are the steps to it", async ({ page }) => {
+lookTest("before there is a speed, the first exercises are the steps to it", async ({ page }) => {
   // Otherwise the first visit comes before everything else.
-  await page.addInitScript(() => sessionStorage.setItem("battuta:later", "1"));
-  await page.goto(`${process.env["BATTUTA_LOOK_URL"]}/me?as=nobody`);
+  await lookAround(page);
+  await page.goto("/me?as=nobody");
   const steps = page.getByRole("main").getByRole("listitem");
   await expect(steps.filter({ hasText: /^Exercise \d$/u }).first()).toBeVisible();
   await expect(steps.filter({ hasText: "Your speed" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Press space/u })).toBeInViewport({ ratio: 1 });
 });
 
-test("a key opens its numbers, and the slow words can be trained at once", async ({ page }) => {
-  await page.goto(`${process.env["BATTUTA_LOOK_URL"]}/me/about/keys?as=rich`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Slowest keys?: h/);
+lookTest("a key opens its numbers, and the slow words can be trained at once", async ({ page }) => {
+  await page.goto("/me/about/keys?as=rich");
+  await expect(title(page)).toHaveText(/^Slowest keys?: h/);
   const chosen = page.locator('button[aria-pressed="true"]');
   await expect(chosen).toHaveText(/^h: \d+ keys a minute/);
   await page.keyboard.press("e");
@@ -72,14 +72,14 @@ test("a key opens its numbers, and the slow words can be trained at once", async
   await expect(page.locator("main")).not.toHaveText(/NaN|undefined|Infinity/);
 
   await subject("Slow words");
-  const title = await page.getByRole("heading", { level: 1 }).textContent();
-  const [word = ""] = /(?<=: )\p{L}+/u.exec(title ?? "") ?? [];
+  const said = await title(page).textContent();
+  const [word = ""] = /(?<=: )\p{L}+/u.exec(said ?? "") ?? [];
   await page.getByRole("link", { name: "Practise it" }).first().click();
   await expect(page.locator("#text")).toHaveText(new RegExp(String.raw`\b${word}\b`, "iu"));
 });
 
-test("whoever has one hand sees the numbers of that hand only", async ({ page }) => {
-  await page.goto(`${process.env["BATTUTA_LOOK_URL"]}/settings/play?as=twentieth`);
+lookTest("whoever has one hand sees the numbers of that hand only", async ({ page }) => {
+  await page.goto("/settings/play?as=twentieth");
   for (const name of ["little", "ring", "middle", "index"])
     await page.getByRole("checkbox", { name: `left ${name} finger` }).uncheck();
   // Read again, the page would have forgotten the choice.

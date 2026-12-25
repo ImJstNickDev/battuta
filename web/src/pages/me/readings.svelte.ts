@@ -140,4 +140,3 @@ export function readings(chosen: () => Chosen, period: () => number) {
     },
   };
 }
-export type Readings = ReturnType<typeof readings>;

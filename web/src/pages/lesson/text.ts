@@ -16,9 +16,8 @@ interface Word {
   next: number;
 }
 
-export interface Parts {
-  /** Holds everything, and gives the type its size. */
-  readonly frame: HTMLElement;
+/** What `Lines.svelte` draws. */
+export interface Sheets {
   /** Three copies of the text, one above the other: the rows to come, the row to type, and the
    * same row once typed, which ends at the letter to type. */
   readonly later: HTMLElement;
@@ -28,6 +27,11 @@ export interface Parts {
   /** Stands where a space, or Enter, has to be typed: there is no letter there to colour. */
   readonly gap: HTMLElement;
   readonly jumps: SVGElement;
+}
+
+interface Parts extends Sheets {
+  /** Holds everything, and gives the type its size. */
+  readonly frame: HTMLElement;
 }
 
 const svg = (name: "g" | "path") => document.createElementNS("http://www.w3.org/2000/svg", name);

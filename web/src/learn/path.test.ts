@@ -297,7 +297,6 @@ describe("the path never moves back", () => {
     if (!home || !first) throw new Error("no units");
     const longer: CourseFile = {
       ...FILE,
-      version: 2,
       sections: [
         {
           ...home,

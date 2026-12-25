@@ -1,13 +1,14 @@
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, field, lookAround, lookTest as test, textOf, title } from "./app.ts";
 
-// The path is put behind by hand: only the app during development lets us.
-test.use({ baseURL: process.env["BATTUTA_LOOK_URL"] ?? "" });
-
-/** Opens a stop as if everything before the last unit was done. */
+/**
+ * Opens a stop as if everything before the last unit was done: only the app during development lets
+ * us put the path behind by hand.
+ */
 async function open(page: Page, stop: string): Promise<string> {
-  await page.addInitScript(() => sessionStorage.setItem("battuta:later", "1"));
+  await lookAround(page);
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(title(page)).toBeVisible();
   await page.evaluate(async (next) => {
     // An address of the page, not a file of the tests.
     const state = "/src/state/app.svelte.ts";
@@ -16,8 +17,7 @@ async function open(page: Page, stop: string): Promise<string> {
     history.pushState(null, "", `/type/stop:${next}`);
     dispatchEvent(new PopStateEvent("popstate"));
   }, stop);
-  await expect(page.getByLabel("Type the text here")).toBeFocused();
-  return (await page.locator("#text").textContent()) ?? "";
+  return textOf(page);
 }
 
 test("the first lesson of a mark has it around letters, and can be typed to the end", async ({
@@ -26,7 +26,7 @@ test("the first lesson of a mark has it around letters, and can be typed to the 
   const text = await open(page, "en.quotes.1");
   for (const group of text.trim().split(/\s+/u)) expect(group).toMatch(/^"[a-z]{1,3}"$/u);
   await page.keyboard.type(text);
-  await expect(page.getByLabel("Type the text here")).toHaveCount(0);
+  await expect(field(page)).toHaveCount(0);
 });
 
 test("a late review asks again for a mark learnt long before", async ({ page }) => {

@@ -70,9 +70,9 @@ it("sends a run by itself, and tells the other tabs", async () => {
   const one = await open();
   const other = await open();
   await one.store.addRun(run("one"));
-  await vi.waitFor(() => expect(server.shelf.runs.map(({ row }) => row.id)).toEqual(["one"]));
-  await vi.waitFor(() => expect(one.last()).toMatchObject({ online: true, waiting: 0 }));
-  await vi.waitFor(() => expect(other.told.some(({ news }) => news)).toBe(true));
+  await expect.poll(() => server.shelf.runs.map(({ row }) => row.id)).toEqual(["one"]);
+  await expect.poll(() => one.last()).toMatchObject({ online: true, waiting: 0 });
+  await expect.poll(() => other.told.some(({ news }) => news)).toBe(true);
   expect((await other.store.read()).runs).toHaveLength(1);
 });
 
@@ -86,7 +86,7 @@ it("keeps what it cannot send, and sends it when the network is back", async () 
   expect(last()).toMatchObject({ online: false, waiting: 1, lasting: true });
   network = true;
   page.dispatchEvent(new Event("online"));
-  await vi.waitFor(() => expect(last()).toMatchObject({ online: true, waiting: 0 }));
+  await expect.poll(() => last()).toMatchObject({ online: true, waiting: 0 });
 });
 
 it("does not say that a server with a full disk has the runs", async () => {
@@ -104,7 +104,7 @@ it("does not say that the server is there after the network has gone", async () 
   page.dispatchEvent(new Event("offline"));
   told.length = 0;
   await store.addRun(run("late"));
-  await vi.waitFor(() => expect(last()).toMatchObject({ waiting: 1 }));
+  await expect.poll(() => last()).toMatchObject({ waiting: 1 });
   expect(told.filter(({ status }) => status.online)).toEqual([]);
 });
 
@@ -131,7 +131,7 @@ it("gives what a guest did to the account they open", async () => {
   guest.store.close();
   const { store, last } = await open();
   expect((await store.read()).runs.map(({ id }) => id)).toContain("six");
-  await vi.waitFor(() => expect(last()).toMatchObject({ waiting: 0 }));
+  await expect.poll(() => last()).toMatchObject({ waiting: 0 });
   expect((await (await open("guest")).store.read()).runs).toEqual([]);
 });
 
@@ -159,12 +159,12 @@ it("finds a key log here, or asks the server for it", async () => {
 
 it("says at once how things are, and when a reset has emptied what the page shows", async () => {
   const { store, told } = await open("guest");
-  await vi.waitFor(() => expect(told).toHaveLength(1));
+  await expect.poll(() => told).toHaveLength(1);
   const at = server.now + 1;
   await store.addRun(run("eight"));
   expect(told.some(({ news }) => news)).toBe(false);
   await store.addEvent({ id: "r", at, day: "2026-12-25", kind: "reset", data: { before: at } });
-  await vi.waitFor(() => expect(told.at(-1)?.news).toBe(true));
+  await expect.poll(() => told.at(-1)?.news).toBe(true);
   expect((await store.read()).runs).toEqual([]);
 });
 
@@ -177,7 +177,7 @@ it("works for a visit where the browser refuses everything", async () => {
   guest.store.close();
   const { store, last } = await open();
   expect((await store.read()).runs.map(({ id }) => id)).toEqual(["nine"]);
-  await vi.waitFor(() => expect(last()).toMatchObject({ waiting: 0, lasting: false }));
+  await expect.poll(() => last()).toMatchObject({ waiting: 0, lasting: false });
   expect(server.shelf.runs.map(({ row }) => row.id)).toContain("nine");
   await forget(USER);
 });

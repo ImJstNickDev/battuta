@@ -72,7 +72,7 @@ const CHECKS: { readonly [Key in keyof Settings]: Check<Settings[Key]> } = {
   everyday: isFlag,
 };
 
-export const isSetting = (key: string): key is keyof Settings => Object.hasOwn(CHECKS, key);
+const isSetting = (key: string): key is keyof Settings => Object.hasOwn(CHECKS, key);
 
 /**
  * What is unknown here, or makes no sense, stays as it is where it is kept: another version of the

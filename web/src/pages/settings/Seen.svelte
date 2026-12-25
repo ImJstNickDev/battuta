@@ -1,5 +1,6 @@
 <script lang="ts">
   import { levelName } from "../../app/levels";
+  import { ownName } from "../../app/names";
   import Choice from "../../look/Choice.svelte";
   import TextButton from "../../look/TextButton.svelte";
   import Toggle from "../../look/Toggle.svelte";
@@ -8,7 +9,6 @@
   import { getLocale, locales } from "../../paraglide/runtime";
   import { app } from "../../state/app.svelte";
   import { keep } from "./keep";
-  import { ownName } from "../account/languages";
   import View from "./View.svelte";
 
   const settings = $derived(app.settings);

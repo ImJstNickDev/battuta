@@ -1,39 +1,15 @@
 import { readFileSync } from "node:fs";
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, says, test, title, written } from "./app.ts";
 
 /** A guest: everything stays in the browser, and the server only says what it is like. */
 test.beforeEach(async ({ page }) => {
-  await page.route("**/api/info", (route) =>
-    route.fulfill({
-      json: {
-        version: "0.0.0",
-        setup: false,
-        guests: true,
-        boards: true,
-        language: "en",
-        password: 12,
-        contact: "Ada, ada@example.org",
-        hidden: {},
-        me: null,
-      },
-    }),
-  );
+  await says(page, { contact: "Ada, ada@example.org" });
 });
 
 const question = (page: Page, name: string) => page.getByRole("radiogroup", { name });
 const answer = (page: Page, asked: string, name: string) =>
   question(page, asked).getByRole("radio", { name, exact: true });
-
-/** What the browser has written down: a page that is read again at once does not wait for it. */
-const written = (page: Page, key: string) =>
-  page.evaluate(async (id) => {
-    const opening = indexedDB.open("battuta-guest");
-    await new Promise((resolve) => (opening.onsuccess = resolve));
-    const reading = opening.result.transaction("settings").objectStore("settings").get(id);
-    await new Promise((resolve) => (reading.onsuccess = resolve));
-    opening.result.close();
-    return reading.result?.value;
-  }, key);
 
 test("an answer counts at once and stays", async ({ page }) => {
   await page.goto("/settings");
@@ -59,7 +35,9 @@ test("another language of the interface speaks at once, on the same page", async
   await page.goto("/settings/look");
   // The page is read again: `check` would look for an answer that has another name by now.
   await answer(page, "Which language do you want Battuta in?", "Italiano").click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Come vuoi vedere Battuta?");
+  await expect(title(page)).toHaveText("Come vuoi vedere Battuta?");
+  await page.reload();
+  await expect(title(page)).toHaveText("Come vuoi vedere Battuta?");
 });
 
 test("three keys find the keyboard, and the focus stays where it was", async ({ page }) => {

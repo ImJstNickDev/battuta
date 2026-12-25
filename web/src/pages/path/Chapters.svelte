@@ -63,13 +63,15 @@
 </div>
 {@render children?.()}
 {#if several}
-  <Choice
-    --most="none"
-    label={m.free_chapters()}
-    options={book.chapters.map((_, chapter) => ({ value: chapter, label: chapterName(book, chapter) }))}
-    value={open}
-    onchoose={(chapter) => (chosen = chapter)}
-  />
+  <!-- Not `--most` on the component: Svelte would write a `style`, which the security policy blocks. -->
+  <div class="chapters">
+    <Choice
+      label={m.free_chapters()}
+      options={book.chapters.map((_, chapter) => ({ value: chapter, label: chapterName(book, chapter) }))}
+      value={open}
+      onchoose={(chapter) => (chosen = chapter)}
+    />
+  </div>
 {/if}
 
 <style>
@@ -92,6 +94,10 @@
   p {
     -webkit-line-clamp: 3;
     line-clamp: 3;
+  }
+
+  .chapters {
+    --most: none;
   }
 
   /* The ball stays clear of a long title. */

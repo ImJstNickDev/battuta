@@ -18,7 +18,7 @@ There are three common ways to draw a text while someone types it:
 - **highlight**: one text node, coloured through the CSS Custom Highlight API;
 - **canvas**: everything drawn by hand.
 
-The rule we set before measuring: keep spans, the simplest and the most accessible, unless another way is at least 1 ms faster at the 95th percentile in every browser. `pnpm bench surfaces` runs the comparison.
+The rule we set before measuring: keep spans, the simplest and the most accessible, unless another way is at least 1 ms faster at the 95th percentile in every browser. The code of the comparison is in version 0.9.0, among the files of the bench.
 
 Measured on 24 December 2026 on a desktop Linux machine: Chrome 160 and Firefox 162 directly, WebKit 27.2 in Playwright's Ubuntu container, all headless. Each row is 200 key presses, 25 to 45 ms apart. "Work" is our own code. "Painted" goes from the key press to the end of the frame that shows it.
 

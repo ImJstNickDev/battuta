@@ -17,10 +17,12 @@ import { handOn, sortIn } from "../learn/measure";
 import { pairsMissed } from "../learn/missed";
 import { branchPathOf, findStop, pathOf, skipOf } from "../learn/path";
 import { Seen } from "../learn/seen";
-import { textFor, textForRepair, textForTest, type TextRequest } from "../learn/texts";
+import { textForTest } from "../learn/standalone";
+import { textFor, textForRepair, type TextRequest } from "../learn/texts";
 import type { PathState, Stop, StopState, Text, Unit } from "../learn/types";
+import { recentOf } from "../metrics/people";
 import { type Numbers, numbersOf } from "../metrics/run";
-import { recentOf, slowPairs, timesOf } from "../metrics/times";
+import { slowPairs, timesOf } from "../metrics/times";
 import {
   accuracyOf,
   type Event,

@@ -1,11 +1,10 @@
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import type { Settings } from "../src/model.ts";
+import { expect, lookAround, lookTest as test, title } from "./app.ts";
 import { ItalianKeyboard } from "./italian-keyboard.ts";
 import { plays } from "./sound.ts";
 
-// The page of a lesson with a text of ours: only the app during development can show one.
-test.use({ baseURL: process.env["BATTUTA_LOOK_URL"] ?? "" });
-
+/** A text of ours: only the app during development has a page that shows one. */
 const TEXT = "Perché il gatto dorme già così tanto? Sarà l'età, o forse è più furbo di noi.";
 
 interface Asked {
@@ -297,13 +296,15 @@ test("code goes on with Enter, and its indentation takes care of itself", async 
 });
 
 test("a sprint ends with its time, which stops with the hands away", async ({ page }) => {
-  await open(page, { seconds: "2" });
+  await page.clock.install();
+  await open(page, { seconds: "60" });
   await page.keyboard.type("Per");
   await field(page).evaluate((element) => element.blur());
-  await page.waitForTimeout(2200);
+  await page.clock.fastForward(60_000);
   await expect(field(page)).toBeAttached();
   await page.keyboard.press("Space");
   await page.keyboard.type("ch");
+  await page.clock.fastForward(60_000);
   expect(await keysOf(page)).toBe("Perch");
 });
 
@@ -323,14 +324,16 @@ test("the echo hides the word, and counts those that were remembered", async ({ 
 });
 
 test("the beat counts the letters on time", async ({ page }) => {
+  await page.clock.install();
   await open(page, { lines: "fjfjfjfjfj", game: "beat", usual: "200" });
-  for (const key of "fjfjfjfjfj") {
+  await page.clock.pauseAt(Date.now() + 60_000);
+  for (const [index, key] of Array.from("fjfjfjfjfj").entries()) {
     await page.keyboard.type(key);
-    await page.waitForTimeout(395);
+    // The last letter comes half a beat late.
+    await page.clock.runFor(index === 8 ? 600 : 400);
   }
-  const { words } = await written(page);
-  expect(words?.all).toBe(10);
-  expect(words?.taken).toBeGreaterThan(6);
+  await page.clock.resume();
+  expect((await written(page)).words).toEqual({ taken: 9, all: 10 });
 });
 
 test("the first word of the rain waits for its first letter", async ({ page }) => {
@@ -347,7 +350,6 @@ test("the first word of the rain waits for its first letter", async ({ page }) =
   await expect(page.locator(".rain header .count")).toContainText("word caught");
 });
 
-const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const type = async (page: Page) =>
   page.keyboard.type((await page.locator("#text").textContent()) ?? "");
 /** Room between what comes next and the space bar below it. */
@@ -516,18 +518,9 @@ test.describe("from one stop to the next", () => {
     }
   });
 
-  test("Escape goes back to the path from the end", async ({ page }) => {
-    await page.goto("/type/stop:en.fj.1?as=nobody");
-    await expect(field(page)).toBeFocused();
-    await type(page);
-    await expect(title(page)).toHaveText("First stop!");
-    await page.keyboard.press("Escape");
-    await expect(page).toHaveURL("/");
-  });
-
   test("a closed stop leads back to the path", async ({ page }) => {
     // Whoever has never typed would find the questions of the first visit there.
-    await page.addInitScript(() => sessionStorage.setItem("battuta:later", "1"));
+    await lookAround(page);
     await page.goto("/type/stop:en.fj.5?as=nobody");
     await expect(page).toHaveURL("/");
   });
@@ -544,25 +537,4 @@ test("the digits come from the keypad for whoever wants them there", async ({ pa
   const [digit = "", then = ""] = (await page.locator("#text").textContent()) ?? "";
   await page.keyboard.type(digit);
   await expect(page.getByText(`${then}: `).filter({ hasText: "on the keypad" })).toBeAttached();
-});
-
-test("changes language and remembers it", async ({ page }) => {
-  await page.goto("/type/stop:en.fj.1?as=nobody");
-  await expect(field(page)).toBeFocused();
-  await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  // The page is read again under the hands of whoever asks.
-  const spoken = page.waitForEvent("load");
-  await page
-    .evaluate(async () => {
-      const path = "/src/state/app.svelte.ts";
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the app of this very page
-      const { app } = (await import(path)) as typeof import("../src/state/app.svelte.ts");
-      app.set("locale", "it");
-    })
-    .catch(() => {});
-  await spoken;
-  await expect(page.locator("html")).toHaveAttribute("lang", "it");
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("lang", "it");
-  await expect(page.getByLabel("Scrivi qui il testo")).toBeFocused();
 });

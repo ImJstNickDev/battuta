@@ -1,23 +1,17 @@
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, noServer, test, textOf, title } from "./app.ts";
 
 test.use({ locale: "it-IT" });
-
-const title = (page: Page) => page.getByRole("heading", { level: 1 });
 
 /** Presses the space bar of the page, which takes no notice of the keyboard for a moment. */
 const goOn = (page: Page) => page.getByRole("button", { name: /^Premi spazio/ }).click();
 
-/** What there is to type, as soon as somebody can. */
-async function asked(page: Page): Promise<string> {
-  await expect(page.getByLabel("Scrivi qui il testo")).toBeFocused();
-  return (await page.locator("#text").textContent()) ?? "";
-}
-
 test("after the last challenge the way divides, and code is made of code", async ({ page }) => {
-  await page.route("**/api/**", (route) => route.abort());
+  await noServer(page);
   // Whoever knows it all can take the last challenge at once.
   await page.goto("/type/skip:it.page");
-  await page.keyboard.type(await asked(page));
+  await expect(page.locator("html")).toHaveAttribute("lang", "it");
+  await page.keyboard.type(await textOf(page));
 
   // Nobody reaches the end of the path without being told.
   await expect(title(page)).toHaveText("Sfida vinta!");
@@ -35,7 +29,7 @@ test("after the last challenge the way divides, and code is made of code", async
 
   // The signs come in the groups in which one meets them.
   await goOn(page);
-  expect(await asked(page)).toMatch(/\{\}|\(\)|=>/);
+  expect(await textOf(page)).toMatch(/\{\}|\(\)|=>/);
 
   // Whoever knows the signs already proves it on whole pieces of code.
   await page.keyboard.press("Escape");
@@ -43,7 +37,7 @@ test("after the last challenge the way divides, and code is made of code", async
   await page.getByRole("button", { name: "Salta questa unità" }).click();
   await expect(title(page)).toHaveText("Sfida");
   // An empty line stands between two pieces. Tab, where a line is indented, does nothing.
-  const [piece = "", after = ""] = (await asked(page)).split("\n\n");
+  const [piece = "", after = ""] = (await textOf(page)).split("\n\n");
   expect(after).not.toBe("");
   expect(piece).toMatch(/\n {2}/);
   for (const line of `${piece}\n`.split("\n")) {

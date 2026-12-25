@@ -57,7 +57,7 @@ export function readZip(bytes: Uint8Array): Archive {
 }
 
 /** Raw deflate, opened up to a number of bytes. */
-export async function inflate(packed: Uint8Array<ArrayBuffer>, most: number): Promise<Uint8Array> {
+async function inflate(packed: Uint8Array<ArrayBuffer>, most: number): Promise<Uint8Array> {
   const parts: Uint8Array[] = [];
   let size = 0;
   const reader = new Blob([packed])

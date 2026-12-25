@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { named } from "../../app/names";
   import { inPercent } from "../../app/numbers";
   import Page from "../../app/Page.svelte";
   import { go } from "../../app/router.svelte";
   import { bookmarkOf, loadBook, progressOf } from "../../learn/books";
   import { branchPathOf } from "../../learn/path";
   import type { Branch, Course } from "../../learn/types";
+  import { keyboard } from "../../look/keyboard.svelte";
   import SpaceBar from "../../look/SpaceBar.svelte";
   import TextButton from "../../look/TextButton.svelte";
   import Upright from "../../look/Upright.svelte";
@@ -12,8 +14,6 @@
   import { app } from "../../state/app.svelte";
   import Band from "../free/Band.svelte";
   import Flight from "./Flight.svelte";
-  import { keyboard } from "../../look/keyboard.svelte";
-  import { named } from "./items";
   import { familiesOf, followed } from "./place";
 
   const path = $derived(app.path);

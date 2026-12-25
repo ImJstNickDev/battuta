@@ -1,7 +1,7 @@
 /** What many lives have in common, as the tables of docs/research/course.md. */
 import params from "../../../shared/params.json" with { type: "json" };
-import { ITEMS } from "../game/shop";
 import { levelOf } from "../game/points";
+import { ITEMS } from "../game/shop";
 import { typable } from "../learn/typable";
 import type { Layout, StopKind } from "../learn/types";
 import type { Life, Person } from "./learner";

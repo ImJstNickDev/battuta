@@ -1,7 +1,7 @@
 <script lang="ts">
+  import type { Layout } from "../../learn/types";
   import { afresh } from "../../look/aloud";
   import TextButton from "../../look/TextButton.svelte";
-  import type { Layout } from "../../learn/types";
   import { m } from "../../paraglide/messages";
   import Climb, { type Step } from "./Climb.svelte";
   import { ASKED, isAsked, layoutOf, type Pressed, writtenOn } from "./keyboard";

@@ -1,4 +1,4 @@
-import { arch, between, part, slow } from "../scene/pieces";
+import { arch, between, DISC, part, slow } from "../scene/pieces";
 import type { Party, Pose } from "./party";
 
 const TIME = 1700;
@@ -36,7 +36,7 @@ export default {
         y: y - size / 2,
         w: size,
         h: size,
-        shape: "circle(50%)",
+        shape: DISC,
         fill: late === 1 ? "light-dark(#d14a86, #ee82b0)" : "light-dark(#e8590c, #ff9a4a)",
       };
     }),

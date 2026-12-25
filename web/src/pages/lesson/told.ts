@@ -1,5 +1,6 @@
 /** The words of the end of a text: a title, one sentence, and what each star was for. */
 import params from "../../../../shared/params.json";
+import { named } from "../../app/names";
 import { inFigures } from "../../app/numbers";
 import { repairedBy } from "../../game/streak";
 import { levelIn, passed as wonGame, PASSED } from "../../learn/free";
@@ -8,7 +9,6 @@ import { accuracyOf, figureOf, type Run, type Settings, speedOf } from "../../mo
 import { m } from "../../paraglide/messages";
 import type { Outcome } from "../../state/app.svelte";
 import { shareOf } from "../path/book";
-import { named } from "../path/items";
 import type { Advice } from "./advice";
 import { isFree, type Next } from "./next";
 import { nameOf } from "./say";

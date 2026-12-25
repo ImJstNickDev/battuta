@@ -1,6 +1,6 @@
 /**
- * What one run says, small enough to be kept: later numbers are sums of these, and no key log is
- * read twice. docs/research/metrics.md says which numbers mean something, and why.
+ * What one run says, small enough to stay in memory: later numbers are sums of these, and no key
+ * log is read twice. docs/research/metrics.md says which numbers mean something, and why.
  */
 import params from "../../../shared/params.json" with { type: "json" };
 import { replay } from "../engine/replay";
@@ -36,9 +36,7 @@ export type Sort = "text" | "practice" | "paced";
 export type Lost = readonly [presses: number, ms: number];
 
 export interface Numbers {
-  /** Version of the rules: whoever kept other ones works them out again. */
-  readonly version: 2;
-  /** Id of its run, or the period that was summed. */
+  /** Id of its run. */
   readonly id: string;
   readonly at: number;
   readonly day: string;
@@ -110,7 +108,7 @@ const BLIND = 40;
 const QUARTERS = 4;
 
 const isLetter = (character: string) => /^\p{L}/u.test(character);
-export const isCapital = (character: string) =>
+const isCapital = (character: string) =>
   isLetter(character) && character !== character.toLowerCase();
 
 const round = (number: number) => Math.round(number * 1000) / 1000;
@@ -132,12 +130,12 @@ function kindOf(character: string, before: string | undefined): Kind {
 
 /** Rows while they are being added up, each looked up by its first columns. */
 type Open<Row> = { -readonly [Column in keyof Row]: Row[Column] };
-export type PairRow = Open<Numbers["pairs"][number]>;
-export type LetterRow = Open<Numbers["letters"][number]>;
-export type WrongRow = Open<Numbers["wrong"][number]>;
-export type WordRow = Open<Numbers["words"][number]>;
+type PairRow = Open<Numbers["pairs"][number]>;
+type LetterRow = Open<Numbers["letters"][number]>;
+type WrongRow = Open<Numbers["wrong"][number]>;
+type WordRow = Open<Numbers["words"][number]>;
 
-export function addPair(rows: Map<string, PairRow>, ...added: PairRow): void {
+function addPair(rows: Map<string, PairRow>, ...added: PairRow): void {
   const [first, second, presses, logs] = added;
   const row = rows.get(first + second);
   if (!row) return void rows.set(first + second, added);
@@ -145,7 +143,7 @@ export function addPair(rows: Map<string, PairRow>, ...added: PairRow): void {
   row[3] += logs;
 }
 
-export function addLetter(rows: Map<string, LetterRow>, ...added: LetterRow): void {
+function addLetter(rows: Map<string, LetterRow>, ...added: LetterRow): void {
   const [letter, strikes, slips, presses, logs] = added;
   const row = rows.get(letter);
   if (!row) return void rows.set(letter, added);
@@ -155,14 +153,14 @@ export function addLetter(rows: Map<string, LetterRow>, ...added: LetterRow): vo
   row[4] += logs;
 }
 
-export function addWrong(rows: Map<string, WrongRow>, ...added: WrongRow): void {
+function addWrong(rows: Map<string, WrongRow>, ...added: WrongRow): void {
   const [wanted, typed, times] = added;
   const row = rows.get(wanted + typed);
   if (row) row[2] += times;
   else rows.set(wanted + typed, added);
 }
 
-export function addWord(rows: Map<string, WordRow>, ...added: WordRow): void {
+function addWord(rows: Map<string, WordRow>, ...added: WordRow): void {
   const [word, times, start, inside] = added;
   const row = rows.get(word);
   if (!row) return void rows.set(word, added);
@@ -171,7 +169,7 @@ export function addWord(rows: Map<string, WordRow>, ...added: WordRow): void {
   row[3] += inside;
 }
 
-export const noLost = (): Record<Cause, Open<Lost>> => ({
+const noLost = (): Record<Cause, Open<Lost>> => ({
   mistakes: [0, 0],
   letters: [0, 0],
   starts: [0, 0],
@@ -181,7 +179,7 @@ export const noLost = (): Record<Cause, Open<Lost>> => ({
   capitals: [0, 0],
 });
 
-export const noMistakes = (): Record<Mistake, number> => ({
+const noMistakes = (): Record<Mistake, number> => ({
   key: 0,
   skipped: 0,
   added: 0,
@@ -295,7 +293,6 @@ export function numbersOf(
 
   const { id, at, day, layout, score } = run;
   return {
-    version: 2,
     id,
     at,
     day,

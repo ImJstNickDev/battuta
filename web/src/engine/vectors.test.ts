@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { ERASE, ERASE_WORD, type Glue, type Manner, type Stroke } from "../model";
 import { replay, scoreOf } from "./replay";
+import { characters } from "./typing";
 import {
   below,
   codeOf,
@@ -24,7 +25,6 @@ import {
   textOf,
   timed,
 } from "./typist";
-import { characters } from "./typing";
 
 interface Case {
   readonly name: string;

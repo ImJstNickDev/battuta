@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { named } from "../../app/names";
 import type { Course, StopState, Unit } from "../../learn/types";
 import { overwriteGetLocale } from "../../paraglide/runtime";
 import {
   afterPath,
   fitted,
   lasting,
-  named,
   repairOf,
   rowOf,
   spotOf,
@@ -48,7 +48,7 @@ it("numbers a unit in its section, and names the section with its first one", ()
     { ...UNIT, number: 11, group: "it.top" },
   ];
   const top = { id: "it.top", names: { it: "Riga sopra" }, units };
-  const course: Course = { language: "it", version: 1, units, sections: [top], branches: [] };
+  const course: Course = { language: "it", units, sections: [top], branches: [] };
   expect(units.map((unit) => spotOf(course, unit))).toEqual(["Riga sopra", "unità 2"]);
 });
 

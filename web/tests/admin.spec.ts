@@ -1,4 +1,5 @@
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { ADA, expect, GUEST, test, title } from "./app.ts";
 
 const ADDRESS = "http://localhost/join#a-secret-that-is-shown-once";
 
@@ -6,17 +7,7 @@ const ADDRESS = "http://localhost/join#a-secret-that-is-shown-once";
 async function open(page: Page, path: string): Promise<object[]> {
   const sent: object[] = [];
   const answers: Readonly<Record<string, object>> = {
-    "GET /api/info": {
-      version: "0.0.0",
-      setup: false,
-      guests: false,
-      boards: true,
-      language: "en",
-      password: 12,
-      contact: "",
-      hidden: {},
-      me: { id: 1, name: "Ada", role: "owner", passkeys: 0, duels: 0 },
-    },
+    "GET /api/info": { ...GUEST, me: { ...ADA, role: "owner" } },
     "GET /api/admin/invites": [],
     "POST /api/admin/invites": { url: ADDRESS, expires_at: Date.now() + 86_400_000 },
     "GET /api/admin/backups": { rows: [], failed_at: Date.now() },
@@ -35,8 +26,6 @@ async function open(page: Page, path: string): Promise<object[]> {
   await page.goto(path);
   return sent;
 }
-
-const title = (page: Page) => page.getByRole("heading", { level: 1 });
 
 test("the space bar makes an invite, and its link is gone afterwards", async ({ page }) => {
   const sent = await open(page, "/admin");

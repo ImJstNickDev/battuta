@@ -6,8 +6,8 @@
   import { m } from "../../paraglide/messages";
   import { getLocale } from "../../paraglide/runtime";
   import { app } from "../../state/app.svelte";
-  import { copyOf, touched, until } from "./data";
   import Part from "../account/Part.svelte";
+  import { copyOf, touched, until } from "./data";
   import Offline from "./Offline.svelte";
 
   const signed = $derived(app.info?.me != null);

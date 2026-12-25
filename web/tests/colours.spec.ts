@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, LOOK, test, title } from "./app.ts";
 
 const FROST = readFileSync(`${import.meta.dirname}/../src/look/colours/frost.css`, "utf8");
 
@@ -24,7 +25,7 @@ test("the window has the colours of the last visit before the app is there", asy
 test("the window and the bar of the browser follow the page", async ({ page }) => {
   await page.goto("/nowhere");
   // Until then the ground is the one of the last visit.
-  await page.getByRole("heading", { level: 1 }).waitFor();
+  await title(page).waitFor();
   const ground = () =>
     page.evaluate(() => getComputedStyle(document.querySelector(".battuta")!).backgroundColor);
   const light = await ground();
@@ -48,8 +49,8 @@ test("a set of colours from the shop is there before the app, as when it was lef
   page,
 }) => {
   // Marta wears the ones of citrus.
-  await page.goto(`${process.env["BATTUTA_LOOK_URL"]}/settings?as=rich`);
-  await page.getByRole("heading", { level: 1 }).waitFor();
+  await page.goto(`${LOOK}/settings?as=rich`);
+  await title(page).waitFor();
   const ground = await page.evaluate(
     () => getComputedStyle(document.querySelector(".battuta")!).backgroundColor,
   );

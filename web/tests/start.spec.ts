@@ -1,25 +1,11 @@
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, LOOK, says, test, textOf, title } from "./app.ts";
 import { ItalianKeyboard, sayNoKeyboard } from "./italian-keyboard.ts";
-
-const title = (page: Page) => page.getByRole("heading", { level: 1 });
 
 /** A guest who opens the app for the first time. */
 test.beforeEach(async ({ page }) => {
   await sayNoKeyboard(page);
-  await page.route("**/api/info", (route) =>
-    route.fulfill({
-      json: {
-        version: "0.0.0",
-        setup: false,
-        guests: true,
-        boards: false,
-        language: "en",
-        password: 12,
-        hidden: {},
-        me: null,
-      },
-    }),
-  );
+  await says(page);
   await page.goto("/");
   await expect(page).toHaveURL("/start");
   await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
@@ -56,10 +42,8 @@ test("from zero to the first key without a mouse", async ({ page }) => {
   await page.keyboard.press("Space");
   await strikeRidges(page);
   await expect(page).toHaveURL(/\/type\/stop:en\.fj\./);
-  await expect(page.getByLabel("Type the text here")).toBeFocused();
   // The key that chose F and J does not type into the text by itself.
-  const text = (await page.locator("#text").textContent()) ?? "";
-  await page.keyboard.type(text);
+  await page.keyboard.type(await textOf(page));
   await expect(title(page)).toHaveText("First stop!");
   // The questions are over.
   await page.goto("/");
@@ -90,7 +74,7 @@ test("whoever types without looking begins after the letters", async ({ page }) 
 
 test("whoever has begun comes back only to say how they type", async ({ page }) => {
   // Only the app during development knows the simulated people.
-  await page.goto(`${process.env["BATTUTA_LOOK_URL"]}/start?as=first`);
+  await page.goto(`${LOOK}/start?as=first`);
   await expect(title(page)).toHaveText("How do you type now?");
 });
 
@@ -227,8 +211,7 @@ test("whoever has one hand sees that hand type, and both when they change their 
 
   /** As far as the first J that comes after an F. */
   const typeToJ = async () => {
-    await expect(page.getByLabel("Type the text here")).toBeFocused();
-    const text = (await page.locator("#text").textContent()) ?? "";
+    const text = await textOf(page);
     await page.keyboard.type(text.slice(0, text.indexOf("fj") + 1));
   };
   const next = (words: RegExp) => page.getByRole("status").filter({ hasText: words });

@@ -26,15 +26,6 @@
   );
   const at = $derived(typed.count);
   const wanted = $derived(help === "always" || at === end - 1 ? letters[at] : undefined);
-
-  const words = $derived({
-    space: m.hands_space(),
-    shift: m.hands_shift(),
-    altGr: m.hands_alt_gr({ system: layout.system }),
-    enter: m.hands_enter(),
-    backspace: m.hands_backspace(),
-    tab: m.hands_tab(),
-  });
 </script>
 
 <!-- A lesson that types itself, with these letters and these hands. -->
@@ -42,7 +33,7 @@
   <div class="line" style:--size={size}>
     <p><b>{letters.slice(0, at).join("")}</b><u>{letters[at]}<i><Disc /></i></u>{letters.slice(at + 1).join("")}</p>
   </div>
-  <div class="hands">{#if help !== "never"}<Hands {layout} {known} {wanted} {words} />{/if}</div>
+  <div class="hands">{#if help !== "never"}<Hands {layout} {known} {wanted} />{/if}</div>
 </div>
 
 <style>

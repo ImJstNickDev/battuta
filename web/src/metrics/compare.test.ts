@@ -23,7 +23,6 @@ function turn(random: Random, month: number, own: ReadonlyMap<string, number>): 
   });
   const all = logs.flat();
   return {
-    version: 2,
     id: String(month),
     at: month,
     day: addDays(`2026-${String(month).padStart(2, "0")}-01`, 3),

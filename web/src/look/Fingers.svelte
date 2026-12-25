@@ -1,7 +1,8 @@
 <script lang="ts">
   import { FINGERS, gripOn, isThumb, systemOf } from "../learn/layouts";
   import { m } from "../paraglide/messages";
-  import { draw, FOOT, handsAtHome, tipAtHome, turn, write } from "./hands";
+  import { draw, FOOT, handsAtHome, tipAtHome } from "./hands";
+  import Nail from "./Nail.svelte";
 
   interface Props {
     /** The fingers that are not used, as in the settings. */
@@ -54,11 +55,7 @@
         <path class="palm" d={palm} />
         {#each fingers as [finger, curve] (finger)}
           <path d={draw(curve)} />
-          <path
-            class="nail"
-            transform="translate({write(curve[3])}) rotate({turn(curve)})"
-            d="M-18 11V-3C-18-15-10-21 0-21S18-15 18-3V11Q18 19 10 19H-10Q-18 19-18 11z"
-          />
+          <Nail {curve} />
         {/each}
       {/each}
     </svg>
@@ -142,11 +139,6 @@
 
   .palm {
     fill: var(--hand);
-    stroke: none;
-  }
-
-  .nail {
-    fill: color-mix(in oklab, var(--hand), var(--ground) 70%);
     stroke: none;
   }
 </style>

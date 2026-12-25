@@ -1,7 +1,7 @@
 <script lang="ts">
+  import type { Course } from "../../../learn/types";
   import Rows from "../../../look/Rows.svelte";
   import TextButton from "../../../look/TextButton.svelte";
-  import type { Course } from "../../../learn/types";
   import { accuracyOf, type Run, speedOf } from "../../../model";
   import { m } from "../../../paraglide/messages";
   import { placeName } from "../places";

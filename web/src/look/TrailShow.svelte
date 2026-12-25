@@ -1,8 +1,8 @@
 <script lang="ts">
   import Ball from "./Ball.svelte";
-  import { staged } from "./stage";
   import { jumping } from "./scene/jump";
   import Pieces from "./scene/Pieces.svelte";
+  import { staged } from "./stage";
   import { JUMP, LEAN, play, type Point, type Stage } from "./stairs";
   import { trailOf } from "./trails/index";
   import type { Trail } from "./trails/trail";
@@ -12,10 +12,9 @@
     look: string;
     /** The ball jumps once every time that this grows. Until then a still picture says what it does. */
     turn?: number;
-    onend?: () => void;
   }
 
-  const { look, turn = 0, onend }: Props = $props();
+  const { look, turn = 0 }: Props = $props();
 
   /** The drawing is made of design pixels, and fills its box. */
   const [WIDE, HIGH] = [470, 330];
@@ -35,10 +34,7 @@
   });
   $effect(() => {
     if (turn === 0 || !trail) return;
-    return play(2 * JUMP, (share) => {
-      clock = share < 1 ? 2 * share : undefined;
-      if (share === 1) onend?.();
-    });
+    return play(2 * JUMP, (share) => (clock = share < 1 ? 2 * share : undefined));
   });
 
   const d = $derived(stage ? Math.min(stage.width / WIDE, stage.height / HIGH) : 1);

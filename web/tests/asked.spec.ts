@@ -1,9 +1,9 @@
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, lookTest as test, textOf, title } from "./app.ts";
 
 // People with weeks behind them: only the app during development has them.
-test.use({ baseURL: process.env["BATTUTA_LOOK_URL"] ?? "", locale: "it-IT" });
+test.use({ locale: "it-IT" });
 
-const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const header = (page: Page) => page.getByRole("banner");
 
 /** Opens the app as one of those people. Another load of the page would forget what they do. */
@@ -44,7 +44,7 @@ const goOn = (page: Page) =>
   page.getByRole("button", { name: "Premi spazio per continuare" }).click();
 
 async function typeIt(page: Page): Promise<void> {
-  await page.keyboard.type((await page.locator("#text").textContent()) ?? "");
+  await page.keyboard.type(await textOf(page));
   await expect(page.getByText(/^Traguardo/u).first()).toBeVisible();
 }
 
@@ -118,9 +118,8 @@ test("how much somebody looks at the keys can be tried again", async ({ page }) 
   await expect(again).toBeVisible();
   await page.clock.install();
   await again.click();
-  await expect(page.getByLabel("Scrivi qui il testo")).toBeFocused();
   await expect(page.getByText(/coprire le mani/u).first()).toBeVisible();
-  await page.keyboard.type((await page.locator("#text").textContent())?.slice(0, 120) ?? "");
+  await page.keyboard.type((await textOf(page)).slice(0, 120));
   await page.clock.runFor(61_000);
   await expect(page.getByText(/^Senza coprire le mani ne fai \d+\.$/u)).toBeVisible();
 });

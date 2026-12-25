@@ -2,11 +2,11 @@
   import { tick } from "svelte";
   import { getAudit } from "../../api/client";
   import type { AuditRow } from "../../api/generated/AuditRow";
+  import { ownName } from "../../app/names";
   import { LANGUAGES, loadHideable } from "../../learn/content";
   import { codeOf } from "../../learn/sentences";
   import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";
-  import { ownName } from "../account/languages";
   import { Asking } from "./asking.svelte";
   import Frame from "./Frame.svelte";
   import { beginningOf, said, sentenceIn } from "./log";

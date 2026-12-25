@@ -2,8 +2,8 @@ import { expect, it } from "vitest";
 import { ERASE, ERASE_WORD, type Manner } from "../model";
 import { pack, unpack } from "./log";
 import { replay, scoreOf } from "./replay";
-import { below, codeOf, mess, randomFrom, textOf, timed } from "./typist";
 import { CORRECTED, RIGHT, Typing, UNTOUCHED, WRONG } from "./typing";
+import { below, codeOf, mess, randomFrom, textOf, timed } from "./typist";
 
 const MANNERS: Manner[] = ["stop", "word", "flow"];
 

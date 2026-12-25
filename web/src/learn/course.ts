@@ -8,7 +8,6 @@ export type Recipe = readonly (readonly [StopKind, number])[];
 /** `content/languages/<code>/course.json`. */
 export interface CourseFile {
   readonly language: string;
-  readonly version: number;
   /** One for each kind of unit, and others with a name of their own. */
   readonly recipes: Readonly<Record<UnitKind, Recipe>> & Readonly<Record<string, Recipe>>;
   /** The keys that the first rows teach for their place, not for their letter: `{"ò": "Semicolon"}`. */
@@ -155,7 +154,6 @@ export function readCourse(file: CourseFile): Course {
   });
   return assemble({
     language: file.language,
-    version: file.version,
     ...(file.places && { places: file.places }),
     sections,
     units: sections.flatMap(({ units }) => units),

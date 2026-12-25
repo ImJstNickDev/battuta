@@ -1,8 +1,8 @@
 <script lang="ts">
+  import { inFigures } from "../../app/numbers";
   import Page from "../../app/Page.svelte";
   import Parts from "../../app/Parts.svelte";
   import type { PageProps } from "../../app/routes";
-  import { inFigures } from "../../app/numbers";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import { door } from "../account/enter.svelte";

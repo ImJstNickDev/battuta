@@ -1,8 +1,8 @@
 <script lang="ts">
   import Ball from "../../look/Ball.svelte";
   import type { Party } from "../../look/parties/party";
-  import Pieces from "../../look/scene/Pieces.svelte";
   import { jumping } from "../../look/scene/jump";
+  import Pieces from "../../look/scene/Pieces.svelte";
   import type { Point } from "../../look/stairs";
   import type { Trail } from "../../look/trails/trail";
 

@@ -1,4 +1,4 @@
-import { between, part, RADIUS, slow } from "../scene/pieces";
+import { between, part, RADIUS, slow, SPIKE } from "../scene/pieces";
 import type { Trail } from "./trail";
 
 const TAILS = [
@@ -25,7 +25,7 @@ export default {
         w: far,
         h: wide,
         turn: (turn * 180) / Math.PI + side * 12,
-        shape: "polygon(0 50%,100% 0,100% 100%)",
+        shape: SPIKE,
         fill,
         fade: now > 0.02 && length > 1 ? 1 : 0,
       };

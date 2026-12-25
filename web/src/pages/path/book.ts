@@ -1,8 +1,9 @@
 /** What the pages say of a book: its chapters, where somebody is, how much is left. */
-import { type Book, type Bookmark, pagesIn, type Progress, progressOf } from "../../learn/books";
+import { curved } from "../../app/names";
 import { inPercent } from "../../app/numbers";
+import { type Book, type Bookmark, pagesIn, type Progress, progressOf } from "../../learn/books";
 import { m } from "../../paraglide/messages";
-import { curved, type Item, type Row } from "./items";
+import type { Item, Row } from "./items";
 
 /** Chapters behind and ahead of the open one: a novel has more than a window can hold. */
 const [BEFORE, AFTER] = [3, 6];

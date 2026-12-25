@@ -42,7 +42,7 @@ export interface Advice {
 type Measured = Numbers & Required<Pick<Numbers, "lost">>;
 
 /**
- * `numbers` are the runs of `recentOf`. One evening proves nothing, so the runs have to agree and
+ * `numbers` are the latest runs on one keyboard. One evening proves nothing, so the runs have to agree and
  * to come from different days.
  */
 export function adviceOf(numbers: readonly Numbers[], hand: Hand): Advice | undefined {

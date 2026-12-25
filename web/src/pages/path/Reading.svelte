@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { named } from "../../app/names";
   import { bookmarkOf, loadBook, PAGE, progressOf } from "../../learn/books";
   import { usualOf } from "../../learn/path";
   import type { Branch, Course } from "../../learn/types";
@@ -8,7 +9,6 @@
   import { chaptersOf, leadOf } from "./book";
   import Contents from "./Contents.svelte";
   import Followed from "./Followed.svelte";
-  import { named } from "./items";
   import Scene from "./Scene.svelte";
   import ViewWord from "./ViewWord.svelte";
   import Week from "./Week.svelte";

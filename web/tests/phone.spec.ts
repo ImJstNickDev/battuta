@@ -1,12 +1,12 @@
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, field, LOOK, lookTest as test, noServer, title } from "./app.ts";
 
-/** Phones, tablets, and windows that nobody expects. Everybody here is made up: see people.ts. */
-test.use({ baseURL: process.env["BATTUTA_LOOK_URL"] ?? "" });
+// Phones, tablets, and windows that nobody expects. Everybody here is made up: see people.ts.
 
 /** The last people need some seconds: their whole life is typed first. */
 async function arrive(page: Page, person: string): Promise<void> {
   await page.goto(`/?as=${person}`);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(title(page)).toBeVisible();
 }
 
 /** Another page, without making the person again. */
@@ -84,18 +84,16 @@ test.describe("on a phone", () => {
   test("a lesson waits for a real keyboard", async ({ page }) => {
     await arrive(page, "first");
     await open(page, "/type/stop:en.fj.1");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("You need a keyboard");
+    await expect(title(page)).toHaveText("You need a keyboard");
     await page.keyboard.press("Shift");
-    await expect(page.getByLabel("Type the text here")).toBeFocused();
+    await expect(field(page)).toBeFocused();
   });
 });
 
 test("the keyboard on the screen is not a real one", async ({ browser }) => {
   const phone = { hasTouch: true, viewport: { width: 390, height: 844 } };
-  const context = await browser.newContext({
-    baseURL: process.env["BATTUTA_LOOK_URL"] ?? "",
-    ...phone,
-  });
+  const context = await browser.newContext({ baseURL: LOOK, ...phone });
+  await noServer(context);
   const page = await context.newPage();
   await arrive(page, "first");
   await open(page, "/free/text");
@@ -125,8 +123,8 @@ test("the weeks of a long year stay below the title on a tablet", async ({ page 
   const top = await weeks.evaluate((list) =>
     Math.min(...[...list.children].map((step) => step.getBoundingClientRect().top)),
   );
-  const title = await page.getByRole("heading", { level: 1 }).boundingBox();
-  expect(top).toBeGreaterThan((title?.y ?? 0) + (title?.height ?? 0));
+  const heading = await title(page).boundingBox();
+  expect(top).toBeGreaterThan((heading?.y ?? 0) + (heading?.height ?? 0));
 });
 
 for (const [width, height] of [
@@ -168,7 +166,7 @@ test.describe("on a tablet", () => {
 
   test("no word lies under a step", async ({ page }) => {
     await page.goto("/?as=nobody");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("You need a keyboard");
+    await expect(title(page)).toHaveText("You need a keyboard");
     const steps = page.locator(".step:not(.now) p");
     await expect(steps).toHaveCount(4);
     const over = await steps.evaluateAll((all) => {

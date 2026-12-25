@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
   import params from "../../../../shared/params.json";
+  import type { Snippet } from "svelte";
   import Emblem from "../../look/Emblem.svelte";
   import Stairs from "../../look/Stairs.svelte";
   import Upright from "../../look/Upright.svelte";

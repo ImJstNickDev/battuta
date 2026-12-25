@@ -1,12 +1,11 @@
 <script lang="ts">
+  import { named, ownName } from "../../app/names";
   import { LANGUAGES, LAYOUTS } from "../../learn/content";
   import type { Course } from "../../learn/types";
   import Choice from "../../look/Choice.svelte";
   import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";
-  import { getLocale } from "../../paraglide/runtime";
   import { app } from "../../state/app.svelte";
-  import { ownName } from "../account/languages";
   import { chosenNow, filter, runsNow } from "./filter.svelte";
   import { kindIn, kindName } from "./kinds";
 
@@ -31,8 +30,8 @@
   ] as const;
 
   const layoutName = (id: string) => {
-    const name = layouts.find((one) => one.id === id)?.name;
-    return name?.[getLocale()] ?? name?.["en"] ?? id;
+    const layout = layouts.find((one) => one.id === id);
+    return layout ? named(layout.name) : id;
   };
 
   let open = $state(false);

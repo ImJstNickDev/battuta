@@ -29,7 +29,7 @@
   async function write(): Promise<Asked> {
     const { language, layout } = app.settings;
     const [{ textForTest }, keyboard] = await Promise.all([
-      import("../../learn/texts"),
+      import("../../learn/standalone"),
       loadLayout(layout),
     ]);
     const { lines } = await textForTest({

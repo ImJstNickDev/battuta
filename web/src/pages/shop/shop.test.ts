@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { ITEMS } from "../../game/shop";
 import { levelOf } from "../../game/points";
+import { ITEMS } from "../../game/shop";
 import { DEFAULTS, type Run } from "../../model";
 import { goodsOf, newsOf, type Person, shareOf } from "./goods";
 import { paceTo } from "./pace";

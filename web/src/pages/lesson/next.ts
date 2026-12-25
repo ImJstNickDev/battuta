@@ -1,4 +1,5 @@
 /** What comes after a text: the ball lands on it. */
+import { named } from "../../app/names";
 import { isWeekly } from "../../game/hard";
 import { gamePlace, GAMES, levelOf } from "../../learn/free";
 import { ownPlace } from "../../learn/own";
@@ -7,7 +8,7 @@ import { partsOf } from "../../model";
 import { m } from "../../paraglide/messages";
 import { app, type Outcome } from "../../state/app.svelte";
 import { chapterName, pagesFrom, pagesOf } from "../path/book";
-import { afterPath, named, rowOf, spotOf } from "../path/items";
+import { afterPath, rowOf, spotOf } from "../path/items";
 import type { Task } from "./task";
 import { wayOf } from "./way";
 

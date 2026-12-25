@@ -1,8 +1,8 @@
 /** Somebody who trusts nobody: what they erase is gone, from here, from the server and for the others. */
 import type { Page } from "@playwright/test";
+import { lookAround, title } from "./app.ts";
 import { expect, type Installation, PASSWORD, test } from "./installation.ts";
 
-const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 
 const SECRET = "The safe opens with nine seven two.";
@@ -43,7 +43,7 @@ test("nobody reads what somebody has typed, and what they erase is gone", async 
     if (!/^(?:data|blob):/u.test(request.url()) && !request.url().startsWith(installation.address))
       outside.push(request.url());
   });
-  await page.addInitScript(() => sessionStorage.setItem("battuta:later", "1"));
+  await lookAround(page);
   await installation.own();
 
   // Before giving a name, they read what is kept. The invite is still there.

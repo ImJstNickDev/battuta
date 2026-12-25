@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
+import { lookAround, title } from "./app.ts";
 import { expect, type Installation, PASSWORD, test } from "./installation.ts";
 
-const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const name = (page: Page) => page.getByRole("textbox", { name: "Name" });
 const password = (page: Page) => page.getByLabel("Password", { exact: true });
 async function signIn(page: Page, who: string, secret = PASSWORD): Promise<void> {
@@ -9,10 +9,6 @@ async function signIn(page: Page, who: string, secret = PASSWORD): Promise<void>
   await password(page).fill(secret);
   await page.keyboard.press("Enter");
 }
-
-/** Whoever has never typed meets the questions of the first visit, unless they are only looking around. */
-const lookAround = (page: Page) =>
-  page.addInitScript(() => sessionStorage.setItem("battuta:later", "1"));
 
 /** The first stop of the path, from its first letter to its last. */
 async function play(page: Page, address: string): Promise<void> {
@@ -39,6 +35,7 @@ test("the owner climbs the first steps, from the line of the log to the first pa
 }) => {
   await page.goto(`${installation.address}/shop`);
   await expect(title(page)).toHaveText("Create your account");
+  await expect(page).toHaveURL(/\/setup$/u);
   const code = page.getByRole("textbox", { name: "Token" });
   await expect(code).toBeFocused();
   await code.fill("x".repeat(43));
@@ -74,15 +71,6 @@ test("the owner climbs the first steps, from the line of the log to the first pa
   await expect
     .poll(() => page.evaluate(() => fetch("/api/info").then((all) => all.json())))
     .toMatchObject({ setup: false, language: "it", me: { name: "Ada", role: "owner" } });
-});
-
-test("the token can arrive with the address, and does not stay there", async ({
-  page,
-  installation,
-}) => {
-  await page.goto(`${installation.address}/setup#${installation.token}`);
-  await expect(title(page)).toHaveText("What’s your name?");
-  await expect(page).toHaveURL(`${installation.address}/setup`);
 });
 
 test("signing in: wrong, without a network, and right, without losing what is typed", async ({
@@ -316,8 +304,12 @@ test("the first questions are for each person, once", async ({ page, installatio
   await expect(page.getByRole("heading", { level: 2 })).toHaveText("English");
 });
 
-test("another language keeps the code, the name and the step", async ({ page, installation }) => {
+test("the token can arrive with the address, and another language keeps it", async ({
+  page,
+  installation,
+}) => {
   await page.goto(`${installation.address}/setup#${installation.token}`);
+  await expect(page).toHaveURL(`${installation.address}/setup`);
   await name(page).fill("Ada");
   await page.keyboard.press("Enter");
   await expect(title(page)).toHaveText("Choose a password");

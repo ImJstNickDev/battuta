@@ -99,5 +99,5 @@ export function smallCourse(language: string): Course {
     names: { en: id },
     units: units.filter(({ group }) => group === id),
   }));
-  return { language, version: 1, sections, units, branches: [] };
+  return { language, sections, units, branches: [] };
 }

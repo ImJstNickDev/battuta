@@ -1,8 +1,8 @@
 <script lang="ts">
   import { go } from "../../app/router.svelte";
   import type { Section, Unit } from "../../learn/types";
-  import { m } from "../../paraglide/messages";
   import TextButton from "../../look/TextButton.svelte";
+  import { m } from "../../paraglide/messages";
 
   interface Props {
     unit?: Unit;

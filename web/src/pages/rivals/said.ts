@@ -1,15 +1,15 @@
 /** Numbers and days as the pages of the challenges say them. */
 import { ApiError } from "../../api/client";
 import type { Person } from "../../api/generated/Person";
-import { app } from "../../state/app.svelte";
 import { figureOf } from "../../model";
 import { m } from "../../paraglide/messages";
 import { getLocale } from "../../paraglide/runtime";
+import { app } from "../../state/app.svelte";
 
 /** Lanes of a live race, as the server knows them. */
 export const MOST = 8;
 
-export const inLetters = () => app.settings.unit === "letters";
+const inLetters = () => app.settings.unit === "letters";
 
 /** Letters a minute, as the number that this person reads. */
 export const rounded = (speed: number): number => figureOf(speed, app.settings.unit);

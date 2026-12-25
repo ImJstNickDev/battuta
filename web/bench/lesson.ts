@@ -8,12 +8,11 @@ import { worn } from "../src/look/worn.svelte";
 import Typing from "../src/pages/lesson/Typing.svelte";
 import { app } from "../src/state/app.svelte";
 import { sample } from "./samples";
-import { benchText } from "./text";
+import { TEXT } from "./text";
 
 const parameters = new URLSearchParams(location.search);
-const words = benchText(Number(parameters.get("length") ?? 300)).split(" ");
 const lines: string[] = [];
-for (const word of words) {
+for (const word of TEXT.split(" ")) {
   const line = lines.at(-1);
   if (line === undefined || line.length + word.length > 40) lines.push(word);
   else lines[lines.length - 1] = `${line} ${word}`;
@@ -24,7 +23,7 @@ app.settings = {
   // The voice whose notes last longest: a key has to stay as quick with the sounds on.
   voice: "voice.harp",
   sounds: { keys: true, mistake: true, end: false },
-  hands: parameters.has("hands") ? "always" : "new",
+  hands: "new",
 };
 // What stands in the text while somebody types. By default the ball with the most lines in it.
 worn.ball = parameters.get("ball") ?? "ball.wool";

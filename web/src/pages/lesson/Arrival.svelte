@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { inFigures } from "../../app/numbers";
+  import { isWeekly } from "../../game/hard";
   import Ball from "../../look/Ball.svelte";
   import Disc from "../../look/Disc.svelte";
   import { toTitle } from "../../look/focus";
@@ -12,14 +14,12 @@
   import { flight } from "../../look/trail.svelte";
   import Upright from "../../look/Upright.svelte";
   import { worn } from "../../look/worn.svelte";
-  import { inFigures } from "../../app/numbers";
   import { m } from "../../paraglide/messages";
   import { app, type Outcome } from "../../state/app.svelte";
   import { soundEnd, soundOver } from "../../state/sounds";
   import { widestOfTwo } from "../path/items";
   import type { Advice } from "./advice";
   import Level from "./Level.svelte";
-  import { isWeekly } from "../../game/hard";
   import { isFree, nextOf } from "./next";
   import type { Task } from "./task";
   import { leadOf, marksFor, type Reach, titleOf } from "./told";

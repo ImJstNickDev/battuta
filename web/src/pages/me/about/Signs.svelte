@@ -4,6 +4,7 @@
   import { m } from "../../../paraglide/messages";
   import { SAME } from "../heads";
   import { count } from "../say";
+  import Beam from "./Beam.svelte";
 
   const { specials }: { specials: Partial<Record<Special, KeyNumbers>> } = $props();
 
@@ -24,10 +25,6 @@
   const most = $derived(Math.max(1, ...rows.map((kind) => specials[kind]?.times ?? 0)));
 </script>
 
-{#snippet beam(times: number)}
-  <span class="beam" aria-hidden="true" style:--share={times / most}></span>
-{/snippet}
-
 <!-- The first beam is the one to compare the others with. -->
 <Rows label={m.me_signs()} items={["letter" as const, ...rows]} key={(kind) => kind}>
   {#snippet row(kind)}
@@ -35,9 +32,9 @@
       (kind === "letter" ? undefined : specials[kind]) ?? NOTHING}
     <h2>{KINDS[kind]()}</h2>
     {#if kind === "letter"}
-      {@render beam(1)}
+      <Beam share={1 / most} />
     {:else if times !== undefined}
-      {@render beam(times)}
+      <Beam share={times / most} />
       <p>
         {times > SAME ? m.me_sign_times({ times: count(times, 1) }) : m.me_sign_same()}
         {#if certain}
@@ -55,15 +52,6 @@
 </Rows>
 
 <style>
-  .beam {
-    display: block;
-    width: calc((100% - 1rem) * var(--share));
-    height: 1.25rem;
-    margin: 0.375rem 0 0.375rem 0.5rem;
-    background: var(--done);
-    transform: skewX(var(--lean));
-  }
-
   p {
     max-width: 44rem;
   }

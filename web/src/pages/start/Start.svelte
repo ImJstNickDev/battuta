@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { named, ourName } from "../../app/names";
   import { go } from "../../app/router.svelte";
   import { LANGUAGES, LAYOUTS, loadLayout } from "../../learn/content";
   import { recognised, systemOf } from "../../learn/layouts";
@@ -6,14 +7,13 @@
   import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
-  import { ourName } from "../account/languages";
   import Climb, { type Step } from "./Climb.svelte";
   import { layoutsLike } from "./keyboard";
   import Keys from "./Keys.svelte";
   import { afterLetters } from "./placing";
   import { forget, hasBegun, keep, kept, lookAround, type Place, PLACES, touchOnly } from "./progress";
   import Ready from "./Ready.svelte";
-  import { inWords, languageTitle, nameIn, titleOf } from "./words";
+  import { inWords, languageTitle, titleOf } from "./words";
 
   /** The four questions, and what may come between two of them. */
   type Here = Place | "phone" | "other" | "list" | "show";
@@ -68,7 +68,7 @@
   /** Answers behind, questions ahead, and the first letters at the top. */
   const steps = $derived<readonly Step[]>([
     ...questions.map((name, index) => (index < at ? (names[index] ?? { name }) : { name })),
-    { name: nameIn(app.course?.units[0]?.names) },
+    { name: named(app.course?.units[0]?.names ?? {}) },
   ]);
   const at = $derived(STEP[here]);
 
@@ -123,7 +123,7 @@
   <Climb
     title={m.start_phone()}
     lead={m.start_phone_more({ host: location.host })}
-    steps={[{ name: "" }, ...(app.course?.units.slice(0, 4) ?? []).map(({ names }) => ({ name: nameIn(names) }))]}
+    steps={[{ name: "" }, ...(app.course?.units.slice(0, 4) ?? []).map(({ names }) => ({ name: named(names) }))]}
     here={0}
     answer={m.start_phone_answer()}
     label={m.start_phone_go()}

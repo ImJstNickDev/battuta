@@ -1,15 +1,16 @@
 <script lang="ts">
   import { isBlank } from "../../../engine/typing";
-  import { handNow } from "../../../state/numbers";
   import type { Layout } from "../../../learn/types";
   import Rows from "../../../look/Rows.svelte";
   import { type Cost, type MistakeKind, type Mistakes, touching } from "../../../metrics/totals";
   import type { Run } from "../../../model";
   import { m } from "../../../paraglide/messages";
+  import { handNow } from "../../../state/numbers";
   import { examplesIn } from "../readings.svelte";
   import { count, list } from "../say";
   import type { Example } from "../slips";
   import { take } from "../take";
+  import Beam from "./Beam.svelte";
 
   interface Props {
     mistakes: Mistakes;
@@ -62,8 +63,7 @@
   {#snippet row({ kind, times })}
     {@const some = latest(kind)}
     <h2>{KINDS[kind]()}</h2>
-    <span class="beam" aria-hidden="true" style:--share={times / (mistakes.kinds[0]?.times ?? 1)}
-    ></span>
+    <Beam share={times / (mistakes.kinds[0]?.times ?? 1)} />
     <p>{m.me_slip_times({ count: times, times: count(times) })}</p>
     {#if some.length > 0}
       <p class="yours">
@@ -111,15 +111,6 @@
 {/if}
 
 <style>
-  .beam {
-    display: block;
-    width: calc((100% - 1rem) * var(--share));
-    height: 1.25rem;
-    margin: 0.375rem 0 0.375rem 0.5rem;
-    background: var(--done);
-    transform: skewX(var(--lean));
-  }
-
   p {
     max-width: 44rem;
   }

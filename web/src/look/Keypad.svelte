@@ -1,8 +1,10 @@
 <script lang="ts">
   import { isThumb } from "../learn/layouts";
   import type { Layout } from "../learn/types";
-  import { type Curve, draw, FOOT, PARTING, turn, write } from "./hands";
+  import { m } from "../paraglide/messages";
+  import { draw, FOOT, PARTING } from "./hands";
   import { isDigit, PAD_KEYS, padFinger, padOf, underneath } from "./keypad";
+  import Nail from "./Nail.svelte";
 
   interface Props {
     /** It knows which fingers somebody uses. */
@@ -11,11 +13,9 @@
     known: ReadonlySet<string>;
     /** What to type now: a digit, or a space, which Enter gives too. */
     wanted?: string | undefined;
-    /** The word on Enter. */
-    enter: string;
   }
 
-  const { layout, known, wanted, enter }: Props = $props();
+  const { layout, known, wanted }: Props = $props();
   const id = $props.id();
 
   const pad = $derived(padOf(layout));
@@ -24,14 +24,6 @@
   const moved = $derived(press === undefined ? 0 : pad.move(press));
   const hidden = $derived(press === undefined ? "" : underneath(pad, press));
 </script>
-
-{#snippet nail(curve: Curve)}
-  <path
-    class="nail"
-    transform="translate({write(curve[3])}) rotate({turn(curve)})"
-    d="M-18 11V-3C-18-15-10-21 0-21S18-15 18-3V11Q18 19 10 19H-10Q-18 19-18 11z"
-  />
-{/snippet}
 
 <!-- The size of the other drawing, so that the hand stays the same when they change places. -->
 <div><svg viewBox="-405 -102 1100 {FOOT + 102}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
@@ -46,7 +38,7 @@
     {#each pad.resting as [finger, curve] (finger)}
       {#if finger !== moving}
         <path d={draw(curve)} />
-        {@render nail(curve)}
+        <Nail {curve} />
       {/if}
     {/each}
   </g>
@@ -54,13 +46,13 @@
     {@const curve = pad.reach(press)}
     <g class="striking" transform="translate({moved})">
       <path clip-path={moving !== undefined && isThumb(moving) ? undefined : `url(#${id}-front)`} d={draw(curve)} />
-      {@render nail(curve)}
+      <Nail {curve} />
     </g>
   {/if}
   {#each PAD_KEYS as key (key)}
     {@const [x, y] = pad.place(key)}
     {#if key === "\n"}
-      <text class="word" class:struck={press === key} x={294 + pad.by} y="108">{enter}</text>
+      <text class="word" class:struck={press === key} x={294 + pad.by} y="108">{m.hands_enter()}</text>
     {:else if (known.has(key) || key === press) && !hidden.includes(key)}
       <text class:struck={press === key} {x} y={y + 9}>{key}</text>
       {#if key === "5"}<path class="ridge" class:struck={press === key} d="M{x - 8} {y + 17}h16" />{/if}
@@ -130,21 +122,14 @@
   }
 
   .striking {
+    --nail: var(--strike);
+
     stroke: var(--you);
   }
 
   .palm {
     fill: var(--hand);
     stroke: none;
-  }
-
-  .nail {
-    fill: color-mix(in oklab, var(--hand), var(--ground) 70%);
-    stroke: none;
-  }
-
-  .striking .nail {
-    fill: var(--strike);
   }
 
   @media (forced-colors: active) {

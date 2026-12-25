@@ -7,8 +7,8 @@
 </script>
 
 <script lang="ts">
-  import { loadLayout } from "../../learn/content";
   import { characters } from "../../engine/typing";
+  import { loadLayout } from "../../learn/content";
   import { app } from "../../state/app.svelte";
   import Typing, { type TypingProps, type Written } from "../lesson/Typing.svelte";
 

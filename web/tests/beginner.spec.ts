@@ -1,14 +1,8 @@
-import type { Page } from "@playwright/test";
+import { textOf, title } from "./app.ts";
 import { expect, PASSWORD, test } from "./installation.ts";
 import { sayNoKeyboard } from "./italian-keyboard.ts";
 
 test.use({ locale: "it-IT" });
-
-const title = (page: Page) => page.getByRole("heading", { level: 1 });
-const text = async (page: Page) => {
-  await expect(page.locator("#text")).not.toBeEmpty();
-  return (await page.locator("#text").textContent()) ?? "";
-};
 
 test("whoever installs it climbs from the first question to the second day of typing", async ({
   page,
@@ -49,7 +43,7 @@ test("whoever installs it climbs from the first question to the second day of ty
 
   // A wrong key holds the ball, and says which one goes there.
   await expect(page).toHaveURL(/\/type\/stop:it\.fj\.1$/u);
-  const first = await text(page);
+  const first = await textOf(page);
   await page.keyboard.press("g");
   await expect(page.getByText("Hai premuto la g, qui serve la f.", { exact: true })).toBeVisible();
   // Caps Lock is beside the A: with it on no letter is right, and the page says why.

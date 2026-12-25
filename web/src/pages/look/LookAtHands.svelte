@@ -3,7 +3,6 @@
   import { canType, chordsFor, describe } from "../../learn/layouts";
   import type { Layout } from "../../learn/types";
   import Hands from "../../look/Hands.svelte";
-  import { m } from "../../paraglide/messages";
 
   /**
    * Only in development: the hands on every keyboard. The address keeps what is chosen, such as
@@ -34,14 +33,6 @@
     return found && { ...found, out: out.split(",").filter(Boolean).map(Number) };
   });
   const met = $derived(new Set(known));
-  const words = $derived({
-    space: m.hands_space(),
-    shift: m.hands_shift(),
-    altGr: m.hands_alt_gr({ system: layout?.system ?? "any" }),
-    enter: m.hands_enter(),
-    backspace: m.hands_backspace(),
-    tab: m.hands_tab(),
-  });
   $effect(() =>
     history.replaceState(null, "", `?${new URLSearchParams({ layout: id, known, wanted, ground, out })}`),
   );
@@ -69,7 +60,7 @@
         {/each}
       </output>
     </form>
-    <div><Hands {layout} known={met} wanted={wanted || undefined} {words} /></div>
+    <div><Hands {layout} known={met} wanted={wanted || undefined} /></div>
   </main>
 {/if}
 

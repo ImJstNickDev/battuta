@@ -1,9 +1,7 @@
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, lookTest as test, title } from "./app.ts";
 
 // From the page of a unit to the whole path, to the branches, and back.
-test.use({ baseURL: process.env["BATTUTA_LOOK_URL"] ?? "" });
-
-const title = (page: Page) => page.getByRole("heading", { level: 1 });
 
 /** The words of the page, and the way of the ball, moment by moment: none of it lies on another. */
 const crossed = (page: Page) =>

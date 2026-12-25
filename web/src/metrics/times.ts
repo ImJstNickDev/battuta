@@ -72,19 +72,6 @@ export interface Times {
   readonly measured: number;
 }
 
-/** The latest runs on a keyboard: enough to say something, and not what somebody was months ago. */
-export function recentOf(numbers: readonly Numbers[], layout: string): Numbers[] {
-  const latest: Numbers[] = [];
-  let typed = 0;
-  for (const one of numbers.toSorted((a, b) => b.at - a.at)) {
-    if (one.layout !== layout) continue;
-    if (typed >= rules.recent) break;
-    latest.push(one);
-    if (one.sort !== "paced") typed += one.typed;
-  }
-  return latest.toReversed();
-}
-
 /** The chance that something of the normal distribution is below `z`. */
 export function chanceBelow(z: number): number {
   // Abramowitz and Stegun, 26.2.17: wrong by less than one in ten million.

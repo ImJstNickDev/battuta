@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+import type { DuelRow } from "../../api/generated/DuelRow";
 import type { Person } from "../../api/generated/Person";
 import type { Runner } from "../../api/generated/Runner";
-import type { DuelRow } from "../../api/generated/DuelRow";
 import { app } from "../../state/app.svelte";
 import { reachedAt, readDuels, seenBy } from "./duels";
 import { BALLS, flight, HOLE, roomFor, seen, sizeOf, tied } from "./flight";

@@ -1,9 +1,7 @@
 import type { Page, WebSocketRoute } from "@playwright/test";
+import { field, textOf, title, written } from "./app.ts";
 import { enter, expect, test } from "./installation.ts";
 import { plays } from "./sound.ts";
-
-const title = (page: Page) => page.getByRole("heading", { level: 1 });
-const field = (page: Page) => page.getByLabel("Type the text here");
 
 /** As fingers do: a machine gets no place. Both take some milliseconds more than they are told. */
 async function byHand(page: Page, text: string): Promise<void> {
@@ -15,10 +13,6 @@ async function byHand(page: Page, text: string): Promise<void> {
     await page.waitForTimeout(12 + 35 * Math.random());
   }
 }
-
-/** All of it, as who listens finds it. */
-const textOf = async (page: Page): Promise<string> =>
-  (await page.locator("#text").textContent()) ?? "";
 
 test("a guest has the challenge of the week, and hears what needs an account", async ({
   page,
@@ -86,7 +80,7 @@ test("a challenge goes to somebody with a text, and comes back with who was fast
   await milo.keyboard.press("Space");
   await milo.getByRole("button", { name: "Press space to start" }).waitFor();
   await milo.keyboard.press("Space");
-  await milo.waitForTimeout(3000);
+  await expect(field(milo)).toBeFocused();
   await byHand(milo, await textOf(milo));
   await expect(title(milo)).toHaveText(/^(?:Rosa won|You won|It’s a draw)/u);
   await expect(milo.getByRole("link", { name: "Challenges", exact: true })).toBeVisible();
@@ -96,18 +90,6 @@ test("a challenge goes to somebody with a text, and comes back with who was fast
   await rosa.goto("/rivals/duels");
   await expect(rosa.getByRole("heading", { name: "Finished" })).toBeVisible();
 });
-
-/** What the browser of somebody with an account has written down. */
-const written = (page: Page, key: string) =>
-  page.evaluate(async (id) => {
-    const names = (await indexedDB.databases()).map(({ name = "" }) => name);
-    const opening = indexedDB.open(names.find((name) => /^battuta-(?!guest)/u.test(name)) ?? "");
-    await new Promise((resolve) => (opening.onsuccess = resolve));
-    const reading = opening.result.transaction("settings").objectStore("settings").get(id);
-    await new Promise((resolve) => (reading.onsuccess = resolve));
-    opening.result.close();
-    return reading.result?.value;
-  }, key);
 
 test("two people race in a room, also when the network goes away for a moment", async ({
   browser,
@@ -121,7 +103,9 @@ test("two people race in a room, also when the network goes away for a moment", 
   const sound = rosa.getByRole("radiogroup", { name: "Sound at the end of a stop" });
   await sound.getByRole("radio", { name: "Yes" }).check();
   // Whoever leaves the page at once does not wait for the disk.
-  await expect.poll(() => written(rosa, "sounds")).toMatchObject({ end: true });
+  await expect
+    .poll(() => written(rosa, "sounds", /^battuta-(?!guest)/u))
+    .toMatchObject({ end: true });
   await rosa.addInitScript(() => {
     // oxlint-disable-next-line typescript/unbound-method -- called with `this` below
     const { start } = AudioBufferSourceNode.prototype;

@@ -3,25 +3,16 @@
  *
  *   pnpm bench              the gate, on the page of a lesson: no layout, few elements, 1 ms of our own work
  *   pnpm bench looks        the same page with every ball and every typeface of the shop
- *   pnpm bench surfaces     compares ways to draw the text, in every browser
  *
  * Counts come from Chromium traces and are exact. Times depend on the machine,
- * so they are always read against the `blank` surface, which draws nothing.
+ * so they are always read against the `blank` page, which draws nothing.
  */
 import { readdirSync } from "node:fs";
-import {
-  type Browser,
-  type BrowserType,
-  type Page,
-  chromium,
-  firefox,
-  webkit,
-} from "@playwright/test";
+import { type Browser, chromium } from "@playwright/test";
 import { build, preview } from "vite";
 import { ItalianKeyboard } from "../tests/italian-keyboard.ts";
 import type { Sample } from "./samples.ts";
-import type { SurfaceName } from "./surfaces.ts";
-import { benchText } from "./text.ts";
+import { TEXT } from "./text.ts";
 import { type Counts, countWork } from "./trace.ts";
 
 const KEYS = 200;
@@ -35,9 +26,7 @@ const MISTAKE_EVERY = 20;
 const ELEMENTS_LIMIT = 24;
 
 interface Run {
-  browser: string;
-  surface: SurfaceName | "lesson";
-  length: number;
+  what: "blank" | "lesson";
   /** Nothing wrong: a mistake brings a line of words, and after its frame that is a layout. */
   clean?: boolean;
   ball?: string;
@@ -46,7 +35,7 @@ interface Run {
 
 interface Result extends Run {
   samples: Sample[];
-  counts?: Counts;
+  counts: Counts;
 }
 
 const percentile = (values: number[], share: number) =>
@@ -76,65 +65,44 @@ function* keysOf(text: string, clean = false): Generator<string> {
   }
 }
 
-async function typeKeys(page: Page, press: (key: string) => Promise<void>, keys: Iterable<string>) {
+async function measure(browser: Browser, address: string, run: Run): Promise<Result> {
+  const { what, clean, ball, typeface } = run;
+  const page = await browser.newPage();
+  const file = what === "lesson" ? "lesson.html" : "";
+  const worn = new URLSearchParams({ ...(ball && { ball }), ...(typeface && { typeface }) });
+  await page.goto(`${address}${file}?${worn.toString()}`);
+  await page.waitForSelector("body[data-ready]", { state: "attached", timeout: 5000 });
+  const keyboard = await ItalianKeyboard.connect(page);
+  await browser.startTracing(page, { categories: ["devtools.timeline"] });
   const pause = pauses();
   let pressed = 0;
-  for (const key of keys) {
-    if (pressed === KEYS) return;
+  for (const key of keysOf(TEXT, clean)) {
+    if (pressed === KEYS) break;
     pressed += 1;
-    await press(key);
+    await keyboard.press(key);
     await page.waitForTimeout(pause.next().value ?? 30);
   }
-}
-
-async function measure(browser: Browser, address: string, run: Run): Promise<Result> {
-  const page = await browser.newPage();
-  const file = run.surface === "lesson" ? "lesson.html" : "";
-  const { surface, ball, typeface } = run;
-  const asked = {
-    surface,
-    length: `${run.length}`,
-    ...(ball && { ball }),
-    ...(typeface && { typeface }),
-  };
-  await page.goto(`${address}${file}?${new URLSearchParams(asked).toString()}`);
-  await page.waitForSelector("body[data-ready]", { state: "attached", timeout: 5000 });
-  const keys = keysOf(benchText(run.length), run.clean);
-  let counts: Counts | undefined;
-  if (run.browser === "chromium") {
-    const keyboard = await ItalianKeyboard.connect(page);
-    await browser.startTracing(page, { categories: ["devtools.timeline"] });
-    await typeKeys(page, (key) => keyboard.press(key), keys);
-    counts = countWork(await browser.stopTracing());
-  } else {
-    // Other browsers only take keys of a US keyboard: accents become mistakes.
-    await typeKeys(
-      page,
-      (key) => page.keyboard.press(/[\u0021-\u007E ]/u.test(key) ? key : "x"),
-      keys,
-    );
-  }
+  const counts = countWork(await browser.stopTracing());
   const samples = await page.evaluate(() => window.samples);
   await page.close();
-  return { ...run, samples, ...(counts ? { counts } : {}) };
+  return { ...run, samples, counts };
 }
 
 function report(results: Result[]): void {
   console.table(
-    results.map(({ browser, surface, length, clean, ball, typeface, samples, counts }) => {
+    results.map(({ what, clean, ball, typeface, samples, counts }) => {
       const work = samples.map((sample) => sample.work);
       const painted = samples.map((sample) => sample.painted);
       return {
-        browser,
-        surface,
-        length,
+        what,
         ...(clean && { clean }),
         ...(ball && { ball, typeface }),
         "work p50": ms(percentile(work, 0.5)),
         "work p95": ms(percentile(work, 0.95)),
         "painted p50": ms(percentile(painted, 0.5)),
         "painted p95": ms(percentile(painted, 0.95)),
-        ...(counts && { layouts: counts.layouts, "elements per key": counts.elementsPerKey }),
+        layouts: counts.layouts,
+        "elements per key": counts.elementsPerKey,
       };
     }),
   );
@@ -158,10 +126,10 @@ function wasted(blank: Counts | undefined, lesson: Counts | undefined): string[]
 async function gate(address: string): Promise<string[]> {
   let work = Number.POSITIVE_INFINITY;
   for (let attempt = 0; attempt < ATTEMPTS && work > WORK_LIMIT; attempt++) {
-    const results = await runAll(address, chromium, [
-      { surface: "blank", length: 300, clean: true },
-      { surface: "lesson", length: 300, clean: true },
-      { surface: "lesson", length: 300 },
+    const results = await runAll(address, [
+      { what: "blank", clean: true },
+      { what: "lesson", clean: true },
+      { what: "lesson" },
     ]);
     report(results);
     const [blank, clean, lesson] = results;
@@ -183,13 +151,12 @@ async function looks(address: string): Promise<string[]> {
   const balls = namesIn("../public/looks", /^(ball\..+)\.svg$/u);
   const typefaces = namesIn("../src/look/fonts/shop", /^(.+)\.woff2$/u);
   const runs = balls.map((ball, index) => ({
-    surface: "lesson" as const,
-    length: 300,
+    what: "lesson" as const,
     clean: true,
     ball,
     typeface: `typeface.${typefaces[index % typefaces.length]}`,
   }));
-  const results = await runAll(address, chromium, [{ surface: "blank", length: 300 }, ...runs]);
+  const results = await runAll(address, [{ what: "blank" }, ...runs]);
   report(results);
   const [blank, ...worn] = results;
   return worn.flatMap(({ ball, counts }) =>
@@ -197,36 +164,24 @@ async function looks(address: string): Promise<string[]> {
   );
 }
 
-async function runAll(address: string, type: BrowserType, runs: Omit<Run, "browser">[]) {
-  const browser = await type.launch(type === chromium ? { channel: "chromium" } : {});
+async function runAll(address: string, runs: Run[]): Promise<Result[]> {
+  const browser = await chromium.launch({ channel: "chromium" });
   const results: Result[] = [];
   // One at a time: two pages of the same browser would disturb each other.
-  for (const run of runs)
-    results.push(await measure(browser, address, { browser: type.name(), ...run }));
+  for (const run of runs) results.push(await measure(browser, address, run));
   await browser.close();
   return results;
 }
 
-const [mode = "gate", ...only] = process.argv.slice(2);
 await build({ configFile: "bench/vite.config.ts", logLevel: "warn" });
 const server = await preview({ configFile: "bench/vite.config.ts", logLevel: "warn" });
 const address = server.resolvedUrls?.local[0];
 if (!address) throw new Error("the bench server did not start");
 
 try {
-  if (mode === "surfaces") {
-    const surfaces = ["blank", "spans", "highlight", "canvas", "lesson"] as const;
-    const runs = [300, 1500].flatMap((length) => surfaces.map((surface) => ({ surface, length })));
-    const types = [chromium, firefox, webkit].filter(
-      (type) => only.length === 0 || only.includes(type.name()),
-    );
-    const results = await Promise.all(types.map((type) => runAll(address, type, runs)));
-    report(results.flat());
-  } else {
-    const problems = await (mode === "looks" ? looks : gate)(address);
-    for (const problem of problems) console.error(problem);
-    if (problems.length > 0) process.exitCode = 1;
-  }
+  const problems = await (process.argv[2] === "looks" ? looks : gate)(address);
+  for (const problem of problems) console.error(problem);
+  if (problems.length > 0) process.exitCode = 1;
 } finally {
   await server.close();
 }

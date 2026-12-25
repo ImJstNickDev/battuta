@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import { inFigures } from "../../app/numbers";
   import { answerPasskeyLogin, askPasskeyLogin, login } from "../../api/client";
   import type { PasskeyQuestion } from "../../api/generated/PasskeyQuestion";
+  import { inFigures } from "../../app/numbers";
   import { toTitle } from "../../look/focus";
   import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";

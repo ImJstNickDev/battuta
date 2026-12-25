@@ -71,7 +71,7 @@ export class TextError extends Error {
 }
 
 /** Bytes of a file. */
-export const LARGEST_FILE = 20 << 20;
+const LARGEST_FILE = 20 << 20;
 
 /** Titles alone are nothing to type. */
 export const isEmpty = (text: string): boolean => !/^(?!# ).*\S/mu.test(text);

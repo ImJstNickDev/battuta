@@ -1,6 +1,7 @@
 /** Somebody who wants more than their own: from another site, with a disguise, after being shut out. */
 import { once } from "node:events";
 import { createServer } from "node:http";
+import { title } from "./app.ts";
 import { enter, expect, PASSWORD, test } from "./installation.ts";
 
 test("another site does nothing in the name of whoever visits it", async ({
@@ -111,28 +112,26 @@ test("nonsense that somebody wears breaks no page", async ({ browser, installati
   await ada.goto("/rivals/race");
   await ada.getByRole("button", { name: "Press space" }).waitFor();
   await ada.keyboard.press("Space");
-  await expect(ada.getByRole("heading", { level: 1 })).toHaveText("You’re the only one");
+  await expect(title(ada)).toHaveText("You’re the only one");
   const olga = await enter(browser, installation, "Olga");
   await olga.goto(new URL(ada.url()).pathname);
-  for (const page of [ada, olga])
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("There are 2 of you");
+  for (const page of [ada, olga]) await expect(title(page)).toHaveText("There are 2 of you");
 });
 
 test("nobody finds a race by trying codes", async ({ browser, installation }) => {
   await installation.own();
   await installation.person("Ada");
   const ada = await enter(browser, installation, "Ada");
-  const title = ada.getByRole("heading", { level: 1 });
   for (const letter of "bcdfg") {
     await ada.goto(`/race/bbbb${letter}`);
-    await expect(title).toHaveText("This room doesn’t exist");
+    await expect(title(ada)).toHaveText("This room doesn’t exist");
   }
   await ada.goto("/race/bbbbh");
-  await expect(title).toHaveText("Too many wrong codes");
+  await expect(title(ada)).toHaveText("Too many wrong codes");
   // Whoever opens a room still gets in, and so do the others.
   const olga = await enter(browser, installation, "Olga");
   await olga.goto("/rivals/race");
   await olga.getByRole("button", { name: "Press space" }).waitFor();
   await olga.keyboard.press("Space");
-  await expect(olga.getByRole("heading", { level: 1 })).toHaveText("You’re the only one");
+  await expect(title(olga)).toHaveText("You’re the only one");
 });

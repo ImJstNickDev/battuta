@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { run as make } from "./fixtures";
 import { loadLayout } from "../../learn/content";
+import { run as make } from "./fixtures";
 import { columnsOf, daysOf, keysFor, longestOf, minutesOf } from "./practice";
 
 const run = (day: string, minutes: number) =>

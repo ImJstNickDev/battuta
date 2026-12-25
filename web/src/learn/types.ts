@@ -89,7 +89,6 @@ export interface Branch extends Section {
 
 export interface Course {
   readonly language: string;
-  readonly version: number;
   /** The keys that the first rows teach for their place. `courseFor` reads them. */
   readonly places?: Readonly<Record<string, string>>;
   /** Units that the keyboard in use cannot have, each with the one that comes after it. */

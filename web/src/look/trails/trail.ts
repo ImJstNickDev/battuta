@@ -1,5 +1,5 @@
-import type { Piece } from "../scene/pieces";
 import type { Jump } from "../scene/jump";
+import type { Piece } from "../scene/pieces";
 import type { Point } from "../stairs";
 
 /** What the ball leaves behind, or another way to jump. It lands in the same place, on time. */

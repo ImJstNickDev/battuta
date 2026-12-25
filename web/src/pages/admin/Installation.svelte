@@ -1,6 +1,7 @@
 <script lang="ts">
   import { changePlatform, getInfo, getPlatform } from "../../api/client";
   import type { Platform } from "../../api/generated/Platform";
+  import { ownName } from "../../app/names";
   import Choice from "../../look/Choice.svelte";
   import Field from "../../look/Field.svelte";
   import SpaceBar from "../../look/SpaceBar.svelte";
@@ -8,7 +9,6 @@
   import { m } from "../../paraglide/messages";
   import { locales } from "../../paraglide/runtime";
   import { app } from "../../state/app.svelte";
-  import { ownName } from "../account/languages";
   import { Asking } from "./asking.svelte";
   import Frame from "./Frame.svelte";
   import Wrong from "./Wrong.svelte";

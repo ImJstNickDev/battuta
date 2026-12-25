@@ -1,22 +1,9 @@
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { ADA, expect, says, test, title } from "./app.ts";
 
 /** Somebody who has bought this trail and wears it, or who has nothing. */
 async function visit(page: Page, trail?: string): Promise<string[]> {
-  const me = { id: 1, name: "Ada", role: "user", passkeys: 0, duels: 0 };
-  await page.route("**/api/info", (route) =>
-    route.fulfill({
-      json: {
-        version: "0.0.0",
-        setup: false,
-        guests: false,
-        boards: true,
-        language: "en",
-        password: 12,
-        hidden: {},
-        me,
-      },
-    }),
-  );
+  await says(page, { guests: false, me: ADA });
   const at = Date.now();
   const id = "0198c0de-0000-7000-8000-000000000001";
   const data = { item: trail, price: 0 };
@@ -82,8 +69,6 @@ function fontsOf(page: Page): string[] {
   });
   return fonts;
 }
-
-const title = (page: Page) => page.getByRole("heading", { level: 1 });
 
 /** As the shop does, straight in what the browser keeps. */
 async function wearPoster(page: Page): Promise<void> {

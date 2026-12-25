@@ -1,11 +1,11 @@
 /** One reminder a day at most. The server keeps the hour, and calls at the moments sent from here. */
+import { WORDS, WORDS_CACHE, type Words } from "../../worker/messages";
+import { getPush, setPush, stopPush } from "../api/client";
 import type { Moment } from "../api/generated/Moment";
 import type { PushInfo } from "../api/generated/PushInfo";
-import { getPush, setPush, stopPush } from "../api/client";
 import { dayOf } from "../game/calendar";
 import { m } from "../paraglide/messages";
 import { getLocale } from "../paraglide/runtime";
-import { WORDS, WORDS_CACHE, type Words } from "../../worker/messages";
 import { canServe, ready } from "./worker";
 
 /**

@@ -867,7 +867,7 @@ Progress, 3,000 pairs of periods for each line, with days that differ by about 5
 
 ### What it costs
 
-One run of 660 letters takes about 2 ms to read and leaves 3.7 KB of JSON, 1 KB compressed. The latest 20 runs, unpacked and read, take 50 ms; pairs and advice take about 10 ms more. A year of 2,000 runs, 106 hours, is added up in 5 to 20 ms for time lost and mistakes, and in 200 to 400 ms for the pairs; from 11 sums by month the pairs take about 10. Measured in Node on a computer that was busy with other work. A worker would save nothing that anybody can notice, so there is none. For the simulated person with the most runs, 1,090 of them and 472,000 letters, reading every log takes 1.8 seconds. The pages read the latest 12,000 letters only, and work everything out from them in about .15 seconds.
+One run of 660 letters takes about 2 ms to read and leaves 3.7 KB of numbers. The latest 20 runs, unpacked and read, take 50 ms; pairs and advice take about 10 ms more. A year of 2,000 runs, 106 hours, is added up in 5 to 20 ms for time lost and mistakes and in 200 to 400 ms for the pairs. Measured in Node on a computer that was busy with other work. A worker would save nothing that anybody can notice, so there is none. For the simulated person with the most runs, 1,090 of them and 472,000 letters, reading every log takes 1.8 seconds. The pages read the latest 12,000 letters only, and work everything out from them in about 0.15 seconds.
 
 ### Table L14 again, on our own words
 

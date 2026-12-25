@@ -1,4 +1,4 @@
-import { arch, between, fall, part, slow, spring } from "../scene/pieces";
+import { arch, between, DISC, fall, part, slow, spring } from "../scene/pieces";
 import type { Party } from "./party";
 
 /** The two larger ones: the lower stands in the white of the step, as in snow. */
@@ -24,7 +24,7 @@ export default {
         y: -66 + 90 * (1 - low),
         w: LOW * low,
         h: LOW * low * press,
-        shape: "circle(50%)",
+        shape: DISC,
         fill: "var(--snow)",
       },
       {
@@ -32,7 +32,7 @@ export default {
         y: -182 * press + 120 * (1 - high),
         w: HIGH * high,
         h: HIGH * high * press,
-        shape: "circle(50%)",
+        shape: DISC,
         fill: "var(--snow)",
       },
       {

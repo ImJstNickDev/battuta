@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { m } from "../../../paraglide/messages";
   import type { Cause } from "../../../metrics/run";
+  import { m } from "../../../paraglide/messages";
   import type { Minute } from "../facts";
   import type { HandsInUse } from "../fingers";
   import { NAMES, type Subject } from "../heads";

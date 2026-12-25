@@ -1,16 +1,17 @@
 /** What there is to see after the end of a stop, one scene at a time. */
 import params from "../../../../shared/params.json";
-import { inFigures } from "../../app/numbers";
 import { levelName } from "../../app/levels";
+import { named } from "../../app/names";
+import { inFigures } from "../../app/numbers";
 import type { Ground } from "../../app/Page.svelte";
 import { daysBetween } from "../../game/calendar";
 import { repairedBy } from "../../game/streak";
+import type { Course, Unit } from "../../learn/types";
 import { groundOf } from "../../look/stairs";
 import { figureOf, type Settings } from "../../model";
 import { m } from "../../paraglide/messages";
 import type { Outcome } from "../../state/app.svelte";
-import type { Course, Unit } from "../../learn/types";
-import { named, weekday, widest } from "../path/items";
+import { weekday, widest } from "../path/items";
 import { familiesOf } from "../path/place";
 
 export interface Scene {

@@ -1,9 +1,9 @@
 <script lang="ts">
   import { type Snippet, onMount } from "svelte";
-  import Page from "../../app/Page.svelte";
-  import { go } from "../../app/router.svelte";
   import { readToken } from "../../api/client";
   import type { TokenKind } from "../../api/generated/TokenKind";
+  import Page from "../../app/Page.svelte";
+  import { go } from "../../app/router.svelte";
   import Upright from "../../look/Upright.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";

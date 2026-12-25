@@ -296,11 +296,6 @@ export function marksOf(run: Run, usual: number): Marks {
   };
 }
 
-/** Whether a run opens what its challenge promised. */
-export function passes(run: Run, stop: Stop): boolean {
-  return accuracyOf(run.score) >= (stop.needed ?? 0);
-}
-
 /** The challenge that jumps over a unit, or a whole section, for whoever knows it already. */
 export function skipOf(what: Unit | Section): Stop {
   const unit = "units" in what ? what.units.at(-1) : what;

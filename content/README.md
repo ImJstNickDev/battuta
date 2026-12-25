@@ -82,7 +82,6 @@ Keys have the names of [`KeyboardEvent.code`](https://developer.mozilla.org/en-U
 ```json
 {
   "language": "it",
-  "version": 1,
   "recipes": { "keys": [["keys", 1], ["mix", 2], ["challenge", 2]] },
   "sections": [
     {

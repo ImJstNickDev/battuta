@@ -3,6 +3,7 @@
   import { EXPORT } from "../../api/client";
   import Page from "../../app/Page.svelte";
   import { go } from "../../app/router.svelte";
+  import { keyboard } from "../../look/keyboard.svelte";
   import SpaceBar from "../../look/SpaceBar.svelte";
   import TextButton from "../../look/TextButton.svelte";
   import Upright from "../../look/Upright.svelte";
@@ -10,15 +11,14 @@
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import { isTrained } from "../../state/numbers";
-  import { keyboard } from "../../look/keyboard.svelte";
   import { afterPath } from "../path/items";
   import { adviceIn } from "./advice";
-  import { handsIn } from "./fingers";
   import Columns from "./Columns.svelte";
   import Fact from "./Fact.svelte";
-  import First from "./First.svelte";
   import { chosenNow } from "./filter.svelte";
-  import { headOf, NAMES, oneIn, readyFor, strikesOf } from "./heads";
+  import { handsIn } from "./fingers";
+  import First from "./First.svelte";
+  import { headOf, NAMES, oneIn, OTHERS, readyFor, strikesOf } from "./heads";
   import { columnsOf, daysOf, minutesOf } from "./practice";
   import { readings } from "./readings.svelte";
   import { agoDay, count, dayName, inUnit, isWithin, minutes, speedWords, unitName } from "./say";
@@ -27,7 +27,7 @@
   import Weeks from "./Weeks.svelte";
 
   const read = readings(chosenNow, () => 0);
-  const { runs, speeds, keys, texts, layout, known } = $derived(read);
+  const { runs, speeds, keys } = $derived(read);
   const usual = $derived(speeds?.usual);
 
   const title = $derived(usual ? speedWords(usual.speed) : m.me_name());
@@ -55,21 +55,10 @@
 
   /** What can already say something. */
   const more = $derived(
-    ([
-      "keys",
-      "fingers",
-      "pairs",
-      "words",
-      "signs",
-      "rhythm",
-      "language",
-      "runs",
-    ] as const)
-      .map((subject) => ({
-        subject,
-        head: readyFor(subject, read) ? headOf(subject, { runs, speeds, keys, texts, layout, known }) : undefined,
-      }))
-      .filter(({ head }) => !head?.early),
+    OTHERS.map((subject) => ({
+      subject,
+      head: readyFor(subject, read) ? headOf(subject, read) : undefined,
+    })).filter(({ head }) => !head?.early),
   );
 </script>
 

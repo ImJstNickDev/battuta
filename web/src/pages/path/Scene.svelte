@@ -1,7 +1,7 @@
 <script lang="ts">
+  import params from "../../../../shared/params.json";
   import { onMount, type Snippet } from "svelte";
   import Header from "../../app/Header.svelte";
-  import params from "../../../../shared/params.json";
   import { groundOf } from "../../look/stairs";
   import { app } from "../../state/app.svelte";
   import { type Row, widest } from "./items";

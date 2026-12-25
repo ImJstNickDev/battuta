@@ -1,10 +1,7 @@
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, field, lookTest as test, title } from "./app.ts";
 
 // People who do not see the screen, or not well, or have no mouse.
-test.use({ baseURL: process.env["BATTUTA_LOOK_URL"] ?? "" });
-
-const title = (page: Page) => page.getByRole("heading", { level: 1 });
-const field = (page: Page) => page.getByLabel("Type the text here");
 /** What a screen reader is given to say. */
 const said = (page: Page) => page.locator("main > [role=status]");
 

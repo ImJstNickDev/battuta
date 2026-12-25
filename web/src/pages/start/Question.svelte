@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onMount, type Snippet, untrack } from "svelte";
+  import { ownName } from "../../app/names";
   import Page from "../../app/Page.svelte";
   import { toTitle } from "../../look/focus";
   import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";
-  import { app } from "../../state/app.svelte";
   import { getLocale, locales } from "../../paraglide/runtime";
-  import { ownName } from "../account/languages";
+  import { app } from "../../state/app.svelte";
 
   interface Props {
     title: string;

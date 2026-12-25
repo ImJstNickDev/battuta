@@ -2,11 +2,13 @@
  * Only for tests: people whose weaknesses are known, who practise for a week. The amounts are made
  * up, so that nobody takes them for measures of real people.
  */
+import params from "../../../shared/params.json" with { type: "json" };
 import { scoreOf } from "../engine/replay";
-import { pick, type Random } from "../engine/typist";
 import { characters, isBlank, Typing } from "../engine/typing";
+import { pick, type Random } from "../engine/typist";
 import { ERASE, type Manner, type Run, type Stroke } from "../model";
-import { type Hand, type Reach } from "./times";
+import type { Numbers } from "./run";
+import type { Hand, Reach } from "./times";
 
 export interface Person {
   /** Milliseconds for a letter inside a word. */
@@ -77,7 +79,7 @@ export const slowerAt = (person: Person, times: number, at: (pair: string) => bo
 });
 
 /** Types a text to its end. `mood` is how slow they are today, 1 as a rule. */
-export function typeOut(
+function typeOut(
   random: Random,
   person: Person,
   hand: Hand,
@@ -200,4 +202,17 @@ export function practice(
     }
   }
   return typed;
+}
+
+/** The latest runs on a keyboard: enough to say something, and not what somebody was months ago. */
+export function recentOf(numbers: readonly Numbers[], layout: string): Numbers[] {
+  const latest: Numbers[] = [];
+  let typed = 0;
+  for (const one of numbers.toSorted((a, b) => b.at - a.at)) {
+    if (one.layout !== layout) continue;
+    if (typed >= params.metrics.recent) break;
+    latest.push(one);
+    if (one.sort !== "paced") typed += one.typed;
+  }
+  return latest.toReversed();
 }

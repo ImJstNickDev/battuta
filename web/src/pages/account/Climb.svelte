@@ -17,16 +17,16 @@
 
 <script lang="ts">
   import { type Snippet, untrack } from "svelte";
+  import { ownName } from "../../app/names";
   import Page from "../../app/Page.svelte";
+  import { go } from "../../app/router.svelte";
   import SpaceBar from "../../look/SpaceBar.svelte";
   import Stairs from "../../look/Stairs.svelte";
   import TextButton from "../../look/TextButton.svelte";
   import Upright from "../../look/Upright.svelte";
-  import { go } from "../../app/router.svelte";
-  import { app } from "../../state/app.svelte";
   import { getLocale, locales } from "../../paraglide/runtime";
+  import { app } from "../../state/app.svelte";
   import { door } from "./enter.svelte";
-  import { ownName } from "./languages";
   import { remember, type Typed } from "./secret";
 
   interface Props {

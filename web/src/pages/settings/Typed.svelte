@@ -1,18 +1,17 @@
 <script lang="ts">
   import { tick } from "svelte";
+  import { named, ownName } from "../../app/names";
   import { LANGUAGES, LAYOUTS, loadLayout } from "../../learn/content";
   import { systemOf } from "../../learn/layouts";
   import Choice from "../../look/Choice.svelte";
   import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
-  import { ownName } from "../account/languages";
   import { ASKED, isAsked, layoutOf, layoutsLike, type Pressed } from "../start/keyboard";
   import { titleOf } from "../start/words";
   import Board from "./Board.svelte";
   import Code from "./Code.svelte";
   import { keep } from "./keep";
-  import { inOurs } from "./names";
 
   const settings = $derived(app.settings);
   const path = $derived(app.path);
@@ -26,12 +25,12 @@
   const codes = $derived(
     (app.course?.branches ?? [])
       .filter(({ family }) => family?.id === "code")
-      .map(({ id, names }) => ({ value: id.split(".").at(-1) ?? id, label: inOurs(names) })),
+      .map(({ id, names }) => ({ value: id.split(".").at(-1) ?? id, label: named(names) })),
   );
   const here = $derived.by(() => {
     if (!path) return "";
     if (path.finished) return m.settings_language_over();
-    return m.settings_language_here({ unit: inOurs(path.unit.names) });
+    return m.settings_language_here({ unit: named(path.unit.names) });
   });
 
   /** Those of this computer, and the one in use. They keep their places while somebody chooses. */
@@ -41,7 +40,7 @@
   const options = $derived(
     LAYOUTS.filter(({ id }) => all || ours.has(id)).map((one) => ({
       value: one.id,
-      label: all ? inOurs(one.name) : titleOf(one),
+      label: all ? named(one.name) : titleOf(one),
     })),
   );
 

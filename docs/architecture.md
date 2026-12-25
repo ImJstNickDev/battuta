@@ -15,15 +15,16 @@ How the parts of Battuta fit together. Read it before you change something that 
 | `web/src/model.ts` | the shape of the data that travels between the parts | nothing |
 | `web/src/engine/` | typing: input, marks, key log, replay, score. No framework, no layout for each key | `model` |
 | `web/src/metrics/` | what a key log says: pairs, lost time, progress, advice | `engine`, `model` |
-| `web/src/learn/` | course, texts, path, keyboards, words and sentences | `engine`, `metrics`, `model` |
+| `web/src/learn/` | course, texts, path, keyboards, words and sentences | `engine`, `metrics`, `model`, the days of `game` |
 | `web/src/game/` | points, levels, streak, ranks, seasons, shop, weekly challenge | `model` |
 | `web/src/store/` | IndexedDB, outbox, sync | `model`, `api`, the key log of `engine`, the days of `game` |
 | `web/src/api/` | requests, and the types that Rust writes | nothing |
-| `web/src/state/` | the only bridge between the pure parts and Svelte | all of the above |
-| `web/src/look/` | the look: theme, ball, steps, space bar, stars, fields, hands | nothing of the app but its words; the hands read `learn/layouts` |
+| `web/src/state/` | the only bridge between the pure parts and Svelte | all of the above, and the sounds of `look` |
+| `web/src/look/` | the look: theme, ball, steps, space bar, stars, fields, hands | `model`, the types of `game`, and the words of the interface; the hands read `learn/layouts` |
 | `web/src/app/` | the frame: addresses, header, page, who may open what | all of the above |
 | `web/src/pages/<area>/` | pages, one folder for each area, loaded when they are opened | all of the above |
 | `web/src/learners/` | only for tests: made-up people who live the whole course ([what they show](research/course.md)) | the pure parts |
+| `web/tests/` | the app in real browsers. `app.ts` has what they share, and its `test` fails when the security policy stops something | types of the app, and `learn/zip-fixture` |
 | `web/worker/` | the service worker, see [Offline](#offline) | nothing of the app |
 | `web/messages/<locale>/<area>.json` | the words of the interface, keys start with the area: `path_start` | |
 | `server/src/wire.rs` | every JSON shape of the API; `cargo test` writes the TypeScript ones | |
@@ -126,9 +127,9 @@ The spaces at the beginning of a line of code are never typed and never counted.
 
 ## Numbers
 
-`numbersOf(run, sort, strokes)` in `web/src/metrics/run.ts` reads a key log once and gives `Numbers`: sums only, plain JSON, under 4 KB for a long run and 1 KB compressed. Everything else is read from those, so nobody has to type a log again to show a page.
+`numbersOf(run, sort, strokes)` in `web/src/metrics/run.ts` reads a key log once and gives `Numbers`: sums only, under 4 KB for a long run. Everything else is read from those, so nobody has to type a log again to show a page.
 
-- **Who works them out.** Only the latest runs matter for pairs, letters and advice: `recentOf` takes about 12,000 letters. Unpacking and reading their logs takes some tens of milliseconds, so they can be worked out when a page needs them, and kept in memory by the id of their run. For longer periods keep them, or their sums by month (`sumsOf`). They are only a cache: `version` says when to throw them away, and erasing key logs has to erase them too, because they hold times.
+- **Who works them out.** Only the latest runs matter for pairs, letters and advice: `recentNumbers`, in `web/src/state/numbers.ts`, takes about 12,000 letters. Unpacking and reading their logs takes some tens of milliseconds, so they can be worked out when a page needs them, and kept in memory by the id of their run. They are never stored: they hold times, and erasing the key logs has to be enough.
 - **What a run is good for.** `sortIn(course)` in `web/src/learn/measure.ts` says it from the place: `text` is real language with the whole alphabet, on the path and in the sentences and pages of the branch about typing, and only that says how fast somebody is; `practice` is every other exercise; in `paced` runs a game sets the time, and only the mistakes count.
 - **The keyboard comes from outside.** `metrics` knows no layout: `handOn(layout)` tells it which keys and fingers give a character. Numbers of different keyboards are never mixed; those of different languages can be, the fingers do the same.
 - **What to ask.** `lostTime`, `mistakesOf`, `specialsOf`, `slipsByFinger`, `slipsByLetter` and `rhythmOf` add up the runs that they get, one or a thousand. `costOf` says what a mistake costs, `alongOf` whether the speed changes from the beginning to the end of a text. `timesOf` gives pairs, letters, fingers, hands, rows and words, `slowPairs` the pairs that a text should be made of, `keysMet` everything about each key of the keyboard, `adviceOf` one advice or nothing. Words and `alongOf` need real language, so the pages ask them about the latest 12,000 letters of `text` only. Usual speed, progress and days come from the runs alone, without any key log: `comparableOf`, then `typicalOf` and `progressOf`; `daysOf`.
@@ -149,7 +150,7 @@ The spaces at the beginning of a line of code are never typed and never counted.
 | branches, code, numbers, names, words that stand alone | nothing |
 | books | the list of the chapters, then a part for each chapter |
 
-A text comes out of `textFor` with the same words every time that course, stop, keyboard, speed, seed, slow pairs, hidden sentences and past runs are the same. The seed is how many times the stop has been typed: each stop goes on through its lists from there. For a speed test it is how many speed tests of any length there were: two of them never begin with the same words. Out of what comes next, it takes first what the last 500 runs do not have, then what they had longest ago (`web/src/learn/seen.ts`), because all units take their sentences from the same few thousand. A third of the list is only for challenges. A list that is over begins again in another order. A review has two halves, each on lines of its own: a unit just before, and the one fourteen units back. Where it has single words, three in ten have a letter that the language hardly uses, such as J and K in Italian: nothing else would bring them back.
+A text comes out of `textFor`, in `web/src/learn/texts.ts`, with the same words every time that course, stop, keyboard, speed, seed, slow pairs, hidden sentences and past runs are the same. The seed is how many times the stop has been typed: each stop goes on through its lists from there. For a speed test it is how many speed tests of any length there were: two of them never begin with the same words. Out of what comes next, it takes first what the last 500 runs do not have, then what they had longest ago (`web/src/learn/seen.ts`), because all units take their sentences from the same few thousand. A third of the list is only for challenges. A list that is over begins again in another order. A review has two halves, each on lines of its own: a unit just before, and the one fourteen units back. Where it has single words, three in ten have a letter that the language hardly uses, such as J and K in Italian: nothing else would bring them back.
 
 **Code of a sentence.** Eight characters: FNV-1a on 32 bits of its UTF-8 bytes, as it is written in its file, then the final mix of MurmurHash3, in lower-case hexadecimal with its leading zeros. The browser and the server check it on `shared/vectors/codes.json`. The administrators hide a sentence by this code. In the branches a letter, a story and a rhyme have one code for all their lines, joined with a line feed, and are hidden whole; in a list of sentences each has its own (`hideableIn` in `web/src/learn/records.ts`).
 

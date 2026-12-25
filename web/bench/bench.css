@@ -1,28 +1,3 @@
-/* The page around the text, and what only the other surfaces need. */
-:root {
-  color-scheme: light;
-  font: 18px/1.5 sans-serif;
-}
-
-body {
-  max-width: 60rem;
-  margin: 4rem auto;
-}
-
-::highlight(right) {
-  color: #555;
-}
-
-::highlight(wrong) {
-  color: #9c000a;
-  text-decoration: underline 0.12em;
-}
-
-canvas {
-  display: block;
-  width: 100%;
-}
-
 textarea {
   position: fixed;
   inset: 0 auto auto 0;

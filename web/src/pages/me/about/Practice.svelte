@@ -1,12 +1,12 @@
 <script lang="ts">
   import { levelName } from "../../../app/levels";
   import { inFigures } from "../../../app/numbers";
-  import { m } from "../../../paraglide/messages";
-  import { app } from "../../../state/app.svelte";
-  import Columns from "../Columns.svelte";
   import { branchPathOf } from "../../../learn/path";
   import type { Layout } from "../../../learn/types";
   import type { Run } from "../../../model";
+  import { m } from "../../../paraglide/messages";
+  import { app } from "../../../state/app.svelte";
+  import Columns from "../Columns.svelte";
   import { chosenNow } from "../filter.svelte";
   import { strikesOf } from "../heads";
   import { columnsOf, isWeekly, keysFor, longestOf } from "../practice";

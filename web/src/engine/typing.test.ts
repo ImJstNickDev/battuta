@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Glue, Manner } from "../model";
-import { below, KEYS, pick, randomFrom, SLIPS, slip, textOf } from "./typist";
 import { characters, Typing } from "./typing";
+import { below, KEYS, pick, randomFrom, SLIPS, slip, textOf } from "./typist";
 
 /** Types `keys`, where `<` is Backspace and `«` erases a word. */
 function typed(text: string, keys: string, manner: Manner, glue: Glue = " "): Typing {

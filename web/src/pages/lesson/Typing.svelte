@@ -78,12 +78,12 @@
   import Keypad from "../../look/Keypad.svelte";
   import { prepareSounds, soundKey } from "../../state/sounds";
   import Count from "./Count.svelte";
+  import Lines from "./Lines.svelte";
   import Lost from "./Lost.svelte";
   import { BOUNCE } from "./pulse";
   import { directions, lineOf, nameOf, oneByOne, spelled } from "./say";
   import { Stay } from "./stay.svelte";
-  import { TextPage } from "./text";
-  import You from "./You.svelte";
+  import { type Sheets, TextPage } from "./text";
 
   interface Props extends TypingProps {
     rules?: Rules;
@@ -144,22 +144,9 @@
   const face = worn.typeface;
   const chosen = untrack(() => ({ language, layout: layout.id }));
   const helped = $derived(app.settings.hands !== "never");
-  const words = $derived({
-    space: m.hands_space(),
-    shift: m.hands_shift(),
-    altGr: m.hands_alt_gr({ system: layout.system }),
-    enter: m.hands_enter(),
-    backspace: m.hands_backspace(),
-    tab: m.hands_tab(),
-  });
 
   let frame: HTMLElement;
-  let later: HTMLElement;
-  let lit: HTMLElement;
-  let typed: HTMLElement;
-  let gap: HTMLElement;
-  let jumps: SVGElement;
-  let ball = $state<HTMLElement>();
+  let parts = $state.raw<Sheets>();
   let other = $state<HTMLElement>();
   let page = $state.raw<TextPage>();
 
@@ -219,12 +206,12 @@
   });
 
   // Settings may change under the hands, from another device: the text does not start again.
-  $effect(() => untrack(() => ball && stay.field && play(stay.field, ball)));
+  $effect(() => untrack(() => parts && stay.field && play(stay.field, parts)));
 
-  function play(input: HTMLTextAreaElement, you: HTMLElement) {
+  function play(input: HTMLTextAreaElement, sheets: Sheets) {
     const cells = characters(lines.join(glue));
     const sheet = new TextPage(
-      { frame, later, lit, typed, ball: you, gap, jumps },
+      { frame, ...sheets },
       lines,
       glue,
       (line) => (row = line),
@@ -346,7 +333,7 @@
       const whole = cutShort(lines, manner, strokes);
       return whole && { ...chosen, ...whole, glue, manner, at };
     };
-    const close = rules?.open?.(you);
+    const close = rules?.open?.(sheets.ball);
     input.focus({ preventScroll: true });
     listen();
     return () => {
@@ -387,7 +374,7 @@
   /** The ball lands on every number, and on the first letter when the race starts. */
   $effect(() => {
     if (wait <= 0 || calm()) return;
-    const bouncing = ball?.animate(BOUNCE, { duration: 1000 });
+    const bouncing = parts?.ball.animate(BOUNCE, { duration: 1000 });
     return () => bouncing?.cancel();
   });
 
@@ -442,16 +429,10 @@
     style:--size={app.settings.size}
     style:--face={code ? '"typeface.code", monospace' : `"${face}", "Atkinson Next", sans-serif`}
   >
-    <div class="rows" class:flat={rules?.flat} class:veiled lang={language} aria-hidden="true">
-      <div class="window next"><div class="sheet" bind:this={later}></div></div>
-      <div class="window light"><div class="sheet" bind:this={lit}></div></div>
-      <div class="window dark"><div class="sheet" bind:this={typed}></div></div>
-      <i class="gap" bind:this={gap}><b>{m.hands_enter()}</b></i>
-      <svg class="jumps" bind:this={jumps}></svg>
+    <Lines bind:parts {language} {code} {memory} {veiled} flat={rules?.flat ?? false}>
       {#if ghost}<i class="ghost" bind:this={other}><Disc look={ghost.look} /></i>{/if}
-      <You bind:ball />
       {#if wait > 0}{#key wait}<b class="wait" {@attach (number) => pop(number, 1)}>{wait}</b>{/key}{/if}
-    </div>
+    </Lines>
     {#if told === undefined}<p class="unseen" id="text" lang={language}>{#each lines as line, index (index)}{index > 0 ? glue : ""}{line}<br />{/each}</p>{/if}
     <textarea
       aria-label={m.lesson_field()}
@@ -480,8 +461,8 @@
   {#if helped}
     <!-- Both are always there: a key must not draw a whole keyboard. -->
     <div class="guide">
-      <div class:off={pad}><Hands {layout} {known} wanted={pad ? undefined : wanted} {words} /></div>
-      {#if onPad}<div class:off={!pad}><Keypad {layout} {known} wanted={pad ? wanted : undefined} enter={words.enter} /></div>{/if}
+      <div class:off={pad}><Hands {layout} {known} wanted={pad ? undefined : wanted} /></div>
+      {#if onPad}<div class:off={!pad}><Keypad {layout} {known} wanted={pad ? wanted : undefined} /></div>{/if}
     </div>
   {/if}
 </main>
@@ -610,135 +591,6 @@
     --ahead: 0;
   }
 
-  .rows {
-    position: relative;
-    height: calc(var(--strip) / 2 + (min(var(--ahead), var(--rows, 9) - 1) + 0.5) * var(--row));
-  }
-
-  /* The three windows look on the same text, and each one shows its part. */
-  .window {
-    position: absolute;
-    inset: 0;
-    line-height: var(--row);
-  }
-
-  .sheet {
-    position: relative;
-    margin-top: calc((var(--strip) - var(--row)) / 2);
-    white-space: pre-wrap;
-    transition: transform 160ms ease-out;
-  }
-
-  .sheet :global(.away) {
-    visibility: hidden;
-  }
-
-  .next {
-    clip-path: inset(var(--strip) -100vw 0);
-  }
-
-  .light,
-  .dark {
-    bottom: auto;
-    height: var(--strip);
-    clip-path: inset(0 -100vw);
-  }
-
-  .light::before,
-  .dark::before {
-    position: absolute;
-    inset: 0 -100vw;
-    background: var(--strike);
-    content: "";
-  }
-
-  .light {
-    color: var(--on-strike);
-  }
-
-  .dark {
-    color: var(--on-done);
-  }
-
-  .dark::before {
-    background: var(--done);
-  }
-
-  /* On a phone the lines break, and no word stays alone. */
-  .sheet :global(p) {
-    text-wrap: balance;
-  }
-
-  .code .sheet :global(p) {
-    text-wrap: wrap;
-  }
-
-  /* The letter to type has the colour of the ball above it, and of its key. */
-  .light :global(.now) {
-    color: var(--you-on-strike);
-  }
-
-  .light :global(.wrong) {
-    color: var(--wrong-on-strike);
-  }
-
-  .dark :global(.wrong) {
-    color: var(--wrong);
-  }
-
-  /* A letter that slipped keeps its line, right or wrong as it is now. */
-  .sheet :global(:is(.wrong, .slipped)) {
-    text-decoration: underline 0.1em;
-    text-underline-offset: 0.2em;
-    text-decoration-skip-ink: none;
-  }
-
-  .dark :global(.slipped) {
-    text-decoration-color: var(--wrong);
-  }
-
-  /* From memory there is only what was typed, and the letter that was wrong. */
-  .memory .next .sheet,
-  .veiled .light .sheet,
-  .veiled .light :global(.now) {
-    color: transparent;
-  }
-
-  .veiled .light :global(.wrong) {
-    color: var(--wrong-on-strike);
-  }
-
-  /* Where the space goes, in the same colour. */
-  .gap {
-    position: absolute;
-    top: calc(1.26 * var(--type));
-    left: -0.2em;
-    width: 0.4em;
-    height: 0.12em;
-    visibility: hidden;
-    background: var(--you-on-strike);
-  }
-
-  .gap:global(.here) {
-    visibility: visible;
-  }
-
-  /* Enter has its name, as on the key. */
-  .gap b {
-    position: absolute;
-    bottom: 0.35em;
-    left: 0.1em;
-    visibility: hidden;
-    color: var(--you-on-strike);
-    font:
-      700 0.45em "Atkinson Next",
-      sans-serif;
-  }
-
-  .gap:global(.enter) b {
-    visibility: visible;
-  }
-
   /* Behind you, and smaller: the eyes stay on the letters. */
   .ghost {
     --you: var(--ink);
@@ -759,24 +611,6 @@
     font-size: calc(1.2 * var(--ball));
     font-weight: 800;
     line-height: 1;
-  }
-
-  .jumps {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 1px;
-    overflow: visible;
-    fill: none;
-    stroke: var(--done);
-    stroke-width: calc(0.125 * var(--type));
-  }
-
-  .flat .jumps,
-  .jumps :global(g:not(.on)),
-  .jumps :global(.stumbled) {
-    visibility: hidden;
   }
 
   textarea {
@@ -866,16 +700,6 @@
 
     .notes {
       margin: 0;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .sheet {
-      transition: none;
-    }
-
-    .jumps {
-      display: none;
     }
   }
 </style>

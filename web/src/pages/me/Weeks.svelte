@@ -1,10 +1,10 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import { m } from "../../paraglide/messages";
   import Ball from "../../look/Ball.svelte";
   import { staged } from "../../look/stage";
   import { LEAN, type Point, type Stage, trace } from "../../look/stairs";
   import Upright from "../../look/Upright.svelte";
+  import { m } from "../../paraglide/messages";
   import type { Week } from "./facts";
   import { dayName, inUnit, longDay, nextStep, speedWords } from "./say";
 

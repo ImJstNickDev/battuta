@@ -1,11 +1,11 @@
 <script lang="ts">
   import { tick } from "svelte";
   import { whoIsOnRidges } from "../../learn/layouts";
+  import type { Layout } from "../../learn/types";
   import { afresh } from "../../look/aloud";
   import Fingers from "../../look/Fingers.svelte";
   import Hands from "../../look/Hands.svelte";
   import TextButton from "../../look/TextButton.svelte";
-  import type { Layout } from "../../learn/types";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import Question from "./Question.svelte";
@@ -16,15 +16,6 @@
   /** The two keys with a ridge: the first ones that anybody strikes here. */
   const HOME = ["f", "j"];
   const known = new Set(HOME);
-
-  const words = $derived({
-    space: m.hands_space(),
-    shift: m.hands_shift(),
-    altGr: m.hands_alt_gr({ system: layout.system }),
-    enter: m.hands_enter(),
-    backspace: m.hands_backspace(),
-    tab: m.hands_tab(),
-  });
 
   let struck = $state(0);
   /** Somebody does not use all the fingers: the question takes the place of the drawing. */
@@ -73,7 +64,7 @@
         <Fingers out={app.settings.fingers} onchoose={(out) => app.set("fingers", out)} />
       {:else}<Sitting />{/if}
     </div>
-    <div class="hands"><Hands {layout} {known} wanted={HOME[struck]} {words} /></div>
+    <div class="hands"><Hands {layout} {known} wanted={HOME[struck]} /></div>
   </div>
 </Question>
 

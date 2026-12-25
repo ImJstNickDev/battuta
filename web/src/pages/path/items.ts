@@ -1,6 +1,7 @@
 /** What the steps and the keys of the road say. Both views show the same things. */
+import { named } from "../../app/names";
 import type { Streak } from "../../game/types";
-import type { Course, Names, PathState, Stop, StopKind, StopState, Unit } from "../../learn/types";
+import type { Course, PathState, Stop, StopKind, StopState, Unit } from "../../learn/types";
 import type { Settings } from "../../model";
 import { m } from "../../paraglide/messages";
 import { getLocale } from "../../paraglide/runtime";
@@ -61,12 +62,6 @@ const HINTS: Partial<Record<StopKind, () => string>> = {
   challenge: m.path_challenge_hint,
   hard: m.path_hard_hint,
 };
-
-/** In the language of the interface. The texts to type have straight apostrophes, names do not. */
-export const named = (names: Names): string => curved(names[getLocale()] ?? names["en"] ?? "");
-
-/** The apostrophe of print. In a text to type it stays as it is on the key. */
-export const curved = (text: string): string => text.replaceAll("'", "’");
 
 /** A unit has the number that it has in its section. The first one says which section that is. */
 export function spotOf({ sections, branches }: Course, unit: Unit): string {

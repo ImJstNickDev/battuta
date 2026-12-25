@@ -4,19 +4,20 @@
 </script>
 
 <script lang="ts">
+  import { named } from "../../app/names";
   import { go } from "../../app/router.svelte";
   import { daysBetween } from "../../game/calendar";
   import type { Branch, PathState, Unit } from "../../learn/types";
   import { toTitle } from "../../look/focus";
+  import { keyboard } from "../../look/keyboard.svelte";
   import SpaceBar from "../../look/SpaceBar.svelte";
+  import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
-  import { keyboard } from "../../look/keyboard.svelte";
-  import { named, rowOf, spotOf, type Prize } from "./items";
+  import { rowOf, spotOf, type Prize } from "./items";
   import Scene from "./Scene.svelte";
   import ViewWord from "./ViewWord.svelte";
   import Week from "./Week.svelte";
-  import TextButton from "../../look/TextButton.svelte";
 
   interface Props {
     /** Where somebody is on the way that is on the page: the common path, or a branch. */

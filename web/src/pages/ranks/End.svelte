@@ -1,10 +1,10 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import Page from "../../app/Page.svelte";
   import { inFigures } from "../../app/numbers";
+  import Page from "../../app/Page.svelte";
   import { toTitle } from "../../look/focus";
-  import { JUMP, SEEN } from "../../look/stairs";
   import SpaceBar from "../../look/SpaceBar.svelte";
+  import { JUMP, SEEN } from "../../look/stairs";
   import Upright from "../../look/Upright.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";

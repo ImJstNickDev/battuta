@@ -2,9 +2,9 @@
   import { tick } from "svelte";
   import Header from "../../app/Header.svelte";
   import type { PageProps } from "../../app/routes";
+  import { branchPathOf } from "../../learn/path";
   import { toTitle } from "../../look/focus";
   import { app } from "../../state/app.svelte";
-  import { branchPathOf } from "../../learn/path";
   import { repairOf } from "./items";
   import { findUnit } from "./place";
   import Unit from "./Unit.svelte";

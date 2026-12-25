@@ -8,7 +8,6 @@
 
   const layout = italian as Layout;
   const known = new Set("asdfghjklr ");
-  const words = { space: "spazio", shift: "", altGr: "", enter: "", backspace: "", tab: "" };
 </script>
 
 <div class="battuta {ground}">
@@ -20,7 +19,7 @@
     <p class="next">dalla gala fila la sfida</p>
   </div>
   <p>La r si batte con l’indice sinistro.</p>
-  <div class="guide"><Hands {layout} {known} wanted="r" {words} /></div>
+  <div class="guide"><Hands {layout} {known} wanted="r" /></div>
 </div>
 
 <style>

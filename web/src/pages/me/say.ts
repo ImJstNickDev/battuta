@@ -64,7 +64,7 @@ export function minutes(value: number): string {
 /** "12 Oct". */
 export const dayName = (day: string): string => short.format(new Date(day));
 export const longDay = (day: string): string => long.format(new Date(day));
-export const fullDay = (day: string): string => full.format(new Date(day));
+const fullDay = (day: string): string => full.format(new Date(day));
 export const timeOf = (at: number): string => clock.format(at);
 
 const ago = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });

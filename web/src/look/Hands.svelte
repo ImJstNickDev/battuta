@@ -2,18 +2,18 @@
   import type { Attachment } from "svelte/attachments";
   import { chordsFor, isThumb, pressesOf } from "../learn/layouts";
   import type { Layout } from "../learn/types";
+  import { m } from "../paraglide/messages";
   import {
-    type Curve,
     draw,
     drawingOf,
     FOOT,
     IDLE,
     keyOf,
     PARTING,
-    turn,
     type Words,
     write,
   } from "./hands";
+  import Nail from "./Nail.svelte";
 
   interface Props {
     layout: Layout;
@@ -24,11 +24,20 @@
     known: ReadonlySet<string>;
     /** The character to type, if it has to be shown. */
     wanted?: string | undefined;
-    words: Words;
   }
 
-  const { layout, known, wanted, words }: Props = $props();
+  const { layout, known, wanted }: Props = $props();
   const id = $props.id();
+
+  /** On the wide keys. */
+  const words = $derived<Words>({
+    space: m.hands_space(),
+    shift: m.hands_shift(),
+    altGr: m.hands_alt_gr({ system: layout.system }),
+    enter: m.hands_enter(),
+    backspace: m.hands_backspace(),
+    tab: m.hands_tab(),
+  });
 
   const presses = $derived(
     wanted === undefined
@@ -106,7 +115,7 @@
         {#if resting}
           <g data-off="!{thumb}">
             <path d={draw(resting)} />
-            {@render nail(resting)}
+            <Nail curve={resting} />
           </g>
         {/if}
         {#each fingers as [finger, curve] (finger)}
@@ -114,7 +123,7 @@
             <path clip-path="url(#{id}-backs)" d={draw(curve)} />
             <g data-off="!{finger}">
               <path d={draw(curve)} />
-              {@render nail(curve)}
+              <Nail {curve} />
             </g>
           {/if}
         {/each}
@@ -142,7 +151,7 @@
       <g class="striking" data-on={way}>
         <g transform="translate({write(pose)})">
           <path clip-path={isThumb(finger) ? undefined : `url(#${id}-fronts)`} d={draw(curve)} />
-          {@render nail(curve)}
+          <Nail {curve} />
         </g>
         {#if ridge}<path class="ridge" d="M{x - 8} {y + 17}h16" />{/if}
       </g>
@@ -152,15 +161,6 @@
     {/each}
   </svg>
 </div>
-
-<!-- It holds the letter of the key. -->
-{#snippet nail(curve: Curve)}
-  <path
-    class="nail"
-    transform="translate({write(curve[3])}) rotate({turn(curve)})"
-    d="M-18 11V-3C-18-15-10-21 0-21S18-15 18-3V11Q18 19 10 19H-10Q-18 19-18 11z"
-  />
-{/snippet}
 
 <style>
   div {
@@ -235,6 +235,8 @@
   }
 
   .striking {
+    --nail: var(--strike);
+
     stroke: var(--you);
   }
 
@@ -248,14 +250,5 @@
       stroke: var(--ink);
       stroke-width: 3;
     }
-  }
-
-  .nail {
-    fill: color-mix(in oklab, var(--hand), var(--ground) 70%);
-    stroke: none;
-  }
-
-  .striking .nail {
-    fill: var(--strike);
   }
 </style>

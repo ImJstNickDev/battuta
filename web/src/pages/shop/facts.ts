@@ -3,10 +3,10 @@ import params from "../../../../shared/params.json" with { type: "json" };
 import { inFigures } from "../../app/numbers";
 import { seasonOf } from "../../game/calendar";
 import type { Item, Slot } from "../../game/types";
+import { keyboard } from "../../look/keyboard.svelte";
 import type { Run, Settings } from "../../model";
 import { m } from "../../paraglide/messages";
 import { getLocale } from "../../paraglide/runtime";
-import { keyboard } from "../../look/keyboard.svelte";
 import type { Good, Person } from "./goods";
 import { paceTo } from "./pace";
 

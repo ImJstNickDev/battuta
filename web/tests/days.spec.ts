@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { title } from "./app.ts";
 import { expect, type Installation, PASSWORD, test } from "./installation.ts";
 
 const HOUR = 3_600_000;
@@ -6,7 +7,6 @@ const HOUR = 3_600_000;
 // The browser may run somewhere else than the tests, and here the days have to be the same.
 test.use({ timezoneId: Intl.DateTimeFormat().resolvedOptions().timeZone });
 
-const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const field = (page: Page) => page.getByLabel(/^Type the (text here|falling words)$/);
 /** All that is left to type. */
 const text = (page: Page) =>

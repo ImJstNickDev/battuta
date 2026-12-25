@@ -1,7 +1,7 @@
 <script lang="ts">
+  import { ourName } from "../../app/names";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
-  import { ourName } from "../account/languages";
 
   const { language }: { language: string } = $props();
 </script>

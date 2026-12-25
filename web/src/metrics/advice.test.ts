@@ -4,9 +4,8 @@ import { below, pick, type Random, randomFrom } from "../engine/typist";
 import type { Manner } from "../model";
 import { type Advice, adviceOf } from "./advice";
 import { italian, someSentences } from "./fixtures";
-import { anybody, type Person, practice, slowerAt } from "./people";
+import { anybody, type Person, practice, recentOf, slowerAt } from "./people";
 import { type Numbers, numbersOf } from "./run";
-import { recentOf } from "./times";
 
 /**
  * Simulated weeks for each kind of person. The percentages of docs/research/metrics.md come from

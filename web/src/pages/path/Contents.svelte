@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { curved, named } from "../../app/names";
   import Out from "../../app/Out.svelte";
   import Page from "../../app/Page.svelte";
   import { go } from "../../app/router.svelte";
@@ -11,7 +12,6 @@
   import { app } from "../../state/app.svelte";
   import { leadOf } from "./book";
   import Chapters from "./Chapters.svelte";
-  import { curved, named } from "./items";
 
   /** `it.pinocchio`, as in the places of its pages. */
   const { params }: PageProps = $props();

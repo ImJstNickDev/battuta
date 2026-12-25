@@ -1,8 +1,8 @@
 /** The days of whoever installs it: let somebody in, stop them, close the way they came by, tidy up. */
 import type { Page } from "@playwright/test";
+import { title } from "./app.ts";
 import { expect, PASSWORD, test } from "./installation.ts";
 
-const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const part = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name });
 

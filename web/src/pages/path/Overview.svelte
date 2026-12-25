@@ -1,15 +1,16 @@
 <script lang="ts">
+  import { named } from "../../app/names";
   import Page from "../../app/Page.svelte";
   import type { Section, Unit } from "../../learn/types";
   import Disc from "../../look/Disc.svelte";
-  import Stars from "../../look/Stars.svelte";
   import { keyboard } from "../../look/keyboard.svelte";
+  import Stars from "../../look/Stars.svelte";
   import TextButton from "../../look/TextButton.svelte";
   import Upright from "../../look/Upright.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import Flight from "./Flight.svelte";
-  import { named, starsIn, widest } from "./items";
+  import { starsIn, widest } from "./items";
   import Known from "./Known.svelte";
   import { familiesOf } from "./place";
 

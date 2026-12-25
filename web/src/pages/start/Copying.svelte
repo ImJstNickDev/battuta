@@ -2,27 +2,22 @@
   import { begin, type Typed } from "../../engine/session";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
-  import { TextPage } from "../lesson/text";
-  import You from "../lesson/You.svelte";
+  import Lines from "../lesson/Lines.svelte";
+  import { type Sheets, TextPage } from "../lesson/text";
 
   const { text, ondone }: { text: string; ondone: (typed: Typed) => void } = $props();
 
   let field: HTMLTextAreaElement;
   let frame: HTMLElement;
-  let later: HTMLElement;
-  let lit: HTMLElement;
-  let typed: HTMLElement;
-  let gap: HTMLElement;
-  let jumps: SVGElement;
-  let ball = $state<HTMLElement>();
+  let parts = $state.raw<Sheets>();
 
   /** Mistakes do not stop anybody here: it is about how somebody types already. */
   $effect(() => {
-    if (!ball) return;
+    if (!parts) return;
     const session = begin(field, {
       lines: [text],
       manner: "flow",
-      page: new TextPage({ frame, later, lit, typed, ball, gap, jumps }, [text]),
+      page: new TextPage({ frame, ...parts }, [text]),
       fresh: new Set(),
       patience: Number.POSITIVE_INFINITY,
       onneed() {},
@@ -35,14 +30,7 @@
 
 <!-- A text as in a lesson, with nothing around it. -->
 <div class="reading" bind:this={frame}>
-  <div class="rows" lang={app.settings.language} aria-hidden="true">
-    <div class="window next"><div class="sheet" bind:this={later}></div></div>
-    <div class="window light"><div class="sheet" bind:this={lit}></div></div>
-    <div class="window dark"><div class="sheet" bind:this={typed}></div></div>
-    <i class="gap" bind:this={gap}></i>
-    <svg class="jumps" bind:this={jumps}></svg>
-    <You bind:ball />
-  </div>
+  <Lines bind:parts language={app.settings.language} />
   <p class="unseen" id="line" lang={app.settings.language}>{text}</p>
   <textarea
     aria-label={m.start_line_here()}
@@ -80,111 +68,6 @@
     }
   }
 
-  .rows {
-    position: relative;
-    height: calc(var(--strip) / 2 + (var(--ahead) + 0.5) * var(--row));
-  }
-
-  .window {
-    position: absolute;
-    inset: 0;
-    line-height: var(--row);
-  }
-
-  .sheet {
-    position: relative;
-    margin-top: calc((var(--strip) - var(--row)) / 2);
-    white-space: pre-wrap;
-    transition: transform 160ms ease-out;
-  }
-
-  .sheet > :global(p) {
-    text-wrap: balance;
-  }
-
-  .next {
-    clip-path: inset(var(--strip) -100vw 0);
-  }
-
-  .light,
-  .dark {
-    bottom: auto;
-    height: var(--strip);
-    clip-path: inset(0 -100vw);
-  }
-
-  .light::before,
-  .dark::before {
-    position: absolute;
-    inset: 0 -100vw;
-    background: var(--strike);
-    content: "";
-  }
-
-  .light {
-    color: var(--on-strike);
-  }
-
-  .dark {
-    color: var(--on-done);
-  }
-
-  .dark::before {
-    background: var(--done);
-  }
-
-  .light :global(.now) {
-    color: var(--you-on-strike);
-  }
-
-  .light :global(.wrong) {
-    color: var(--wrong-on-strike);
-  }
-
-  .dark :global(.wrong) {
-    color: var(--wrong);
-  }
-
-  .sheet :global(:is(.wrong, .slipped)) {
-    text-decoration: underline 0.1em;
-    text-underline-offset: 0.2em;
-    text-decoration-skip-ink: none;
-  }
-
-  .dark :global(.slipped) {
-    text-decoration-color: var(--wrong);
-  }
-
-  .gap {
-    position: absolute;
-    top: calc(1.26 * var(--type));
-    left: -0.2em;
-    width: 0.4em;
-    height: 0.12em;
-    visibility: hidden;
-    background: var(--you-on-strike);
-  }
-
-  .gap:global(.here) {
-    visibility: visible;
-  }
-
-  .jumps {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 1px;
-    overflow: visible;
-    fill: none;
-    stroke: var(--done);
-    stroke-width: calc(0.125 * var(--type));
-  }
-
-  .jumps :global(:is(g:not(.on), .stumbled)) {
-    visibility: hidden;
-  }
-
   textarea {
     position: absolute;
     inset: 0;
@@ -209,15 +92,5 @@
 
   textarea:focus + .lost {
     visibility: hidden;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .sheet {
-      transition: none;
-    }
-
-    .jumps {
-      display: none;
-    }
   }
 </style>

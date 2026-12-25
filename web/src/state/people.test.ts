@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
+import { scoreOf } from "../engine/replay";
 import { dayOf } from "../game/calendar";
 import { streakOf } from "../game/streak";
 import { loadCourse, loadLayout } from "../learn/content";
 import { courseFor } from "../learn/keyboard";
 import { pathOf } from "../learn/path";
-import { scoreOf } from "../engine/replay";
 import { PEOPLE, storeOf } from "./people";
 
 const NOW = new Date(2026, 11, 25, 12).getTime();

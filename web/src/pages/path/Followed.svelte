@@ -4,11 +4,11 @@
 </script>
 
 <script lang="ts">
+  import { named } from "../../app/names";
   import type { Course } from "../../learn/types";
   import Upright from "../../look/Upright.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
-  import { named } from "./items";
   import { followed } from "./place";
 
   const { course }: { course: Course } = $props();

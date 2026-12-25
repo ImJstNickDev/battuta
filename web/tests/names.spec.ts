@@ -1,17 +1,18 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, field, lookAround, lookTest as test, textOf, title } from "./app.ts";
 import { ItalianKeyboard } from "./italian-keyboard.ts";
-
-// The path is put behind by hand: only the app during development lets us.
-test.use({ baseURL: process.env["BATTUTA_LOOK_URL"] ?? "" });
 
 const NAMES = readFileSync(
   join(import.meta.dirname, "../../content/languages/it/names.tsv"),
   "utf8",
 ).split("\n");
 
-/** Opens a stop of the Italian path, whatever comes before it. */
+/**
+ * Opens a stop of the Italian path, whatever comes before it: only the app during development lets
+ * us put the path behind by hand.
+ */
 async function openStop(page: Page, unit: string, stop: number): Promise<string> {
   await page.evaluate(
     async ({ start, next }) => {
@@ -26,8 +27,7 @@ async function openStop(page: Page, unit: string, stop: number): Promise<string>
     },
     { start: unit, next: `stop:${unit}.${stop}` },
   );
-  await expect(page.getByLabel("Type the text here")).toBeFocused();
-  return (await page.locator("#text").textContent()) ?? "";
+  return textOf(page);
 }
 
 test("a teacher finds names that everybody knows, and no key alone for two minutes", async ({
@@ -35,9 +35,9 @@ test("a teacher finds names that everybody knows, and no key alone for two minut
   browserName,
 }) => {
   test.skip(browserName !== "chromium", "only Chromium accepts keys of another layout");
-  await page.addInitScript(() => sessionStorage.setItem("battuta:later", "1"));
+  await lookAround(page);
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(title(page)).toBeVisible();
 
   const people = await openStop(page, "it.people", 1);
   const names = people.match(/\p{Lu}\p{L}+/gu) ?? [];
@@ -46,7 +46,7 @@ test("a teacher finds names that everybody knows, and no key alone for two minut
 
   const keyboard = await ItalianKeyboard.connect(page);
   await keyboard.type(people);
-  await expect(page.getByLabel("Type the text here")).toHaveCount(0);
+  await expect(field(page)).toHaveCount(0);
 
   // One finger is not left alone with one key for two minutes.
   const quotes = await openStop(page, "it.quotes", 1);

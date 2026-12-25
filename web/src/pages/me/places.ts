@@ -1,12 +1,10 @@
 /** What a run was, in words. */
+import { named } from "../../app/names";
 import { isCovered } from "../../learn/free";
-import type { Course, Names, Unit } from "../../learn/types";
+import type { Course, Unit } from "../../learn/types";
 import { partsOf, type Run } from "../../model";
 import { m } from "../../paraglide/messages";
-import { getLocale } from "../../paraglide/runtime";
 import { longDay } from "./say";
-
-const nameOf = (names: Names): string => names[getLocale()] ?? names["en"] ?? "";
 
 const others: Readonly<Record<string, () => string>> = {
   start: m.me_place_start,
@@ -36,7 +34,7 @@ function namedBy({ units, sections, branches }: Course, id: string): string | un
   const found = all
     .filter((one) => id === one.id || id.startsWith(`${one.id}.`))
     .toSorted((one, two) => two.id.length - one.id.length)[0];
-  return found && nameOf(found.names);
+  return found && named(found.names);
 }
 
 export function placeName({ place }: Pick<Run, "place">, course: Course | undefined): string {
@@ -49,7 +47,7 @@ export function placeName({ place }: Pick<Run, "place">, course: Course | undefi
   if (kind === "game") return games[rest[0] ?? ""]?.() ?? m.me_kind_games();
   if (kind === "book") {
     const book = course?.branches.find((one) => one.book === rest.slice(0, 2).join("/"));
-    if (book) return nameOf(book.names);
+    if (book) return named(book.names);
   }
   const name = course && namedBy(course, id);
   if (name && kind === "stop") return name;

@@ -10,6 +10,7 @@ import {
   loadNames,
   loadRare,
   loadSentences,
+  sentenceKinds,
 } from "./content";
 import { courseFor } from "./keyboard";
 import { skipOf } from "./path";
@@ -26,19 +27,18 @@ import {
 } from "./pools";
 import { diceOf } from "./random";
 import { Seen } from "./seen";
-import { sentencesIn } from "./sentences";
+import { codeOf, sentencesIn } from "./sentences";
+import { textForTest, textForWeek } from "./standalone";
 import { smallCourse } from "./testing";
-import {
-  codeOf,
-  sentencesOf,
-  textFor,
-  textForRepair,
-  textForTest,
-  textForWeek,
-  type TextRequest,
-} from "./texts";
+import { textFor, textForRepair, type TextRequest } from "./texts";
 import { typable } from "./typable";
 import type { Course, Layout, Stop, Text, Unit } from "./types";
+
+/** Every sentence of a language, with the code that hides it. */
+const sentencesOf = async (language: string) =>
+  (await loadSentences(language, sentenceKinds(language))).map((one) =>
+    Object.assign({ code: codeOf(one.text) }, one),
+  );
 
 const course = smallCourse("it");
 let layout: Layout;

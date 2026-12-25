@@ -15,11 +15,23 @@ import {
 import { hardOfSection, hardOfWeek, isWeekly } from "./hard";
 import { earnedOf, levelOf, walletOf } from "./points";
 import { nameOf, rankOf, ranksOf, STANDINGS } from "./ranks";
-import { ITEMS, obstacleTo, onSale, winsOf } from "./shop";
+import { ITEMS, obstacleTo, winsOf } from "./shop";
 import { pausedYesterday, streakOf } from "./streak";
 
 const TODAY = "2027-01-20";
 const NONE = new Set<string>();
+
+/** What somebody with nothing but points can buy. */
+const onSale = (today: string) =>
+  ITEMS.filter(
+    (item) =>
+      !obstacleTo(
+        item,
+        { earned: 0, spent: 0, balance: Infinity, owned: NONE },
+        streakOf([], [], today),
+        today,
+      ),
+  );
 
 const seasonal = (today: string) =>
   onSale(today)

@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { field, lookAround, title } from "./app.ts";
 import { expect, PASSWORD, test as base } from "./installation.ts";
 import { Versions } from "./versions.ts";
 
@@ -11,7 +12,7 @@ const test = base.extend<{ versions: Versions }>({
     const answer = await context.request.post(`${versions.address}/api/login`, { data });
     expect(answer.ok()).toBe(true);
     // The questions of the first visit have their own tests.
-    await context.addInitScript(() => sessionStorage.setItem("battuta:later", "1"));
+    await lookAround(context);
     await use(versions);
     versions.close();
   },
@@ -19,26 +20,34 @@ const test = base.extend<{ versions: Versions }>({
 // Wide enough for every page of the header.
 test.use({ serviceWorkers: "allow", viewport: { width: 1600, height: 900 } });
 
+/** The files that the worker keeps. */
+const files = (page: Page): Promise<string[]> =>
+  page.evaluate(async () => {
+    const names = await caches.keys();
+    const kept = await Promise.all(names.map(async (name) => (await caches.open(name)).keys()));
+    return kept.flat().map(({ url }) => url);
+  });
+
 /** The worker has taken over, and the coming stops are here. */
-const served = (page: Page) =>
-  expect
-    .poll(
-      () =>
-        page.evaluate(async () => {
-          const kept = await Promise.all(
-            (await caches.keys()).map(async (name) => (await caches.open(name)).keys()),
-          );
-          const { controller } = navigator.serviceWorker;
-          return Boolean(controller) && kept.flat().some(({ url }) => url.includes("/words-rare-"));
-        }),
-      { timeout: 15_000 },
-    )
-    .toBe(true);
+async function served(page: Page): Promise<void> {
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await expect.poll(async () => (await files(page)).join()).toContain("/words-rare-");
+}
+
+/** Bytes that the worker has still to take. It answers one question after the other. */
+const missing = (page: Page): Promise<number> =>
+  page.evaluate(async () => {
+    const { active } = await navigator.serviceWorker.ready;
+    return new Promise<number>((resolve) => {
+      const { port1, port2 } = new MessageChannel();
+      port1.addEventListener("message", ({ data }) => resolve(data.missing));
+      port1.start();
+      active?.postMessage({ kind: "held" }, [port2]);
+    });
+  });
 
 const script = (page: Page) => page.locator("script[src]").first().getAttribute("src");
 const news = (page: Page, text: string) => page.getByRole("banner").getByText(text);
-const title = (page: Page) => page.getByRole("heading", { level: 1 });
-const field = (page: Page) => page.getByLabel("Type the text here");
 
 /** With the space bar. A page that has just come does not listen: a space too many is a habit. */
 const goOn = async (page: Page, to: RegExp): Promise<void> => {
@@ -79,7 +88,7 @@ test("a whole day without a network reaches the server", async ({ context, page,
 
   versions.down = false;
   await context.setOffline(false);
-  await expect(news(evening, "The server is back")).toBeVisible({ timeout: 20_000 });
+  await expect(news(evening, "The server is back")).toBeVisible();
   const facts = await context.request.get(`${versions.address}/api/export`);
   const { runs }: { runs: { place: string }[] } = await facts.json();
   expect(runs.map(({ place }) => place)).toEqual(["stop:en.fj.1", "stop:en.fj.2", "stop:en.fj.3"]);
@@ -92,14 +101,9 @@ test("a book that somebody has begun is here to the last chapter", async ({ page
   await goOn(page, /type\/book/u);
   await expect(field(page)).toBeFocused();
   // Its chapters are the only files named after a number.
-  const chapters = () =>
-    page.evaluate(async () => {
-      const names = await caches.keys();
-      const kept = await Promise.all(names.map(async (name) => (await caches.open(name)).keys()));
-      return new Set(kept.flat().flatMap(({ url }) => /\/assets\/(\d+)-/u.exec(url)?.[1] ?? []))
-        .size;
-    });
-  await expect.poll(chapters, { timeout: 15_000 }).toBe(12);
+  const chapters = async () =>
+    new Set((await files(page)).flatMap((url) => /\/assets\/(\d+)-/u.exec(url)?.[1] ?? [])).size;
+  await expect.poll(chapters).toBe(12);
 
   versions.down = true;
   await page.goto(`${versions.address}/book/en.alice`);
@@ -151,8 +155,8 @@ test("a new version waits for the end of the stop", async ({ page, versions }) =
     await (await serviceWorker.ready).update();
     await taken;
   });
-  // Long enough for a page that wants to change by itself.
-  await page.waitForTimeout(1000);
+  // The page has asked the new worker before: by now it knows that there is a newer app.
+  await missing(page);
   await expect(field(page)).toBeFocused();
   expect(await script(page)).toBe(old);
   const left = (await page.locator("#text").textContent())?.slice(5) ?? "";
@@ -164,7 +168,7 @@ test("a new version waits for the end of the stop", async ({ page, versions }) =
   // Nobody needs the files of the version before any more.
   const versionsHere = () =>
     page.evaluate(async () => (await caches.keys()).filter((name) => name.startsWith("files-")));
-  await expect.poll(versionsHere, { timeout: 15_000 }).toEqual(["files-next"]);
+  await expect.poll(versionsHere).toEqual(["files-next"]);
 });
 
 test("a page left open finds the parts of the new version", async ({ page, versions }) => {
@@ -212,7 +216,7 @@ test("a reminder arrives with the words of the page", async ({
   await expect.poll(shown).toEqual(["One stop: One minute"]);
   // Whoever comes back has no use for it.
   await page.reload();
-  await expect.poll(shown, { timeout: 15_000 }).toEqual([]);
+  await expect.poll(shown).toEqual([]);
 });
 
 test("a reminder comes only at the hour that somebody chooses", async ({
@@ -283,21 +287,7 @@ test("the installed app has every page without a network", async ({ page, versio
       ask(query === "(display-mode: standalone)" ? "(min-width: 0px)" : query);
   });
   await page.goto(versions.address);
-  await expect
-    .poll(
-      () =>
-        page.evaluate(async () => {
-          const { active } = await navigator.serviceWorker.ready;
-          return new Promise((resolve) => {
-            const { port1, port2 } = new MessageChannel();
-            port1.addEventListener("message", ({ data }) => resolve(data.missing));
-            port1.start();
-            active?.postMessage({ kind: "held" }, [port2]);
-          });
-        }),
-      { timeout: 40_000 },
-    )
-    .toBe(0);
+  await expect.poll(() => missing(page), { timeout: 40_000 }).toBe(0);
   versions.down = true;
   await page.getByRole("link", { name: "Shop" }).click();
   await expect(title(page)).not.toHaveText("There was an error");
@@ -306,8 +296,8 @@ test("the installed app has every page without a network", async ({ page, versio
 
 test("every part of the app can be kept at once", async ({ page, versions }) => {
   await page.goto(`${versions.address}/settings/data`);
-  await page.getByRole("button", { name: "Download the rest" }).click({ timeout: 15_000 });
-  await expect(page.getByText("Everything is downloaded")).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Download the rest" }).click();
+  await expect(page.getByText("Everything is downloaded")).toBeVisible();
   await expect(page.getByRole("button", { name: "Keep only what is needed" })).toBeFocused();
   versions.down = true;
   await page.getByRole("link", { name: "Speed" }).click();

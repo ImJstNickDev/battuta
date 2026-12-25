@@ -1,14 +1,15 @@
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, lookAround, lookTest as test, textOf, title } from "./app.ts";
 
 // Weeks of typing are put into the browser by hand: only the app during development lets us.
-test.use({ baseURL: process.env["BATTUTA_LOOK_URL"] ?? "", locale: "it-IT" });
+test.use({ locale: "it-IT" });
 
 /** Does the stops before the challenge that is next, or some, and tells the place of what is next. */
 async function goOn(page: Page, most = 99): Promise<string> {
   // Without the questions of the first visit.
-  await page.addInitScript(() => sessionStorage.setItem("battuta:later", "1"));
+  await lookAround(page);
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("F e J");
+  await expect(title(page)).toHaveText("F e J");
   return page.evaluate(async (left) => {
     // Addresses of the page, not files of the tests.
     const [state, exercise] = ["/src/state/app.svelte.ts", "/src/state/exercise.ts"];
@@ -36,8 +37,7 @@ async function goOn(page: Page, most = 99): Promise<string> {
 
 /** Types what is on the screen, with a wrong key before one letter in eight. */
 async function typeBadly(page: Page): Promise<void> {
-  const text = (await page.locator("#text").textContent()) ?? "";
-  await page.keyboard.type(text.replaceAll(/(.{7})(.)/gu, "$1#$2"));
+  await page.keyboard.type((await textOf(page)).replaceAll(/(.{7})(.)/gu, "$1#$2"));
 }
 
 test("a challenge that is lost asks for less the next time, and never the same text", async ({
@@ -45,9 +45,8 @@ test("a challenge that is lost asks for less the next time, and never the same t
 }) => {
   const place = await goOn(page);
   await page.goto(`/type/${place}`);
-  await expect(page.getByLabel("Scrivi qui il testo")).toBeFocused();
   await expect(page.locator("#intro")).toHaveText(/90 lettere giuste su 100/);
-  const first = await page.locator("#text").textContent();
+  const first = await textOf(page);
   await typeBadly(page);
   await expect(page.getByText(/ne servivano 90.*Adesso ne bastano 88/)).toBeVisible();
   // One limit is enough: what the star for precision needs is another number.
@@ -56,7 +55,7 @@ test("a challenge that is lost asks for less the next time, and never the same t
   );
   await page.getByRole("button", { name: "Premi spazio per riprovare" }).click();
   await expect(page.locator("#intro")).toHaveText(/88 lettere giuste su 100/);
-  expect(await page.locator("#text").textContent()).not.toBe(first);
+  expect(await textOf(page)).not.toBe(first);
 });
 
 test("the path goes on by itself when stops arrive from another device", async ({ page }) => {

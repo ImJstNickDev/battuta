@@ -34,6 +34,7 @@ export default defineConfig({
     include: ["src/**/*.test.ts"],
     // A busy computer is no reason to fail.
     testTimeout: 30_000,
+    expect: { poll: { timeout: 10_000 } },
     // For the tests of what remembers: on a server, runes do not.
     alias: { "vitest-environment-client": `${import.meta.dirname}/src/state/client.ts` },
   },

@@ -1,7 +1,7 @@
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, LOOK, lookTest as test, noServer } from "./app.ts";
 
 // Somebody with a past, and with points: only the app during development knows them.
-test.use({ baseURL: process.env["BATTUTA_LOOK_URL"] ?? "" });
 
 const step = (page: Page) => page.locator(".stand .now");
 const name = (page: Page) => step(page).getByRole("heading");
@@ -112,10 +112,11 @@ test("a pause goes to the others, and the next one is for sale", async ({ page }
 
 test("a finger tries what it touches", async ({ browser }) => {
   const context = await browser.newContext({
-    baseURL: process.env["BATTUTA_LOOK_URL"] ?? "",
+    baseURL: LOOK,
     hasTouch: true,
     viewport: { width: 390, height: 844 },
   });
+  await noServer(context);
   const page = await context.newPage();
   await open(page, "Balls");
   await expect(name(page)).toHaveText("Standard");

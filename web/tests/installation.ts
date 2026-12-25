@@ -4,13 +4,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  type Browser,
-  type BrowserContextOptions,
-  expect,
-  type Page,
-  test as base,
-} from "@playwright/test";
+import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
+import { expect, test as base } from "./app.ts";
 
 /** Playwright builds it before the tests, unless they look at a container. */
 const SERVER = join(import.meta.dirname, "../../target/debug/battuta");

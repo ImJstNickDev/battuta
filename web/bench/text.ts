@@ -7,8 +7,4 @@ const SENTENCES = [
   "La façade è vecchia, ma Zoe, Kurt, Wanda, Yuri, Jacopo, Quinto e Xenia vivono lì da anni.",
 ];
 
-export function benchText(length: number): string {
-  let text = "";
-  while (text.length < length) text += `${SENTENCES.join(" ")} `;
-  return text.slice(0, length).trimEnd();
-}
+export const TEXT = SENTENCES.join(" ").slice(0, 300).trimEnd();

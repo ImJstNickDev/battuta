@@ -1,19 +1,19 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
+  import { named, ourName } from "../../app/names";
   import Page from "../../app/Page.svelte";
   import { go } from "../../app/router.svelte";
   import { daysBetween } from "../../game/calendar";
   import { nameOf, rankOf, speedOf, STANDINGS } from "../../game/ranks";
   import Emblem from "../../look/Emblem.svelte";
+  import { keyboard } from "../../look/keyboard.svelte";
   import SpaceBar from "../../look/SpaceBar.svelte";
   import TextButton from "../../look/TextButton.svelte";
   import Upright from "../../look/Upright.svelte";
   import { LETTERS_IN_A_WORD } from "../../model";
   import { m } from "../../paraglide/messages";
-  import { getLocale } from "../../paraglide/runtime";
   import { app } from "../../state/app.svelte";
   import { tests } from "../../state/tests.svelte";
-  import { keyboard } from "../../look/keyboard.svelte";
   import Climb from "./Climb.svelte";
   import Goal from "./Goal.svelte";
   import { hourOf, inWords, likely, pastOf, rulesOf, typical, validOf } from "./speeds";
@@ -56,10 +56,9 @@
       ({ language, layout }) => language !== settings.language || layout !== settings.layout,
     );
     if (!others) return "";
-    const locale = getLocale();
     return m.ranks_pair({
-      language: new Intl.DisplayNames(locale, { type: "language" }).of(settings.language) ?? "",
-      layout: app.layout?.name[locale] ?? app.layout?.name["en"] ?? settings.layout,
+      language: ourName(settings.language),
+      layout: app.layout ? named(app.layout.name) : settings.layout,
     });
   });
 

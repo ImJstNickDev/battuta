@@ -2,11 +2,10 @@ import { expect, it } from "vitest";
 import { scoreOf } from "../engine/replay";
 import { randomFrom } from "../engine/typist";
 import { italian, someSentences } from "./fixtures";
-import { anybody, type Person, practice, slowerAt } from "./people";
-import { type Numbers, numbersOf, type Sort } from "./run";
-import { sumsOf } from "./sums";
-import { chanceBelow, isSlowWord, recentOf, slowPairs, timesOf } from "./times";
 import { keysMet } from "./keys";
+import { anybody, type Person, practice, recentOf, slowerAt } from "./people";
+import { type Numbers, numbersOf, type Sort } from "./run";
+import { chanceBelow, isSlowWord, slowPairs, timesOf } from "./times";
 import {
   alongOf,
   costOf,
@@ -82,20 +81,6 @@ it("tells a slow letter from a slow pair", () => {
   expect(pair.letters.find((one) => one.letter === "c")?.everywhere).toBeLessThan(0.5);
 });
 
-it("adds up: months give the same answers as their runs", () => {
-  const runs = week(5, (one) => slowerAt(one, 1.9, (pair) => pair === "er"));
-  const months = sumsOf(runs);
-  expect(months).toHaveLength(1);
-  const [one, other] = [lostTime(runs), lostTime(months)];
-  expect(other?.starts).toBeCloseTo(one?.starts ?? 0, 6);
-  expect(other?.mistakes).toBeCloseTo(one?.mistakes ?? 0, 6);
-  expect(mistakesOf(months, italian)).toEqual(mistakesOf(runs, italian));
-  const [exact, summed] = [timesOf(runs, italian), timesOf(months, italian)];
-  expect(summed.pairs[0]?.pair).toBe(exact.pairs[0]?.pair);
-  expect(summed.pairs[0]?.times).toBeCloseTo(exact.pairs[0]?.times ?? 0, 1);
-  expect(sumsOf(months)[0]).toMatchObject({ typed: months[0]?.typed, lost: months[0]?.lost });
-});
-
 it("does not count the minutes of runs that cannot say where time goes", () => {
   const runs = week(5, (one) => one);
   // A page of digits has no letter inside a word, so it has no pace.
@@ -103,9 +88,9 @@ it("does not count the minutes of runs that cannot say where time goes", () => {
     const { lost, ...digits } = one;
     return lost ? Object.assign(digits, { pace: 0, pairs: [], spread: [0, 0, 0] as const }) : one;
   });
-  const months = sumsOf([...runs, ...bare]);
-  expect(lostTime(months)?.mistakes).toBeCloseTo(lostTime(runs)?.mistakes ?? 0, 6);
-  expect(rhythmOf(months)?.overlap).toBe(rhythmOf(runs)?.overlap);
+  const all = [...runs, ...bare];
+  expect(lostTime(all)?.mistakes).toBeCloseTo(lostTime(runs)?.mistakes ?? 0, 6);
+  expect(rhythmOf(all)?.overlap).toBe(rhythmOf(runs)?.overlap);
   expect(timesOf([], italian)).toMatchObject({ pace: 0, pairs: [], measured: 0 });
 });
 
@@ -226,7 +211,6 @@ it("says what a mistake takes away", () => {
   const one = numbersOf({ ...own, glue: " ", manner: "stop", score }, "text", strokes);
   const runs = Array.from({ length: 20 }, () => one);
   expect(costOf(runs)).toEqual({ ms: 1000, letters: 10 });
-  expect(costOf(sumsOf(runs))?.ms).toBeCloseTo(1000, 6);
   expect(costOf(runs.slice(1))).toBeUndefined();
 });
 

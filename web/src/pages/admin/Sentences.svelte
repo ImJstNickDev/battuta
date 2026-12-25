@@ -1,13 +1,13 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { hideSentence } from "../../api/client";
+  import { ownName } from "../../app/names";
   import { inFigures } from "../../app/numbers";
   import { LANGUAGES, loadHideable, loadSources } from "../../learn/content";
   import Choice from "../../look/Choice.svelte";
   import Field from "../../look/Field.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
-  import { ownName } from "../account/languages";
   import { Asking } from "./asking.svelte";
   import { chaptersOf, find, type Line, linesOf } from "./book";
   import Frame from "./Frame.svelte";

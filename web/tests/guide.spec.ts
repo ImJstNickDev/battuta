@@ -1,9 +1,7 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, lookTest as test } from "./app.ts";
 
-// The guides send people to pages that only the app during development has.
-test.use({ baseURL: process.env["BATTUTA_LOOK_URL"] ?? "" });
-
+/** The guides send people to pages that only the app during development has. */
 const addresses = new Set(
   ["CONTRIBUTING.md", "DESIGN.md", "docs/translate.md"].flatMap((path) =>
     Array.from(

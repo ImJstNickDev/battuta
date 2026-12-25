@@ -1,5 +1,6 @@
 /** The same person on two computers, with the real store of the browser and the real server. */
 import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { field, lookAround, noServer } from "./app.ts";
 import { expect, PASSWORD, test } from "./installation.ts";
 import { Versions } from "./versions.ts";
 
@@ -9,13 +10,12 @@ async function computer(browser: Browser, address: string, later = true): Promis
   const answer = await context.request.post(`${address}/api/login`, { data });
   expect(answer.ok()).toBe(true);
   // The questions of the first visit have their own tests.
-  if (later) await context.addInitScript(() => sessionStorage.setItem("battuta:later", "1"));
+  if (later) await lookAround(context);
   return context;
 }
 
 const points = (page: Page) => page.locator("header .person").textContent();
 const news = (page: Page) => page.locator("header .news");
-const field = (page: Page) => page.getByLabel("Type the text here");
 
 async function start(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Press space to start" }).click();
@@ -55,7 +55,7 @@ test("two computers and an old backup lose nothing, and count nothing twice", as
   const old = installation.backup();
 
   // One loses its network. They type the same stop, and choose different settings.
-  await away.route("**/api/**", (route) => route.abort());
+  await noServer(away);
   await there.reload();
   await expect(news(there)).toContainText("The server isn’t answering");
   await type(there);
@@ -63,7 +63,7 @@ test("two computers and an old backup lose nothing, and count nothing twice", as
   await type(here);
   await expect.poll(async () => (await facts()).runs.length).toBe(2);
 
-  await away.unroute("**/api/**");
+  await away.unrouteAll();
   await there.reload();
   await expect.poll(async () => (await facts()).runs.length).toBe(3);
   await here.reload();

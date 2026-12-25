@@ -8,6 +8,7 @@
   import { handsIn } from "../fingers";
   import { SAME } from "../heads";
   import { count, keyName } from "../say";
+  import Beam from "./Beam.svelte";
 
   const { keys, layout }: { keys: Keys; layout: Layout } = $props();
 
@@ -172,7 +173,7 @@
     {#snippet row({ name: side, times })}
       <h3>{side}</h3>
       {#if times}
-        <span class="beam" aria-hidden="true" style:--share={1 / times / most}></span>
+        <Beam share={1 / times / most} />
         <p>{paceWords(times)}</p>
       {:else}
         <p>{m.me_few()}</p>
@@ -264,15 +265,6 @@
 
   h3 {
     margin: 0;
-  }
-
-  .beam {
-    display: block;
-    width: calc((100% - 1rem) * var(--share));
-    height: 1.25rem;
-    margin: 0.375rem 0 0.375rem 0.5rem;
-    background: var(--done);
-    transform: skewX(var(--lean));
   }
 
   @media (max-width: 600px) {
