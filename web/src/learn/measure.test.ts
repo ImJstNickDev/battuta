@@ -67,9 +67,12 @@ it("says what each run is good for", () => {
   // Rare words are harder than a page.
   expect(measured.some(({ source }) => source?.startsWith("words:"))).toBe(false);
   // The game gives the time.
-  expect(sort(stop("it.fj", "echo"))).toBe("paced");
-  expect(sort(stop("it.fj", "rain"))).toBe("paced");
+  const words = { taken: 8, all: 10 };
+  expect(sort({ ...stop("it.fj", "echo"), score: { ...score, words } })).toBe("paced");
   expect(sort(at("game:letters"))).toBe("paced");
+  // The course has changed since: there was a game here, and there were words.
+  expect(sort({ ...stop("it.common-100", "words"), score: { ...score, words } })).toBe("paced");
+  expect(sort(stop("it.fj", "rain"))).toBe("practice");
 });
 
 it("has texts to compare in every language", () => {

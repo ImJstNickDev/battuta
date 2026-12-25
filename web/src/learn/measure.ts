@@ -32,8 +32,6 @@ export function handOn(layout: Layout, onPad = false): Hand {
 
 /** Where the text is real language, whoever chose it. */
 const FREE = new Set(["test", "exam", "text", "book", "duel", "race"]);
-/** The game sets the time, or the memory does. */
-const PACED = new Set(["rain", "echo", "beat"]);
 /** Units about doubled letters, or one hand, are made of harder words than a page is. */
 const ORDINARY = /^(?:words:\d|sentences:|file:)/u;
 
@@ -58,6 +56,8 @@ export function sortIn(course: Course): (run: Pick<Run, "place" | "glue" | "scor
   const stops = new Map<string, ReturnType<typeof findStop>>();
   return ({ place, glue, score }) => {
     const [where = ""] = place.split(":");
+    // The game sets the time, or the memory does. A run says it by itself, with the words that it
+    // counted: its stop may be another one by now, because the course changes.
     if (score.words || glue === "" || where === "game") return "paced";
     if (isLook(place)) return "practice";
     if (FREE.has(where)) return glue === " " ? "text" : "practice";
@@ -65,7 +65,6 @@ export function sortIn(course: Course): (run: Pick<Run, "place" | "glue" | "scor
     const found = stops.get(place);
     if (!found) return "practice";
     const { stop, unit } = found;
-    if (PACED.has(stop.kind)) return "paced";
     const language =
       (path.has(unit.id) || asOnThePath(unit)) &&
       ORDINARY.test(unit.source ?? "") &&

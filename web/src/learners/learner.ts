@@ -303,9 +303,11 @@ export async function live(
       pause: stop.kind === "echo" ? 500 : 0,
       ...(sprint && { limit: stop.minutes * 60_000 }),
     });
-    const all = text.lines.length;
-    const taken = text.lines.filter(() => random() < 0.94).length;
-    const run = save(place, text, strokes, stop.kind === "rain" ? { words: { all, taken } } : {});
+    // What a game counts: letters on the beat, or words.
+    const counted = stop.kind === "beat" ? Array.from(text.lines.join("")) : text.lines;
+    const taken = counted.filter(() => random() < 0.94).length;
+    const game = ["rain", "echo", "beat"].includes(stop.kind);
+    const run = save(place, text, strokes, game ? { words: { all: counted.length, taken } } : {});
     typed.push({ run, text, unit, stop });
   }
 

@@ -28,7 +28,8 @@ export function kindIn(course: Course): (run: Run) => Kind {
     if (sortOf(run) === "paced") return "games";
     if (testAt(place)?.of === "words") return "words";
     const found = findStop(course, place);
-    if (!found) return place.startsWith("pairs:") ? "keys" : "text";
+    // A stop that the course does not have any more was an exercise like the others.
+    if (!found) return /^(?:pairs|stop):/u.test(place) ? "keys" : "text";
     const { stop, unit } = found;
     if (stop.kind === "words") return "words";
     const language = unit.kind === "sentences" || unit.kind === "texts";
