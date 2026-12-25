@@ -10,6 +10,7 @@
     "types": "svelte-check --fail-on-warnings",
     "test": "vitest run",
     "stories": "vitest run src/store/stories.test.ts",
+    "learners": "vitest run src/learners/learners.test.ts --disable-console-intercept",
     "translations": "inlang check --project ./project.inlang",
     "e2e": "playwright test",
     "bench": "node bench/run.ts",

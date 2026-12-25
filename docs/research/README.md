@@ -9,6 +9,7 @@ Battuta makes claims about learning, latency, typing metrics and design. These p
 | [learning](learning.md) | How do people learn to touch-type, and what does not help? |
 | [metrics](metrics.md) | Which typing metrics are signal and which are noise? |
 | [content](content.md) | Which words, sentences and keyboards can we use, and in which order come the letters? |
+| [course](course.md) | What do a thousand made-up people meet on the path? |
 | [latency](latency.md) | What stands between a key press and the screen? |
 | [frontend](frontend.md) | Which tools keep the web app small? |
 | [backend](backend.md) | How do we store and sync the data on a small server? |

@@ -32,8 +32,9 @@ import {
 } from "./pools";
 import { braid, chain, type Dice, diceOf, forever, hash, once, shuffled } from "./random";
 import { lettersOf, type TextRecord } from "./records";
+import { Seen } from "./seen";
 import { codeOf, sentencesIn } from "./sentences";
-import { madeOf, typable } from "./typable";
+import { madeOf, spelt, typable } from "./typable";
 import type { Course, Layout, Stop, StopKind, Text, Unit } from "./types";
 
 export { codeOf } from "./sentences";
@@ -51,12 +52,15 @@ export interface TextRequest {
   readonly hidden: ReadonlySet<string>;
   /** Pairs of letters that take this person longer than the others, the worst first. */
   readonly slow: readonly string[];
+  /** What they have typed already, to begin with what is new. */
+  readonly seen?: Seen;
 }
 
 /** What a recipe works with. */
 interface Kitchen extends Reader {
   readonly course: Course;
   readonly stop: Stop;
+  readonly seen: Seen;
   readonly seed: number;
   readonly letters: number;
   readonly handOf: HandOf;
@@ -67,6 +71,11 @@ interface Kitchen extends Reader {
 
 /** Gives the items of a text for each attempt, or a text that is ready. */
 type Recipe = (dice: Dice) => Generator<Item>;
+
+/** Stops that want whole lines of a file, and not only its words. */
+const WHOLE: ReadonlySet<StopKind> = new Set(["sentences", "text", "challenge", "hard", "mix"]);
+const READ: ReadonlySet<StopKind> = new Set(["sentences", "text"]);
+const WORDS: ReadonlySet<StopKind> = new Set(["words"]);
 
 /** Letters that even the slowest get. */
 const FEWEST = 40;
@@ -94,7 +103,7 @@ export async function textFor(request: TextRequest): Promise<Text> {
 }
 
 function kitchenFor(request: TextRequest): Kitchen {
-  const { course, unit, stop, layout, usual, seed, hidden, slow } = request;
+  const { course, unit, stop, layout, usual, seed, hidden, slow, seen = new Seen() } = request;
   const keyboard = typable(layout);
   const allowed = common(unit.known, keyboard);
   const fingerOn = fingersOn(layout);
@@ -104,6 +113,7 @@ function kitchenFor(request: TextRequest): Kitchen {
     course,
     unit: { ...unit, keys },
     stop,
+    seen,
     layout,
     allowed,
     keyboard,
@@ -311,6 +321,8 @@ const isFile = ({ source }: Unit) => source?.startsWith("file:") ?? false;
 /** An earlier unit, without the keys of this one. Nothing before the first. */
 function beforeThis(kitchen: Kitchen): Kitchen | undefined {
   const { course, unit, stop, seed, allowed } = kitchen;
+  // A review that no recipe has, because something went wrong here: it is about this unit.
+  if (!unit.stops.some(({ id }) => id === stop.id)) return isFile(unit) ? kitchen : undefined;
   const branch = course.branches.find(({ id }) => id === unit.group)?.units ?? [];
   const at = branch.findIndex(({ id }) => id === unit.id);
   const list = at > 0 ? branch.slice(0, at) : course.units;
@@ -340,35 +352,35 @@ function review(kitchen: Kitchen): Promise<Recipe> {
 }
 
 async function words(kitchen: Kitchen): Promise<Recipe> {
-  const { main, rest } = await wordPool(kitchen, diceOf(kitchen.stop.id));
+  const { unit, stop, letters } = kitchen;
+  const { main, rest } = await wordPool(kitchen, diceOf(stop.id));
   if (main.length + rest.length < 3) return groupsOf(kitchen);
-  const mine = slowFirst(kitchen, reserved(kitchen, main, 60));
+  const own = reserved(kitchen, main, 60);
+  // "The 300 words that come after": all of them, before any comes back.
+  const all = /^words:\d/u.test(unit.source ?? "");
+  const apart = Math.ceil((0.8 * letters) / averageOf(own));
+  const mine = slowFirst(
+    kitchen,
+    all ? startingIn(kitchen, shuffled(diceOf(unit.id), own), apart, WORDS) : own,
+  );
   const others = slowFirst(kitchen, rest);
   // With few words of its own, a unit would repeat them too often.
   const share = main.length < 3 ? 0.15 : Math.min(0.8, 0.3 + main.length / 40);
   return (dice) =>
-    braid(dice, [share, wordsOutOf(dice, mine)], [1 - share, wordsOutOf(dice, others)]);
+    braid(dice, [share, wordsOutOf(dice, mine, all)], [1 - share, wordsOutOf(dice, others)]);
 }
 
 async function sentences(kitchen: Kitchen): Promise<Recipe> {
-  const { unit, stop, seed, letters, slow } = kitchen;
+  const { unit, stop, seed, letters, seen } = kitchen;
   const { main, rest } = await sentencePool(kitchen, diceOf(`${stop.id} ${seed}`));
   if (main.length + rest.length < 4) return words(kitchen);
-  const mine = shuffled(diceOf(unit.id), reserved(kitchen, main.filter(standsAlone), 24));
-  // Each stop has a part of the list for itself, so that one does not repeat what another said.
-  const part = Math.ceil(letters / 20) + 16;
-  const from = startIn(kitchen, mine.length, part);
-  const mineNow = [...mine.slice(from), ...mine.slice(0, from)].slice(
-    0,
-    slow.length > 0 ? part * 2 : part,
-  );
+  const apart = Math.ceil(letters / averageOf(main)) + 1;
+  const deck = reserved(kitchen, main.filter(standsAlone), 24, "sentences");
+  const mine = seen.freshest(startingIn(kitchen, deck, apart, READ), String);
   const more = await words(kitchen);
   return (dice) =>
     chain(
-      // A short text is one sentence or two: chance alone would soon bring back the same.
-      slow.length > 0 ? [] : mineNow.slice(0, 1),
-      sentencesOutOf(dice, kitchen, mineNow),
-      once(dice, mine),
+      sentencesOutOf(dice, kitchen, mine, apart),
       // Words with the new keys are worth more than sentences without them.
       once(dice, unit.keys.length > 0 ? [] : rest),
       once(dice, main),
@@ -376,20 +388,49 @@ async function sentences(kitchen: Kitchen): Promise<Recipe> {
     );
 }
 
+const averageOf = (texts: readonly string[]) =>
+  texts.reduce((sum, { length }) => sum + length + 1, 0) / Math.max(texts.length, 1);
+
+/** Every sentence once: the `first` ones in any order, then the others as they come. */
+function sentencesOutOf(
+  dice: Dice,
+  reader: Reader,
+  items: readonly string[],
+  first: number,
+): Generator<Item> {
+  const inOrder = (all: readonly string[]) =>
+    chain(once(dice, all.slice(0, first)), all.slice(first));
+  const pool = densest(reader, items);
+  const share = pool.main.length > first ? 0.75 : slowShare(pool);
+  return braid(dice, [share, inOrder(pool.main)], [1 - share, inOrder(pool.rest)]);
+}
+
 /**
- * Where a stop starts in a list, `apart` items after the stop before it. Every time that it is
- * typed it goes on from there, and meets all the others before it comes back to the first.
+ * A list from where a stop starts in it, `apart` items after the stop before it that `takes` from
+ * the same list. Every time that it is typed it goes on from there, and meets all the others
+ * before it comes back to the first.
  */
-function startIn({ unit, stop, seed }: Kitchen, length: number, apart = 1): number {
-  if (length < 2) return 0;
+function startingIn<One>(
+  { unit, stop, seed }: Kitchen,
+  items: readonly One[],
+  apart: number,
+  takes: ReadonlySet<StopKind>,
+): One[] {
+  if (items.length < 2) return [...items];
+  // A challenge has a third of the list for itself.
+  const sharing = unit.stops.filter(
+    ({ kind }) =>
+      kind === stop.kind || (takes.has(kind) && kind !== "challenge" && stop.kind !== "challenge"),
+  );
   const place = Math.max(
     0,
-    unit.stops.findIndex(({ id }) => id === stop.id),
+    sharing.findIndex(({ id }) => id === stop.id),
   );
   // With a common divisor it would come back too soon, or never move.
-  let step = unit.stops.length * apart;
-  while (divisor(step, length) > 1) step++;
-  return (place * apart + seed * step) % length;
+  let step = Math.max(sharing.length, 1) * apart;
+  while (divisor(step, items.length) > 1) step++;
+  const start = (place * apart + seed * step) % items.length;
+  return [...items.slice(start), ...items.slice(0, start)];
 }
 
 const divisor = (a: number, b: number): number => (b === 0 ? a : divisor(b, a % b));
@@ -438,7 +479,7 @@ async function hard(kitchen: Kitchen): Promise<Recipe> {
   if (long.length + short.length < 4) return groupsOf(kitchen);
   return (dice) =>
     chain(
-      sentencesOutOf(dice, kitchen, long),
+      sentencesOutOf(dice, kitchen, kitchen.seen.freshest(long, String), 20),
       wordsOutOf(dice, slowFirst(kitchen, short.length > 0 ? short : long)),
     );
 }
@@ -460,46 +501,63 @@ function groupsOf(kitchen: Kitchen): Recipe {
 /* How items are chosen */
 
 /**
- * The challenge asks what the other stops of its unit have not shown: a third of the items is
- * kept for it, always the same third, when at least `least` remain on its side.
+ * The challenge asks what the other stops have not shown: a third of the items is kept for it,
+ * always the same third of a `shelf`, when at least `least` remain on its side.
  */
 function reserved(
   { stop, unit }: Pick<Kitchen, "stop" | "unit">,
   items: readonly string[],
   least: number,
+  shelf = unit.id,
 ): readonly string[] {
   if (items.length < least * 3.5) return items;
   const forChallenge = stop.kind === "challenge";
-  return items.filter((item) => (hash(`${unit.id} ${item}`) % 3 === 0) === forChallenge);
+  return items.filter((item) => (hash(`${shelf} ${item}`) % 3 === 0) === forChallenge);
 }
 
-/** Puts apart what contains a slow pair. */
-const slowFirst = ({ slow }: Reader, items: readonly string[]): Pool => ({
-  main: slow.length > 0 ? items.filter((item) => hasAny(item, slow)) : [],
-  rest: slow.length > 0 ? items.filter((item) => !hasAny(item, slow)) : items,
-});
+/** Words for each slow pair. More of them would be the ones that hardly have it. */
+const FOR_A_PAIR = 12;
+
+/** Puts apart the words that have most of the slow pairs, some for each: nearly all have one. */
+function slowFirst({ slow }: Reader, items: readonly string[]): Pool {
+  const density = densityOf(slow);
+  const main = new Set(
+    slow.flatMap((pair) =>
+      ranked(
+        items.filter((item) => hasAny(item, [pair])),
+        density,
+      ).slice(0, FOR_A_PAIR),
+    ),
+  );
+  return { main: [...main], rest: items.filter((item) => !main.has(item)) };
+}
+
+/** Puts apart the third of the sentences that has most of the slow pairs, in the same order. */
+function densest({ slow }: Reader, items: readonly string[]): Pool {
+  if (slow.length === 0) return { main: [], rest: items };
+  const density = densityOf(slow);
+  const all = items.map(density).toSorted((a, b) => b - a);
+  const least = all[Math.floor(all.length / 3)] ?? 0;
+  const isDense = (item: string) => density(item) > 0 && density(item) >= least;
+  return { main: items.filter(isDense), rest: items.filter((item) => !isDense(item)) };
+}
 
 /** Slow pairs come often, and never fill the text. */
 const slowShare = ({ main, rest }: Pool) =>
   rest.length > 0 ? Math.min(0.45, main.length / 20) : 1;
 
-/** Words without an end. Of a long list, the most frequent come more often. */
-function wordsOutOf(dice: Dice, pool: Pool): Generator<Item> {
+/** Words without an end. Of a long list the most frequent come more often, or `all` have a turn. */
+function wordsOutOf(dice: Dice, pool: Pool, all = false): Generator<Item> {
   const share = slowShare(pool);
+  const slow = [share, forever(dice, pool.main)] as const;
+  if (all) return braid(dice, slow, [1 - share, chain(pool.rest, forever(dice, pool.rest))]);
   const often = pool.rest.slice(0, 80);
   return braid(
     dice,
-    [share, forever(dice, pool.main)],
+    slow,
     [(1 - share) / 2, forever(dice, often)],
     [(1 - share) / 2, forever(dice, pool.rest)],
   );
-}
-
-/** Every sentence once. */
-function sentencesOutOf(dice: Dice, reader: Reader, items: readonly string[]): Generator<Item> {
-  const pool = slowFirst(reader, items);
-  const share = slowShare(pool);
-  return braid(dice, [share, once(dice, pool.main)], [1 - share, once(dice, pool.rest)]);
 }
 
 /** Single words, each on its own: from short to long in the rain, in any order from memory. */
@@ -541,26 +599,28 @@ async function loneWords(kitchen: Kitchen): Promise<string[]> {
 
 /* Texts that come from a file as they are */
 
-/** Stops that want whole lines of the file, and not only its words. */
-const WHOLE: ReadonlySet<StopKind> = new Set(["sentences", "text", "challenge", "hard", "mix"]);
-
 async function fromFile(
   kitchen: Kitchen,
 ): Promise<Pick<Text, "lines" | "glue" | "notes"> | undefined> {
-  const { unit, stop, allowed, keyboard } = kitchen;
+  const { language, unit, stop, allowed, keyboard } = kitchen;
   if (!unit.source || !isFile(unit) || !WHOLE.has(stop.kind)) return undefined;
   const shelf = await recordsAt(unit.source.slice(5));
+  const written = shelf.code
+    ? shelf.records
+    : shelf.records.map((record) => ({
+        ...record,
+        lines: record.lines.map((line) => spelt(line, language, keyboard)),
+      }));
   // Real code has a sign every six letters or so: too few to learn them.
   if (shelf.code && stop.kind === "mix" && unit.keys.length > 0) return undefined;
   // What the source names has to be typed even where the unit forgot to teach a sign of it.
-  const known = shelf.records.filter(({ lines }) => madeOf(lines.join(""), allowed));
+  const known = written.filter(({ lines }) => madeOf(lines.join(""), allowed));
   const all =
-    known.length > 0
-      ? known
-      : shelf.records.filter(({ lines }) => madeOf(lines.join(""), keyboard));
+    known.length > 0 ? known : written.filter(({ lines }) => madeOf(lines.join(""), keyboard));
   if (all.length === 0) return undefined;
-  // The last third is for the challenge, and every other stop starts with another record.
-  const records = shuffled(diceOf(unit.id), all);
+  // The last third is for the challenge. Units that share some records, such as the signs of a
+  // language and its first pieces, find them in the same order.
+  const records = shuffled(diceOf(unit.source), all);
   const kept = records.length < 3 ? 0 : Math.ceil(records.length / 3);
   const mine =
     stop.kind === "challenge" ? records.slice(-kept) : records.slice(0, records.length - kept);
@@ -576,16 +636,19 @@ function codeFrom(
   kitchen: Kitchen,
   { notes }: Shelf,
 ): Pick<Text, "lines" | "glue" | "notes"> {
-  const { letters } = kitchen;
-  const start = startIn(kitchen, records.length);
+  const { letters, seen } = kitchen;
+  const size = averageOf(records.map(({ lines }) => lines.join("\n")));
+  const apart = Math.max(1, Math.round(letters / size));
+  const deck = seen.freshest(startingIn(kitchen, records, apart, WHOLE), ({ lines }) =>
+    lines.join("\n"),
+  );
   const lines: string[] = [];
-  for (let at = 0; at < records.length; at++) {
-    const next = records[(start + at) % records.length]?.lines ?? [];
+  for (const { lines: next } of deck) {
     // Nothing stands after the last line.
-    const size = lettersOf(lines) - 1;
-    if (lines.length > 1 && size >= Math.max(letters * 0.9, FEWEST)) break;
+    const now = lettersOf(lines) - 1;
+    if (lines.length > 1 && now >= Math.max(letters * 0.9, FEWEST)) break;
     // One more record only if it brings the text nearer to its length.
-    if (lines.length > 1 && size >= FEWEST && size + lettersOf(next) > letters * 1.25) continue;
+    if (lines.length > 1 && now >= FEWEST && now + lettersOf(next) > letters * 1.25) continue;
     lines.push(...next);
   }
   // A record too long for the time is typed up to a line, never less than two.
@@ -603,17 +666,23 @@ function codeFrom(
 
 /** Sentences in their order, from the beginning of a record, or of a paragraph of a long one. */
 function storyFrom(records: readonly TextRecord[], kitchen: Kitchen): string[] {
-  const { letters } = kitchen;
-  const later = records.flatMap((record, at) =>
-    record.lines.flatMap((_, line) =>
-      line > 0 && lettersOf(record.lines.slice(line)) > letters ? [{ at, line }] : [],
+  const { letters, seen } = kitchen;
+  const starts = records.flatMap((record, at) =>
+    record.lines.flatMap((text, line) =>
+      line === 0 || lettersOf(record.lines.slice(line)) > letters
+        ? [{ at, line, text: `${text} ${record.lines[line + 1] ?? ""}` }]
+        : [],
     ),
   );
-  const starts = [...records.map((_, at) => ({ at, line: 0 })), ...later];
-  const start = starts[startIn(kitchen, starts.length)] ?? { at: 0, line: 0 };
+  const size =
+    averageOf(records.map(({ lines }) => lines.join(" "))) * (records.length / starts.length);
+  const apart = Math.max(1, Math.round(letters / size));
+  // A letter begins with "Ciao Marta," which is too little to know it by.
+  const deck = seen.freshest(startingIn(kitchen, starts, apart, WHOLE), ({ text }) => text);
+  const { at = 0, line: first = 0 } = deck[0] ?? {};
   const paragraphs = records.flatMap((_, turn) => {
-    const { lines = [] } = records[(start.at + turn) % records.length] ?? {};
-    return turn === 0 ? lines.slice(start.line) : lines;
+    const { lines = [] } = records[(at + turn) % records.length] ?? {};
+    return turn === 0 ? lines.slice(first) : lines;
   });
   return paragraphsIn(paragraphs.map(sentencesIn), letters);
 }
@@ -655,7 +724,10 @@ export async function textForRepair(
   const free: Kitchen = { ...kitchen, unit: { ...kitchen.unit, source: "own", keys: [] } };
   const { main, rest } = await sentencePool(free, diceOf(stop.id));
   const early = main.length < 40 ? await sentencesFor(kitchen, ["early"]) : [];
-  const known = [...new Set([...main, ...rest, ...early])].filter(standsAlone);
+  const known = kitchen.seen.freshest(
+    shuffled(diceOf(`${stop.id} ${seed}`), [...new Set([...main, ...rest, ...early])]),
+    String,
+  );
   const recipe = await words(free);
   const lines: string[] = [];
   // Blocks of one or two minutes: sentences, then words, then sentences again.
@@ -663,7 +735,7 @@ export async function textForRepair(
   for (let attempt = 0; attempt < 5; attempt++) {
     lines.length = 0;
     const dice = diceOf(`${stop.id} ${seed} ${attempt}`);
-    const texts = sentencesOutOf(dice, kitchen, known);
+    const texts = sentencesOutOf(dice, kitchen, known.filter(standsAlone), 60);
     for (let block = 0; block < blocks; block++) {
       const items = block % 3 === 1 ? recipe(dice) : chain(texts, recipe(dice));
       lines.push(...(compose(items, letters / blocks, roomFor(letters / blocks)) ?? []));
@@ -687,17 +759,23 @@ const strange = (text: string) =>
 
 /**
  * The hard challenge of a week such as `2026-W52`: the same for everybody who types a language.
- * A sentence that is hidden is passed over, and the others stay in their place.
+ * A sentence that is hidden, or that the keyboard cannot type, is passed over, and the others stay
+ * in their place.
  */
 export async function textForWeek(
   language: string,
   week: string,
   hidden: ReadonlySet<string> = new Set(),
+  layout?: Layout,
 ): Promise<Text> {
   const everything = (await loadSentences(language)).map(({ text }) => text);
   const difficult = ranked(everything, strange).slice(0, Math.ceil(everything.length / 2));
   const chosen = ranked(difficult, (text) => hash(`${week} ${text}`));
-  const shown = chosen.filter((text) => !hidden.has(codeOf(text)));
+  const keyboard = layout && typable(layout);
+  const shown = chosen.flatMap((text) => {
+    const written = keyboard ? spelt(text, language, keyboard) : text;
+    return hidden.has(codeOf(text)) || (keyboard && !madeOf(written, keyboard)) ? [] : [written];
+  });
   const room = { least: WEEK_LETTERS - 60, most: WEEK_LETTERS };
   const lines =
     compose(shown.values(), WEEK_LETTERS, room) ??
@@ -726,7 +804,7 @@ const FEWEST_WORDS = 10;
 export async function textForTest(request: TestRequest): Promise<Text> {
   const { language, layout, length, of, seed, hidden } = request;
   const allowed = typable(layout);
-  const reader = { language, allowed, hidden };
+  const reader = { language, allowed, keyboard: allowed, hidden };
   const items =
     of === "words" ? (await vocabulary(reader)).slice(0, 1000) : await sentencesFor(reader);
   for (let attempt = 0; attempt < 20; attempt++) {

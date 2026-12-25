@@ -115,4 +115,4 @@ it("agrees with the text typed live, whoever types", async () => {
       expect(score.typed).toBe(text.replaceAll(/^ +/gmu, "").length);
     }
   }
-}, 20_000);
+});

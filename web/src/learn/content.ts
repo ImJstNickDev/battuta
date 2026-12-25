@@ -3,8 +3,18 @@ import { languages, layouts, parts } from "virtual:content";
 import { type CourseFile, readCourse } from "./course";
 import type { Course, Layout, Names } from "./types";
 
+export interface LanguageInfo {
+  readonly code: string;
+  readonly name: string;
+  /**
+   * What people write in place of what their keyboard lacks: a sign, or `accent`, the one of the
+   * last letter of a word.
+   */
+  readonly missing?: Readonly<Record<string, string>>;
+}
+
 /** Typing languages, in the order in which they are offered. */
-export const LANGUAGES: readonly { readonly code: string; readonly name: string }[] = languages;
+export const LANGUAGES: readonly LanguageInfo[] = languages;
 
 /** What is needed to offer a keyboard, without loading it. */
 export interface LayoutInfo {

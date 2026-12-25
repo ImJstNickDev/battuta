@@ -402,9 +402,9 @@ const ranked: Tests[] = [
     name: "a test without enough precision does not count",
     exams: [
       ...january(28, 28),
-      examOn("2027-01-07", 90, { accuracy: 94 }),
-      examOn("2027-01-08", 28, { accuracy: 95 }),
-      examOn("2027-01-09", 90, { accuracy: 94 }),
+      examOn("2027-01-07", 90, { accuracy: 91 }),
+      examOn("2027-01-08", 28, { accuracy: 92 }),
+      examOn("2027-01-09", 90, { accuracy: 91 }),
     ],
     standing: "Andante 1",
     next: ["Andante 2", 31, ""],

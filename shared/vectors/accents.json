@@ -1,0 +1,16 @@
+[
+  {"language":"it","layout":"it-windows","text":"Perché è così? È tardi.","typed":"Perché è così? E' tardi."},
+  {"language":"it","layout":"it-windows","text":"Perché non vieni al caffè?","typed":"Perché non vieni al caffè?"},
+  {"language":"it","layout":"us","text":"Perché non vieni al caffè?","typed":"Perche' non vieni al caffe'?"},
+  {"language":"it","layout":"us","text":"Dov'è la città più alta? Non c'è, dice papà.","typed":"Dov'e' la citta' piu' alta? Non c'e', dice papa'."},
+  {"language":"it","layout":"us","text":"Lunedì, martedì e venerdì.","typed":"Lunedi', martedi' e venerdi'."},
+  {"language":"it","layout":"uk-windows","text":"Perché è tardi.","typed":"Perché e' tardi."},
+  {"language":"it","layout":"us-mac","text":"Perché è tardi.","typed":"Perché è tardi."},
+  {"language":"it","layout":"us","text":"Il Paraná è un fiume lungo.","typed":"Il Parana' e' un fiume lungo."},
+  {"language":"it","layout":"us","text":"Il fiume Tâmega nasce in Spagna.","typed":null},
+  {"language":"it","layout":"us","text":"La città di Málaga.","typed":null},
+  {"language":"en","layout":"us","text":"A small café by the river.","typed":null},
+  {"language":"en","layout":"uk-windows","text":"A small café by the river.","typed":"A small café by the river."},
+  {"language":"it","layout":"us","text":"Il totale è di 91,00 €, spedizione compresa.","typed":"Il totale e' di 91,00 euro, spedizione compresa."},
+  {"language":"it","layout":"uk-windows","text":"Costa 5 €.","typed":"Costa 5 €."}
+]

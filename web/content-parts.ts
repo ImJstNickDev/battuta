@@ -7,6 +7,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import type { Plugin } from "vite";
+import type { LanguageInfo } from "./src/learn/content";
 import type { Names } from "./src/learn/types";
 import { chaptersOf, lettersOf } from "./src/learn/records.ts";
 
@@ -21,6 +22,7 @@ interface Language {
   readonly name: Names;
   /** Words that always have a capital, although the list of words has none. */
   readonly capitals?: readonly string[];
+  readonly missing?: LanguageInfo["missing"];
 }
 
 const read = (path: string) => readFileSync(resolve(CONTENT, path), "utf8");
@@ -103,9 +105,9 @@ function listOf(names: Iterable<string>): string {
     existsSync(resolve(CONTENT, "languages", folder, "language.json")),
   );
   const languages = folders.map((folder) => {
-    const { code, name }: Language = json(`languages/${folder}/language.json`);
+    const { code, name, missing }: Language = json(`languages/${folder}/language.json`);
     const own = name[code] ?? name["en"] ?? code;
-    return { code, name: own.charAt(0).toLocaleUpperCase(code) + own.slice(1) };
+    return { code, name: own.charAt(0).toLocaleUpperCase(code) + own.slice(1), missing };
   });
   const all = Array.from(names).filter((name) => !/^books\/.+\/\d+$/u.test(name));
   const layouts = all

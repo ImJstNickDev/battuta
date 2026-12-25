@@ -26,6 +26,8 @@ export function courseFor(course: Course, layout: Layout): Course {
     const wanted = inRows ? unit.keys.map(swap) : unit.keys;
     const keys = wanted.filter((key) => canType(layout, key));
     if (wanted.length > 0 && keys.length === 0) return [];
+    if (unit.without && !canType(layout, unit.source ?? ""))
+      return [{ ...unit, names: unit.without }];
     if (keys.join("") === unit.keys.join("") && !unit.drill) return [unit];
     const renamed = unit.kind === "keys" && keys.join("") !== unit.keys.join("");
     return [

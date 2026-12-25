@@ -80,14 +80,16 @@ export function leadOf(
   { first, place, needed = 0, unit, stop, game }: Task,
   { run, passed, opened, streak }: Outcome,
   advice: Advice | undefined,
-  { left, again }: Next,
+  { left, again, needed: now = needed }: Next,
 ): string {
   const accuracy = accuracyOf(run.score);
   if (first) return m.lesson_lead_first({ count: run.score.typed });
-  if (passed === false)
-    return again
-      ? m.lesson_lead_missed({ accuracy, needed })
-      : m.lesson_lead_missed_review({ accuracy, needed });
+  if (passed === false) {
+    if (!again) return m.lesson_lead_missed_review({ accuracy, needed });
+    return now < needed
+      ? m.lesson_lead_missed_easier({ accuracy, needed, now })
+      : m.lesson_lead_missed({ accuracy, needed });
+  }
   if (opened) return m.lesson_lead_opened({ name: named(opened.names) });
   if (place.startsWith("repair:")) return m.lesson_lead_repair({ days: streak.days });
   if (place.startsWith("stop:") && !needed && left > 0 && accuracy < params.review.under)

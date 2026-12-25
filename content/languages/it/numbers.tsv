@@ -36,7 +36,7 @@ any	{17-77} passi
 any	autobus {1-99}
 any	tavolo {1-40}
 any	{2-9} caffè e {2-9} cornetti
-any	{1-39} gradi
+any	{2-39} gradi
 any	{1-99}%
 any	solo {1-99}%
 any	{1-40} + {1-40}

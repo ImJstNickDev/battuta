@@ -93,7 +93,7 @@ mod tests {
             let lines = deck.text(220, &hidden);
             let text = lines.join(" ");
             assert!((219..=310).contains(&text.chars().count()), "{text}");
-            assert!(!text.contains(all[7].text));
+            assert!(!text.contains(&*all[7].text));
             assert!(seen.insert(text));
             for line in &lines[..lines.len() - 1] {
                 assert!((20..=LINE).contains(&line.chars().count()), "{lines:?}");
@@ -102,7 +102,7 @@ mod tests {
         // It goes through all of them before one comes again.
         let mut deck = Deck::new(all);
         let half: Vec<_> = (0..25).map(|_| deck.text(220, &hidden).join(" ")).collect();
-        let times = |one: &Sentence| half.iter().filter(|text| text.contains(one.text)).count();
+        let times = |one: &Sentence| half.iter().filter(|text| text.contains(&*one.text)).count();
         assert!(all.iter().all(|one| times(one) <= 1));
     }
 

@@ -23,6 +23,7 @@ How the parts of Battuta fit together. Read it before you change something that 
 | `web/src/look/` | the look: theme, ball, steps, space bar, stars, fields, hands | nothing of the app but its words; the hands read `learn/layouts` |
 | `web/src/app/` | the frame: addresses, header, page, who may open what | all of the above |
 | `web/src/pages/<area>/` | pages, one folder for each area, loaded when they are opened | all of the above |
+| `web/src/learners/` | only for tests: made-up people who live the whole course ([what they show](research/course.md)) | the pure parts |
 | `web/messages/<locale>/<area>.json` | the words of the interface, keys start with the area: `path_start` | |
 | `server/src/wire.rs` | every JSON shape of the API; `cargo test` writes the TypeScript ones | |
 | `server/src/engine/` | the same typing, replay and rules as in the browser, checked on the same examples | `wire` |
@@ -139,9 +140,11 @@ The spaces at the beginning of a line of code are never typed and never counted.
 | branches, code, numbers | nothing |
 | books | the list of the chapters, then a part for each chapter |
 
-A text comes out of `textFor` with the same words every time that course, stop, keyboard, speed, seed, slow pairs and hidden sentences are the same. The seed is how many times the stop has been typed: each stop goes on through its lists from there, instead of meeting by chance what it has just shown. Every challenge has a third of the list for itself.
+A text comes out of `textFor` with the same words every time that course, stop, keyboard, speed, seed, slow pairs, hidden sentences and past runs are the same. The seed is how many times the stop has been typed: each stop goes on through its lists from there. Out of what comes next, it takes first what the last 500 runs do not have, then what they had longest ago (`web/src/learn/seen.ts`), because all units take their sentences from the same few thousand. A third of the list is only for challenges.
 
 **Code of a sentence.** Eight characters: FNV-1a on 32 bits of its UTF-8 bytes, as it is written in its file, then the final mix of MurmurHash3, in lower-case hexadecimal with its leading zeros. The browser and the server check it on `shared/vectors/codes.json`. The administrators hide a sentence by this code.
+
+**What a keyboard lacks.** In a language whose `language.json` has `missing`, a text is written as people write it on that keyboard. If the keyboard cannot type the whole text, each sign of `missing` that it lacks becomes its word: `€` is `euro`. Then each letter that it lacks, at the end of a word and with a grave or an acute accent, becomes the bare letter and the mark of `accent`: `perché è` is `perche' e'`. What still cannot be typed is left out. It goes for sentences, messages, numbers, tests and exams, never for lists of words or for books. The code of a sentence stays the one of its text as it is in the file. `web/src/learn/typable.ts` does it, and `server/src/content.rs` for the official tests; `shared/vectors/accents.json` has examples for both, with `null` for what is left out.
 
 **A page of a book** is whole sentences and ends with its chapter at the latest. The paragraphs of a book, joined with a space, are one long text: the next page starts after as many characters as the lines of the last run have, counted from its place. So whatever takes the place of a character has the same length: `È` becomes `E` on a keyboard without it.
 
@@ -149,9 +152,9 @@ A text comes out of `textFor` with the same words every time that course, stop, 
 
 `content/languages/<code>/course.json` holds sections, units and branches. A unit has a kind, and the recipe of that kind gives its stops. A stop has a length in minutes: its text is as long as the person needs that time for, at the usual speed. Texts are made when a stop opens, from its id and a seed, so that the same seed gives the same text.
 
-- Stops open in order. The challenge at the end of a unit opens the next one: 90 letters right out of 100 while the alphabet is still to come, then 95.
+- Stops open in order. The challenge at the end of a unit opens the next one: 90 letters right out of 100 while the alphabet is still to come, then 95. Every try that fails lowers that, the first by `challenge.easier` and each one by as much more: 90, 88, 84, 78. So nobody stays before a challenge for ever. Jumps and hard challenges always ask for the same.
 - Whoever already knows a unit, or a section, can take its challenge at once and jump over it.
-- A stop whose first try is under 85 out of 100 gives one star, and adds a review two stops later, always before the challenge. If that place is already behind, because the bad run came late from another device, there is no review.
+- A stop whose first try is under 85 out of 100 gives one star, and adds a review two stops later, always before the challenge. It keeps to the new keys of that unit and to the pairs that went wrong. If that place is already behind, because the bad run came late from another device, there is no review.
 - The path never moves back: nothing before the last challenge passed is asked for again, not even a unit that a later version of the course has put there. Only a new `start` event moves its beginning.
 - Stars: one for the end, one for precision (95), one for speed (as fast as usual).
 - `courseFor` gives the path on the keyboard in use: the first rows teach the keys where the fingers go, and units about characters that the keyboard does not have are left out. A `start` event that names one of those begins from the unit after it.
@@ -168,7 +171,7 @@ One point for every letter right at the first strike, up to sixty minutes of typ
 
 ## Ranks and seasons
 
-The rank says how fast somebody writes. It comes only from official tests: two minutes on a text that the server chose and that the person has not typed before, at least 200 characters, at least 95 letters right out of 100, on a connection. A season lasts a quarter of the year. In each one, the first three tests decide the rank (the middle one of the three); then two of the last three tests above a threshold give the next division, and three texts in a row, two of them above, open the next rank. A test without enough precision does not count, and every new place starts with no tests behind it. It never goes down inside a season. One rank for each pair of language and keyboard.
+The rank says how fast somebody writes. It comes only from official tests: two minutes on a text that the server chose and that the person has not typed before, at least 200 characters, at least 92 letters right out of 100, on a connection. A season lasts a quarter of the year. In each one, the first three tests decide the rank (the middle one of the three); then two of the last three tests above a threshold give the next division, and three texts in a row, two of them above, open the next rank. A test without enough precision does not count, and every new place starts with no tests behind it. It never goes down inside a season. One rank for each pair of language and keyboard.
 
 ### Official tests
 

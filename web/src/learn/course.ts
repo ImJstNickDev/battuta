@@ -35,6 +35,8 @@ export interface UnitFile {
   readonly id: string;
   readonly kind: UnitKind;
   readonly names: Names;
+  /** Its names where the keyboard lacks some characters that it is about. */
+  readonly without?: Names;
   readonly reason?: Names;
   readonly keys?: readonly string[];
   /** The groups of letters to train, for a unit about a movement. */
@@ -89,7 +91,7 @@ export function assemble(course: Course): Course {
 export function readCourse(file: CourseFile): Course {
   const unitsOf = ({ id: group, units, hard }: GroupFile, needed: number): Unit[] =>
     units.map((unit, index) => {
-      const { id, kind, names, reason, keys = [], drill, source, recipe = kind } = unit;
+      const { id, kind, names, without, reason, keys = [], drill, source, recipe = kind } = unit;
       const steps = unit.stops ?? file.recipes[recipe];
       if (!steps) throw new Error(`${id}: there is no recipe "${recipe}"`);
       const stops = stopsOf(unit, steps, needed);
@@ -105,6 +107,7 @@ export function readCourse(file: CourseFile): Course {
         number: 0,
         kind,
         names,
+        ...(without && { without }),
         ...(reason && { reason }),
         keys,
         known: new Set(),

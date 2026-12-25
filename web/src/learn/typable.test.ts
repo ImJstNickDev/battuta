@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
+import accents from "../../../shared/vectors/accents.json";
 import { LAYOUTS, loadLayout } from "./content";
-import { fitted, typable } from "./typable";
+import { fitted, madeOf, spelt, typable } from "./typable";
 
 const letters = "abcdefghijklmnopqrstuvwxyz'èò,";
 const words = new Set(["che", "il", "I'm"]);
@@ -30,5 +31,13 @@ it("knows what each keyboard can type", async () => {
     for (const character of " aZ0.,;'\"()?!") expect(all).toContain(character);
     expect(all).not.toContain("\n");
     expect(all.has("ò")).toBe(id !== "us" && id !== "uk-windows");
+  }
+});
+
+it("writes an accent as an apostrophe where the keyboard has none, as the server does", async () => {
+  for (const { language, layout, text, typed } of accents) {
+    const keyboard = typable(await loadLayout(layout));
+    const written = spelt(text, language, keyboard);
+    expect(madeOf(written, keyboard) ? written : null, `${layout}: ${text}`).toBe(typed);
   }
 });

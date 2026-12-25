@@ -3,12 +3,12 @@
  * recipes of the texts.
  */
 import params from "../../../shared/params.json" with { type: "json" };
-import { replay } from "../engine/replay";
-import { characters, isBlank } from "../engine/typing";
 import type { Bookmark } from "../learn/books";
 import { hasPart, LANGUAGES, loadLayout } from "../learn/content";
 import { AGAIN, GAMES, testAt, tempoOf } from "../learn/free";
+import { pairsMissed } from "../learn/missed";
 import { branchPathOf, findStop, pathOf, usualOf } from "../learn/path";
+import { Seen } from "../learn/seen";
 import { textFor, textForRepair, textForTest, textForWeek, type TextRequest } from "../learn/texts";
 import { typable } from "../learn/typable";
 import type { Course, PathState, Stop, Text, Unit } from "../learn/types";
@@ -47,7 +47,7 @@ const SPARE = 5;
 
 /** Pairs of letters that come first in a text made for somebody. */
 const MOST_PAIRS = 8;
-/** Milliseconds that a text waits to know which they are. The next one will have them. */
+/** Milliseconds that a text waits to know which they are: some key logs are only on the server. */
 const PATIENCE = 200;
 
 /** Finds the text of a place. */
@@ -61,7 +61,12 @@ const MAKERS: Readonly<Record<string, Maker>> = {
     (await onPath(place, language)) ??
     (/\.\d{4}-W\d\d$/u.test(place)
       ? {
-          text: await textForWeek(language, place.slice(-8), hiddenIn(language)),
+          text: await textForWeek(
+            language,
+            place.slice(-8),
+            hiddenIn(language),
+            await loadLayout(app.settings.layout),
+          ),
           minutes: params.hard.minutes,
         }
       : undefined),
@@ -155,6 +160,7 @@ async function requestFor(place: string, language: string): Promise<Omit<TextReq
     seed: timesAt(place),
     hidden: hiddenIn(language),
     slow,
+    seen: new Seen(app.runs),
   };
 }
 
@@ -173,43 +179,39 @@ async function onPath(place: string, language: string): Promise<Made | undefined
       ...(await made({ ...request, ...found, usual: SPARE * request.usual })),
       seconds: 60 * minutes,
     };
-  if (!place.startsWith("review:")) return made({ ...request, ...found });
   const branch = request.course.branches.find(({ id }) => id === found.unit.group);
   const path = branch
     ? branchPathOf(request.course, branch, app.runs, app.events)
     : pathIn(request.course);
-  const because = path?.stopsOf(found.unit).find((one) => one.place === place)?.because;
+  // A challenge asks for less after every try, and only the path knows how many there were.
+  const step = path?.stopsOf(found.unit).find((one) => one.place === place);
+  const { stop } = step ?? found;
+  if (!place.startsWith("review:")) return made({ ...request, ...found, stop });
   // What went wrong comes before what is slow.
-  const wrong = because ? await wrongPairs(because) : [];
+  const wrong = step?.because ? await wrongPairs(step.because) : [];
   const slow = [...new Set([...wrong, ...request.slow])].slice(0, MOST_PAIRS);
   return made({ ...request, ...found, slow });
 }
 
-/** The letters missed in a run, each with the one before it: the worst first. */
 async function wrongPairs(run: Run): Promise<readonly string[]> {
-  // Its key log can be erased, or on the server only: the review does without it.
-  const strokes = await app.strokes(run.id).catch(() => []);
-  if (strokes.length === 0) return [];
-  const text = run.lines.join(run.glue);
-  const { slipped } = replay(text, run.manner, strokes, run.glue);
-  const cells = characters(text);
-  const times = new Map<string, number>();
-  for (const [at, letter] of cells.entries()) {
-    const pair = `${cells[at - 1] ?? " "}${letter}`.replaceAll("\n", " ");
-    if (slipped[at] && !isBlank(letter)) times.set(pair, (times.get(pair) ?? 0) + 1);
-  }
-  return [...times].toSorted(([, a], [, b]) => b - a).map(([pair]) => pair);
+  // Without its key log the review keeps to the keys of its unit.
+  const strokes = await soon(app.strokes(run.id));
+  return strokes.length > 0 ? pairsMissed(run, strokes) : [];
 }
 
-/** Nothing, rather than a lesson that opens late or not at all. */
 async function slowPairs(): Promise<readonly string[]> {
   // Before the first run there is nothing to measure, and nothing more to download.
   if (app.runs.length === 0) return [];
-  const pairs = import("./numbers").then(({ slowNow }) => slowNow());
-  const late = new Promise<readonly string[]>((resolve) => {
+  const pairs = await soon(import("./numbers").then(({ slowNow }) => slowNow()));
+  return pairs.slice(0, MOST_PAIRS);
+}
+
+/** Nothing, rather than a lesson that opens late or not at all. */
+function soon<Item>(items: Promise<readonly Item[]>): Promise<readonly Item[]> {
+  const late = new Promise<readonly Item[]>((resolve) => {
     setTimeout(resolve, PATIENCE, []);
   });
-  return (await Promise.race([pairs, late]).catch(() => [])).slice(0, MOST_PAIRS);
+  return Promise.race([items, late]).catch(() => []);
 }
 
 async function book(place: string): Promise<Made | undefined> {

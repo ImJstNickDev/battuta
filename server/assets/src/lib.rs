@@ -1,7 +1,7 @@
 //! The built web app and the sentences of `content/`, compiled into the binary by `build.rs`.
 //!
 //! `SENTENCES` has the ones of each language, `RESERVE` those that only the official tests use,
-//! `KEYBOARDS` the characters that each can type.
+//! `KEYBOARDS` the characters that each can type, `MISSING` what people write in place of the others.
 
 /// One file of the web app.
 #[derive(Debug)]

@@ -321,6 +321,17 @@ describe("the end of a text", () => {
     expect(again.opened).toBeUndefined();
   });
 
+  it("asks less of a challenge at every try, as the path says", async () => {
+    const app = await open();
+    const passed: (boolean | undefined)[] = [];
+    // About 87 letters right out of 100, where the first try wants 90.
+    const slips = Math.round(TEXT.length * 0.13);
+    while (passed.length < 3)
+      passed.push((await app.finish(typed("stop:it.fj.challenge", TEXT, slips))).passed);
+    expect(passed).toEqual([false, false, true]);
+    expect(app.path?.unit.id).toBe("it.dk");
+  });
+
   it("knows the path of a branch, and of a language that is not the chosen one", async () => {
     const app = await open();
     const { branches } = await loadCourse("en");

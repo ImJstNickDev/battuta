@@ -23,6 +23,7 @@ The project uses pnpm only. Do not add files of npm or Yarn.
 | `pnpm bench` | types 200 characters and counts what the browser does for each |
 | `pnpm compare` | lets the engine of the browser type 20,000 random texts and checks that the server finds the same results |
 | `STORIES=50000 pnpm --filter @battuta/web stories` | looks for faults of the sync in as many random stories as you like |
+| `LEARNERS=100 pnpm --filter @battuta/web learners` | lets as many made-up people live a year of the course, and prints [their numbers](docs/research/course.md) |
 
 Browser tests need the browsers once: `pnpm --filter @battuta/web exec playwright install`. Add `--project chromium` to use only one.
 

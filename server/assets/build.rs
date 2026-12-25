@@ -76,10 +76,13 @@ fn main() {
         table,
         "pub static SENTENCES: &[(&str, &str)] = &{:?};\n\
          pub static RESERVE: &[(&str, &str)] = &{:?};\n\
-         pub static KEYBOARDS: &[(&str, &str)] = &{:?};",
+         pub static KEYBOARDS: &[(&str, &str)] = &{:?};\n\
+         /// Language, what a keyboard may lack, and what people write instead.\n\
+         pub static MISSING: &[(&str, &str, &str)] = &{:?};",
         sentences(&content, |kind| kind != "early" && kind != "exam"),
         sentences(&content, |kind| kind == "exam"),
         keyboards(&content),
+        missing(&content),
     )
     .expect("write to a string");
 
@@ -125,6 +128,20 @@ fn sentences(content: &Path, wanted: fn(&str) -> bool) -> Vec<(String, String)> 
             (stem(language), all.join("\n"))
         })
         .collect()
+}
+
+/// `missing` of each `language.json`.
+fn missing(content: &Path) -> Vec<(String, String, String)> {
+    let mut all = Vec::new();
+    for language in listed(&content.join("languages")) {
+        let bytes = fs::read(language.join("language.json")).expect("readable language");
+        let about: Value = serde_json::from_slice(&bytes).expect("a language in JSON");
+        for (sign, word) in about["missing"].as_object().into_iter().flatten() {
+            let word = word.as_str().expect("a word").to_owned();
+            all.push((stem(&language), sign.clone(), word));
+        }
+    }
+    all
 }
 
 /// The characters that each keyboard can type, like `typable` in `web/src/learn/typable.ts`.

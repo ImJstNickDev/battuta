@@ -43,7 +43,7 @@ it("sees a pair slower by two fifths, and hardly ever one that is not", () => {
   // About thirty presses of that pair for each person.
   expect(found / people).toBeGreaterThan(0.85);
   expect(wrong / looked).toBeLessThan(0.02);
-}, 20_000);
+});
 
 it("is not fooled by a run made of the slowest pair, where slow is usual", () => {
   const random = randomFrom(4);

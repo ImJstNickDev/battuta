@@ -75,6 +75,21 @@ it("gives another text the next time, and a longer one to whoever is faster", as
   expect(lengthOf(next?.text.lines ?? [])).toBeGreaterThan(2 * lengthOf(first?.text.lines ?? []));
 });
 
+it("asks for what the path asks, and shows sentences that nobody has met", async () => {
+  const lost = { score: { version: 1, typed: 100, right: 50, kept: 100, time: 60_000 } } as const;
+  app.runs = [run("stop:it.fj.challenge", lost)];
+  expect((await exerciseAt("stop:it.fj.challenge"))?.stop?.needed).toBe(88);
+  app.runs = [];
+  app.events = [FAR];
+  const unit = app.course?.units.find(({ id }) => id === "it.everyday");
+  const place = `stop:${unit?.stops.find(({ kind }) => kind === "sentences")?.id ?? ""}`;
+  const first = await exerciseAt(place);
+  // Typed at another place, so that the seed knows nothing of it.
+  app.runs = [run("stop:it.proverbs.2", { lines: first?.text.lines ?? [] })];
+  const next = await exerciseAt(place);
+  expect(next?.text.lines[0]).not.toBe(first?.text.lines[0]);
+});
+
 const missed = async () =>
   (await exerciseAt("review:it.common-400.2"))?.text.lines.join(" ").match(/al/gu)?.length ?? 0;
 
@@ -95,7 +110,11 @@ it("makes a review out of what went wrong", async () => {
   const made = await missed();
   expect(read).toHaveBeenCalledWith("stop:it.common-400.2");
   read.mockRejectedValue(new Error("offline"));
-  expect(made).toBeGreaterThan(1.5 * (await missed()));
+  const without = await missed();
+  expect(made).toBeGreaterThan(1.5 * without);
+  // The log is on the server only, and the network never answers.
+  read.mockReturnValue(new Promise(() => {}));
+  expect(await missed()).toBe(without);
   read.mockRestore();
 });
 

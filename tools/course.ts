@@ -158,10 +158,11 @@ export function checkCourse(path: string): { problems: string[]; report: string 
   const given = new Map<string, number[]>();
 
   const checkUnit = (unit: Unit, place: number | undefined): void => {
-    const { id, names, reason, keys, drill, source = "words:early", stops, kind } = unit;
+    const { id, names, without, reason, keys, drill, source = "words:early", stops, kind } = unit;
     const known = new Set([...unit.known, " ", "\n"]);
     checkId(id);
     checkNames(id, names);
+    if (without) checkNames(id, without);
     if (reason) checkNames(id, reason);
 
     const kinds = stops.map((stop) => stop.kind).filter((one) => one !== "hard");

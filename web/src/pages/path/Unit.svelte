@@ -112,7 +112,8 @@
   {/if}
 {/snippet}
 
-{#key unit}
+<!-- Also when a stop arrives that was done on another device: the ball jumps on from here. -->
+{#key `${unit.id} ${path.at}`}
   <Scene
     title={away >= AWAY ? m.path_return({ name }) : name}
     {told}

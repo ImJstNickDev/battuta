@@ -297,7 +297,9 @@ export class App {
     await this.#kept.addRun(whole);
 
     const usual = before.path?.usual ?? usualOf(runs, run.language);
-    const passed = passedBy(run, stop?.stop.needed);
+    const asked =
+      stop && before.path?.stopsOf(stop.unit).find((one) => one.place === place)?.stop.needed;
+    const passed = passedBy(run, asked ?? stop?.stop.needed);
     const opened = passed && after.path?.unit !== before.path?.unit ? after.path?.unit : undefined;
     return {
       run: whole,

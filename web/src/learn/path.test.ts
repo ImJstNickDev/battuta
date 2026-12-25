@@ -160,6 +160,31 @@ describe("the path of a learner", () => {
     ]);
   });
 
+  it("asks for less and less at every try, so that nobody stays before a challenge for ever", () => {
+    const asked: (number | undefined)[] = [];
+    const { path } = learn(
+      COURSE,
+      () => ({ accuracy: 70 }),
+      [],
+      (now) => {
+        const { stop, place } = now.stopsOf(now.unit)[now.at] ?? {};
+        if (place === "stop:it.fj.challenge") asked.push(stop?.needed);
+        return now.finished;
+      },
+    );
+    expect(asked).toEqual([90, 88, 84, 78, 70]);
+    expect(path.finished).toBe(true);
+    // Nobody has to jump ahead, or to win a pause: there it stays the same.
+    const wants = (places: readonly string[]) =>
+      pathOf(
+        COURSE,
+        places.flatMap((place) => Array.from({ length: 9 }, () => run(place, { accuracy: 88 }))),
+        [],
+      );
+    expect(wants(["skip:it.fj", "skip:it.home"]).unit.id).toBe("it.fj");
+    expect(statesOf(wants(["hard:it.home"]), "it.first").at(-1)?.stop.needed).toBe(95);
+  });
+
   it("opens the next unit at 90 while the letters are new, then at 95", () => {
     expect([passed("it.three-rows", 89.5), passed("it.three-rows", 90)]).toEqual([false, true]);
     expect([passed("it.common-100", 94.5), passed("it.common-100", 95)]).toEqual([false, true]);
@@ -369,7 +394,7 @@ describe("places", () => {
   it("lead back to the stop that they come from", () => {
     const { path } = learn(
       COURSE,
-      () => ({ accuracy: 80 }),
+      () => ({ accuracy: 70 }),
       [],
       ({ at }) => at === 5,
     );

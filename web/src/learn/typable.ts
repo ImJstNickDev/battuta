@@ -1,4 +1,5 @@
 /** What can be asked of a keyboard and of a person, and how a text gives way to them. */
+import { LANGUAGES } from "./content";
 import { charactersOf } from "./layouts";
 import type { Layout } from "./types";
 
@@ -17,6 +18,30 @@ export function typable(layout: Layout): ReadonlySet<string> {
 export function madeOf(text: string, allowed: ReadonlySet<string>): boolean {
   for (const character of text) if (character !== " " && !allowed.has(character)) return false;
   return true;
+}
+
+const PLAIN = /^\p{ASCII}*$/u;
+/** Perhaps a letter with an accent, at the end of its word. */
+const LAST_LETTER = /[^\p{ASCII}](?!\p{L})/gu;
+
+/**
+ * How people write a language on a keyboard that lacks some of its characters: `perché` becomes
+ * `perche'`. What has no rule stays as it is, and whoever calls leaves out what cannot be typed.
+ */
+export function spelt(text: string, language: string, keyboard: ReadonlySet<string>): string {
+  // Nearly all of the words and sentences, and there are thousands of them.
+  if (PLAIN.test(text)) return text;
+  const missing = LANGUAGES.find(({ code }) => code === language)?.missing;
+  if (!missing || madeOf(text, keyboard)) return text;
+  const { accent: mark, ...signs } = missing;
+  let result = text;
+  for (const [sign, word] of Object.entries(signs))
+    if (!keyboard.has(sign)) result = result.replaceAll(sign, word);
+  return result.replaceAll(LAST_LETTER, (letter) => {
+    const [base = "", accent = ""] = letter.normalize("NFD");
+    const has = !mark || keyboard.has(letter) || !/^[\u0300\u0301]$/u.test(accent);
+    return has ? letter : base + mark;
+  });
 }
 
 const upperFirst = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);

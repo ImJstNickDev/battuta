@@ -34,7 +34,7 @@ any	{17-77} paces
 any	bus {1-99}
 any	table {1-40}
 any	{2-9} coffees and {2-9} rolls
-any	{1-99} degrees
+any	{2-99} degrees
 any	{1-99}%
 any	about {1-99}%
 any	{1-40} + {1-40}

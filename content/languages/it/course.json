@@ -782,6 +782,7 @@
             "en": "Sentences with accents and apostrophes",
             "it": "Frasi con accenti e apostrofi"
           },
+          "without": { "en": "Sentences with apostrophes", "it": "Frasi con gli apostrofi" },
           "source": "marks:èéàùìò'"
         }
       ]

@@ -51,6 +51,8 @@ export interface Unit {
   readonly kind: UnitKind;
   /** Such as "F e J". */
   readonly names: Names;
+  /** Its names where the keyboard lacks some characters that it is about. `courseFor` uses them. */
+  readonly without?: Names;
   /** One sentence about what it is for, if its name does not say it. */
   readonly reason?: Names;
   /** The characters that it teaches, as they are typed. */

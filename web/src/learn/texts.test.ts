@@ -3,8 +3,10 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import codes from "../../../shared/vectors/codes.json";
 import { loadCommon, loadCourse, loadEarly, loadLayout, loadRare, loadSentences } from "./content";
 import { courseFor } from "./keyboard";
-import { bareNumbers, sentencesFor, vocabulary } from "./pools";
+import { bareNumbers, phrases, sentencesFor, vocabulary } from "./pools";
 import { diceOf } from "./random";
+import { Seen } from "./seen";
+import { sentencesIn } from "./sentences";
 import { smallCourse } from "./testing";
 import {
   codeOf,
@@ -16,7 +18,7 @@ import {
   type TextRequest,
 } from "./texts";
 import { typable } from "./typable";
-import type { Layout, Stop, Text, Unit } from "./types";
+import type { Course, Layout, Stop, Text, Unit } from "./types";
 
 const course = smallCourse("it");
 let layout: Layout;
@@ -48,6 +50,11 @@ const stopOf = (unit: Unit, kind: Stop["kind"]) => {
   const stop = unit.stops.find((one) => one.kind === kind);
   if (!stop) throw new Error(`No ${kind}`);
   return stop;
+};
+const unitIn = (of: Course, id: string) => {
+  const unit = of.units.find((one) => one.id === id);
+  if (!unit) throw new Error(`No ${id}`);
+  return unit;
 };
 const make = (unit: Unit, kind: Stop["kind"], more: Partial<TextRequest> = {}) =>
   textFor(ask(unit, stopOf(unit, kind), more));
@@ -120,7 +127,7 @@ describe("textFor", () => {
     const broken: string[] = [];
     for (const request of everyRequest()) broken.push(...brokenBy(request, await textFor(request)));
     expect(broken).toEqual([]);
-  }, 30_000);
+  });
 
   it.each([
     ["it", "it-windows"],
@@ -152,7 +159,7 @@ describe("textFor", () => {
         expect(texts[3]).toBe(texts[2]);
       }
     }
-  }, 30_000);
+  });
 
   it("moves on whatever the numbers of stops and of records are", async () => {
     const base = wants("file:code/python.txt#16-30");
@@ -180,7 +187,8 @@ describe("textFor", () => {
     times = 0;
     for (let seed = 0; seed < 5; seed++) await make({ ...unit, known }, "hard", { seed });
     expect(times).toBe(1);
-    const eyes = { language: "it", allowed: unit.known, hidden: new Set<string>() };
+    const { known: allowed } = unit;
+    const eyes = { language: "it", allowed, keyboard: allowed, hidden: new Set<string>() };
     expect(await sentencesFor(eyes)).toBe(await sentencesFor({ ...eyes, hidden: new Set() }));
     expect(await vocabulary(eyes)).toBe(await vocabulary(eyes));
   });
@@ -307,6 +315,106 @@ describe("textFor", () => {
     expect(await count(["st"])).toBeLessThan(0.65);
   });
 
+  it("begins with the sentences that nobody has typed yet", async () => {
+    const seen = new Seen();
+    const met = new Set<string>();
+    let again = 0;
+    const unit = wants("sentences:all");
+    for (let time = 0; time < 30; time++) {
+      // Other units take from the same sentences: the seed alone would know nothing of them.
+      const text = await make(unit, "sentences", { seed: 0, usual: 200, seen });
+      seen.add(text);
+      for (const one of sentencesIn(joined(text))) {
+        if (met.has(one)) again++;
+        met.add(one);
+      }
+    }
+    expect(met.size).toBeGreaterThan(300);
+    // Two of them can begin with the same words.
+    expect(again).toBeLessThan(5);
+  });
+
+  it("shows all the words of a list before one comes back", async () => {
+    const unit = wants("words:101-400");
+    const wanted = new Set((await loadCommon("it")).slice(100, 400));
+    const typed: string[] = [];
+    for (let seed = 0; seed < 5; seed++)
+      typed.push(...joined(await make(unit, "words", { seed, usual: 150 })).split(" "));
+    const mine = typed.filter((word) => wanted.has(word));
+    expect(mine.length).toBeGreaterThan(200);
+    expect(new Set(mine).size).toBeGreaterThan(0.75 * Math.min(mine.length, 200));
+  });
+
+  it("gives the signs of a language and its first pieces other snippets", async () => {
+    const real = courseFor(await loadCourse("it"), layout);
+    for (const { units } of real.branches.filter(({ id }) => id.startsWith("it.code."))) {
+      const [signs, simple] = units;
+      if (!signs || !simple) throw new Error("no units");
+      const seen = new Seen();
+      const texts: string[] = [];
+      for (const unit of [signs, simple])
+        for (const stop of unit.stops.filter(
+          ({ kind }) => kind === "text" || kind === "challenge",
+        )) {
+          const text = await textFor({ ...ask(unit, stop, { seen }), course: real });
+          seen.add(text);
+          texts.push(joined(text));
+        }
+      expect(new Set(texts).size, signs.id).toBe(texts.length);
+    }
+  });
+
+  it("has other texts for every stop where the keyboard lacks the accents", async () => {
+    const own = await loadLayout("us");
+    const real = courseFor(await loadCourse("it"), own);
+    const units = real.branches.flatMap((branch) => branch.units);
+    const all: string[] = [];
+    for (const unit of units.filter(({ source }) => source?.startsWith("file:languages/"))) {
+      const seen = new Seen();
+      const texts: string[] = [];
+      for (const stop of unit.stops.filter(({ kind }) => kind === "text" || kind === "challenge")) {
+        const text = await textFor({ ...ask(unit, stop, { seen }), course: real, layout: own });
+        seen.add(text);
+        texts.push(joined(text));
+      }
+      expect(new Set(texts).size, unit.id).toBe(texts.length);
+      all.push(...texts);
+    }
+    expect(all.join(" ").match(/\p{L}'(?!\p{L})/gu)?.length).toBeGreaterThan(50);
+  });
+
+  it("makes all the slow pairs of somebody more frequent, not only one of them", async () => {
+    const real = courseFor(await loadCourse("it"), layout);
+    const slow = ["re", "al", "to", "er", "la", "ta", "ar", "te"];
+    for (const id of ["it.qp", "it.ty", "it.common-400", "it.everyday"])
+      for (const kind of ["words", "sentences"] as const) {
+        const unit = unitIn(real, id);
+        const stop = unit.stops.find((one) => one.kind === kind);
+        if (!stop) continue;
+        const having = async (pairs: readonly string[]) => {
+          let text = "";
+          for (let seed = 0; seed < 6; seed++)
+            text += joined(
+              await textFor({ ...ask(unit, stop, { seed, slow: pairs }), course: real }),
+            );
+          return (text.match(/re|al|to|er|la|ta|ar|te/gu)?.length ?? 0) / text.length;
+        };
+        expect(await having(slow), `${id} ${kind}`).toBeGreaterThan(1.1 * (await having([])));
+      }
+  });
+
+  it("brings back in a review the new keys that went wrong", async () => {
+    const real = courseFor(await loadCourse("it"), layout);
+    const unit = unitIn(real, "it.c");
+    const [bad] = unit.stops;
+    if (!bad) throw new Error("no stop");
+    const stop: Stop = { id: `${bad.id}.review`, kind: "review", minutes: 2 };
+    const text = joined(
+      await textFor({ ...ask(unit, stop, { slow: ["ce", "ic"] }), course: real }),
+    );
+    expect(text.match(/ce|ic/gu)?.length).toBeGreaterThan(text.length / 25);
+  });
+
   it("never shows a hidden sentence", async () => {
     const all = await sentencesOf("it");
     const proverbs = all.filter(({ kind }) => kind === "facts");
@@ -336,7 +444,7 @@ describe("textFor", () => {
     }
     layout = await loadLayout("it-windows");
     expect(broken).toEqual([]);
-  }, 30_000);
+  });
 });
 
 /** Another copy of the modules, that has loaded nothing yet, and what it asks for. */
@@ -505,6 +613,22 @@ describe("sentences", () => {
 });
 
 describe("numbers", () => {
+  it("have the article that is said before them", async () => {
+    const all = new Set("abcdefghijklmnopqrstuvwxyzàèéìòùV'0123456789,:/-€% ");
+    const eyes = { language: "it", allowed: all, keyboard: all };
+    for (const what of ["dates", "prices", "digits"]) {
+      const some = await phrases(eyes, what === "digits" ? "0123456789" : what, diceOf("articles"));
+      expect(some.length).toBeGreaterThan(20);
+      // "L'8 marzo", "l'11 novembre", and one of something is not many.
+      expect(some.filter((text) => /\b(?:il|dal|al|del) (?:8|11|80)\b(?!%)/u.test(text))).toEqual(
+        [],
+      );
+      expect(some.filter((text) => /\b1 (?:gradi|gatti|giorni|litri|euro)\b/u.test(text))).toEqual(
+        [],
+      );
+    }
+  });
+
   it("can do without phrases, for a language that has none", () => {
     const numbers = bareNumbers("47", new Set("1247"), diceOf("numbers"));
     expect(numbers.every((number) => /^[1247]{2,5}$/u.test(number))).toBe(true);

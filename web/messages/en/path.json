@@ -65,7 +65,7 @@
   "path_day_today": "today, still to do",
   "path_day_paused": "{day}, saved by a pause",
   "path_day_repaired": "{day}, made up for",
-  "path_day_missed": "{day}, missed",
+  "path_day_missed": "{day}, no stop",
   "path_day_later": "{day}, still to come",
   "path_first": "You learn to type without looking at the keyboard. It starts with two keys: they have a small bump, your index fingers can feel it.",
   "path_first_test": "I can type already",

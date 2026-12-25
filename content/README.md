@@ -32,6 +32,8 @@ Everything a person types or presses: words, sentences, code, books and keyboard
 
 The list of words is in small letters. Words that always have a capital, such as the English "I", are in the field `capitals` of `language.json`.
 
+`missing`, in `language.json`, says what people write where a keyboard lacks a character: `{ "accent": "'", "€": "euro" }`. With `accent`, the one at the end of a word becomes that mark: `perché` is `perche'` on an American keyboard. An accent inside a word has no rule, and the texts that have one stay out.
+
 **`numbers.tsv`** has a kind and a phrase: `any`, `dates` or `prices`, a tab, then `il treno delle {6-22}:{10-59}`. The app puts a number between those two in each place, made only of digits already met, with as many digits as the first one at least: `{00-59}` can give `07`. No false facts and no sums: any number must do.
 
 **`sentences/<kind>.tsv`** has the sentence, written as in a book, with its capital and its full stop. Facts have a second column, the address of the page that proves them. Between 20 and 80 characters. A kind can have several files, such as `facts-sky.tsv`. The path uses the same sentence without capitals and full stops until they have been taught, so a sentence that also reads well that way can be used earlier.
@@ -109,6 +111,8 @@ A recipe is a list of stops: what to do, and for how many minutes. Every kind of
 | `digits:47`, `digits:dates`, `digits:prices`, `digits:all` | numbers in short everyday phrases |
 | `file:code/rust.txt#1-15` | those records of a file of this folder |
 | `own` | words and sentences dense with the pairs that slow this person down |
+
+A unit can have a second name, `without`, for the keyboards that lack some characters that it is about.
 
 A branch is a section with a `reason`. Branches that belong together share a `family`, such as all the programming languages. A branch that is a whole book has `book` instead of units: it is read page after page, from where the person stopped.
 

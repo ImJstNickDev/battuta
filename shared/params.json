@@ -17,6 +17,7 @@
     "early": 90,
     "late": 95,
     "lateFrom": "words",
+    "easier": 2,
     "minutes": 3
   },
   "points": {
@@ -49,7 +50,7 @@
   "exam": {
     "seconds": 120,
     "letters": 200,
-    "accuracy": 95,
+    "accuracy": 92,
     "placement": 3,
     "window": 3,
     "needed": 2

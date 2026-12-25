@@ -65,7 +65,7 @@
   "path_day_today": "oggi, ancora da fare",
   "path_day_paused": "{day}, salvato da una pausa",
   "path_day_repaired": "{day}, recuperato",
-  "path_day_missed": "{day}, saltato",
+  "path_day_missed": "{day}, nessuna tappa",
   "path_day_later": "{day}, deve ancora venire",
   "path_first": "Impari a scrivere senza guardare la tastiera. Si comincia da due tasti: hanno un segno in rilievo, lo senti con gli indici.",
   "path_first_test": "So già scrivere",

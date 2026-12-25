@@ -1,7 +1,7 @@
 //! Chooses the text of an official test: real sentences that nothing else in the app uses, and
 //! first of all the ones that this person has not typed before.
 
-use std::collections::HashSet;
+use std::{borrow::Cow, collections::HashSet};
 
 use crate::{
     content::{self, Sentence},
@@ -15,19 +15,20 @@ const LINE: usize = 44;
 
 /// The sentences of a language that this person may be given, and when each was last seen.
 pub struct Shelf {
-    sentences: Vec<&'static Sentence>,
+    sentences: Vec<Cow<'static, Sentence>>,
     /// 0 is never.
     seen: Vec<i64>,
 }
 
 impl Shelf {
-    /// Without what is hidden and what the keyboard cannot type. Nothing if that leaves nothing.
+    /// As they are written on that keyboard, without what is hidden and what it cannot type at all.
+    /// Nothing if that leaves nothing.
     pub fn new(language: &str, layout: &str, hidden: &HashSet<String>) -> Option<Self> {
         let typable = content::typable(layout)?;
         let mut sentences: Vec<_> = content::reserve(language)?
             .iter()
             .filter(|one| !hidden.contains(&one.code))
-            .filter(|one| one.text.chars().all(|letter| typable.contains(&letter)))
+            .filter_map(|one| one.on(language, &typable))
             .collect();
         sentences.sort_by(|a, b| a.folded.cmp(&b.folded));
         (!sentences.is_empty()).then(|| Self {
@@ -68,7 +69,7 @@ impl Shelf {
             .map_while(|(_, one)| {
                 let short = size < letters;
                 size += one.text.chars().count() + 1;
-                short.then_some(one.text)
+                short.then_some(&*one.text)
             })
             .flat_map(|sentence| sentence.split(' '))
         {
@@ -149,11 +150,11 @@ mod tests {
     #[test]
     fn a_sentence_is_known_however_a_lesson_has_written_it() {
         let mut shelf = shelf(&[]);
-        let wanted = shelf.sentences[3];
+        let wanted = shelf.sentences[3].clone();
         shelf.see(&format!("prima {} dopo", wanted.folded), 5);
         assert_eq!(shelf.seen.iter().filter(|at| **at == 5).count(), 1);
         assert_eq!(shelf.seen[3], 5);
-        shelf.see(wanted.text, 3);
+        shelf.see(&wanted.text, 3);
         assert_eq!(shelf.seen[3], 5);
         shelf.see(&wanted.text[..wanted.text.len() / 2], 9);
         assert_eq!(shelf.seen[3], 5);
@@ -167,9 +168,13 @@ mod tests {
         assert_eq!(left.sentences.len(), all.sentences.len() - 1);
         assert!(left.sentences.iter().all(|one| one.code != *gone));
 
-        let american = Shelf::new("it", "us", &HashSet::new()).expect("sentences");
-        assert!(american.sentences.len() < all.sentences.len());
-        assert!(american.text(3000, 1).join("").is_ascii());
+        // Nearly all of them: only an accent inside a word has no way to be written.
+        let mut american = Shelf::new("it", "us", &HashSet::new()).expect("sentences");
+        assert!(american.sentences.len() * 100 > all.sentences.len() * 95);
+        let lines = american.text(3000, 1);
+        assert!(lines.join("").is_ascii() && lines.join(" ").contains("e' "));
+        american.see(&lines.join(" "), 1);
+        assert!(american.seen.iter().filter(|at| **at == 1).count() > 40);
         assert!(Shelf::new("it", "abacus", &HashSet::new()).is_none());
         assert!(Shelf::new("xx", "us", &HashSet::new()).is_none());
     }

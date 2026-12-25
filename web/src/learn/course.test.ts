@@ -105,5 +105,7 @@ describe("courseFor", () => {
     // The British keyboard of Windows has é, and nothing else.
     const british = find(on(ITALIAN, "uk-windows"), "it.e-accents");
     expect([british.keys, british.names["it"]]).toEqual([["é"], "É"]);
+    // Its accents become apostrophes there, and its name says so.
+    expect(find(bare, "it.accent-sentences").names["it"]).toBe("Frasi con gli apostrofi");
   });
 });

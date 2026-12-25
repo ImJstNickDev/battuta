@@ -16,7 +16,7 @@ import { fingersOn } from "./groups";
 import { type Dice, pick, shuffled } from "./random";
 import { type TextRecord, recordsOf } from "./records";
 import { codeOf } from "./sentences";
-import { fitted, madeOf } from "./typable";
+import { fitted, madeOf, spelt } from "./typable";
 import type { Layout, Names, Unit } from "./types";
 
 /** Whom a text is for: what every pool has to respect. */
@@ -280,7 +280,7 @@ function wordsIn(sentence: string): readonly string[] {
   return words;
 }
 
-type Eyes = Pick<Reader, "language" | "allowed" | "hidden">;
+type Eyes = Pick<Reader, "language" | "allowed" | "keyboard" | "hidden">;
 
 /** Sentences of some kinds, as this person can type them. */
 export const sentencesFor = (eyes: Eyes, kinds: readonly string[] = []) =>
@@ -289,17 +289,23 @@ export const sentencesFor = (eyes: Eyes, kinds: readonly string[] = []) =>
   );
 
 async function fittedSentences(
-  { language, allowed, hidden }: Eyes,
+  { language, allowed, keyboard, hidden }: Eyes,
   kinds: readonly string[],
 ): Promise<readonly string[]> {
   const sentences = await loadSentences(language, kinds);
   // The list of words says which first word is a name, and is needed only without capitals.
   const words = new Set(
-    kinds.length === 1 && kinds[0] === "early" ? [] : await dictionary(language),
+    kinds.length === 1 && kinds[0] === "early"
+      ? []
+      : (await dictionary(language)).map((word) => spelt(word, language, keyboard)),
   );
-  return sentences.flatMap(({ text }) => {
-    if (hidden.size > 0 && hidden.has(codeOf(text))) return [];
-    const fit = fitted(text, allowed, words);
+  // An order that is always the same, and has nothing to do with the one of the files.
+  const deck = sentences
+    .map(({ text }) => ({ text, code: codeOf(text) }))
+    .toSorted((a, b) => (a.code < b.code ? -1 : 1));
+  return deck.flatMap(({ text, code }) => {
+    if (hidden.has(code)) return [];
+    const fit = fitted(spelt(text, language, keyboard), allowed, words);
     // "Try, try again" is fine; the same word twice with only a space between looks like a mistake.
     return fit && !/(?:^| )(\S+) \1(?: |$)/u.test(fit) ? [fit] : [];
   });
@@ -423,7 +429,7 @@ const PLACE = /\{(\d+)-(\d+)\}/gu;
  * `dates`, `prices`, or the digits themselves.
  */
 export async function phrases(
-  { language, allowed }: Pick<Reader, "language" | "allowed">,
+  { language, allowed, keyboard }: Pick<Reader, "language" | "allowed" | "keyboard">,
   what: string,
   dice: Dice,
 ): Promise<readonly string[]> {
@@ -431,7 +437,8 @@ export async function phrases(
   const digits = Array.from("0123456789").filter((digit) => allowed.has(digit));
   const wanted = new Set(what.replaceAll(/\D/gu, ""));
   const forms = (await loadNumbers(language)).flatMap((line) => {
-    const [kind, form = ""] = line.split("\t");
+    const [kind, written = ""] = line.split("\t");
+    const form = spelt(written, language, keyboard);
     const fits = madeOf(form.replaceAll(PLACE, ""), allowed);
     return fits && (wanted.size > 0 || kind === what || what === "all") ? [form] : [];
   });

@@ -15,6 +15,8 @@ export interface Next {
   readonly left: number;
   /** It is the same text, to be tried again. */
   readonly again?: boolean;
+  /** Letters right out of 100 that the next try asks for. */
+  readonly needed?: number;
 }
 
 /** Not a part of the path: somebody has chosen it. */
@@ -35,8 +37,10 @@ export function nextOf(task: Task, { passed, opened }: Outcome): Next {
   const same = unit && way?.stopsOf(unit).find((one) => one.place === place);
   // Unless a review has come before it: that one is next.
   if (passed === false && same?.state !== "later") {
-    const detail = m.path_challenge_task({ needed: needed ?? 0 });
-    return { name, detail, place, left: 0, again: true };
+    // Every try asks for a little less.
+    const now = same?.stop.needed ?? needed ?? 0;
+    const detail = m.path_challenge_task({ needed: now });
+    return { name, detail, place, left: 0, again: true, needed: now };
   }
   if (opened)
     return {

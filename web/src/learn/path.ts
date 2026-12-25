@@ -6,13 +6,27 @@ import type { Branch, Course, PathState, Section, Stop, StopState, Unit } from "
 /** What all the tries at one place say. */
 interface Tries {
   readonly first: Run;
+  count: number;
   stars: number;
-  /** The best precision, ever and after the path was last given a beginning. */
+  /**
+   * The best precision, ever and after the path was last given a beginning. In the challenge of a
+   * unit it has what the tries before it are worth.
+   */
   best: number;
   recent: number;
 }
 
-const NOBODY: Omit<Tries, "first"> = { stars: 0, best: -1, recent: -1 };
+const NOBODY: Omit<Tries, "first"> = { count: 0, stars: 0, best: -1, recent: -1 };
+
+/**
+ * What the challenge of a unit no longer asks for after some tries, in letters out of 100: whoever
+ * makes many mistakes has to go on too. It is more at every try, 2 and 4 and 6, or the least
+ * precise would lose ten in a row. What nobody needs, to jump ahead or to win a pause, stays.
+ */
+const easier = (place: string, tries: number): number =>
+  place.startsWith("stop:") && place.endsWith(".challenge")
+    ? (params.challenge.easier * tries * (tries + 1)) / 2
+    : 0;
 
 /** The path of the units that everybody has in common. */
 export function pathOf(course: Course, runs: readonly Run[], events: readonly Event[]): PathState {
@@ -78,13 +92,16 @@ function follow(
 
     let open = state === "now";
     const step = (stop: Stop, place: string, because?: Run): StopState => {
-      const { stars, best } = at(place);
+      const { stars, best, count } = at(place);
       const done = stop.needed === undefined ? state === "done" || best >= 0 : best >= stop.needed;
       const over = done || (state === "done" && stop.kind !== "hard");
       const current = !over && (open || state === "done");
       if (current) open = false;
       return {
-        stop,
+        stop:
+          stop.needed === undefined || over
+            ? stop
+            : { ...stop, needed: Math.max(0, stop.needed - easier(place, count)) },
         place,
         state: over ? "done" : current ? "now" : "later",
         stars,
@@ -146,22 +163,23 @@ function read(
   since: number,
 ): { readonly tries: ReadonlyMap<string, Tries>; readonly usual: number } {
   const tries = new Map<string, Tries>();
-  const latest: Run[] = [];
+  const pace = new Pace();
   for (const run of inOrder(runs)) {
     if (/^(?:stop|review|skip|hard):/u.test(run.place)) {
       const accuracy = accuracyOf(run.score);
       let known = tries.get(run.place);
       if (!known) tries.set(run.place, (known = { first: run, ...NOBODY }));
       if (known.stars < 3) {
-        const { end, precise, fast } = marksOf(run, middleOf(latest));
+        const { end, precise, fast } = marksOf(run, pace.middle);
         known.stars = Math.max(known.stars, Number(end) + Number(precise) + Number(fast));
       }
-      known.best = Math.max(known.best, accuracy);
-      if (run.at >= since) known.recent = Math.max(known.recent, accuracy);
+      const worth = accuracy + easier(run.place, known.count++);
+      known.best = Math.max(known.best, worth);
+      if (run.at >= since) known.recent = Math.max(known.recent, worth);
     }
-    if (saysSpeed(run, language)) keep(latest, run);
+    if (saysSpeed(run, language)) pace.add(speedOf(run.score));
   }
-  return { tries, usual: middleOf(latest) };
+  return { tries, usual: pace.middle };
 }
 
 /** Runs come from several devices, so the order of the list says nothing. */
@@ -172,24 +190,33 @@ function inOrder(runs: readonly Run[]): readonly Run[] {
 
 /** The speed that somebody has as a rule: letters a minute, the middle one of the latest runs. */
 export function usualOf(runs: readonly Run[], language: string): number {
-  const latest: Run[] = [];
-  for (const run of inOrder(runs)) if (saysSpeed(run, language)) keep(latest, run);
-  return middleOf(latest);
+  const pace = new Pace();
+  for (const run of inOrder(runs)) if (saysSpeed(run, language)) pace.add(speedOf(run.score));
+  return pace.middle;
 }
 
 /** In the rain it is the words that set the pace, and a few letters say little. */
 const saysSpeed = ({ language, score }: Run, wanted: string): boolean =>
   language === wanted && !score.words && score.typed >= params.speed.shortest;
 
-function keep(latest: Run[], run: Run): void {
-  if (latest.push(run) > params.speed.window) latest.shift();
-}
+/** The middle one of the latest speeds. Every run asks for it, and there can be thousands. */
+class Pace {
+  readonly #latest: number[] = [];
+  /** The same, from the slowest. */
+  readonly #sorted: number[] = [];
 
-function middleOf(runs: readonly Run[]): number {
-  const speeds = runs.map(({ score }) => speedOf(score)).toSorted((a, b) => a - b);
-  const half = speeds.length / 2;
-  const [low, high] = [speeds[Math.ceil(half) - 1], speeds[Math.floor(half)]];
-  return low === undefined || high === undefined ? params.speed.first : (low + high) / 2;
+  add(speed: number): void {
+    const place = this.#sorted.findIndex((other) => other > speed);
+    this.#sorted.splice(place < 0 ? this.#sorted.length : place, 0, speed);
+    if (this.#latest.push(speed) <= params.speed.window) return;
+    this.#sorted.splice(this.#sorted.indexOf(this.#latest.shift() ?? 0), 1);
+  }
+
+  get middle(): number {
+    const half = this.#sorted.length / 2;
+    const [low, high] = [this.#sorted[Math.ceil(half) - 1], this.#sorted[Math.floor(half)]];
+    return low === undefined || high === undefined ? params.speed.first : (low + high) / 2;
+  }
 }
 
 /** One star each: for the end, for precision, for the usual speed (in the rain, for the words taken). */
