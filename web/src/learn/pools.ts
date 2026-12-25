@@ -154,6 +154,12 @@ async function findInSentences(language: string, test: RegExp): Promise<readonly
     .map(([word]) => word);
 }
 
+/** Names met in the sentences, for a language that has no list of them. */
+export const namesMet = async ({ language, allowed }: Pick<Reader, "language" | "allowed">) =>
+  (await wordsInSentences(language, /^\p{Lu}\p{Ll}/u))
+    .filter((word) => madeOf(word, allowed))
+    .slice(0, NAMES);
+
 export const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
 /** The words of a source such as `words:doubles`. */
@@ -198,8 +204,7 @@ async function wordsOf(reader: Reader, source: string): Promise<Pool> {
     const known = hasPart(`languages/${language}/names`)
       ? (await loadNames(language)).filter((word) => madeOf(word, allowed))
       : [];
-    const main = known.length > FEW ? known : (await of(/^\p{Lu}\p{Ll}/u)).slice(0, NAMES);
-    return { ...some(() => false), main };
+    return { ...some(() => false), main: known.length > FEW ? known : await namesMet(reader) };
   }
   if (source === "capitals") {
     const frequent = can.filter((word) => word.length > 2).slice(0, MANY);

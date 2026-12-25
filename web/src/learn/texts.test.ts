@@ -16,6 +16,7 @@ import { skipOf } from "./path";
 import { compose, paragraph, wrap } from "./lines";
 import {
   bareNumbers,
+  namesMet,
   phrases,
   recordsAt,
   sentencePool,
@@ -646,18 +647,12 @@ describe("textFor", () => {
   });
 
   it("knows a name from a word that has a capital only once", async () => {
-    const reader = { layout, hidden: new Set<string>(), slow: [], keyboard: typable(layout) };
-    const unit = wants("words:101-400");
-    const names = async (language: string) => {
-      const source = { ...unit, source: "words:names" };
-      const allowed = new Set(typable(layout));
-      return (await wordPool({ ...reader, language, unit: source, allowed }, diceOf("n"))).main;
-    };
-    const english = await names("en");
+    const allowed = new Set(typable(layout));
+    const english = await namesMet({ language: "en", allowed });
     expect(english).toEqual(expect.arrayContaining(["Sun", "Earth", "London"]));
     for (const word of ["Street", "Chicken", "Isle", "Lady", "St"])
       expect(english).not.toContain(word);
-    const italian = await names("it");
+    const italian = await namesMet({ language: "it", allowed });
     expect(italian).toEqual(expect.arrayContaining(["Terra", "Roma"]));
     for (const word of ["Mare", "Mezzo", "Dolce"]) expect(italian).not.toContain(word);
   });
