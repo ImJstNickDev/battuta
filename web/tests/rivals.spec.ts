@@ -1,0 +1,159 @@
+import type { Browser, Page, WebSocketRoute } from "@playwright/test";
+import { expect, type Installation, PASSWORD, test } from "./installation.ts";
+
+const title = (page: Page) => page.getByRole("heading", { level: 1 });
+const field = (page: Page) => page.getByLabel("Type the text here");
+
+/** As fingers do: a machine gets no place. Both take some milliseconds more than they are told. */
+async function byHand(page: Page, text: string): Promise<void> {
+  await field(page).focus();
+  for (const character of text) {
+    await page.keyboard.press(character === " " ? "Space" : character, {
+      delay: 5 + 20 * Math.random(),
+    });
+    await page.waitForTimeout(12 + 35 * Math.random());
+  }
+}
+
+/** All of it, as who listens finds it. */
+const textOf = async (page: Page): Promise<string> =>
+  (await page.locator("#text").textContent()) ?? "";
+
+/** A browser of their own, where somebody has just signed in. */
+async function enter(browser: Browser, place: Installation, name: string): Promise<Page> {
+  const { address } = place;
+  const context = await browser.newContext({ baseURL: address, locale: "en-US" });
+  const answer = await place.ask("/login", { name, password: PASSWORD });
+  const [cookie = "", value = ""] = answer.headers.get("set-cookie")?.split(/[=;]/u) ?? [];
+  await context.addCookies([{ name: cookie, value, url: address }]);
+  return context.newPage();
+}
+
+test("a guest has the challenge of the week, and hears what needs an account", async ({
+  page,
+  installation,
+}) => {
+  await installation.own();
+  await installation.letGuestsIn();
+  await page.goto(`${installation.address}/rivals`);
+  await expect(title(page)).toHaveText("There is a pause to win");
+  await expect(page.getByText("they need an account")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Live race" })).toHaveCount(0);
+  await page.keyboard.press("Space");
+  await expect(field(page)).toBeFocused();
+  await expect(page).toHaveURL(/\/type\/hard:en\.\d{4}-W\d\d$/u);
+  // Somebody has sent them the address of a race.
+  await page.goto(`${installation.address}/race/bcdfg`);
+  await expect(title(page)).toHaveText("This needs an account");
+});
+
+test("a challenge goes to somebody with a text, and comes back with who was faster", async ({
+  browser,
+  installation,
+}) => {
+  test.slow();
+  await installation.own();
+  for (const name of ["Rosa", "Milo"]) await installation.person(name);
+  const rosa = await enter(browser, installation, "Rosa");
+  await rosa.goto("/type/test:25w");
+  await byHand(rosa, await textOf(rosa));
+  await expect(rosa.getByRole("button", { name: "Press space" })).toBeVisible();
+  await rosa.goto("/rivals/duels");
+  await rosa.getByRole("textbox").fill("nobody here");
+  await rosa.keyboard.press("Enter");
+  await expect(rosa.getByRole("alert")).toBeVisible();
+  await rosa.getByRole("textbox").fill("milo");
+  await rosa.keyboard.press("Enter");
+  await expect(rosa.getByText("Challenge sent to Milo")).toBeVisible();
+
+  const milo = await enter(browser, installation, "Milo");
+  await milo.goto("/rivals/duels");
+  await expect(title(milo)).toHaveText("Rosa challenges you");
+  await milo.keyboard.press("Space");
+  await milo.getByRole("button", { name: "Press space to start" }).waitFor();
+  await milo.keyboard.press("Space");
+  await milo.waitForTimeout(3000);
+  await byHand(milo, await textOf(milo));
+  await expect(title(milo)).toHaveText(/^(?:Rosa wins|You won|You are even)/u);
+  await rosa.reload();
+  await expect(rosa.getByRole("heading", { name: "Finished" })).toBeVisible();
+});
+
+test("two people race in a room, also when the network goes away for a moment", async ({
+  browser,
+  installation,
+}) => {
+  test.slow();
+  await installation.own();
+  for (const name of ["Rosa", "Milo"]) await installation.person(name);
+  const rosa = await enter(browser, installation, "Rosa");
+  await rosa.goto("/rivals/race");
+  await rosa.getByRole("button", { name: "Press space" }).waitFor();
+  await rosa.keyboard.press("Space");
+  await expect(title(rosa)).toHaveText("You are on your own");
+  const { pathname } = new URL(rosa.url());
+
+  const milo = await enter(browser, installation, "Milo");
+  const lines: WebSocketRoute[] = [];
+  await milo.routeWebSocket(/\/api\/races\//u, (line) => {
+    lines.push(line, line.connectToServer());
+  });
+  // The code as somebody reads it aloud.
+  await milo.goto("/rivals/race");
+  await milo.getByRole("textbox").fill(pathname.replace("/race/", "").toUpperCase());
+  await milo.keyboard.press("Enter");
+  await expect(title(milo)).toHaveText("There are 2 of you");
+  await expect(title(rosa)).toHaveText("There are 2 of you");
+  await expect(milo.getByRole("button", { name: "Press space" })).toHaveCount(0);
+
+  await rosa.keyboard.press("Space");
+  await expect(field(rosa)).toBeFocused();
+  // Too early: it is not a letter.
+  await rosa.keyboard.press("q");
+  await expect(rosa.locator(".wait")).toHaveCount(0);
+  await expect(milo.locator(".wait")).toHaveCount(0);
+  const text = await textOf(rosa);
+  expect(await textOf(milo)).toBe(text);
+  await Promise.all([
+    byHand(rosa, text),
+    (async () => {
+      await byHand(milo, text.slice(0, 40));
+      // Any number but 1000, which says goodbye.
+      for (const line of lines) await line.close({ code: 3000 });
+      await byHand(milo, text.slice(40));
+    })(),
+  ]);
+  for (const page of [rosa, milo])
+    await expect(title(page)).toHaveText(/^(?:First|Second) place$/u, { timeout: 15_000 });
+  await expect(rosa.getByRole("listitem").filter({ hasText: "100" })).toHaveCount(2);
+
+  // For a moment the bar does nothing: somebody may still be typing.
+  await rosa.waitForTimeout(1500);
+  await rosa.keyboard.press("Space");
+  await expect(field(milo)).toBeFocused();
+  await expect(milo.locator(".wait")).toHaveCount(0);
+  expect(await textOf(milo)).not.toBe(text);
+});
+
+test("the leaderboards show nobody who has not joined, and let everybody out", async ({
+  browser,
+  installation,
+}) => {
+  test.slow();
+  await installation.own();
+  await installation.person("Rosa");
+  const page = await enter(browser, installation, "Rosa");
+  await page.goto("/type/stop:en.fj.1");
+  await byHand(page, await textOf(page));
+  await expect(page.getByRole("button", { name: "Press space" })).toBeVisible();
+  await page.goto("/rivals/boards");
+  await page.getByRole("button", { name: "Press space" }).waitFor();
+  await page.keyboard.press("Space");
+  await expect(title(page)).toHaveText("You are the only one so far");
+  await expect(page.getByRole("listitem").getByText("Rosa")).toBeVisible();
+  await page.getByRole("button", { name: "Leave the leaderboards" }).click();
+  await expect(title(page)).toHaveText("Do you want to go up too?");
+  // The server hears it too, and the others see them no more.
+  const status = () => page.evaluate(async () => (await fetch("/api/boards?language=en")).status);
+  await expect.poll(status).toBe(403);
+});

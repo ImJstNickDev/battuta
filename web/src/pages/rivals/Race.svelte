@@ -1,11 +1,324 @@
 <script lang="ts">
+  import { onDestroy, tick } from "svelte";
+  import Header from "../../app/Header.svelte";
+  import Page from "../../app/Page.svelte";
+  import { go } from "../../app/router.svelte";
   import type { PageProps } from "../../app/routes";
+  import { toTitle } from "../../look/focus";
+  import SpaceBar from "../../look/SpaceBar.svelte";
+  import TextButton from "../../look/TextButton.svelte";
+  import Upright from "../../look/Upright.svelte";
   import { m } from "../../paraglide/messages";
+  import { app } from "../../state/app.svelte";
+  import Flight, { type Climber } from "./Flight.svelte";
+  import Gate from "./Gate.svelte";
+  import Listed from "./Listed.svelte";
+  import { Live } from "./live.svelte";
+  import { placeNow, ranked, reached } from "./race";
+  import { recordOf } from "./run";
+  import { told } from "./said";
+  import Share from "./Share.svelte";
+  import Track, { type Lane } from "./Track.svelte";
+  import type { Written } from "../lesson/Typing.svelte";
+  import Typist from "./Typist.svelte";
 
   const { params }: PageProps = $props();
+
+  const MOST = 8;
+  const code = $derived(params["code"] ?? "");
+
+  const REFUSED = {
+    gone: { title: m.rivals_race_gone, more: m.rivals_race_gone_more },
+    full: { title: m.rivals_race_full, more: m.rivals_race_full_more },
+    elsewhere: { title: m.rivals_race_elsewhere, more: m.rivals_race_elsewhere_more },
+    out: { title: m.rivals_guest_title, more: m.rivals_guest_more },
+  };
+
+  let live = $state.raw<Live>();
+  $effect(() => {
+    if (!app.info?.me) return;
+    const line = new Live(code);
+    live = line;
+    return () => line.leave();
+  });
+
+  const race = $derived(live?.race);
+  /** Letters behind us. */
+  let at = $state(0);
+  const runners = $derived(
+    (race?.runners ?? []).map((one) => (one.id === race?.me ? reached(one, at) : one)),
+  );
+  const mine = $derived(runners.find(({ id }) => id === race?.me));
+  const host = $derived(runners.find(({ id }) => id === race?.host));
+  const hosting = $derived(race !== undefined && race.me === race.host);
+  const letters = $derived(race ? [...race.lines.join(" ")].length : 0);
+
+  /** Everybody at the end, as a list. */
+  let all = $state(false);
+  /** The text is over for us, and maybe the server does not know yet. */
+  let typed = $state(false);
+  $effect(() => {
+    if (race?.state === "counting") [typed, all, at] = [false, false, 0];
+  });
+  /** What this page is about now. */
+  const now = $derived.by(() => {
+    if (!race) return "nothing";
+    if (race.state === "waiting" || race.state === "over") return race.state;
+    if (!mine) return "watching";
+    return typed || mine.place ? "arrived" : "typing";
+  });
+
+  const lanes = $derived(
+    runners.map(
+      ({ id, person, at: letter, place, here }): Lane => ({
+        id,
+        person,
+        me: id === race?.me,
+        at: place ? 1 : letter / Math.max(1, letters),
+        place,
+        here,
+      }),
+    ),
+  );
+
+  /** Seconds before the start. */
+  let left = $state(0);
+  $effect(() => {
+    if (race?.state !== "counting") {
+      // The clock of the server decides, also when it is ahead of this one.
+      left = 0;
+      return;
+    }
+    const { start } = race;
+    const count = () => {
+      if (start === Number.POSITIVE_INFINITY) {
+        left = 3;
+        return;
+      }
+      left = Math.max(0, Math.ceil((start - performance.now()) / 1000));
+      if (left > 0) next = setTimeout(count, start - performance.now() - 1000 * (left - 1));
+    };
+    let next: ReturnType<typeof setTimeout> | undefined;
+    count();
+    return () => clearTimeout(next);
+  });
+
+  // Who listens hears the place at every quarter of the text, and the end.
+  let spoken = $state("");
+  let quarter = 0;
+  function onmove(index: number): void {
+    at = index;
+    live?.move(index);
+    const passed = Math.floor((4 * index) / Math.max(1, letters));
+    if (passed <= quarter || passed === 4 || !race) return;
+    quarter = passed;
+    spoken = m.rivals_race_position({ place: placeNow(runners, race.me), count: runners.length });
+  }
+
+  async function onfinish(written: Written): Promise<void> {
+    typed = true;
+    const record = await recordOf((await app.finish({ place: `race:${code}`, language: race?.language ?? app.settings.language, ...written })).run);
+    if (record) live?.done(record);
+  }
+
+  const placeName = (place: number) =>
+    [m.rivals_race_first, m.rivals_race_second, m.rivals_race_third][place - 1]?.() ?? m.rivals_race_place({ place });
+  const resultOf = ({ speed, accuracy }: { speed: number | null; accuracy: number | null }) =>
+    speed === null ? "" : m.rivals_race_result({ speed: told(speed), accuracy: accuracy ?? 0 });
+
+  const people = $derived(
+    ranked(runners).map(
+      (one): Climber => ({
+        person: one.person,
+        me: one.id === race?.me,
+        place: one.place ?? undefined,
+        told: resultOf(one) || m.rivals_race_out(),
+      }),
+    ),
+  );
+  const title = $derived(
+    mine?.place ? placeName(mine.place) : now === "over" ? m.rivals_race_over() : m.rivals_race_unfinished(),
+  );
+  const still = $derived(runners.filter(({ id, place, here }) => id !== race?.me && !place && here).length);
+
+  $effect(() => {
+    // The page has changed under whoever is reading it.
+    if (now === "nothing" || now === "typing") return;
+    quarter = 0;
+    void tick().then(toTitle);
+  });
+
+  onDestroy(() => live?.leave());
 </script>
 
-<main class="battuta sky">
-  <h1>{m.rivals_name()}</h1>
-  <p>{JSON.stringify(params)}</p>
-</main>
+{#snippet track(size: "" | "large" = "")}
+  <Track {lanes} {size} room={now === "waiting" ? MOST : 0} label={m.rivals_race()} />
+{/snippet}
+
+{#snippet lanesAbove()}
+  <div class="above">
+    {@render track()}
+    <p role="status">{live?.lost ? m.rivals_race_lost() : ""}</p>
+    <p class="unseen" aria-live="polite">{spoken}</p>
+  </div>
+{/snippet}
+
+{#snippet again()}
+  <div class="again">
+    {#if hosting}
+      <SpaceBar alone deaf={1200} label={m.rivals_race_again()} onpress={() => live?.start()} />
+      <p>{m.rivals_race_again_more()}</p>
+    {:else if host}<p>{m.rivals_race_again_wait({ name: host.person.name })}</p>{/if}
+    <TextButton label={m.rivals_back()} href="/rivals" />
+  </div>
+{/snippet}
+
+<Gate>
+  {#if live?.refused}
+    {@const why = REFUSED[live.refused]}
+    <Page ground="pink" here="rivals" title={why.title()} name={m.rivals_race()} lead={why.more()}>
+      <SpaceBar alone label={m.rivals_back_space()} onpress={() => go("/rivals/race")} />
+    </Page>
+  {:else if now === "waiting" && race}
+    <div class="battuta pink room">
+      <Header here="rivals" />
+      <main>
+        <div class="told">
+          <h1>{m.rivals_room_count({ count: runners.length })}</h1>
+          <p role="status">
+            {#if runners.length === 1}{m.rivals_room_alone_more()}
+            {:else}{m.rivals_room_more({ free: MOST - runners.length })}{/if}
+          </p>
+        </div>
+        {@render track()}
+        <div class="door">
+          <div class="now">
+            <p><Upright text={m.rivals_room()} /></p>
+            <p class="code"><Upright text={code} /></p>
+            {#if !hosting && host}<p><Upright text={m.rivals_room_wait({ name: host.person.name })} /></p>
+            {:else if runners.length > 1}<SpaceBar label={m.rivals_room_go()} onpress={() => live?.start()} />
+            {:else}<p><Upright text={m.rivals_room_two()} /></p>{/if}
+          </div>
+          <Share bare path="/race/{code}" />
+        </div>
+      </main>
+    </div>
+  {:else if now === "typing" && race}
+    <!-- Another race is another text, for a page that starts again. -->
+    {#key race.lines.join("\n")}
+      <Typist
+        name={m.rivals_race()}
+        intro={m.rivals_race_ready()}
+        lines={race.lines}
+        language={race.language}
+        wait={left}
+        above={lanesAbove}
+        {onmove}
+        {onfinish}
+        onleave={() => go("/rivals/race")}
+      />
+    {/key}
+  {:else if now === "over"}
+    <Page ground="pink" here="rivals" {title} name={m.rivals_race()} lead={mine ? resultOf(mine) : ""} told={again} over={!all}>
+      {#if all}<Listed {people} label={m.rivals_race()} />
+      {:else}<Flight {people} label={m.rivals_race()} onall={() => (all = true)} />{/if}
+    </Page>
+  {:else if race}
+    <Page
+      ground="pink"
+      here="rivals"
+      title={now === "watching" ? m.rivals_race_late() : title}
+      name={m.rivals_race()}
+      lead={now === "watching" ? m.rivals_race_late_more() : mine ? resultOf(mine) : ""}
+    >
+      {@render track("large")}
+      {#if live?.lost && !mine?.place && now === "arrived"}<p role="status">{m.rivals_race_kept()}</p>
+      {:else if still > 0}<p role="status">{m.rivals_race_still({ count: still })}</p>{/if}
+    </Page>
+  {:else}
+    <div class="battuta pink room" aria-busy="true"><Header here="rivals" /></div>
+  {/if}
+</Gate>
+
+<style>
+  .room {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: var(--height);
+  }
+
+  .room main {
+    display: grid;
+    grid-template-rows: auto auto minmax(max-content, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(22 * var(--d));
+    padding: calc(12 * var(--d)) var(--margin) 0;
+  }
+
+  h1 {
+    font-size: max(2.25rem, calc(68 * var(--d)));
+  }
+
+  .told p {
+    margin-top: calc(10 * var(--d));
+    font-size: max(1.125rem, calc(23 * var(--d)));
+  }
+
+  /* A step at the bottom of the window. */
+  .door {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem calc(60 * var(--d));
+    align-items: end;
+  }
+
+  .now {
+    --tall: calc(262 * var(--d));
+
+    display: grid;
+    align-content: space-between;
+    align-self: end;
+    width: min(calc(520 * var(--d)), 100% - var(--tall) * 5 / 12);
+    min-height: var(--tall);
+    margin-left: calc(var(--tall) * 5 / 12);
+    padding: calc(14 * var(--d)) calc(28 * var(--d)) calc(20 * var(--d));
+    background: var(--strike);
+    color: var(--on-strike);
+    font-size: max(1.125rem, calc(24 * var(--d)));
+    transform: skewX(var(--lean));
+    transform-origin: 0 100%;
+  }
+
+  .code {
+    font-size: min(max(3.5rem, calc(108 * var(--d))), 15vw);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+
+  .door > :global(.share) {
+    padding-bottom: 2rem;
+  }
+
+  .above p:first-of-type {
+    /* It comes while somebody types, and no letter may move. */
+    height: 1.75rem;
+    line-height: 1.75rem;
+    text-align: right;
+  }
+
+  @media (max-width: 860px) {
+    .above p:first-of-type {
+      height: 3rem;
+      line-height: 1.5rem;
+      text-align: left;
+    }
+  }
+
+  .again {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: start;
+    margin-top: calc(22 * var(--d));
+  }
+</style>
