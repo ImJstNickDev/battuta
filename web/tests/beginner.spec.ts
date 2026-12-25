@@ -28,10 +28,15 @@ test("whoever installs it climbs from the first question to the second day of ty
   // Not the same question twice: this one is about what to type.
   await expect(title(page)).toHaveText("In che lingua vuoi scrivere?");
   await page.keyboard.press("Space");
-  for (const key of ["Semicolon", "Quote", "Enter", "Space"]) await page.keyboard.press(key);
+  await expect(title(page)).toHaveText("Premi il tasto a destra della L");
+  for (const key of ["Semicolon", "Quote", "Enter"]) await page.keyboard.press(key);
+  await expect(title(page)).toHaveText(/^Sui tasti c’è scritto/u);
+  await page.keyboard.press("Space");
   await expect(title(page)).toHaveText("Come scrivi adesso?");
   await page.keyboard.press("Space");
+  await expect(title(page)).toHaveText("Metti gli indici su F e J");
   await page.keyboard.press("f");
+  await expect(title(page)).toHaveText("Adesso premi J");
   await page.keyboard.press("j");
 
   // A wrong key holds the ball, and says which one goes there.
