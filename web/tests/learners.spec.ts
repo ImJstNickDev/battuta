@@ -49,7 +49,7 @@ test("a challenge that is lost asks for less the next time, and never the same t
 test("the path goes on by itself when stops arrive from another device", async ({ page }) => {
   const place = await goOn(page, 2);
   const now = page.locator("[aria-current=step]");
-  await expect(now).toContainText("Gruppi");
+  await expect(now).toContainText("A tempo");
   await page.keyboard.press("Space");
   await expect(page).toHaveURL(`/type/${place}`);
 });

@@ -201,9 +201,9 @@
           "keys": ["f", "j"],
           "stops": [
             ["keys", 1],
-            ["echo", 1],
             ["combos", 1],
             ["beat", 1],
+            ["echo", 1],
             ["keys", 1],
             ["rain", 1],
             ["combos", 2],
