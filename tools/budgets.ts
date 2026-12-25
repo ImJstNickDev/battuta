@@ -53,8 +53,12 @@ const sum = (files: Iterable<string>) =>
   Array.from(files, downloadSize).reduce((total, size) => total + size, 0);
 
 const loaded = firstLoad();
-const everything = readdirSync(DIST, { recursive: true, encoding: "utf8" });
-const fonts = everything.filter((file) => extname(file) === ".woff2");
+const isFont = (file: string) => extname(file) === ".woff2";
+const fonts = [...loaded].filter(isFont);
+/** Only who wears a typeface of the shop downloads it. */
+const worn = readdirSync(DIST, { recursive: true, encoding: "utf8" }).filter(
+  (file) => isFont(file) && !loaded.has(file),
+);
 /** What the first lesson asks for after its page: the parts are not in the graph of the pages. */
 const firstTexts = new Map<string, string[]>();
 for (const [name, { file }] of Object.entries(manifest)) {
@@ -63,9 +67,10 @@ for (const [name, { file }] of Object.entries(manifest)) {
 }
 const rows = [
   { ...budgets.firstKeyScripts, size: sum([...loaded].filter((file) => extname(file) === ".js")) },
-  { ...budgets.firstVisit, size: sum(new Set([...loaded, ...fonts])) },
+  { ...budgets.firstVisit, size: sum(loaded) },
   { ...budgets.firstTexts, size: Math.max(0, ...Array.from(firstTexts.values(), sum)) },
   { ...budgets.fonts, size: sum(fonts) },
+  { ...budgets.wornFont, size: Math.max(0, ...worn.map(downloadSize)) },
 ];
 
 for (const { what, limitKB, size } of rows) {

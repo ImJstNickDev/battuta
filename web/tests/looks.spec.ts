@@ -57,7 +57,7 @@ test("whoever wears a trail downloads that one alone", async ({ page }) => {
 });
 
 // The policy of the server and the browser both have a word on parts of other files.
-for (const part of ["ball.lemon.svg#look", "metronome.spoon.svg#arm"]) {
+for (const part of ["ball.lemon.svg#look", "metronome.spoon.svg#arm", "plate.checks.svg#look"]) {
   test(`the page can draw ${part}`, async ({ page }) => {
     await page.goto("/");
     const drawing = await page.evaluateHandle((href) => {
@@ -68,6 +68,65 @@ for (const part of ["ball.lemon.svg#look", "metronome.spoon.svg#arm"]) {
       document.body.append(svg);
       return use;
     }, `/looks/${part}`);
-    await expect.poll(() => drawing.evaluate((use) => use.getBBox().height)).toBeGreaterThan(80);
+    await expect.poll(() => drawing.evaluate((use) => use.getBBox().height)).toBeGreaterThan(50);
   });
 }
+
+/** The files of letters that the page asks for, without their folder and their hash. */
+function fontsOf(page: Page): string[] {
+  const fonts: string[] = [];
+  page.on("request", (request) => {
+    const [, name] = /\/assets\/([\w-]+)-[\w-]{8}\.woff2$/u.exec(request.url()) ?? [];
+    if (name) fonts.push(name);
+  });
+  return fonts;
+}
+
+const title = (page: Page) => page.getByRole("heading", { level: 1 });
+
+/** As the shop does, straight in what the browser keeps. */
+async function wearPoster(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const [{ name = "" } = {}] = await indexedDB.databases();
+    const opening = indexedDB.open(name);
+    await new Promise((resolve) => (opening.onsuccess = resolve));
+    const writing = opening.result.transaction("settings", "readwrite");
+    const setting = { key: "typeface", value: "typeface.poster", at: 1 };
+    writing.objectStore("settings").put(setting, setting.key);
+    await new Promise((resolve) => (writing.oncomplete = resolve));
+  });
+}
+
+test("only who wears a typeface downloads it, and the page comes with it", async ({ page }) => {
+  const fonts = fontsOf(page);
+  await page.goto("/nowhere");
+  await expect(title(page)).toBeVisible();
+  expect(fonts).toEqual(["atkinson-next"]);
+
+  await wearPoster(page);
+  await page.reload();
+  // Nothing changes its letters in front of the eyes: they are there with the first title.
+  await expect(title(page)).toBeVisible();
+  await expect(title(page)).toHaveCSS("font-family", /^"?typeface\.poster/u);
+  expect(await page.evaluate(() => document.fonts.check('20px "typeface.poster"'))).toBe(true);
+  expect(new Set(fonts)).toEqual(new Set(["atkinson-next", "poster"]));
+});
+
+test("a typeface that never arrives keeps nobody waiting", async ({ page }) => {
+  await page.goto("/nowhere");
+  await expect(title(page)).toBeVisible();
+  await wearPoster(page);
+  await page.route("**/assets/poster-*.woff2", () => new Promise(() => {}));
+  await page.goto("/nowhere", { waitUntil: "commit" });
+  await expect(title(page)).toBeVisible();
+  await expect(title(page)).toHaveCSS("font-family", /^"?Atkinson Next/u);
+});
+
+test("a typeface that cannot come leaves the usual letters", async ({ page }) => {
+  await page.route("**/assets/poster-*.woff2", (route) => route.abort());
+  await page.goto("/nowhere");
+  await expect(title(page)).toBeVisible();
+  await wearPoster(page);
+  await page.reload();
+  await expect(title(page)).toHaveCSS("font-family", /^"?Atkinson Next/u);
+});

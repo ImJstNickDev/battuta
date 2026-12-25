@@ -115,6 +115,36 @@ function tokensOf(css: string, ground: string, dark: boolean): (token: string) =
   };
 }
 
+const plates = readFileSync(`${HERE}/../Plate.svelte`, "utf8");
+
+/** `color-mix(in srgb, one, other share%)`. */
+const mix = (_: string, one: string, other: string, share: string) =>
+  `#${[1, 3, 5]
+    .map((at) => {
+      const [a = 0, b = 0] = [one, other].map((c) => Number.parseInt(c.slice(at, at + 2), 16));
+      return Math.round(a + ((b - a) * Number(share)) / 100)
+        .toString(16)
+        .padStart(2, "0");
+    })
+    .join("")}`;
+
+/** The colours that `Plate` makes for a row, `plate` or `me`, out of the tokens of the page. */
+function platesOf(row: string, tokens: (token: string) => string, dark: boolean): string[] {
+  const [, rule = ""] = new RegExp(`\\.${row} \\{([^}]*--band[^}]*)\\}`, "u").exec(plates) ?? [];
+  return Array.from(rule.matchAll(/--[\w-]+: ([^;]+);/gu), ([, value = ""]) => {
+    let [before, now] = ["", value.replace(/\s+/gu, " ")];
+    // From the inside out.
+    while (now !== before) {
+      before = now;
+      now = now
+        .replace(/var\(--([\w-]+)\)/gu, (__, token: string) => tokens(token))
+        .replace(/light-dark\( ?([^(),]+), ([^(), ]+) ?\)/gu, dark ? "$2" : "$1")
+        .replace(/color-mix\(in srgb, (#\w{6}), (#\w{6}) (\d+)%\)/gu, mix);
+    }
+    return now;
+  });
+}
+
 test("every set of the shop has its colours", () => {
   const sold = ITEMS.filter(({ slot }) => slot === "colours").map(({ id }) => id);
   expect(SETS.map(([name]) => (name === "plain" ? name : `colours.${name}`)).toSorted()).toEqual(
@@ -156,6 +186,18 @@ describe.each(SETS)("%s", (name, css) => {
       check(contrast, "ink", "later", 4.5);
       check(contrast, "on-done", "done", 4.5);
       check(contrast, "on-you", "you", 4.5);
+    });
+
+    test.each([
+      ["plate", "ink"],
+      ["me", "on-you"],
+    ])("a name can be read over every plate, %s", (row, words) => {
+      for (const [ground, tokens] of grounds) {
+        const colours = platesOf(row, tokens, theme === "dark");
+        expect(colours).toHaveLength(5);
+        for (const colour of colours)
+          expect(contrast(tokens(words), colour), `${colour}, ${ground}`).toBeGreaterThan(4.5);
+      }
     });
 
     test("you are in sight everywhere", () => {

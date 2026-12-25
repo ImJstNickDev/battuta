@@ -5,6 +5,7 @@
   import { toTitle } from "../look/focus";
   import SpaceBar from "../look/SpaceBar.svelte";
   import Stairs from "../look/Stairs.svelte";
+  import { wear } from "../look/typeface";
   import Upright from "../look/Upright.svelte";
   import { looksOf, worn } from "../look/worn.svelte";
   import { m } from "../paraglide/messages";
@@ -57,6 +58,8 @@
 
   async function open(path: string, left: () => boolean): Promise<void> {
     const { load, params } = placeOf(path);
+    // Letters are measured and titles are read as soon as a page is here: they come with it.
+    const dressed = wear(app.settings.typeface);
     let next: Shown = { wrong: "lost" };
     try {
       if (load) next = { Page: (await load()).default as Component<PageProps>, params };
@@ -64,6 +67,7 @@
       console.error(error);
       next = { wrong: "failed" };
     }
+    await dressed;
     if (left()) return;
     // After an update the parts of the old app are gone: the address, read again, brings the new
     // ones. Once: the history remembers that it has been tried.

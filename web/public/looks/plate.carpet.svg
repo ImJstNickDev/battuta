@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60">
+  <g id="look" fill="var(--mark)">
+    <path fill="var(--band)" d="M0 5c10-5 20-5 30 0s20 5 30 0c10-5 20-5 30 0s20 5 30 0v50c-10 5-20 5-30 0s-20-5-30 0c-10 5-20 5-30 0s-20-5-30 0z"/>
+    <path fill="none" stroke="var(--mark)" stroke-width="3" d="M0 9.5c10-5 20-5 30 0s20 5 30 0c10-5 20-5 30 0s20 5 30 0M0 50.5c10-5 20-5 30 0s20 5 30 0c10-5 20-5 30 0s20 5 30 0"/>
+    <path fill="var(--warm)" d="M15 12l13 18-13 18L2 30zM75 12l13 18-13 18-13-18z"/>
+    <path fill="var(--cool)" d="M45 12l13 18-13 18-13-18zM105 12l13 18-13 18-13-18z"/>
+    <path fill="var(--band)" d="M15 21l6.5 9-6.5 9-6.5-9zM45 21l6.5 9-6.5 9-6.5-9zM75 21l6.5 9-6.5 9-6.5-9zM105 21l6.5 9-6.5 9-6.5-9z"/>
+  </g>
+  <!-- The fringe of its left end. -->
+  <path id="end" fill="none" stroke="var(--mark)" stroke-width="2.5" d="M0 8h12M0 15.3h12M0 22.6h12M0 30h12M0 37.3h12M0 44.6h12M0 52h12"/>
+</svg>

@@ -46,5 +46,6 @@ export const ROUTES: Readonly<Record<string, Load>> = {
     "/look/sounds": () => import("../pages/look/Sounds.svelte"),
     "/look/emblems": () => import("../pages/look/LookAtEmblems.svelte"),
     "/look/colours": () => import("../pages/look/LookAtColours.svelte"),
+    "/look/names": () => import("../pages/look/LookAtNames.svelte"),
   }),
 };

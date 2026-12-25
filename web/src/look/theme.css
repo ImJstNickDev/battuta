@@ -37,6 +37,8 @@
 }
 
 .battuta h1 {
+  /* A typeface of the shop. When there is none, it inherits the usual one. */
+  font-family: var(--titles);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -103,12 +105,18 @@
 }
 
 .battuta .strike h2 {
+  font-family: var(--titles);
   margin-bottom: 0.08em;
   font-size: min(max(2.5rem, calc(82 * var(--d))), calc(100cqi / (0.56 * var(--letters))));
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1;
   white-space: nowrap;
+}
+
+/* The pen goes far below the line, in an f or in a g. The words that follow make room for it. */
+:root[style*="calligraphy"] .battuta .strike h2 {
+  margin-bottom: 0.3em;
 }
 
 .battuta .strike p {

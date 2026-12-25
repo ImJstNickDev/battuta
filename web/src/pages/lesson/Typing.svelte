@@ -105,6 +105,8 @@
   const HOUR = 3_600_000;
 
   const code = $derived(glue === "\n");
+  /** Read once: chosen on another device, a typeface must not change a text under the fingers. */
+  const face = worn.typeface;
   const helped = $derived(app.settings.hands !== "never");
   const words = $derived({
     space: m.hands_space(),
@@ -298,7 +300,7 @@
     class="reading"
     bind:this={frame}
     style:--size={app.settings.size}
-    style:--face={code ? '"typeface.code", monospace' : `"${worn.typeface}", "Atkinson Next", sans-serif`}
+    style:--face={code ? '"typeface.code", monospace' : `"${face}", "Atkinson Next", sans-serif`}
   >
     <div class="rows" class:flat={rules?.flat} class:memory class:veiled lang={language} aria-hidden="true">
       <div class="window next"><div class="sheet" bind:this={later}></div></div>

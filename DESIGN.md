@@ -127,6 +127,8 @@ In `web/src/look/`. Use them before you draw something new, and extend them rath
 | `Toggle` | yes or no, as two blocks before their words |
 | `Rows` | a list, with one large thing for each row, and yours in petrol |
 | `TextButton` | an underlined word, for everything that is not the main thing to do |
+| `Name` | somebody as the others see them: ball, name, title, plate, and what the row says at its end |
+| `Plate` | what stands behind a name; it can fill any row |
 | `Ask` | that word, and then a question in its place, before something that cannot be undone |
 
 `pnpm dev` shows all of them, in every state, at `/look`.
@@ -146,6 +148,14 @@ One file for each, `web/public/looks/<id>.svg`, named after its id in the shop. 
 - Two tones at least, and one of them in sight on each of the grounds, light, dark and yellow. Look at it at 24 pixels first.
 - The points at the end of a stop stand on a petrol band across the foot of the ball, never on the drawing.
 - One drawing for light and dark, with its colours as attributes: the server blocks styles written in a page, and Safari does not tell a file which theme the page has. In a metronome, a shape without a colour is ink, and `currentColor` is your petrol.
+
+## Typefaces, titles and plates of the shop
+
+`/look/names` shows all of them during development.
+
+- **Typefaces** are for the text to type, and five of them for the large titles too (`web/src/look/typefaces.ts`). `fonts/build.py` cuts them: every character of every language, l, I and 1 that differ, a zero with a mark, the same height and the same line as the first typeface, so that a lesson does not change its shape. The id in the shop is the name of the family. `wear` brings the one that is worn before a page opens, `bring` any other one to try on; text is measured only after that. Neither keeps a page waiting for more than a second and a half: then it has the usual letters until the next one.
+- **Titles** are the names of the shop itself, two to five words. None says whether it is a woman or a man.
+- **Plates** are files, `web/public/looks/<id>.svg`: a piece of 120 by 60 in the group `look` that repeats itself. They have no colours of their own but `--band`, `--mark`, `--light`, `--warm` and `--cool` of `Plate`, which stay so close to the ground that a name keeps a contrast of 4.5 on each. The row of oneself is petrol on every plate. The band leans, so what has to look round, as the polka dots, leans back.
 
 ## What we never do
 

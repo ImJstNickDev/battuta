@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60">
+  <g id="look" fill="var(--mark)">
+    <!-- The band leans, and these lean back: they come out round. -->
+    <g transform="matrix(1 0 -.4167 1 0 0)">
+      <circle cx="0.8" cy="2" r="12"/><circle cx="40.8" cy="2" r="12"/><circle cx="80.8" cy="2" r="12"/><circle cx="120.8" cy="2" r="12"/>
+      <circle cx="32.5" cy="30" r="12"/><circle cx="72.5" cy="30" r="12"/><circle cx="112.5" cy="30" r="12"/>
+      <circle cx="24.2" cy="58" r="12"/><circle cx="64.2" cy="58" r="12"/><circle cx="104.2" cy="58" r="12"/><circle cx="144.2" cy="58" r="12"/>
+    </g>
+  </g>
+</svg>

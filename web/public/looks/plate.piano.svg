@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60">
+  <g id="look" fill="var(--mark)">
+    <path fill="var(--light)" d="M0 0h120v60H0z"/>
+    <path d="M0 0h1.5v60h-1.5zM17.14 0h1.5v60h-1.5zM34.29 0h1.5v60h-1.5zM51.43 0h1.5v60h-1.5zM68.57 0h1.5v60h-1.5zM85.71 0h1.5v60h-1.5zM102.86 0h1.5v60h-1.5zM12.39 0h11v34h-11zM29.54 0h11v34h-11zM63.82 0h11v34h-11zM80.96 0h11v34h-11zM98.11 0h11v34h-11z"/>
+  </g>
+</svg>
