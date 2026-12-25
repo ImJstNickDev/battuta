@@ -24,6 +24,17 @@ const question = (page: Page, name: string) => page.getByRole("radiogroup", { na
 const answer = (page: Page, asked: string, name: string) =>
   question(page, asked).getByRole("radio", { name, exact: true });
 
+/** What the browser has written down: a page that is read again at once does not wait for it. */
+const written = (page: Page, key: string) =>
+  page.evaluate(async (id) => {
+    const opening = indexedDB.open("battuta-guest");
+    await new Promise((resolve) => (opening.onsuccess = resolve));
+    const reading = opening.result.transaction("settings").objectStore("settings").get(id);
+    await new Promise((resolve) => (reading.onsuccess = resolve));
+    opening.result.close();
+    return reading.result?.value;
+  }, key);
+
 test("an answer counts at once and stays", async ({ page }) => {
   await page.goto("/settings");
   await answer(page, "Which language do you want to type?", "Italiano").check();
@@ -32,6 +43,7 @@ test("an answer counts at once and stays", async ({ page }) => {
   await page.getByRole("link", { name: "The look" }).click();
   await answer(page, "Light or dark?", "Dark").check();
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  await expect.poll(() => written(page, "theme")).toBe("dark");
   await page.reload();
   await expect(answer(page, "Light or dark?", "Dark")).toBeChecked();
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
