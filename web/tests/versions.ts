@@ -33,6 +33,8 @@ export class Versions {
   updated = false;
   /** Nobody answers, neither the files nor the API. */
   down = false;
+  /** A file that gets lost on its way. */
+  lost = "";
 
   private constructor(api: string, policies: ReadonlyMap<string, string>) {
     this.#server = createServer((incoming, answer) => {
@@ -59,6 +61,10 @@ export class Versions {
         return;
       }
       this.asked.push(path);
+      if (path === this.lost) {
+        incoming.destroy();
+        return;
+      }
       const file = /^\/((assets|looks)\/|[^/]*\.)/u.test(path) ? path.slice(1) : "index.html";
       const name = this.updated
         ? names.find((one) => one.replace(HASHED, (_all, hash) => `-${nextHash(hash)}`) === file)

@@ -5,6 +5,7 @@
   import Way from "../../look/Way.svelte";
   import { m } from "../../paraglide/messages";
   import { getLocale } from "../../paraglide/runtime";
+  import { app } from "../../state/app.svelte";
   import Part from "../account/Part.svelte";
 
   let now = $state.raw<Held>();
@@ -28,10 +29,14 @@
 
   $effect(() => {
     if (!canServe) return;
+    // Again when the network is back.
+    void app.online;
     held().then(
       (answer) => (now = answer),
-      // The browser refuses its room, in a private window for instance.
-      () => (never = m.offline_none()),
+      (error) => {
+        // The browser refuses its room, in a private window for instance. No network is no refusal.
+        if (!(error instanceof TypeError)) never = m.offline_none();
+      },
     );
   });
 

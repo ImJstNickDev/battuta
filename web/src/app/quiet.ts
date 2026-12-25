@@ -11,19 +11,17 @@ import { canServe, serve, settle } from "./worker";
 /** Units ahead whose texts are kept: about a week of practice. */
 const AHEAD = 5;
 
-let served: Promise<void> | undefined;
-
 /** Units whose texts are here, each with its keyboard. */
 const loaded = new Set<string>();
 
 /** Again whenever the person, the unit or the keyboard is another one, or the network is back. */
 export async function settleDown(): Promise<void> {
-  if (canServe) {
-    // A browser can refuse it, with the rest of the storage.
-    await (served ??= serve()).then(loadAhead).then(settle).catch(console.error);
-  }
   const me = app.info?.me;
-  if (me && app.online) await renewReminder(me.id);
+  await Promise.all([
+    // A browser can refuse it, with the rest of the storage.
+    canServe && serve().then(loadAhead).then(settle).catch(console.error),
+    me && app.online && renewReminder(me.id),
+  ]);
 }
 
 /**

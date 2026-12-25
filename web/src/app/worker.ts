@@ -57,14 +57,20 @@ export async function ready(): Promise<ServiceWorkerRegistration> {
   return serviceWorker.ready;
 }
 
-let registered: Promise<ServiceWorkerRegistration> | undefined;
-const register = (): Promise<ServiceWorkerRegistration> =>
-  (registered ??= serviceWorker.register(address()));
+/**
+ * Asked every time: a browser that has the worker answers at once, and one that lost the network
+ * half way begins again.
+ */
+const register = (): Promise<ServiceWorkerRegistration> => serviceWorker.register(address());
 
 const tell = (): void => void settle().catch(console.error);
 
+let listening = false;
+
 export async function serve(): Promise<void> {
-  const registration = await register();
+  await register();
+  if (listening) return;
+  listening = true;
   serviceWorker.addEventListener("controllerchange", tell);
   serviceWorker.addEventListener("message", ({ data }) => data === "path" && go("/"));
   // Listening does not start by itself when it begins after the page has loaded.
@@ -77,7 +83,9 @@ export async function serve(): Promise<void> {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden || Date.now() - looked < HOUR) return;
     looked = Date.now();
-    registration.update().catch(() => {});
+    register()
+      .then((registration) => registration.update())
+      .catch(() => {});
   });
 }
 
@@ -94,10 +102,14 @@ function installed(): void {
     .catch(console.error);
 }
 
+let trusted: string | undefined;
+
 /** The security policy lets only this one through, in the browsers that know trusted types. */
 function address(): string {
   const worker = "/sw.js";
   if (!("trustedTypes" in globalThis)) return worker;
   const rules = { createScriptURL: () => worker };
-  return trustedTypes.createPolicy("battuta-worker", rules).createScriptURL(worker);
+  // It can be made only once.
+  trusted ??= trustedTypes.createPolicy("battuta-worker", rules).createScriptURL(worker);
+  return trusted;
 }

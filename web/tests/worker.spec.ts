@@ -94,6 +94,24 @@ test("a whole day without a network reaches the server", async ({ context, page,
   expect(runs.map(({ place }) => place)).toEqual(["stop:en.fj.1", "stop:en.fj.2", "stop:en.fj.3"]);
 });
 
+for (const lost of ["/sw.js", "/looks/ball.lemon.svg"]) {
+  test(`without a network half way (${lost}) it begins again`, async ({
+    context,
+    page,
+    versions,
+  }) => {
+    versions.lost = lost;
+    await page.goto(`${versions.address}/settings/data`);
+    await expect.poll(() => versions.asked).toContain(lost);
+    await context.setOffline(true);
+    await expect(news(page, "The server isn’t answering")).toBeVisible();
+    versions.lost = "";
+    await context.setOffline(false);
+    await served(page);
+    await expect(page.getByText("Battuta works offline")).toBeVisible();
+  });
+}
+
 test("a book that somebody has begun is here to the last chapter", async ({ page, versions }) => {
   await page.goto(versions.address);
   await served(page);
