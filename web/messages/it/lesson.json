@@ -106,7 +106,7 @@
   "lesson_scene_pause_aside": "al massimo {most}",
   "lesson_scene_level": "Adesso sei {name}",
   "lesson_scene_level_name": "Livello {level}",
-  "lesson_scene_shop": "Puoi comprare la prima cosa",
+  "lesson_scene_shop": "Puoi comprare qualcosa",
   "lesson_scene_shop_more": "Con i punti si comprano palline, colori e suoni.",
   "lesson_scene_prize": "{count, plural, one {Hai vinto un premio} other {Hai vinto # premi}}",
   "lesson_scene_prize_slot": "{slot, select, ball {una pallina} metronome {un metronomo} colours {dei colori} voice {un suono dei tasti} trail {un salto per la pallina} party {una festa per tre stelle} typeface {un carattere} title {un titolo per il tuo nome} plate {una targa per il tuo nome} other {una cosa nuova}}",

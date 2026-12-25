@@ -97,7 +97,7 @@ describe("the scenes after a stop", () => {
   it("tell of the shop once, as soon as the points buy something", () => {
     expect([299, 359, 360].map((earned) => titles({ points: 60 }, unit("it.fj"), earned))).toEqual([
       [],
-      ["Puoi comprare la prima cosa"],
+      ["Puoi comprare qualcosa"],
       [],
     ]);
     expect(ITEMS).toContainEqual(expect.objectContaining(FIRST));
