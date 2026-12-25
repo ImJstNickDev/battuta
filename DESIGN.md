@@ -65,6 +65,7 @@ Atkinson Hyperlegible Next, one file from 300 to 800. Body 500 at 1.25rem or mor
 - Buttons say what happens: `Premi spazio per cominciare`, `Crea l'invito`. The same action has the same name everywhere.
 - An error says what is wrong and what to do. It does not apologise.
 - Italian is written first and has to sound natural; English is not a translation word by word.
+- Apostrophes and quotes are curved (`’`, `“ ”`) in the interface, and straight only in the texts to type.
 
 ## Parts
 
