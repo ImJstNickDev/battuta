@@ -1,14 +1,195 @@
 /** Where somebody is on a path. Pure: the same facts always give the same path. */
-import type { Event, Run } from "../model";
-import type { Course, PathState, Stop, Unit } from "./types";
+import params from "../../../shared/params.json" with { type: "json" };
+import { accuracyOf, speedOf, type Event, type Run } from "../model";
+import type { Branch, Course, PathState, Section, Stop, StopState, Unit } from "./types";
 
+/** What all the tries at one place say. */
+interface Tries {
+  readonly first: Run;
+  stars: number;
+  /** The best precision, ever and after the path was last given a beginning. */
+  best: number;
+  recent: number;
+}
+
+const NOBODY: Omit<Tries, "first"> = { stars: 0, best: -1, recent: -1 };
+
+/** The path of the units that everybody has in common. */
 export function pathOf(course: Course, runs: readonly Run[], events: readonly Event[]): PathState {
-  throw new Error(`not written yet: ${course.language} ${runs.length} ${events.length}`);
+  return follow(course, course.units, runs, events);
+}
+
+/** The path inside a branch, with the same rules. A book has no stops, so it has no path either. */
+export function branchPathOf(
+  course: Course,
+  branch: Branch,
+  runs: readonly Run[],
+  events: readonly Event[],
+): PathState | undefined {
+  return branch.units.length > 0 ? follow(course, branch.units, runs, events) : undefined;
+}
+
+function follow(
+  course: Course,
+  units: readonly Unit[],
+  runs: readonly Run[],
+  events: readonly Event[],
+): PathState {
+  const indexes = new Map(units.map(({ id }, index) => [id, index]));
+  const [begin, since] = beginningOf(course, indexes, events);
+  const { tries, usual } = read(course.language, runs, since);
+  const at = (place: string) => tries.get(place) ?? NOBODY;
+
+  // The first unit whose challenge is still to pass. Nothing before the furthest one passed can
+  // call back: a later version of the course may have put a new unit there.
+  const passed = units.map(({ id }) => at(`stop:${id}.challenge`));
+  let now = begin;
+  const behind = units.map((unit, index) => {
+    const needed = neededIn(unit);
+    const ways = [passed[index] ?? NOBODY, at(`skip:${unit.id}`), at(`skip:${unit.group}`)];
+    if (ways.some(({ recent }) => recent >= needed)) now = Math.max(now, index + 1);
+    return ways.some(({ best }) => best >= needed);
+  });
+  while (behind[now]) now += 1;
+  const finished = now >= units.length;
+
+  const stateOf = (unit: Unit) => {
+    const index = indexes.get(unit.id);
+    if (index === undefined) return "later";
+    if (index < now || behind[index]) return "done";
+    return index === now ? "now" : "later";
+  };
+
+  const stopsOf = (unit: Unit): StopState[] => {
+    const state = stateOf(unit);
+    const last = unit.stops.findIndex(({ kind }) => kind === "challenge");
+    const reviews = unit.stops.flatMap((stop, index) => {
+      const because = tries.get(placeOf(stop))?.first;
+      if (!because || index > last || accuracyOf(because.score) >= params.review.under) return [];
+      const place = `review:${stop.id}`;
+      const before = Math.min(index + params.review.after, last);
+      // The bad run may arrive late, from another device: what is already behind stays there.
+      const passedBy =
+        state === "done" ||
+        unit.stops.slice(Math.max(before, index + 1)).some((one) => tries.has(placeOf(one)));
+      if (passedBy && !tries.has(place)) return [];
+      return [{ before, stop, place, because }];
+    });
+
+    let open = state === "now";
+    const step = (stop: Stop, place: string, because?: Run): StopState => {
+      const { stars, best } = at(place);
+      const done = stop.needed === undefined ? state === "done" || best >= 0 : best >= stop.needed;
+      const over = done || (state === "done" && stop.kind !== "hard");
+      const current = !over && (open || state === "done");
+      if (current) open = false;
+      return {
+        stop,
+        place,
+        state: over ? "done" : current ? "now" : "later",
+        stars,
+        review: because !== undefined,
+        ...(because && { because }),
+      };
+    };
+    return unit.stops.flatMap((stop, index) => [
+      ...reviews
+        .filter(({ before }) => before === index)
+        .map((review) => step(reviewOf(review.stop), review.place, review.because)),
+      step(stop, placeOf(stop)),
+    ]);
+  };
+
+  const unit = units[Math.min(now, units.length - 1)];
+  if (!unit) throw new Error(`${course.language}: a course without units`);
+  const stops = stopsOf(unit);
+  const open = stops.findIndex(({ state }) => state === "now");
+  return {
+    course,
+    unit,
+    at: open < 0 ? stops.length - 1 : open,
+    finished,
+    usual,
+    skipped: new Set(
+      units
+        .filter(
+          (one, index) => stateOf(one) === "done" && (passed[index]?.best ?? -1) < neededIn(one),
+        )
+        .map(({ id }) => id),
+    ),
+    stopsOf,
+    stateOf,
+  };
+}
+
+/** The unit where the path was last told to begin, and when. */
+function beginningOf(
+  { instead }: Course,
+  indexes: ReadonlyMap<string, number>,
+  events: readonly Event[],
+): readonly [index: number, since: number] {
+  let index = 0;
+  let since = 0;
+  for (const event of events) {
+    if (event.kind !== "start" || event.at < since) continue;
+    const { unit } = event.data;
+    const found = indexes.get(instead?.[unit] ?? unit);
+    if (found !== undefined) [index, since] = [found, event.at];
+  }
+  return [index, since];
+}
+
+/** Everything that the path needs to know about the runs, in one go: there can be thousands. */
+function read(
+  language: string,
+  runs: readonly Run[],
+  since: number,
+): { readonly tries: ReadonlyMap<string, Tries>; readonly usual: number } {
+  const tries = new Map<string, Tries>();
+  const latest: Run[] = [];
+  for (const run of inOrder(runs)) {
+    if (/^(?:stop|review|skip|hard):/u.test(run.place)) {
+      const accuracy = accuracyOf(run.score);
+      let known = tries.get(run.place);
+      if (!known) tries.set(run.place, (known = { first: run, ...NOBODY }));
+      if (known.stars < 3) {
+        const { end, precise, fast } = marksOf(run, middleOf(latest));
+        known.stars = Math.max(known.stars, Number(end) + Number(precise) + Number(fast));
+      }
+      known.best = Math.max(known.best, accuracy);
+      if (run.at >= since) known.recent = Math.max(known.recent, accuracy);
+    }
+    if (saysSpeed(run, language)) keep(latest, run);
+  }
+  return { tries, usual: middleOf(latest) };
+}
+
+/** Runs come from several devices, so the order of the list says nothing. */
+function inOrder(runs: readonly Run[]): readonly Run[] {
+  const sorted = runs.every((run, index) => index === 0 || (runs[index - 1]?.at ?? 0) <= run.at);
+  return sorted ? runs : runs.toSorted((a, b) => a.at - b.at);
 }
 
 /** The speed that somebody has as a rule: letters a minute, the middle one of the latest runs. */
 export function usualOf(runs: readonly Run[], language: string): number {
-  throw new Error(`not written yet: ${runs.length} ${language}`);
+  const latest: Run[] = [];
+  for (const run of inOrder(runs)) if (saysSpeed(run, language)) keep(latest, run);
+  return middleOf(latest);
+}
+
+/** In the rain it is the words that set the pace, and a few letters say little. */
+const saysSpeed = ({ language, score }: Run, wanted: string): boolean =>
+  language === wanted && !score.words && score.typed >= params.speed.shortest;
+
+function keep(latest: Run[], run: Run): void {
+  if (latest.push(run) > params.speed.window) latest.shift();
+}
+
+function middleOf(runs: readonly Run[]): number {
+  const speeds = runs.map(({ score }) => speedOf(score)).toSorted((a, b) => a - b);
+  const half = speeds.length / 2;
+  const [low, high] = [speeds[Math.ceil(half) - 1], speeds[Math.floor(half)]];
+  return low === undefined || high === undefined ? params.speed.first : (low + high) / 2;
 }
 
 /** One star each: for the end, for precision, for the usual speed (in the rain, for the words taken). */
@@ -18,16 +199,61 @@ export interface Marks {
   readonly fast: boolean;
 }
 
-export function marksOf(run: Run, usual: number): Marks {
-  throw new Error(`not written yet: ${run.id} ${usual}`);
+export function marksOf({ score }: Run, usual: number): Marks {
+  const accuracy = accuracyOf(score);
+  const { words } = score;
+  const quick = words
+    ? 100 * words.taken >= params.stars.rain * words.all
+    : speedOf(score) >= usual;
+  return {
+    end: true,
+    precise: accuracy >= params.stars.accuracy,
+    // Pressing anything as fast as possible is not speed.
+    fast: quick && accuracy >= params.review.under,
+  };
 }
 
 /** Whether a run opens what its challenge promised. */
 export function passes(run: Run, stop: Stop): boolean {
-  throw new Error(`not written yet: ${run.id} ${stop.id}`);
+  return accuracyOf(run.score) >= (stop.needed ?? 0);
 }
 
-/** The challenge that jumps over a unit, for whoever knows it already. */
-export function skipOf(unit: Unit): Stop {
-  throw new Error(`not written yet: ${unit.id}`);
+/** The challenge that jumps over a unit, or a whole section, for whoever knows it already. */
+export function skipOf(what: Unit | Section): Stop {
+  const unit = "units" in what ? what.units.at(-1) : what;
+  const needed = unit ? neededIn(unit) : params.challenge.late;
+  return { id: what.id, kind: "challenge", minutes: params.challenge.minutes, needed };
+}
+
+const neededIn = (unit: Unit): number =>
+  unit.stops.find(({ kind }) => kind === "challenge")?.needed ?? params.challenge.late;
+
+/** The review that a bad stop adds. */
+const reviewOf = ({ id }: Stop): Stop => ({
+  id: `${id}.review`,
+  kind: "review",
+  minutes: params.review.minutes,
+});
+
+/** Where a stop of the course is typed. */
+const placeOf = ({ kind, id }: Stop): string => (kind === "hard" ? `hard:${id}` : `stop:${id}`);
+
+/** The stop of a place, and the unit whose letters it uses: the last one, for a whole section. */
+export function findStop(
+  course: Course,
+  place: string,
+): { readonly unit: Unit; readonly stop: Stop } | undefined {
+  const [kind, id] = place.split(":");
+  for (const group of [...course.sections, ...course.branches]) {
+    const last = group.units.at(-1);
+    if (kind === "skip" && group.id === id && last) return { unit: last, stop: skipOf(group) };
+    for (const unit of group.units) {
+      if (kind === "skip" && unit.id === id) return { unit, stop: skipOf(unit) };
+      for (const stop of unit.stops) {
+        if (placeOf(stop) === place) return { unit, stop };
+        if (`review:${stop.id}` === place) return { unit, stop: reviewOf(stop) };
+      }
+    }
+  }
+  return undefined;
 }

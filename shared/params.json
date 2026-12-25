@@ -5,16 +5,19 @@
     "strayAfter": 3
   },
   "stars": {
-    "accuracy": 95
+    "accuracy": 95,
+    "rain": 90
   },
   "review": {
     "under": 85,
-    "after": 2
+    "after": 2,
+    "minutes": 2
   },
   "challenge": {
     "early": 90,
     "late": 95,
-    "lateFrom": "words"
+    "lateFrom": "words",
+    "minutes": 3
   },
   "points": {
     "minutesADay": 60
@@ -52,7 +55,8 @@
     "needed": 2
   },
   "hard": {
-    "accuracy": 95
+    "accuracy": 95,
+    "minutes": 4
   },
   "streak": {
     "pauses": 3,
@@ -60,6 +64,7 @@
   },
   "speed": {
     "first": 40,
-    "window": 10
+    "window": 10,
+    "shortest": 40
   }
 }

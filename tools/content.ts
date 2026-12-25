@@ -6,6 +6,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
+import { checkCourse } from "./course.ts";
 
 interface Language {
   readonly code: string;
@@ -189,6 +190,11 @@ function check(path: string): void {
   const language = languageOf(path);
   const name = basename(path);
   checkLicence(path);
+  if (name === "course.json") {
+    const { problems: more, report: table } = checkCourse(path);
+    problems.push(...more);
+    return void report.push(`${path}:\n${table}`);
+  }
   if (extname(path) === ".json") return void JSON.parse(read(path));
   if (name === "terminal.tsv") return checkTerminal(path);
   if (extname(path) === ".txt") return checkRecords(path, language);

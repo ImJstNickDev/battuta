@@ -54,7 +54,7 @@ What somebody typed in one go. `web/src/model.ts` has the exact type.
 
 | Place | Where |
 | --- | --- |
-| `stop:it.fj.3` | a stop of the path, or of a branch: `stop:it.code.rust.12` |
+| `stop:it.fj.3` | a stop of the path, or of a branch: `stop:it.code.rust.simple.2`. The last one is `stop:it.fj.challenge` |
 | `review:it.fj.3` | the review that a bad stop added |
 | `skip:it.fj`, `skip:it.home` | the challenge that jumps over a unit, or a section |
 | `hard:it.home`, `hard:it.2026-W52` | a hard challenge: of a section, or of a week. Won, it gives a pause |
@@ -93,8 +93,10 @@ A letter counts as right only at its first strike, whatever happens afterwards.
 
 - Stops open in order. The challenge at the end of a unit opens the next one: 90 letters right out of 100 while the alphabet is still to come, then 95.
 - Whoever already knows a unit, or a section, can take its challenge at once and jump over it.
-- A stop under 85 out of 100 gives one star, and adds a review two stops later.
+- A stop whose first try is under 85 out of 100 gives one star, and adds a review two stops later, always before the challenge. If that place is already behind, because the bad run came late from another device, there is no review.
+- The path never moves back: nothing before the last challenge passed is asked for again, not even a unit that a later version of the course has put there. Only a new `start` event moves its beginning.
 - Stars: one for the end, one for precision (95), one for speed (as fast as usual).
+- `courseFor` gives the path on the keyboard in use: the first rows teach the keys where the fingers go, and units about characters that the keyboard does not have are left out. A `start` event that names one of those begins from the unit after it.
 - Every typing language has its own path, from the first keys. Points, streak and shop belong to the person.
 - After the last unit the path forks into branches. Each remembers its place.
 

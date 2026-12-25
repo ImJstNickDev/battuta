@@ -3,6 +3,7 @@
   "name": { "en": "Italian", "it": "italiano" },
   "letters": "abcdefghijklmnopqrstuvwxyzàèéìòù",
   "marks": ".,;:!?'\"()-",
+  "keyboards": ["it-windows", "it-linux", "it-mac"],
   "stages": [
     ["home", "asdfghjklò"],
     ["top", "qwertyuiop"],

@@ -1,5 +1,5 @@
 /** The path: sections, units, stops, and where somebody is. docs/architecture.md tells the rules. */
-import type { Glue } from "../model";
+import type { Glue, Run } from "../model";
 
 /** A name in every language of the interface. The page falls back on English. */
 export type Names = Readonly<Record<string, string>>;
@@ -28,12 +28,15 @@ export type StopKind =
   | "hard";
 
 export interface Stop {
-  /** Such as `it.fj.3`. It never changes, whatever happens to the course. */
+  /**
+   * Such as `it.fj.3`, or `it.fj.challenge` for the challenge of a unit and `it.home` for the hard
+   * one of a section. It never changes, whatever happens to the course.
+   */
   readonly id: string;
   readonly kind: StopKind;
   /** How long it lasts for whoever types at their usual speed. */
   readonly minutes: number;
-  /** Letters right at the first strike that it asks for, out of 100. Only challenges ask. */
+  /** Letters right at the first strike that it asks for, out of 100. Only challenges ask, `hard` too. */
   readonly needed?: number;
 }
 
@@ -52,7 +55,7 @@ export interface Unit {
   readonly reason?: Names;
   /** The characters that it teaches, as they are typed. */
   readonly keys: readonly string[];
-  /** Every character met so far, the new ones too. */
+  /** Every character met so far, the new ones too. The space is always there, and not in it. */
   readonly known: ReadonlySet<string>;
   readonly stops: readonly Stop[];
   /** Which texts it wants: `content/README.md` has the list. */
@@ -82,6 +85,10 @@ export interface Branch extends Section {
 export interface Course {
   readonly language: string;
   readonly version: number;
+  /** The keys that the first rows teach for their place. `courseFor` reads them. */
+  readonly places?: Readonly<Record<string, string>>;
+  /** Units that the keyboard in use cannot have, each with the one that comes after it. */
+  readonly instead?: Readonly<Record<string, string>>;
   readonly sections: readonly Section[];
   /** All the units of the sections, in order. */
   readonly units: readonly Unit[];
@@ -92,11 +99,14 @@ export interface StopState {
   readonly stop: Stop;
   /** The place to write in its run: a review is not the stop that asked for it. */
   readonly place: string;
+  /** In a unit that is over, only a `hard` stop that nobody has won yet is still `now`. */
   readonly state: "done" | "now" | "later";
   /** The best result so far. */
   readonly stars: number;
   /** Added because an earlier stop went badly. */
   readonly review: boolean;
+  /** The run that went badly: a review is made of what was wrong in it. */
+  readonly because?: Run;
 }
 
 export interface PathState {

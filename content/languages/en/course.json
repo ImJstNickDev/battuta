@@ -1,0 +1,2338 @@
+{
+  "language": "en",
+  "version": 1,
+  "recipes": {
+    "keys": [
+      ["keys", 2],
+      ["echo", 2],
+      ["mix", 3],
+      ["rain", 2],
+      ["words", 3],
+      ["sprint", 1],
+      ["review", 3],
+      ["words", 3],
+      ["challenge", 3]
+    ],
+    "keys-beat": [
+      ["keys", 2],
+      ["beat", 2],
+      ["mix", 3],
+      ["words", 3],
+      ["echo", 2],
+      ["review", 3],
+      ["words", 3],
+      ["sprint", 1],
+      ["challenge", 3]
+    ],
+    "keys-sentences": [
+      ["keys", 2],
+      ["mix", 3],
+      ["echo", 2],
+      ["words", 3],
+      ["sentences", 3],
+      ["sprint", 1],
+      ["review", 3],
+      ["rain", 2],
+      ["challenge", 3]
+    ],
+    "drill": [
+      ["combos", 2],
+      ["beat", 2],
+      ["words", 3],
+      ["echo", 2],
+      ["combos", 3],
+      ["sprint", 1],
+      ["review", 3],
+      ["challenge", 3]
+    ],
+    "drill-rain": [
+      ["combos", 2],
+      ["rain", 2],
+      ["words", 3],
+      ["beat", 2],
+      ["combos", 3],
+      ["words", 3],
+      ["sprint", 1],
+      ["review", 3],
+      ["challenge", 3]
+    ],
+    "words": [
+      ["words", 3],
+      ["echo", 2],
+      ["sentences", 3],
+      ["sprint", 1],
+      ["words", 3],
+      ["rain", 2],
+      ["review", 3],
+      ["challenge", 3]
+    ],
+    "words-beat": [
+      ["words", 3],
+      ["beat", 2],
+      ["words", 3],
+      ["sprint", 1],
+      ["sentences", 3],
+      ["echo", 2],
+      ["review", 3],
+      ["challenge", 3]
+    ],
+    "words-rain": [
+      ["words", 3],
+      ["rain", 2],
+      ["words", 3],
+      ["sprint", 1],
+      ["echo", 2],
+      ["sentences", 3],
+      ["beat", 2],
+      ["review", 3],
+      ["challenge", 3]
+    ],
+    "sentences": [
+      ["sentences", 3],
+      ["rain", 2],
+      ["words", 3],
+      ["sprint", 1],
+      ["sentences", 3],
+      ["echo", 2],
+      ["review", 3],
+      ["challenge", 3]
+    ],
+    "sentences-beat": [
+      ["sentences", 3],
+      ["beat", 2],
+      ["sentences", 3],
+      ["sprint", 1],
+      ["words", 3],
+      ["rain", 2],
+      ["sentences", 3],
+      ["review", 3],
+      ["challenge", 3]
+    ],
+    "marks": [
+      ["keys", 2],
+      ["beat", 2],
+      ["mix", 3],
+      ["sentences", 3],
+      ["echo", 2],
+      ["review", 3],
+      ["sprint", 1],
+      ["sentences", 3],
+      ["challenge", 3]
+    ],
+    "marks-rain": [
+      ["keys", 2],
+      ["mix", 3],
+      ["rain", 2],
+      ["sentences", 3],
+      ["sprint", 1],
+      ["review", 3],
+      ["beat", 2],
+      ["sentences", 3],
+      ["challenge", 3]
+    ],
+    "marks-echo": [
+      ["keys", 2],
+      ["echo", 2],
+      ["mix", 3],
+      ["sprint", 1],
+      ["sentences", 3],
+      ["rain", 2],
+      ["review", 3],
+      ["sentences", 3],
+      ["challenge", 3]
+    ],
+    "texts": [
+      ["text", 3],
+      ["sprint", 1],
+      ["text", 3],
+      ["rain", 2],
+      ["review", 3],
+      ["text", 3],
+      ["echo", 2],
+      ["text", 3],
+      ["challenge", 3]
+    ],
+    "texts-beat": [
+      ["text", 3],
+      ["beat", 2],
+      ["text", 3],
+      ["sprint", 1],
+      ["text", 3],
+      ["echo", 2],
+      ["text", 3],
+      ["challenge", 3]
+    ],
+    "symbols": [
+      ["keys", 2],
+      ["combos", 2],
+      ["beat", 2],
+      ["mix", 3],
+      ["echo", 2],
+      ["combos", 3],
+      ["sprint", 1],
+      ["text", 3],
+      ["challenge", 3]
+    ]
+  },
+  "places": {
+    ";": "Semicolon",
+    "/": "Slash"
+  },
+  "sections": [
+    {
+      "id": "en.home",
+      "names": {
+        "en": "Home row",
+        "it": "Riga di casa"
+      },
+      "hard": true,
+      "units": [
+        {
+          "id": "en.fj",
+          "kind": "keys",
+          "names": {
+            "en": "F and J",
+            "it": "F e J"
+          },
+          "reason": {
+            "en": "Your index fingers rest here, and everything starts from them.",
+            "it": "Gli indici riposano qui, e tutto il resto parte da loro."
+          },
+          "keys": ["f", "j"],
+          "stops": [
+            ["keys", 1],
+            ["echo", 1],
+            ["combos", 1],
+            ["beat", 1],
+            ["keys", 1],
+            ["rain", 1],
+            ["combos", 2],
+            ["challenge", 1]
+          ]
+        },
+        {
+          "id": "en.dk",
+          "kind": "keys",
+          "names": {
+            "en": "D and K",
+            "it": "D e K"
+          },
+          "keys": ["d", "k"],
+          "stops": [
+            ["keys", 1],
+            ["mix", 2],
+            ["beat", 1],
+            ["combos", 2],
+            ["rain", 1],
+            ["mix", 2],
+            ["echo", 1],
+            ["challenge", 2]
+          ]
+        },
+        {
+          "id": "en.sl",
+          "kind": "keys",
+          "names": {
+            "en": "S and L",
+            "it": "S e L"
+          },
+          "keys": ["s", "l"],
+          "stops": [
+            ["keys", 1],
+            ["echo", 1],
+            ["mix", 2],
+            ["combos", 2],
+            ["review", 2],
+            ["rain", 1],
+            ["mix", 2],
+            ["challenge", 2]
+          ]
+        },
+        {
+          "id": "en.little",
+          "kind": "keys",
+          "names": {
+            "en": "A and ;",
+            "it": "A e ;"
+          },
+          "reason": {
+            "en": "The little fingers, the laziest ones.",
+            "it": "Tocca ai mignoli, i più pigri."
+          },
+          "keys": ["a", ";"],
+          "stops": [
+            ["keys", 1],
+            ["mix", 2],
+            ["beat", 1],
+            ["combos", 2],
+            ["words", 2],
+            ["rain", 1],
+            ["review", 2],
+            ["mix", 2],
+            ["challenge", 2]
+          ]
+        },
+        {
+          "id": "en.hands",
+          "kind": "drill",
+          "names": {
+            "en": "One hand at a time",
+            "it": "Una mano alla volta"
+          },
+          "drill": ["asdf", "jkl;", "fdsa", ";lkj"],
+          "stops": [
+            ["combos", 2],
+            ["echo", 1],
+            ["words", 2],
+            ["beat", 2],
+            ["combos", 2],
+            ["review", 2],
+            ["rain", 2],
+            ["challenge", 2]
+          ]
+        },
+        {
+          "id": "en.gh",
+          "kind": "keys",
+          "names": {
+            "en": "G and H",
+            "it": "G e H"
+          },
+          "reason": {
+            "en": "The index fingers reach for the middle, then come back home.",
+            "it": "Gli indici si allungano verso il centro, poi tornano a casa."
+          },
+          "keys": ["g", "h"],
+          "stops": [
+            ["keys", 2],
+            ["mix", 2],
+            ["echo", 2],
+            ["words", 2],
+            ["rain", 1],
+            ["review", 2],
+            ["mix", 2],
+            ["beat", 1],
+            ["challenge", 2]
+          ]
+        },
+        {
+          "id": "en.rolls",
+          "kind": "drill",
+          "names": {
+            "en": "Neighbouring fingers",
+            "it": "Dita vicine"
+          },
+          "reason": {
+            "en": "One finger after the other, like drumming on a table.",
+            "it": "Un dito dopo l'altro, come quando tamburelli sul tavolo."
+          },
+          "drill": ["as", "sd", "df", "jk", "kl", "l;"],
+          "stops": [
+            ["combos", 2],
+            ["beat", 2],
+            ["words", 2],
+            ["combos", 2],
+            ["echo", 2],
+            ["review", 2],
+            ["words", 2],
+            ["rain", 1],
+            ["challenge", 2]
+          ]
+        },
+        {
+          "id": "en.alternate",
+          "kind": "drill",
+          "names": {
+            "en": "One hand, then the other",
+            "it": "Una mano, poi l'altra"
+          },
+          "drill": ["fj", "dk", "sl", "a;", "djfk", "skdl", "alsk"],
+          "stops": [
+            ["combos", 2],
+            ["rain", 2],
+            ["words", 2],
+            ["combos", 2],
+            ["beat", 2],
+            ["words", 2],
+            ["review", 2],
+            ["echo", 1],
+            ["challenge", 2]
+          ]
+        },
+        {
+          "id": "en.first",
+          "kind": "words",
+          "names": {
+            "en": "First words",
+            "it": "Prime parole"
+          },
+          "source": "words:early",
+          "stops": [
+            ["words", 2],
+            ["echo", 2],
+            ["words", 3],
+            ["rain", 2],
+            ["sentences", 2],
+            ["sprint", 1],
+            ["review", 2],
+            ["words", 3],
+            ["challenge", 2]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "en.top",
+      "names": {
+        "en": "Top row",
+        "it": "Riga sopra"
+      },
+      "hard": true,
+      "units": [
+        {
+          "id": "en.ru",
+          "kind": "keys",
+          "names": {
+            "en": "R and U",
+            "it": "R e U"
+          },
+          "keys": ["r", "u"]
+        },
+        {
+          "id": "en.ei",
+          "kind": "keys",
+          "names": {
+            "en": "E and I",
+            "it": "E e I"
+          },
+          "keys": ["e", "i"],
+          "recipe": "keys-beat"
+        },
+        {
+          "id": "en.wo",
+          "kind": "keys",
+          "names": {
+            "en": "W and O",
+            "it": "W e O"
+          },
+          "keys": ["w", "o"]
+        },
+        {
+          "id": "en.qp",
+          "kind": "keys",
+          "names": {
+            "en": "Q and P",
+            "it": "Q e P"
+          },
+          "keys": ["q", "p"],
+          "recipe": "keys-beat"
+        },
+        {
+          "id": "en.ty",
+          "kind": "keys",
+          "names": {
+            "en": "T and Y",
+            "it": "T e Y"
+          },
+          "keys": ["t", "y"],
+          "recipe": "keys-sentences"
+        },
+        {
+          "id": "en.top-hands",
+          "kind": "drill",
+          "names": {
+            "en": "Up there, one hand at a time",
+            "it": "Sopra, una mano alla volta"
+          },
+          "drill": ["qwer", "uiop", "rewq", "poiu"]
+        },
+        {
+          "id": "en.up-down",
+          "kind": "drill",
+          "names": {
+            "en": "Up and down",
+            "it": "Su e giù"
+          },
+          "reason": {
+            "en": "The same finger goes up a row, or down.",
+            "it": "Lo stesso dito sale di una riga, o scende."
+          },
+          "drill": ["fr", "ju", "de", "ki", "sw", "lo", "aq", ";p"],
+          "recipe": "drill-rain"
+        },
+        {
+          "id": "en.two-rows",
+          "kind": "words",
+          "names": {
+            "en": "Words on two rows",
+            "it": "Parole su due righe"
+          },
+          "source": "words:early"
+        },
+        {
+          "id": "en.longer",
+          "kind": "words",
+          "names": {
+            "en": "Longer words",
+            "it": "Parole più lunghe"
+          },
+          "source": "words:long",
+          "recipe": "words-rain"
+        },
+        {
+          "id": "en.first-sentences",
+          "kind": "sentences",
+          "names": {
+            "en": "First sentences",
+            "it": "Prime frasi"
+          },
+          "source": "sentences:early"
+        }
+      ]
+    },
+    {
+      "id": "en.bottom",
+      "names": {
+        "en": "Bottom row",
+        "it": "Riga sotto"
+      },
+      "hard": true,
+      "units": [
+        {
+          "id": "en.vm",
+          "kind": "keys",
+          "names": {
+            "en": "V and M",
+            "it": "V e M"
+          },
+          "keys": ["v", "m"],
+          "recipe": "keys-sentences"
+        },
+        {
+          "id": "en.c",
+          "kind": "keys",
+          "names": {
+            "en": "C and the comma",
+            "it": "C e la virgola"
+          },
+          "keys": ["c", ","],
+          "recipe": "keys-beat"
+        },
+        {
+          "id": "en.x",
+          "kind": "keys",
+          "names": {
+            "en": "X and the full stop",
+            "it": "X e il punto"
+          },
+          "keys": ["x", "."]
+        },
+        {
+          "id": "en.z",
+          "kind": "keys",
+          "names": {
+            "en": "Z and the slash",
+            "it": "Z e la barra"
+          },
+          "keys": ["z", "/"],
+          "recipe": "keys-sentences"
+        },
+        {
+          "id": "en.bn",
+          "kind": "keys",
+          "names": {
+            "en": "B and N",
+            "it": "B e N"
+          },
+          "reason": {
+            "en": "The last two letters: with these you have the whole alphabet.",
+            "it": "Le ultime due lettere: da qui hai tutto l'alfabeto."
+          },
+          "keys": ["b", "n"],
+          "recipe": "keys-beat"
+        },
+        {
+          "id": "en.bottom-hands",
+          "kind": "drill",
+          "names": {
+            "en": "Down there, one hand at a time",
+            "it": "Sotto, una mano alla volta"
+          },
+          "drill": ["zxcv", "nm,.", "vcxz", ".,mn"]
+        },
+        {
+          "id": "en.down-up",
+          "kind": "drill",
+          "names": {
+            "en": "Down and up",
+            "it": "Giù e su"
+          },
+          "drill": ["fv", "jm", "dc", "k,", "sx", "l.", "az", ";/"],
+          "recipe": "drill-rain"
+        },
+        {
+          "id": "en.all-letters",
+          "kind": "words",
+          "names": {
+            "en": "Words with every letter",
+            "it": "Parole con tutte le lettere"
+          },
+          "source": "words:early",
+          "recipe": "words-beat"
+        },
+        {
+          "id": "en.whole-sentences",
+          "kind": "sentences",
+          "names": {
+            "en": "Sentences with every letter",
+            "it": "Frasi con tutte le lettere"
+          },
+          "source": "sentences:early"
+        },
+        {
+          "id": "en.jumps",
+          "kind": "drill",
+          "names": {
+            "en": "Long jumps",
+            "it": "Salti lunghi"
+          },
+          "reason": {
+            "en": "From the bottom row to the top one, without stopping at home.",
+            "it": "Dalla riga sotto a quella sopra, senza fermarsi a casa."
+          },
+          "drill": ["ce", "un", "my", "ex", "br"],
+          "source": "words:with:ce,un,my,ex,br"
+        },
+        {
+          "id": "en.three-rows",
+          "kind": "sentences",
+          "names": {
+            "en": "All three rows",
+            "it": "Tutte e tre le righe"
+          },
+          "source": "sentences:early",
+          "recipe": "sentences-beat"
+        }
+      ]
+    },
+    {
+      "id": "en.words",
+      "names": {
+        "en": "The whole alphabet",
+        "it": "Tutto l'alfabeto"
+      },
+      "hard": true,
+      "units": [
+        {
+          "id": "en.common-100",
+          "kind": "words",
+          "names": {
+            "en": "The 100 commonest words",
+            "it": "Le 100 parole più usate"
+          },
+          "reason": {
+            "en": "In any text they are almost four words out of ten.",
+            "it": "In un testo qualsiasi sono quasi quattro parole su dieci."
+          },
+          "source": "words:1-100"
+        },
+        {
+          "id": "en.common-400",
+          "kind": "words",
+          "names": {
+            "en": "The next 300",
+            "it": "Le 300 che vengono dopo"
+          },
+          "source": "words:101-400",
+          "recipe": "words-beat"
+        },
+        {
+          "id": "en.doubles",
+          "kind": "words",
+          "names": {
+            "en": "Double letters",
+            "it": "Le doppie"
+          },
+          "source": "words:doubles",
+          "recipe": "words-rain"
+        },
+        {
+          "id": "en.clusters",
+          "kind": "words",
+          "names": {
+            "en": "TH, WH, SH, CH, CK and QU",
+            "it": "TH, WH, SH, CH, CK e QU"
+          },
+          "source": "words:with:th,wh,sh,ch,ck,qu"
+        },
+        {
+          "id": "en.same-finger",
+          "kind": "words",
+          "names": {
+            "en": "Two keys, the same finger",
+            "it": "Due tasti, lo stesso dito"
+          },
+          "reason": {
+            "en": "The finger has to jump: these are the slowest moves of all.",
+            "it": "Il dito deve saltare: sono i passaggi più lenti di tutti."
+          },
+          "source": "words:same-finger",
+          "recipe": "words-beat"
+        },
+        {
+          "id": "en.one-hand",
+          "kind": "words",
+          "names": {
+            "en": "Words for one hand only",
+            "it": "Parole da una mano sola"
+          },
+          "source": "words:one-hand",
+          "recipe": "words-rain"
+        },
+        {
+          "id": "en.long-words",
+          "kind": "words",
+          "names": {
+            "en": "Long words",
+            "it": "Parole lunghe"
+          },
+          "source": "words:long"
+        },
+        {
+          "id": "en.everyday",
+          "kind": "sentences",
+          "names": {
+            "en": "Everyday sentences",
+            "it": "Frasi di tutti i giorni"
+          },
+          "source": "sentences:everyday"
+        }
+      ]
+    },
+    {
+      "id": "en.spelling",
+      "names": {
+        "en": "Apostrophes and spelling",
+        "it": "Apostrofi e grafie difficili"
+      },
+      "hard": true,
+      "units": [
+        {
+          "id": "en.apostrophe",
+          "kind": "keys",
+          "names": {
+            "en": "The apostrophe",
+            "it": "L'apostrofo"
+          },
+          "keys": ["'"],
+          "source": "words:apostrophe",
+          "recipe": "keys-sentences"
+        },
+        {
+          "id": "en.contractions",
+          "kind": "words",
+          "names": {
+            "en": "Contractions",
+            "it": "Parole accorciate"
+          },
+          "reason": {
+            "en": "Don't, we're, she'll: two words in one.",
+            "it": "Don't, we're, she'll: due parole in una."
+          },
+          "source": "words:with:n't,'re,'ll,'ve,'m,'d"
+        },
+        {
+          "id": "en.possessives",
+          "kind": "sentences",
+          "names": {
+            "en": "Whose it is",
+            "it": "Di chi è"
+          },
+          "reason": {
+            "en": "The S with an apostrophe: my sister's bike.",
+            "it": "La S con l'apostrofo: my sister's bike."
+          },
+          "source": "sentences:possessives"
+        },
+        {
+          "id": "en.endings",
+          "kind": "words",
+          "names": {
+            "en": "Endings: ING, ED and TION",
+            "it": "Finali: ING, ED e TION"
+          },
+          "source": "words:with:ing,ted,ned,ked,tion",
+          "recipe": "words-rain"
+        },
+        {
+          "id": "en.silent",
+          "kind": "words",
+          "names": {
+            "en": "Silent letters",
+            "it": "Lettere mute"
+          },
+          "reason": {
+            "en": "Know, write, light: you type them, but nobody hears them.",
+            "it": "Know, write, light: si scrivono, ma non si sentono."
+          },
+          "source": "words:with:kno,kni,knee,wr,ght,ough,alk,olk,would,could,climb,thumb,eign,aign"
+        },
+        {
+          "id": "en.spelling-sentences",
+          "kind": "sentences",
+          "names": {
+            "en": "Sentences with apostrophes",
+            "it": "Frasi con gli apostrofi"
+          },
+          "source": "marks:'"
+        }
+      ]
+    },
+    {
+      "id": "en.capitals",
+      "names": {
+        "en": "Capitals",
+        "it": "Maiuscole"
+      },
+      "hard": true,
+      "units": [
+        {
+          "id": "en.right-capitals",
+          "kind": "keys",
+          "names": {
+            "en": "Capitals of the right hand",
+            "it": "Maiuscole della mano destra"
+          },
+          "reason": {
+            "en": "The left hand holds Shift, the right one types.",
+            "it": "La sinistra tiene giù Maiusc, la destra scrive."
+          },
+          "keys": ["J", "K", "L", "U", "I", "O", "P", "Y", "H", "N", "M"],
+          "source": "words:capitals"
+        },
+        {
+          "id": "en.left-capitals",
+          "kind": "keys",
+          "names": {
+            "en": "Capitals of the left hand",
+            "it": "Maiuscole della mano sinistra"
+          },
+          "reason": {
+            "en": "The right hand holds Shift, the left one types.",
+            "it": "La destra tiene giù Maiusc, la sinistra scrive."
+          },
+          "keys": ["F", "D", "S", "A", "G", "R", "E", "W", "Q", "T", "V", "C", "X", "Z", "B"],
+          "source": "words:capitals",
+          "recipe": "keys-beat"
+        },
+        {
+          "id": "en.people",
+          "kind": "words",
+          "names": {
+            "en": "Names of people and places",
+            "it": "Nomi di persone e di luoghi"
+          },
+          "source": "words:names"
+        },
+        {
+          "id": "en.openings",
+          "kind": "sentences",
+          "names": {
+            "en": "Beginnings of sentences",
+            "it": "Inizi di frase"
+          },
+          "source": "sentences:everyday",
+          "recipe": "sentences-beat"
+        },
+        {
+          "id": "en.all-capitals",
+          "kind": "sentences",
+          "names": {
+            "en": "Capitals everywhere",
+            "it": "Maiuscole dappertutto"
+          },
+          "source": "words:names",
+          "recipe": "sentences"
+        }
+      ]
+    },
+    {
+      "id": "en.marks",
+      "names": {
+        "en": "Punctuation",
+        "it": "Punteggiatura"
+      },
+      "hard": true,
+      "units": [
+        {
+          "id": "en.stop-comma",
+          "kind": "marks",
+          "names": {
+            "en": "Full stop and comma",
+            "it": "Il punto e la virgola"
+          },
+          "keys": [".", ","],
+          "source": "marks:.,"
+        },
+        {
+          "id": "en.questions",
+          "kind": "marks",
+          "names": {
+            "en": "Questions and exclamations",
+            "it": "Domande ed esclamazioni"
+          },
+          "keys": ["?", "!"],
+          "source": "marks:?!",
+          "recipe": "marks-rain"
+        },
+        {
+          "id": "en.colons",
+          "kind": "marks",
+          "names": {
+            "en": "Colon and semicolon",
+            "it": "Due punti, punto e virgola"
+          },
+          "keys": [":", ";"],
+          "source": "marks::;",
+          "recipe": "marks-echo"
+        },
+        {
+          "id": "en.quotes",
+          "kind": "marks",
+          "names": {
+            "en": "Quotation marks",
+            "it": "Virgolette"
+          },
+          "keys": ["\""],
+          "source": "marks:\""
+        },
+        {
+          "id": "en.brackets",
+          "kind": "marks",
+          "names": {
+            "en": "Brackets",
+            "it": "Parentesi"
+          },
+          "keys": ["(", ")"],
+          "source": "marks:()",
+          "recipe": "marks-rain"
+        },
+        {
+          "id": "en.hyphens",
+          "kind": "marks",
+          "names": {
+            "en": "Hyphens and dashes",
+            "it": "Trattini"
+          },
+          "reason": {
+            "en": "Without spaces it joins two words, with spaces it makes a pause.",
+            "it": "Attaccato alle parole le unisce, con gli spazi apre una pausa."
+          },
+          "keys": ["-"],
+          "source": "marks:-",
+          "recipe": "marks-echo"
+        },
+        {
+          "id": "en.dialogues",
+          "kind": "sentences",
+          "names": {
+            "en": "Dialogues",
+            "it": "Dialoghi"
+          },
+          "source": "marks:\"?!",
+          "recipe": "sentences-beat"
+        }
+      ]
+    },
+    {
+      "id": "en.digits",
+      "names": {
+        "en": "Numbers",
+        "it": "Numeri"
+      },
+      "hard": true,
+      "units": [
+        {
+          "id": "en.d47",
+          "kind": "marks",
+          "names": {
+            "en": "4 and 7",
+            "it": "4 e 7"
+          },
+          "reason": {
+            "en": "The index fingers go up two rows.",
+            "it": "Gli indici salgono di due righe."
+          },
+          "keys": ["4", "7"],
+          "source": "digits:47"
+        },
+        {
+          "id": "en.d38",
+          "kind": "marks",
+          "names": {
+            "en": "3 and 8",
+            "it": "3 e 8"
+          },
+          "keys": ["3", "8"],
+          "source": "digits:38",
+          "recipe": "marks-rain"
+        },
+        {
+          "id": "en.d29",
+          "kind": "marks",
+          "names": {
+            "en": "2 and 9",
+            "it": "2 e 9"
+          },
+          "keys": ["2", "9"],
+          "source": "digits:29",
+          "recipe": "marks-echo"
+        },
+        {
+          "id": "en.d10",
+          "kind": "marks",
+          "names": {
+            "en": "1 and 0",
+            "it": "1 e 0"
+          },
+          "keys": ["1", "0"],
+          "source": "digits:10"
+        },
+        {
+          "id": "en.d56",
+          "kind": "marks",
+          "names": {
+            "en": "5 and 6",
+            "it": "5 e 6"
+          },
+          "keys": ["5", "6"],
+          "source": "digits:56",
+          "recipe": "marks-rain"
+        },
+        {
+          "id": "en.dates",
+          "kind": "marks",
+          "names": {
+            "en": "Dates and times",
+            "it": "Date e orari"
+          },
+          "keys": ["/", ":"],
+          "source": "digits:dates",
+          "recipe": "marks-echo"
+        },
+        {
+          "id": "en.prices",
+          "kind": "marks",
+          "names": {
+            "en": "Prices and measures",
+            "it": "Prezzi e misure"
+          },
+          "keys": ["%", "$"],
+          "source": "digits:prices"
+        }
+      ]
+    },
+    {
+      "id": "en.speed",
+      "names": {
+        "en": "Faster",
+        "it": "Più svelti"
+      },
+      "hard": true,
+      "units": [
+        {
+          "id": "en.sprints",
+          "kind": "words",
+          "names": {
+            "en": "The 500 commonest words, at a run",
+            "it": "Le 500 parole più usate, di corsa"
+          },
+          "source": "words:1-500",
+          "stops": [
+            ["sprint", 1],
+            ["words", 3],
+            ["rain", 2],
+            ["sprint", 1],
+            ["words", 3],
+            ["echo", 2],
+            ["sprint", 1],
+            ["review", 3],
+            ["sprint", 1],
+            ["words", 3],
+            ["challenge", 3]
+          ]
+        },
+        {
+          "id": "en.slow-pairs",
+          "kind": "words",
+          "names": {
+            "en": "The pairs that slow you down",
+            "it": "Le coppie che ti rallentano"
+          },
+          "reason": {
+            "en": "They are not the same for everybody: these are yours.",
+            "it": "Non sono uguali per tutti: queste sono le tue."
+          },
+          "source": "own",
+          "recipe": "words-rain"
+        },
+        {
+          "id": "en.rhythm",
+          "kind": "words",
+          "names": {
+            "en": "Keeping time",
+            "it": "A ritmo"
+          },
+          "reason": {
+            "en": "Keys at the same distance, like the steps of a walk.",
+            "it": "Tasti alla stessa distanza, come i passi di chi cammina."
+          },
+          "source": "words:1-300",
+          "stops": [
+            ["beat", 2],
+            ["words", 3],
+            ["beat", 2],
+            ["sentences", 3],
+            ["sprint", 1],
+            ["beat", 3],
+            ["words", 3],
+            ["review", 3],
+            ["beat", 2],
+            ["sentences", 3],
+            ["challenge", 3]
+          ]
+        },
+        {
+          "id": "en.quick-sentences",
+          "kind": "sentences",
+          "names": {
+            "en": "Quick sentences",
+            "it": "Frasi veloci"
+          },
+          "source": "sentences:everyday,absurd",
+          "stops": [
+            ["sentences", 3],
+            ["sprint", 1],
+            ["sentences", 3],
+            ["rain", 2],
+            ["sprint", 1],
+            ["sentences", 3],
+            ["echo", 2],
+            ["review", 3],
+            ["sprint", 1],
+            ["sentences", 3],
+            ["challenge", 3]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "en.texts",
+      "names": {
+        "en": "Real texts",
+        "it": "Testi veri"
+      },
+      "hard": true,
+      "units": [
+        {
+          "id": "en.facts",
+          "kind": "texts",
+          "names": {
+            "en": "Small true things",
+            "it": "Piccole cose vere"
+          },
+          "source": "sentences:facts"
+        },
+        {
+          "id": "en.proverbs",
+          "kind": "texts",
+          "names": {
+            "en": "Proverbs",
+            "it": "Proverbi"
+          },
+          "source": "sentences:proverbs",
+          "stops": [
+            ["text", 3],
+            ["rain", 2],
+            ["text", 3],
+            ["sprint", 1],
+            ["sentences", 3],
+            ["beat", 2],
+            ["text", 3],
+            ["review", 3],
+            ["challenge", 3]
+          ]
+        },
+        {
+          "id": "en.page",
+          "kind": "texts",
+          "names": {
+            "en": "A whole page",
+            "it": "Una pagina intera"
+          },
+          "source": "file:languages/en/branches/long.txt#1-5"
+        }
+      ]
+    }
+  ],
+  "branches": [
+    {
+      "id": "en.typing",
+      "names": {
+        "en": "Typing",
+        "it": "Dattilografia"
+      },
+      "reason": {
+        "en": "To go on with everything: speed, long texts, marks and your own slow pairs.",
+        "it": "Per andare avanti con tutto: velocità, testi lunghi, segni e le tue coppie lente."
+      },
+      "units": [
+        {
+          "id": "en.typing.thousand",
+          "kind": "words",
+          "names": {
+            "en": "The 1000 commonest words",
+            "it": "Le 1000 parole più usate"
+          },
+          "source": "words:1-1000"
+        },
+        {
+          "id": "en.typing.long-1",
+          "kind": "texts",
+          "names": {
+            "en": "Long texts, one",
+            "it": "Testi lunghi, uno"
+          },
+          "source": "file:languages/en/branches/long.txt#6-17"
+        },
+        {
+          "id": "en.typing.own-1",
+          "kind": "words",
+          "names": {
+            "en": "Your slow pairs",
+            "it": "Le tue coppie lente"
+          },
+          "source": "own",
+          "recipe": "words-beat"
+        },
+        {
+          "id": "en.typing.mixed",
+          "kind": "sentences",
+          "names": {
+            "en": "Sentences of every kind",
+            "it": "Frasi di ogni genere"
+          },
+          "source": "sentences:all"
+        },
+        {
+          "id": "en.typing.dense",
+          "kind": "marks",
+          "names": {
+            "en": "Marks everywhere",
+            "it": "Segni fitti"
+          },
+          "keys": [".", ",", ";", ":", "?", "!", "\"", "(", ")", "-"],
+          "source": "marks:;:?!\"()-",
+          "recipe": "marks-echo"
+        },
+        {
+          "id": "en.typing.long-2",
+          "kind": "texts",
+          "names": {
+            "en": "Long texts, two",
+            "it": "Testi lunghi, due"
+          },
+          "source": "file:languages/en/branches/long.txt#18-30",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "en.typing.rarer",
+          "kind": "words",
+          "names": {
+            "en": "Less common words",
+            "it": "Parole meno comuni"
+          },
+          "source": "words:1001-3000",
+          "recipe": "words-rain"
+        },
+        {
+          "id": "en.typing.wonders",
+          "kind": "sentences",
+          "names": {
+            "en": "True things and proverbs",
+            "it": "Cose vere e proverbi"
+          },
+          "source": "sentences:facts,proverbs",
+          "recipe": "sentences-beat"
+        },
+        {
+          "id": "en.typing.long-3",
+          "kind": "texts",
+          "names": {
+            "en": "Long texts, three",
+            "it": "Testi lunghi, tre"
+          },
+          "source": "file:languages/en/branches/long.txt#31-42"
+        },
+        {
+          "id": "en.typing.own-2",
+          "kind": "words",
+          "names": {
+            "en": "Your pairs again",
+            "it": "Ancora le tue coppie"
+          },
+          "source": "own",
+          "recipe": "words-rain"
+        },
+        {
+          "id": "en.typing.rarest",
+          "kind": "words",
+          "names": {
+            "en": "Rare words",
+            "it": "Parole rare"
+          },
+          "source": "words:3001-6000"
+        },
+        {
+          "id": "en.typing.long-4",
+          "kind": "texts",
+          "names": {
+            "en": "Long texts, four",
+            "it": "Testi lunghi, quattro"
+          },
+          "source": "file:languages/en/branches/long.txt#43-55",
+          "recipe": "texts-beat"
+        }
+      ]
+    },
+    {
+      "id": "en.code.javascript",
+      "names": {
+        "en": "JavaScript",
+        "it": "JavaScript"
+      },
+      "reason": {
+        "en": "Real snippets of JavaScript, from the simplest to the densest.",
+        "it": "Pezzi veri di JavaScript, dai più semplici ai più fitti."
+      },
+      "family": {
+        "id": "code",
+        "names": {
+          "en": "Code",
+          "it": "Codice"
+        }
+      },
+      "units": [
+        {
+          "id": "en.code.javascript.symbols",
+          "kind": "marks",
+          "names": {
+            "en": "The symbols of JavaScript",
+            "it": "I segni di JavaScript"
+          },
+          "keys": [
+            "(",
+            ")",
+            "{",
+            "}",
+            "[",
+            "]",
+            "\"",
+            "'",
+            ";",
+            "=",
+            ".",
+            ",",
+            ":",
+            ">",
+            "-",
+            "+",
+            "/",
+            "&"
+          ],
+          "drill": ["();", "=>", "()=", "{}", "[];", "===", "&&", "+=", "});"],
+          "source": "file:code/javascript.txt#1-15",
+          "recipe": "symbols"
+        },
+        {
+          "id": "en.code.javascript.simple",
+          "kind": "texts",
+          "names": {
+            "en": "Simple snippets",
+            "it": "Pezzi semplici"
+          },
+          "keys": ["<"],
+          "source": "file:code/javascript.txt#1-15"
+        },
+        {
+          "id": "en.code.javascript.medium",
+          "kind": "texts",
+          "names": {
+            "en": "Everyday snippets",
+            "it": "Pezzi di tutti i giorni"
+          },
+          "keys": ["`", "$", "#", "\\", "*"],
+          "source": "file:code/javascript.txt#16-30",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "en.code.javascript.dense",
+          "kind": "texts",
+          "names": {
+            "en": "Dense snippets",
+            "it": "Pezzi fitti"
+          },
+          "keys": ["^", "|"],
+          "source": "file:code/javascript.txt#31-45"
+        }
+      ]
+    },
+    {
+      "id": "en.code.typescript",
+      "names": {
+        "en": "TypeScript",
+        "it": "TypeScript"
+      },
+      "reason": {
+        "en": "Real snippets of TypeScript, from the simplest to the densest.",
+        "it": "Pezzi veri di TypeScript, dai più semplici ai più fitti."
+      },
+      "family": {
+        "id": "code",
+        "names": {
+          "en": "Code",
+          "it": "Codice"
+        }
+      },
+      "units": [
+        {
+          "id": "en.code.typescript.symbols",
+          "kind": "marks",
+          "names": {
+            "en": "The symbols of TypeScript",
+            "it": "I segni di TypeScript"
+          },
+          "keys": [
+            "(",
+            ")",
+            "{",
+            "}",
+            "[",
+            "]",
+            "\"",
+            "'",
+            ";",
+            "=",
+            ".",
+            ",",
+            ":",
+            "<",
+            ">",
+            "|",
+            "?"
+          ],
+          "drill": ["():", "=>", "[];", "<>", "?:", "===", "});", "||", ";}"],
+          "source": "file:code/typescript.txt#1-15",
+          "recipe": "symbols"
+        },
+        {
+          "id": "en.code.typescript.simple",
+          "kind": "texts",
+          "names": {
+            "en": "Simple snippets",
+            "it": "Pezzi semplici"
+          },
+          "keys": ["#", "+", "_", "&"],
+          "source": "file:code/typescript.txt#1-15"
+        },
+        {
+          "id": "en.code.typescript.medium",
+          "kind": "texts",
+          "names": {
+            "en": "Everyday snippets",
+            "it": "Pezzi di tutti i giorni"
+          },
+          "keys": ["`", "$", "*"],
+          "source": "file:code/typescript.txt#16-30",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "en.code.typescript.dense",
+          "kind": "texts",
+          "names": {
+            "en": "Dense snippets",
+            "it": "Pezzi fitti"
+          },
+          "keys": ["^", "\\"],
+          "source": "file:code/typescript.txt#31-45"
+        }
+      ]
+    },
+    {
+      "id": "en.code.python",
+      "names": {
+        "en": "Python",
+        "it": "Python"
+      },
+      "reason": {
+        "en": "Real snippets of Python, from the simplest to the densest.",
+        "it": "Pezzi veri di Python, dai più semplici ai più fitti."
+      },
+      "family": {
+        "id": "code",
+        "names": {
+          "en": "Code",
+          "it": "Codice"
+        }
+      },
+      "units": [
+        {
+          "id": "en.code.python.symbols",
+          "kind": "marks",
+          "names": {
+            "en": "The symbols of Python",
+            "it": "I segni di Python"
+          },
+          "keys": ["(", ")", "[", "]", "{", "}", "\"", "'", ":", "=", ".", ",", "_", "-", ">", "+"],
+          "drill": ["():", "__", "==", "->", "[]", "+=", "{}", "\"\""],
+          "source": "file:code/python.txt#1-15",
+          "recipe": "symbols"
+        },
+        {
+          "id": "en.code.python.simple",
+          "kind": "texts",
+          "names": {
+            "en": "Simple snippets",
+            "it": "Pezzi semplici"
+          },
+          "keys": ["*", "<", "@"],
+          "source": "file:code/python.txt#1-15"
+        },
+        {
+          "id": "en.code.python.medium",
+          "kind": "texts",
+          "names": {
+            "en": "Everyday snippets",
+            "it": "Pezzi di tutti i giorni"
+          },
+          "keys": ["|", "\\"],
+          "source": "file:code/python.txt#16-30",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "en.code.python.dense",
+          "kind": "texts",
+          "names": {
+            "en": "Dense snippets",
+            "it": "Pezzi fitti"
+          },
+          "keys": ["^"],
+          "source": "file:code/python.txt#31-45"
+        }
+      ]
+    },
+    {
+      "id": "en.code.rust",
+      "names": {
+        "en": "Rust",
+        "it": "Rust"
+      },
+      "reason": {
+        "en": "Real snippets of Rust, from the simplest to the densest.",
+        "it": "Pezzi veri di Rust, dai più semplici ai più fitti."
+      },
+      "family": {
+        "id": "code",
+        "names": {
+          "en": "Code",
+          "it": "Codice"
+        }
+      },
+      "units": [
+        {
+          "id": "en.code.rust.symbols",
+          "kind": "marks",
+          "names": {
+            "en": "The symbols of Rust",
+            "it": "I segni di Rust"
+          },
+          "keys": [
+            "(",
+            ")",
+            "{",
+            "}",
+            "[",
+            "]",
+            "\"",
+            "'",
+            ";",
+            "=",
+            ".",
+            ",",
+            ":",
+            "&",
+            "|",
+            "!",
+            "<",
+            ">",
+            "_",
+            "-"
+          ],
+          "drill": ["::", "->", "=>", "())", "!(", "|x|", "<T>", "&["],
+          "source": "file:code/rust.txt#1-15",
+          "recipe": "symbols"
+        },
+        {
+          "id": "en.code.rust.simple",
+          "kind": "texts",
+          "names": {
+            "en": "Simple snippets",
+            "it": "Pezzi semplici"
+          },
+          "keys": ["+", "*", "$"],
+          "source": "file:code/rust.txt#1-15"
+        },
+        {
+          "id": "en.code.rust.medium",
+          "kind": "texts",
+          "names": {
+            "en": "Everyday snippets",
+            "it": "Pezzi di tutti i giorni"
+          },
+          "keys": ["#"],
+          "source": "file:code/rust.txt#16-30",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "en.code.rust.dense",
+          "kind": "texts",
+          "names": {
+            "en": "Dense snippets",
+            "it": "Pezzi fitti"
+          },
+          "source": "file:code/rust.txt#31-45"
+        }
+      ]
+    },
+    {
+      "id": "en.code.go",
+      "names": {
+        "en": "Go",
+        "it": "Go"
+      },
+      "reason": {
+        "en": "Real snippets of Go, from the simplest to the densest.",
+        "it": "Pezzi veri di Go, dai più semplici ai più fitti."
+      },
+      "family": {
+        "id": "code",
+        "names": {
+          "en": "Code",
+          "it": "Codice"
+        }
+      },
+      "units": [
+        {
+          "id": "en.code.go.symbols",
+          "kind": "marks",
+          "names": {
+            "en": "The symbols of Go",
+            "it": "I segni di Go"
+          },
+          "keys": [
+            "(",
+            ")",
+            "{",
+            "}",
+            "[",
+            "]",
+            "\"",
+            "=",
+            ".",
+            ",",
+            ":",
+            "*",
+            "&",
+            "!",
+            "<",
+            "_",
+            "-"
+          ],
+          "drill": [":=", "()", "!=", "{}", "[]", "<-", "})", "&{"],
+          "source": "file:code/go.txt#1-15",
+          "recipe": "symbols"
+        },
+        {
+          "id": "en.code.go.simple",
+          "kind": "texts",
+          "names": {
+            "en": "Simple snippets",
+            "it": "Pezzi semplici"
+          },
+          "keys": ["+"],
+          "source": "file:code/go.txt#1-15"
+        },
+        {
+          "id": "en.code.go.medium",
+          "kind": "texts",
+          "names": {
+            "en": "Everyday snippets",
+            "it": "Pezzi di tutti i giorni"
+          },
+          "keys": [">", "`"],
+          "source": "file:code/go.txt#16-30",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "en.code.go.dense",
+          "kind": "texts",
+          "names": {
+            "en": "Dense snippets",
+            "it": "Pezzi fitti"
+          },
+          "keys": ["\\"],
+          "source": "file:code/go.txt#31-45"
+        }
+      ]
+    },
+    {
+      "id": "en.code.c",
+      "names": {
+        "en": "C",
+        "it": "C"
+      },
+      "reason": {
+        "en": "Real snippets of C, from the simplest to the densest.",
+        "it": "Pezzi veri di C, dai più semplici ai più fitti."
+      },
+      "family": {
+        "id": "code",
+        "names": {
+          "en": "Code",
+          "it": "Codice"
+        }
+      },
+      "units": [
+        {
+          "id": "en.code.c.symbols",
+          "kind": "marks",
+          "names": {
+            "en": "The symbols of C",
+            "it": "I segni di C"
+          },
+          "keys": [
+            "(",
+            ")",
+            "{",
+            "}",
+            "[",
+            "]",
+            "\"",
+            "'",
+            ";",
+            "=",
+            ".",
+            ",",
+            "*",
+            "&",
+            "<",
+            ">",
+            "+",
+            "-",
+            "%",
+            "#",
+            "_"
+          ],
+          "drill": ["();", "->", "==", "++)", "[]", "*p", "&x", "!=", "%d"],
+          "source": "file:code/c.txt#1-15",
+          "recipe": "symbols"
+        },
+        {
+          "id": "en.code.c.simple",
+          "kind": "texts",
+          "names": {
+            "en": "Simple snippets",
+            "it": "Pezzi semplici"
+          },
+          "source": "file:code/c.txt#1-15"
+        },
+        {
+          "id": "en.code.c.medium",
+          "kind": "texts",
+          "names": {
+            "en": "Everyday snippets",
+            "it": "Pezzi di tutti i giorni"
+          },
+          "keys": ["^", "\\"],
+          "source": "file:code/c.txt#16-30",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "en.code.c.dense",
+          "kind": "texts",
+          "names": {
+            "en": "Dense snippets",
+            "it": "Pezzi fitti"
+          },
+          "keys": ["|"],
+          "source": "file:code/c.txt#31-45"
+        }
+      ]
+    },
+    {
+      "id": "en.code.html",
+      "names": {
+        "en": "HTML",
+        "it": "HTML"
+      },
+      "reason": {
+        "en": "Real snippets of HTML, from the simplest to the densest.",
+        "it": "Pezzi veri di HTML, dai più semplici ai più fitti."
+      },
+      "family": {
+        "id": "code",
+        "names": {
+          "en": "Code",
+          "it": "Codice"
+        }
+      },
+      "units": [
+        {
+          "id": "en.code.html.symbols",
+          "kind": "marks",
+          "names": {
+            "en": "The symbols of HTML",
+            "it": "I segni di HTML"
+          },
+          "keys": ["<", ">", "/", "\"", "=", "-", ".", "!"],
+          "drill": ["</", "/>", "=\"", "\">", "<a>", "</p>", "<!--"],
+          "source": "file:code/html.txt#1-15",
+          "recipe": "symbols"
+        },
+        {
+          "id": "en.code.html.simple",
+          "kind": "texts",
+          "names": {
+            "en": "Simple snippets",
+            "it": "Pezzi semplici"
+          },
+          "keys": ["#"],
+          "source": "file:code/html.txt#1-15"
+        },
+        {
+          "id": "en.code.html.medium",
+          "kind": "texts",
+          "names": {
+            "en": "Everyday snippets",
+            "it": "Pezzi di tutti i giorni"
+          },
+          "keys": ["[", "]", "{", "}"],
+          "source": "file:code/html.txt#16-30",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "en.code.html.dense",
+          "kind": "texts",
+          "names": {
+            "en": "Dense snippets",
+            "it": "Pezzi fitti"
+          },
+          "source": "file:code/html.txt#31-45"
+        }
+      ]
+    },
+    {
+      "id": "en.code.css",
+      "names": {
+        "en": "CSS",
+        "it": "CSS"
+      },
+      "reason": {
+        "en": "Real snippets of CSS, from the simplest to the densest.",
+        "it": "Pezzi veri di CSS, dai più semplici ai più fitti."
+      },
+      "family": {
+        "id": "code",
+        "names": {
+          "en": "Code",
+          "it": "Codice"
+        }
+      },
+      "units": [
+        {
+          "id": "en.code.css.symbols",
+          "kind": "marks",
+          "names": {
+            "en": "The symbols of CSS",
+            "it": "I segni di CSS"
+          },
+          "keys": ["{", "}", ":", ";", ".", "#", "-", "(", ")", ",", "%", "@", "*"],
+          "drill": ["{}", ":;", "--", "%;", ");", "::", "#"],
+          "source": "file:code/css.txt#1-15",
+          "recipe": "symbols"
+        },
+        {
+          "id": "en.code.css.simple",
+          "kind": "texts",
+          "names": {
+            "en": "Simple snippets",
+            "it": "Pezzi semplici"
+          },
+          "keys": ["&"],
+          "source": "file:code/css.txt#1-15"
+        },
+        {
+          "id": "en.code.css.medium",
+          "kind": "texts",
+          "names": {
+            "en": "Everyday snippets",
+            "it": "Pezzi di tutti i giorni"
+          },
+          "keys": ["[", "]", ">", "<"],
+          "source": "file:code/css.txt#16-30",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "en.code.css.dense",
+          "kind": "texts",
+          "names": {
+            "en": "Dense snippets",
+            "it": "Pezzi fitti"
+          },
+          "keys": ["+", "^", "="],
+          "source": "file:code/css.txt#31-45"
+        }
+      ]
+    },
+    {
+      "id": "en.code.sql",
+      "names": {
+        "en": "SQL",
+        "it": "SQL"
+      },
+      "reason": {
+        "en": "Real snippets of SQL, from the simplest to the densest.",
+        "it": "Pezzi veri di SQL, dai più semplici ai più fitti."
+      },
+      "family": {
+        "id": "code",
+        "names": {
+          "en": "Code",
+          "it": "Codice"
+        }
+      },
+      "units": [
+        {
+          "id": "en.code.sql.symbols",
+          "kind": "marks",
+          "names": {
+            "en": "The symbols of SQL",
+            "it": "I segni di SQL"
+          },
+          "keys": ["(", ")", ";", ",", ".", "*", "'", "=", "_", "<", ">"],
+          "drill": [");", "(*)", "'%", "<>", "',", ">=", "('"],
+          "source": "file:code/sql.txt#1-15",
+          "recipe": "symbols"
+        },
+        {
+          "id": "en.code.sql.simple",
+          "kind": "texts",
+          "names": {
+            "en": "Simple snippets",
+            "it": "Pezzi semplici"
+          },
+          "source": "file:code/sql.txt#1-15"
+        },
+        {
+          "id": "en.code.sql.medium",
+          "kind": "texts",
+          "names": {
+            "en": "Everyday snippets",
+            "it": "Pezzi di tutti i giorni"
+          },
+          "keys": ["+"],
+          "source": "file:code/sql.txt#16-30",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "en.code.sql.dense",
+          "kind": "texts",
+          "names": {
+            "en": "Dense snippets",
+            "it": "Pezzi fitti"
+          },
+          "keys": ["|"],
+          "source": "file:code/sql.txt#31-45"
+        }
+      ]
+    },
+    {
+      "id": "en.book.alice",
+      "names": {
+        "en": "Alice's Adventures in Wonderland",
+        "it": "Alice's Adventures in Wonderland"
+      },
+      "reason": {
+        "en": "Alice, a rabbit who is late, and a very long fall.",
+        "it": "Alice, un coniglio in ritardo e una caduta molto lunga."
+      },
+      "family": {
+        "id": "books",
+        "names": {
+          "en": "Books",
+          "it": "Libri"
+        }
+      },
+      "book": "en/alice",
+      "units": []
+    },
+    {
+      "id": "en.book.sherlock",
+      "names": {
+        "en": "The Adventures of Sherlock Holmes",
+        "it": "The Adventures of Sherlock Holmes"
+      },
+      "reason": {
+        "en": "Twelve cases to solve together with Watson.",
+        "it": "Dodici casi da risolvere insieme a Watson."
+      },
+      "family": {
+        "id": "books",
+        "names": {
+          "en": "Books",
+          "it": "Libri"
+        }
+      },
+      "book": "en/sherlock",
+      "units": []
+    },
+    {
+      "id": "en.office",
+      "names": {
+        "en": "Office",
+        "it": "Ufficio"
+      },
+      "reason": {
+        "en": "Messages, letters, orders and invoices, as at work.",
+        "it": "Messaggi, lettere, ordini e fatture, come al lavoro."
+      },
+      "units": [
+        {
+          "id": "en.office.messages",
+          "kind": "texts",
+          "names": {
+            "en": "Messages to colleagues",
+            "it": "Messaggi ai colleghi"
+          },
+          "source": "file:languages/en/branches/office.txt#1-11"
+        },
+        {
+          "id": "en.office.notices",
+          "kind": "texts",
+          "names": {
+            "en": "Notices and replies",
+            "it": "Avvisi e risposte"
+          },
+          "keys": ["@"],
+          "source": "file:languages/en/branches/office.txt#12-22",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "en.office.complaints",
+          "kind": "texts",
+          "names": {
+            "en": "Complaints and instructions",
+            "it": "Reclami e istruzioni"
+          },
+          "source": "file:languages/en/branches/office.txt#23-33"
+        },
+        {
+          "id": "en.office.orders",
+          "kind": "texts",
+          "names": {
+            "en": "Offers and orders",
+            "it": "Offerte e ordini"
+          },
+          "keys": ["#", "&", "="],
+          "source": "file:languages/en/branches/office.txt#34-44",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "en.office.invoices",
+          "kind": "texts",
+          "names": {
+            "en": "Invoices and tables",
+            "it": "Fatture e tabelle"
+          },
+          "keys": ["*", "+"],
+          "source": "file:languages/en/branches/office.txt#45-55"
+        }
+      ]
+    },
+    {
+      "id": "en.numbers",
+      "names": {
+        "en": "Numbers and keypad",
+        "it": "Numeri e tastierino"
+      },
+      "reason": {
+        "en": "Digits without looking, from the top row or from the keypad.",
+        "it": "Cifre a occhi chiusi, dalla riga in alto o dal tastierino."
+      },
+      "units": [
+        {
+          "id": "en.numbers.d456",
+          "kind": "marks",
+          "names": {
+            "en": "4, 5 and 6",
+            "it": "4, 5 e 6"
+          },
+          "reason": {
+            "en": "On the keypad your fingers rest here.",
+            "it": "Sul tastierino le dita riposano qui."
+          },
+          "keys": ["4", "5", "6"],
+          "source": "digits:456"
+        },
+        {
+          "id": "en.numbers.d789",
+          "kind": "marks",
+          "names": {
+            "en": "7, 8 and 9",
+            "it": "7, 8 e 9"
+          },
+          "keys": ["7", "8", "9"],
+          "source": "digits:789",
+          "recipe": "marks-rain"
+        },
+        {
+          "id": "en.numbers.d1230",
+          "kind": "marks",
+          "names": {
+            "en": "1, 2, 3 and 0",
+            "it": "1, 2, 3 e 0"
+          },
+          "keys": ["1", "2", "3", "0"],
+          "source": "digits:1230",
+          "recipe": "marks-echo"
+        },
+        {
+          "id": "en.numbers.all",
+          "kind": "marks",
+          "names": {
+            "en": "All the digits",
+            "it": "Tutte le cifre"
+          },
+          "keys": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
+          "source": "digits:0123456789"
+        },
+        {
+          "id": "en.numbers.dates",
+          "kind": "marks",
+          "names": {
+            "en": "Dates and times",
+            "it": "Date e orari"
+          },
+          "keys": ["/", ":"],
+          "source": "digits:dates",
+          "recipe": "marks-rain"
+        },
+        {
+          "id": "en.numbers.prices",
+          "kind": "marks",
+          "names": {
+            "en": "Prices and measures",
+            "it": "Prezzi e misure"
+          },
+          "keys": ["%", "$"],
+          "source": "digits:prices",
+          "recipe": "marks-echo"
+        }
+      ]
+    },
+    {
+      "id": "en.tongue",
+      "names": {
+        "en": "Tongue twisters",
+        "it": "Scioglilingua"
+      },
+      "reason": {
+        "en": "Sentences made to trip up your fingers.",
+        "it": "Frasi fatte apposta per far inciampare le dita."
+      },
+      "units": [
+        {
+          "id": "en.tongue.first",
+          "kind": "texts",
+          "names": {
+            "en": "To begin with",
+            "it": "Per cominciare"
+          },
+          "source": "file:languages/en/branches/tongue.txt#1-20"
+        },
+        {
+          "id": "en.tongue.tangled",
+          "kind": "texts",
+          "names": {
+            "en": "More tangled",
+            "it": "Più intricati"
+          },
+          "source": "file:languages/en/branches/tongue.txt#21-40",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "en.tongue.dizzy",
+          "kind": "texts",
+          "names": {
+            "en": "Dizzy ones",
+            "it": "Da capogiro"
+          },
+          "source": "file:languages/en/branches/tongue.txt#41-60"
+        },
+        {
+          "id": "en.tongue.worst",
+          "kind": "texts",
+          "names": {
+            "en": "Almost impossible",
+            "it": "Quasi impossibili"
+          },
+          "source": "file:languages/en/branches/tongue.txt#61-80",
+          "recipe": "texts-beat"
+        }
+      ]
+    },
+    {
+      "id": "en.terminal",
+      "names": {
+        "en": "Terminal",
+        "it": "Terminale"
+      },
+      "reason": {
+        "en": "Real commands of Linux and Git, with what they do.",
+        "it": "Comandi veri di Linux e Git, con quello che fanno."
+      },
+      "units": [
+        {
+          "id": "en.terminal.files",
+          "kind": "texts",
+          "names": {
+            "en": "Files and texts",
+            "it": "File e testi"
+          },
+          "keys": ["*", "$", "|", "{", "}", "^", "#", "=", "<", "[", "]", "+", "\\", ">"],
+          "source": "file:code/terminal.tsv#1-39"
+        },
+        {
+          "id": "en.terminal.search",
+          "kind": "texts",
+          "names": {
+            "en": "Searching and watching",
+            "it": "Cercare e tenere d'occhio"
+          },
+          "keys": ["&"],
+          "source": "file:code/terminal.tsv#40-67",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "en.terminal.network",
+          "kind": "texts",
+          "names": {
+            "en": "Network, packages and permissions",
+            "it": "Rete, pacchetti e permessi"
+          },
+          "keys": ["_", "@"],
+          "source": "file:code/terminal.tsv#68-117"
+        },
+        {
+          "id": "en.terminal.scripts",
+          "kind": "texts",
+          "names": {
+            "en": "Small scripts",
+            "it": "Piccoli script"
+          },
+          "source": "file:code/terminal.tsv#118-140",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "en.terminal.git",
+          "kind": "texts",
+          "names": {
+            "en": "Git: saving and reading back",
+            "it": "Git: salvare e rileggere"
+          },
+          "source": "file:code/terminal.tsv#141-186"
+        },
+        {
+          "id": "en.terminal.git-branches",
+          "kind": "texts",
+          "names": {
+            "en": "Git: branches and remedies",
+            "it": "Git: rami e rimedi"
+          },
+          "source": "file:code/terminal.tsv#187-240",
+          "recipe": "texts-beat"
+        }
+      ]
+    },
+    {
+      "id": "en.names",
+      "names": {
+        "en": "Names and places",
+        "it": "Nomi e luoghi"
+      },
+      "reason": {
+        "en": "Cities, rivers, surnames and planets: capitals and unusual letters.",
+        "it": "Città, fiumi, cognomi e pianeti: maiuscole e lettere insolite."
+      },
+      "units": [
+        {
+          "id": "en.names.cities",
+          "kind": "texts",
+          "names": {
+            "en": "Capitals and cities",
+            "it": "Capitali e città"
+          },
+          "source": "file:languages/en/branches/names.txt#1-11"
+        },
+        {
+          "id": "en.names.nature",
+          "kind": "texts",
+          "names": {
+            "en": "Rivers, lakes and mountains",
+            "it": "Fiumi, laghi e montagne"
+          },
+          "source": "file:languages/en/branches/names.txt#12-19",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "en.names.islands",
+          "kind": "texts",
+          "names": {
+            "en": "Islands, seas and regions",
+            "it": "Isole, mari e regioni"
+          },
+          "source": "file:languages/en/branches/names.txt#20-28"
+        },
+        {
+          "id": "en.names.trains",
+          "kind": "texts",
+          "names": {
+            "en": "Trains and surnames",
+            "it": "Treni e cognomi"
+          },
+          "source": "file:languages/en/branches/names.txt#29-36",
+          "recipe": "texts-beat"
+        },
+        {
+          "id": "en.names.famous",
+          "kind": "texts",
+          "names": {
+            "en": "Famous people and planets",
+            "it": "Persone celebri e pianeti"
+          },
+          "source": "file:languages/en/branches/names.txt#37-45"
+        }
+      ]
+    }
+  ]
+}

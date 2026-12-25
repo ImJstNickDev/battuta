@@ -37,6 +37,8 @@ Everything a person types or presses: words, sentences, code, books and keyboard
 | `everyday` | what people really write: "Domani esco presto, ci vediamo al bar." |
 | `proverbs` | proverbs and sayings: "Chi dorme non piglia pesci." |
 | `facts` | small true facts, checked on a source: "Il polpo ha tre cuori." |
+| `marks` | sentences for the marks that the others rarely have: `;`, `()`, `-`, `"` |
+| `possessives` | only in English: "My sister's bike is leaning against the baker's window." |
 | `early` | any of these, written with the letters of the first rows only, without capitals and marks |
 
 **`branches/<id>.txt`**, **`code/<id>.txt`** and **`books/<code>/<id>.txt`** are lists of records. A record starts with a line `# title` and goes on until the next one. In `branches` and `books` every other line is a paragraph, and empty lines do not count. In `code` lines are kept as they are, with spaces and never tabs.
@@ -81,7 +83,11 @@ Keys have the names of [`KeyboardEvent.code`](https://developer.mozilla.org/en-U
 }
 ```
 
-A recipe is a list of stops: what to do, and for how many minutes. A unit can have stops of its own instead. Ids never change once released: they are written in what people have already typed.
+A recipe is a list of stops: what to do, and for how many minutes. Every kind of unit has one, and the challenge always comes last. A unit can name another one with `recipe`, or have `stops` of its own. Ids never change once released: they are written in what people have already typed. Stops are known by their number in the unit, the challenge by its name (`it.fj.challenge`): new stops go just before the challenge.
+
+`places` holds the keys that the first rows teach for where they are, with their `KeyboardEvent.code`: `{ "ò": "Semicolon", "-": "Slash" }`. On another keyboard the same units teach what that place types there, and units about characters that the keyboard does not have are left out.
+
+`language.json` lists in `keyboards` the ones made for that language: they have to type everything that the course teaches. The check also counts the words and the sentences that each unit can use with the letters known by then, and wants every record of `branches/` and `code/` in one unit.
 
 `source` says which texts a unit wants:
 
