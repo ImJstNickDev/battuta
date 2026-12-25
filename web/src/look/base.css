@@ -93,6 +93,8 @@ button {
   position: absolute;
   width: 1px;
   height: 1px;
+  /* At the very end of a page it would make room to scroll. */
+  margin: -1px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;

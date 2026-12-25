@@ -4,6 +4,7 @@
   import { inFigures } from "../../app/numbers";
   import Page from "../../app/Page.svelte";
   import type { Slot } from "../../game/types";
+  import Disc from "../../look/Disc.svelte";
   import Name from "../../look/Name.svelte";
   import Party from "../../look/Party.svelte";
   import { calm } from "../../look/stairs";
@@ -58,6 +59,9 @@
   const news = $derived(newsOf(app.wallet.owned, app.settings.shown));
   let slot = $state<Slot>(untrack(() => news[0]?.slot) ?? "ball");
   const goods = $derived(goodsOf(slot, app));
+
+  /** The next kind with something won: the ball calls from there. */
+  const calling = $derived(KINDS.find((kind) => kind !== slot && news.some((item) => item.slot === kind)));
 
   const isNew = ({ id }: Good) => news.some((item) => item.id === id);
 
@@ -205,9 +209,10 @@
   <ul class="kinds" role="list" aria-label={m.shop_kinds()}>
     {#each KINDS as kind (kind)}
       {@const fresh = kind !== slot && news.some((item) => item.slot === kind)}
-      <li class:on={kind === slot} class:fresh>
+      {@const next = fresh && kind === calling}
+      <li class:on={kind === slot} class:fresh class:next>
         <button type="button" aria-current={kind === slot || undefined} onclick={() => show(kind)}
-          ><Upright text={KIND_NAMES[kind]()} />{#if fresh}<span class="unseen">, {m.shop_news()}</span>{/if}</button
+          ><Upright text={KIND_NAMES[kind]()} />{#if next}<i><Disc /></i>{/if}{#if fresh}<span class="unseen">, {m.shop_news()}</span>{/if}</button
         >
       </li>
     {/each}
@@ -229,7 +234,7 @@
 
 {#snippet words(one: Good)}
   <b><Upright text={one.name} /></b>
-  <span><Upright text={hintOf(one, app)} /></span>
+  <span><Upright text={isNew(one) ? m.shop_won() : hintOf(one, app)} /></span>
 {/snippet}
 
 <!-- Smaller than after a stop: it has to stay below the words. -->
@@ -302,11 +307,17 @@
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
+    align-items: end;
     /* The row stays whole beside the steps, which are still low there. */
     width: max-content;
     max-width: calc(100vw - 2 * var(--margin) - 1rem);
     font-size: max(1.125rem, calc(18 * var(--d)));
     margin: calc(12 * var(--d)) 0 calc(8 * var(--d)) 0.75rem;
+  }
+
+  /* The pen goes far below the title, where the ball hops. */
+  :global(:root[style*="calligraphy"]) .kinds {
+    margin-top: calc(26 * var(--d));
   }
 
   .kinds li {
@@ -338,6 +349,40 @@
 
   .fresh {
     color: var(--on-you);
+  }
+
+  .kinds .next {
+    margin-top: 0.8em;
+  }
+
+  /* It hops as it does while it waits on a step. */
+  .kinds i {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    width: 0.8em;
+    transform: skewX(calc(-1 * var(--lean))) translateX(-50%);
+  }
+
+  .kinds i :global(svg) {
+    animation: hop 0.9s 1s 4;
+  }
+
+  @keyframes hop {
+    50% {
+      transform: translateY(-60%);
+      animation-timing-function: ease-in;
+    }
+
+    from {
+      animation-timing-function: ease-out;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .kinds i :global(svg) {
+      animation: none;
+    }
   }
 
   .me {

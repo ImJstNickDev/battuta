@@ -36,6 +36,16 @@ test("without a run, says what is missing", async ({ page }) => {
   await expect(page.locator('a[href="/me/about/speed"]')).toHaveCount(0);
 });
 
+test("before there is a speed, the first exercises are the steps to it", async ({ page }) => {
+  // Otherwise the first visit comes before everything else.
+  await page.addInitScript(() => sessionStorage.setItem("battuta:later", "1"));
+  await page.goto(`${process.env["BATTUTA_LOOK_URL"]}/me?as=nobody`);
+  const steps = page.getByRole("main").getByRole("listitem");
+  await expect(steps.filter({ hasText: /^Exercise \d$/u }).first()).toBeVisible();
+  await expect(steps.filter({ hasText: "Your speed" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Press space/u })).toBeInViewport({ ratio: 1 });
+});
+
 test("a key opens its numbers, and the slow words can be trained at once", async ({ page }) => {
   await page.goto(`${process.env["BATTUTA_LOOK_URL"]}/me/about/keys?as=rich`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Slowest keys: h/);

@@ -4,7 +4,6 @@
   import { type Component, tick, untrack } from "svelte";
   import { toTitle } from "../look/focus";
   import { keyboard } from "../look/keyboard.svelte";
-  import SpaceBar from "../look/SpaceBar.svelte";
   import Stairs from "../look/Stairs.svelte";
   import { wear } from "../look/typeface";
   import Upright from "../look/Upright.svelte";
@@ -14,6 +13,7 @@
   import { app } from "../state/app.svelte";
   import { admitted } from "./gate";
   import Header from "./Header.svelte";
+  import Out from "./Out.svelte";
   import { inFigures } from "./numbers";
   import Page from "./Page.svelte";
   import { theNews, watch } from "./network.svelte";
@@ -105,7 +105,7 @@
   /** Pages have parts of their own, which can be gone too. */
   function onbroken(error: unknown): void {
     console.error(error);
-    if (app.online) readAgain();
+    if (!app.online || !readAgain()) shown = { wrong: "failed" };
   }
 
   function retry(): void {
@@ -150,31 +150,15 @@
 
 <svelte:window onbeforeunload={(event) => app.loose && event.preventDefault()} />
 
-<!-- One step, and the ball waits on it: the way out of here. -->
-{#snippet out(title: string, lead: string, name: string, label: string, onpress: () => void)}
-  <Page over ground="sky" {title} {lead}>
-    <Stairs count={6} here={0} tempo={60}>
-      {#snippet step(index)}
-        {#if index === 0}
-          <div class="strike">
-            <h2 style:--letters={name.length}><Upright text={name} /></h2>
-            <p></p>
-            <SpaceBar {label} {onpress} />
-          </div>
-        {/if}
-      {/snippet}
-    </Stairs>
-  </Page>
-{/snippet}
-
 {#snippet failed()}
-  {@render out(
-    m.app_failed(),
-    app.online ? m.app_failed_more() : m.app_failed_offline(),
-    m.app_retry(),
-    m.app_reload(),
-    retry,
-  )}
+  <Out
+    ground="sky"
+    title={m.app_failed()}
+    lead={app.online ? m.app_failed_more() : m.app_failed_offline()}
+    name={m.app_retry()}
+    label={m.app_reload()}
+    onpress={retry}
+  />
 {/snippet}
 
 <!-- Always there, whatever the page: who listens hears only what changes in a place that stays. -->
@@ -201,17 +185,18 @@
     </Stairs>
   </Page>
 {:else if mute}
-  {@render out(m.app_keyboard(), m.app_keyboard_more(), m.path_name(), m.app_home(), () => go("/"))}
+  <Out ground="sky" title={m.app_keyboard()} lead={m.app_keyboard_more()} name={m.path_name()} label={m.app_home()} onpress={() => go("/")} />
 {:else if !("wrong" in shown)}
   {#key shown}
-    <svelte:boundary onerror={onbroken} {failed}>
+    <!-- Not its own `failed`: when a promise breaks the page, what that shows never gets its size. -->
+    <svelte:boundary onerror={onbroken}>
       <shown.Page params={shown.params} />
     </svelte:boundary>
   {/key}
 {:else if shown.wrong === "failed"}
   {@render failed()}
 {:else}
-  {@render out(m.app_lost(), m.app_lost_more(), m.path_name(), m.app_home(), () => go("/"))}
+  <Out ground="sky" title={m.app_lost()} lead={m.app_lost_more()} name={m.path_name()} label={m.app_home()} onpress={() => go("/")} />
 {/if}
 
 <style>

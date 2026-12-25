@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, tick } from "svelte";
   import Header from "../../app/Header.svelte";
+  import Out from "../../app/Out.svelte";
   import Page from "../../app/Page.svelte";
   import { go } from "../../app/router.svelte";
   import type { PageProps } from "../../app/routes";
@@ -16,7 +17,6 @@
   import Gate from "./Gate.svelte";
   import Listed from "./Listed.svelte";
   import { Live } from "./live.svelte";
-  import Out from "./Out.svelte";
   import { nearest, placeNow, ranked, reached } from "./race";
   import { recordOf } from "./run";
   import { MOST, told } from "./said";
@@ -211,13 +211,13 @@
 
 <Gate>
   {#if refused === "gone" && typed}
-    <Out title={m.rivals_race_closed()} lead={m.rivals_race_closed_more()} name={m.rivals_name()} label={m.rivals_back_space()} onpress={() => go("/rivals")} />
+    <Out ground="pink" here="rivals" title={m.rivals_race_closed()} lead={m.rivals_race_closed_more()} name={m.rivals_name()} label={m.rivals_back_space()} onpress={() => go("/rivals")} />
   {:else if refused}
     {@const why = REFUSED[refused]}
     {#if refused === "old" || refused === "slow" || refused === "guessed"}
-      <Out title={why.title()} lead={why.more({ most: MOST })} name={m.rivals_race()} label={m.rivals_race_return()} onpress={() => location.reload()} />
+      <Out ground="pink" here="rivals" title={why.title()} lead={why.more({ most: MOST })} name={m.rivals_race()} label={m.rivals_race_return()} onpress={() => location.reload()} />
     {:else}
-      <Out title={why.title()} lead={why.more({ most: MOST })} name={m.rivals_name()} label={m.rivals_back_space()} onpress={() => go("/rivals")} />
+      <Out ground="pink" here="rivals" title={why.title()} lead={why.more({ most: MOST })} name={m.rivals_name()} label={m.rivals_back_space()} onpress={() => go("/rivals")} />
     {/if}
   {:else if now === "waiting" && race}
     <div class="battuta pink room">
@@ -323,7 +323,7 @@
   }
 
   .now {
-    --tall: calc(262 * var(--d));
+    --tall: calc(252 * var(--d));
 
     display: grid;
     align-content: space-between;
@@ -340,10 +340,11 @@
   }
 
   .code {
-    font-size: min(max(3.5rem, calc(108 * var(--d))), 15vw);
+    font-size: min(max(3.25rem, calc(92 * var(--d))), 15vw);
     font-weight: 800;
     letter-spacing: 0.04em;
-    line-height: 1;
+    /* A code may have a g in it, and the button is right below. */
+    line-height: 1.15;
   }
 
   .door > :global(.share) {

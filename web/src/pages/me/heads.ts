@@ -86,6 +86,9 @@ export function oneIn(runs: readonly Run[]): number {
   return typed > right ? Math.round(typed / (typed - right)) : 0;
 }
 
+/** The thumbs have only the space bar. */
+const TYPING = 8;
+
 const HEADS: Readonly<Record<Subject, (about: About) => Head>> = {
   speed({ speeds }) {
     if (!speeds?.usual) return early(m.me_speed_early({ count: speeds?.needed ?? 1 }));
@@ -152,7 +155,9 @@ const HEADS: Readonly<Record<Subject, (about: About) => Head>> = {
     return {
       title: slow
         ? m.me_fingers_title({ finger: fingerName(slow.finger).toLowerCase() })
-        : m.me_fingers_even(),
+        : fingers.length < TYPING
+          ? m.me_fingers_even_of({ count: fingers.length })
+          : m.me_fingers_even(),
       lead: m.me_fingers_lead(),
     };
   },

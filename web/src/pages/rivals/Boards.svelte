@@ -4,6 +4,7 @@
   import type { BoardRow } from "../../api/generated/BoardRow";
   import type { Boards } from "../../api/generated/Boards";
   import { inFigures } from "../../app/numbers";
+  import Out from "../../app/Out.svelte";
   import Page from "../../app/Page.svelte";
   import { go } from "../../app/router.svelte";
   import { seasonOf } from "../../game/calendar";
@@ -18,7 +19,6 @@
   import Flight, { type Climber } from "./Flight.svelte";
   import Gate from "./Gate.svelte";
   import Listed from "./Listed.svelte";
-  import Out from "./Out.svelte";
   import { dayName, myself, told } from "./said";
 
   type Board = "week" | "rank" | "streak";
@@ -157,9 +157,9 @@
 
 <Gate {away} onretry={read}>
   {#if app.info && !app.info.boards}
-    <Out title={m.rivals_boards_none()} lead={m.rivals_boards_none_more()} name={m.rivals_name()} label={m.rivals_back_space()} onpress={() => go("/rivals")} />
+    <Out ground="pink" here="rivals" title={m.rivals_boards_none()} lead={m.rivals_boards_none_more()} name={m.rivals_name()} label={m.rivals_back_space()} onpress={() => go("/rivals")} />
   {:else if out}
-    <Out title={m.rivals_unlisted()} lead={m.rivals_unlisted_more()} name={m.rivals_name()} label={m.rivals_back_space()} onpress={() => go("/rivals")} />
+    <Out ground="pink" here="rivals" title={m.rivals_unlisted()} lead={m.rivals_unlisted_more()} name={m.rivals_name()} label={m.rivals_back_space()} onpress={() => go("/rivals")} />
   {:else if !joined}
     <Page ground="pink" here="rivals" title={m.rivals_join()} name={m.rivals_boards()} lead={m.rivals_join_more()} told={join_} over>
       <Flight people={example} label={m.rivals_boards()} empty={5} />

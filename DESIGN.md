@@ -155,6 +155,7 @@ In `web/src/look/`. Use them before you draw something new, and extend them rath
 | --- | --- |
 | `Page` | in `web/src/app/`: ground, header, title, two sentences, and what the page is about |
 | `Parts` | in `web/src/app/` too: the names of the parts of a page that would be too long, each with an address. The ball rests on the open one |
+| `Out` | in `web/src/app/` too: the whole page where there is nothing. The white step is the way back, the others are the other sections. No page ends without a button |
 | `Stairs` | the steps, their jumps and the ball. With `climb` the ball touches every step on its way. The words in `.told`, in the same `main`, are never crossed: where they stand, the steps go up later |
 | `Ball` | you: it waits, jumps, grows with the points |
 | `Disc` | a ball that stays still, of any size and look: in a lesson, beside a name, in the shop |
@@ -215,7 +216,7 @@ A flight of steps for each kind of thing, with one thing on each step: the highe
 - Whatever is pressed on the page, a kind, a step, `Rivedi`, the space bar goes back to the button of the white step: its name takes the focus.
 - One press buys and one more wears. Between the two the button does not listen for a moment.
 - What is missing is said in points, and in stops, days or weeks at the pace of the last four weeks. A bar fills up where the button will be, for points, days in a row and levels.
-- What was won is petrol until the shop has shown it once.
+- What was won is petrol until the shop has shown it once, and its step says so. On the next kind that has something, the small ball hops four times.
 - The steps are its own, in `pages/shop/stand.ts`: `Stairs` is on the first page that anybody sees, and stays light.
 
 ## What we never do

@@ -1,5 +1,5 @@
 {
-  "offline_title": "Battuta offline",
+  "offline_title": "Do you want to use Battuta offline?",
   "offline_help": "Battuta works offline. Download the rest to get the books and the other texts too.",
   "offline_share": "{held} of {size} MB",
   "offline_all": "Everything is downloaded: {size} MB.",

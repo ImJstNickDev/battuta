@@ -173,7 +173,7 @@
               <SpaceBar label={m.rivals_duels_go()} onpress={() => go(`/duel/${waiting[0]?.code}`)} />
             {:else}
               <h2 style:--letters={one.name.length}><Upright text={one.name} /></h2>
-              <p><Upright text={m.rivals_race_task()} /> <a href={one.href}><Upright text={m.rivals_race_have()} /></a></p>
+              <p><Upright text={m.rivals_race_task()} /> <a href={one.href}>{m.rivals_race_have()}</a></p>
               <SpaceBar label={m.rivals_race_open()} onpress={room.make} busy={room.busy} />
             {/if}
           </div>
@@ -225,6 +225,16 @@
     line-height: 1.05;
   }
 
+  /* On a phone too, never larger than the name above. */
+  .sign > span {
+    font-size: max(1rem, calc(19 * var(--d)));
+  }
+
+  /* "One-to-one" is one word. */
+  strong > :global(span) {
+    white-space: nowrap;
+  }
+
   /* They stand on their step, one next to the other. */
   .people {
     --you: var(--ink);
@@ -238,23 +248,15 @@
     transform-origin: 0 100%;
   }
 
-  /* Two lines: on one it would be smaller than the words below it. */
-  .strike .long {
-    --letters: 14;
-
-    white-space: normal;
-  }
-
   .touch {
     align-self: end;
     font-weight: 700;
   }
 
   .strike a {
-    /* Its words are boxes of their own, and an underline does not go through them. */
-    border-bottom: 1.5px solid currentcolor;
+    display: inline-block;
     font-weight: 700;
-    text-decoration: none;
+    transform: skewX(calc(-1 * var(--lean)));
   }
 
   .view {

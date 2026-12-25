@@ -1,11 +1,21 @@
 <script lang="ts" module>
+  import { m } from "../paraglide/messages";
+
   export type Section = "path" | "ranks" | "rivals" | "free" | "shop" | "me" | "settings" | "admin";
+
+  /** Those where somebody plays. */
+  export const SECTIONS = [
+    { id: "path", href: "/", name: m.path_name },
+    { id: "ranks", href: "/ranks", name: m.ranks_name },
+    { id: "rivals", href: "/rivals", name: m.rivals_name },
+    { id: "free", href: "/free", name: m.free_name },
+    { id: "shop", href: "/shop", name: m.shop_name },
+  ] as const;
 </script>
 
 <script lang="ts">
   import { onMount, type Snippet } from "svelte";
   import Way from "../look/Way.svelte";
-  import { m } from "../paraglide/messages";
   import { app } from "../state/app.svelte";
   import { levelName } from "./levels";
   import { show, theNews } from "./network.svelte";
@@ -21,14 +31,6 @@
   }
 
   const { here, waiting = false, aside }: Props = $props();
-
-  const SECTIONS = [
-    { id: "path", href: "/", name: m.path_name },
-    { id: "ranks", href: "/ranks", name: m.ranks_name },
-    { id: "rivals", href: "/rivals", name: m.rivals_name },
-    { id: "free", href: "/free", name: m.free_name },
-    { id: "shop", href: "/shop", name: m.shop_name },
-  ] as const;
 
   // Nobody has read anything on a page that is still on its way.
   onMount(() => (waiting ? undefined : show()));

@@ -28,9 +28,11 @@
 
   const read = readings(chosenNow, () => filter.period);
   const { runs, course, layout, speeds, keys, texts, known } = $derived(read);
-  const head = $derived(
-    readyFor(subject, read) ? headOf(subject, { runs, speeds, keys, texts, layout, known }) : undefined,
-  );
+  const about = (one: Subject) =>
+    readyFor(one, read) ? headOf(one, { runs, speeds, keys, texts, layout, known }) : undefined;
+  const head = $derived(about(subject));
+  /** Those that have nothing to say yet are not worth a visit. */
+  const others = $derived(SUBJECTS.filter((one) => one === subject || !about(one)?.early));
   /** The key logs that all of it rests on, if it needs them. */
   const rests = $derived(
     subject === "words" ? texts : FROM_KEYS.has(subject) ? keys : undefined,
@@ -89,7 +91,7 @@
   <nav aria-label={m.me_subjects()}>
     <a href="/me">{m.me_name()}</a>
     <ul>
-      {#each SUBJECTS as one (one)}
+      {#each others as one (one)}
         <li><a href="/me/about/{one}" aria-current={one === subject ? "page" : undefined}>{NAMES[one]()}</a></li>
       {/each}
     </ul>

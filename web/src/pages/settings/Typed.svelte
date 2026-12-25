@@ -109,9 +109,9 @@
   />
   <p class="place" aria-live="polite">{here}</p>
 </div>
-<div class="with keyboard">
+<div class="with">
   <div class="stack">
-    <div bind:this={keyboards}>
+    <div class:few={!all} bind:this={keyboards}>
       <Choice label={m.settings_layout()} {options} value={settings.layout} onchoose={choose} />
       <p class="more">
         <span class="keys">
@@ -162,6 +162,11 @@
     margin-top: 0.75rem;
   }
 
+  /* The four of a computer stand two by two: nobody stays alone on a row. */
+  .few {
+    max-width: 30rem;
+  }
+
   .drawn {
     display: grid;
     gap: 1.25rem;
@@ -174,10 +179,6 @@
 
   /* The drawing is what is worth looking at. */
   @media (min-width: 72rem) {
-    .keyboard {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    }
-
     /* The keys begin beside the answers, and stay there when something is said above them. */
     .drawn {
       padding-top: 2.5rem;
@@ -190,6 +191,13 @@
 
   .codes {
     --widest: 9rem;
+  }
+
+  /* Three by three. */
+  @media (min-width: 72rem) {
+    .codes {
+      --widest: 12rem;
+    }
   }
 
   /* There are no keys to press on a phone. */

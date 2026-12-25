@@ -152,7 +152,7 @@
     typed={{ name }}
     steps={inside()}
     here={0}
-    need={lost ? 325 : 385}
+    need={lost ? 325 : 350}
     label={m.account_go()}
     busy={typed.held || pressed.busy}
     onsubmit={() => void onsubmit()}

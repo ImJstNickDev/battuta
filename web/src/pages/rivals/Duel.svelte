@@ -5,6 +5,7 @@
   import type { Duel } from "../../api/generated/Duel";
   import type { DuelRow } from "../../api/generated/DuelRow";
   import Header from "../../app/Header.svelte";
+  import Out from "../../app/Out.svelte";
   import Page from "../../app/Page.svelte";
   import { go } from "../../app/router.svelte";
   import type { PageProps } from "../../app/routes";
@@ -20,7 +21,6 @@
   import { insteadOf } from "../../learn/typable";
   import Flight, { type Climber } from "./Flight.svelte";
   import Gate from "./Gate.svelte";
-  import Out from "./Out.svelte";
   import { recordOf } from "./run";
   import { myself, told } from "./said";
   import Share from "./Share.svelte";
@@ -175,7 +175,7 @@
 
 <Gate away={doing === "away"} onretry={read}>
   {#if doing === "gone"}
-    <Out title={m.rivals_duel_gone()} lead={m.rivals_duel_gone_more()} name={m.rivals_name()} label={m.rivals_back_space()} onpress={() => go("/rivals")} />
+    <Out ground="pink" here="rivals" title={m.rivals_duel_gone()} lead={m.rivals_duel_gone_more()} name={m.rivals_name()} label={m.rivals_back_space()} onpress={() => go("/rivals")} />
   {:else if doing === "typing" && duel}
     <Typist
       name={m.rivals_duel({ name })}

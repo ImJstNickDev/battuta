@@ -88,6 +88,7 @@
   "account_you_admin": "You are an admin.",
   "account_you_owner": "You are the owner.",
   "account_you_rename": "Change name",
+  "account_you_look": "Change look",
   "account_you_new": "New name",
   "account_you_renamed": "Name changed. You now sign in as {name}.",
   "account_out": "Sign out",

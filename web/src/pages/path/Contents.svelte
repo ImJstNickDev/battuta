@@ -1,7 +1,10 @@
 <script lang="ts">
+  import Out from "../../app/Out.svelte";
   import Page from "../../app/Page.svelte";
+  import { go } from "../../app/router.svelte";
   import type { PageProps } from "../../app/routes";
   import { bookmarkOf, loadBook, PAGE, progressOf } from "../../learn/books";
+  import { hasPart } from "../../learn/content";
   import { usualOf } from "../../learn/path";
   import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";
@@ -18,19 +21,23 @@
   const letters = $derived(usualOf(app.runs, id.split("/")[0] ?? "") * PAGE);
 </script>
 
-{#await loadBook(id, mark) then book}
-  <Page ground="mint" here="path" title={curved(book.title)} lead={leadOf(book, mark)}>
-    {#snippet told()}
-      {#if book.note}<p>{named(book.note)}</p>{/if}
-    {/snippet}
-    <Chapters {book} {mark} {letters} place="book:{name}">
-      <div class="links">
-        <TextButton label={m.path_branches()} href="/branches" />
-        {#if progressOf(book, mark).share < 1}<TextButton label={m.lesson_to_path()} href="/" />{/if}
-      </div>
-    </Chapters>
-  </Page>
-{/await}
+{#if hasPart(`books/${id}`)}
+  {#await loadBook(id, mark) then book}
+    <Page ground="mint" here="path" title={curved(book.title)} lead={leadOf(book, mark)}>
+      {#snippet told()}
+        {#if book.note}<p>{named(book.note)}</p>{/if}
+      {/snippet}
+      <Chapters {book} {mark} {letters} place="book:{name}">
+        <div class="links">
+          <TextButton label={m.path_branches()} href="/branches" />
+          {#if progressOf(book, mark).share < 1}<TextButton label={m.lesson_to_path()} href="/" />{/if}
+        </div>
+      </Chapters>
+    </Page>
+  {/await}
+{:else}
+  <Out ground="mint" here="path" title={m.path_no_book()} lead={m.path_no_book_more()} name={m.path_branches()} label={m.path_no_book_go()} onpress={() => go("/branches", true)} />
+{/if}
 
 <style>
   .links {

@@ -35,13 +35,17 @@
       ? pagesOf(now, letters)
       : m.path_pages_all({ pages: pagesIn(book.chapters[open]?.letters ?? 0, letters) }),
   );
-  /** A text without chapters is known by its first words, and then by what is left of it. */
+  /** The first words of a text without chapters, unless they are the title of the page already. */
+  const opening = $derived.by(() => {
+    const words = book.chapters[0]?.paragraphs[0] ?? "";
+    return words.startsWith(book.title.replace(/…$/u, "")) ? "" : words;
+  });
   const name = $derived.by(() => {
     if (several) return chapterName(book, open);
-    return going ? pagesFrom(book, now, letters) : (book.chapters[0]?.paragraphs[0] ?? "");
+    return going ? pagesFrom(book, now, letters) : opening || pages.charAt(0).toUpperCase() + pages.slice(1);
   });
   const more = $derived(
-    [several || !going ? pages : "", going ? reminderOf(now) : ""].filter(Boolean).join(", "),
+    [several || (!going && opening) ? pages : "", going ? reminderOf(now) : ""].filter(Boolean).join(", "),
   );
 
   function start(): void {

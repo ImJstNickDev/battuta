@@ -11,7 +11,7 @@
   "reminder_refused": "Il browser blocca le notifiche di Battuta. Permettile dall’icona accanto all’indirizzo.",
   "reminder_offline": "Il server non risponde. Scegli l’ora più tardi.",
   "reminder_failed": "Il browser non riceve notifiche. Cerca “messaggi push” nelle sue impostazioni.",
-  "reminder_name": "Un promemoria al giorno",
+  "reminder_name": "Vuoi un promemoria al giorno?",
   "reminder_today": "Il prossimo: oggi alle {hour}.",
   "reminder_tomorrow": "Il prossimo: domani alle {hour}.",
   "reminder_elsewhere": "Un altro browser lo riceve già alle {hour}. L’ora è la stessa per tutti.",

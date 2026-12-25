@@ -1,5 +1,7 @@
 <script lang="ts">
+  import Out from "../../app/Out.svelte";
   import Page from "../../app/Page.svelte";
+  import { go } from "../../app/router.svelte";
   import type { PageProps } from "../../app/routes";
   import { CORRECTED, UNTOUCHED, WRONG } from "../../engine/typing";
   import { loadCourse } from "../../learn/content";
@@ -212,9 +214,15 @@
     <p><a href="/me/about/runs">{m.me_runs()}</a></p>
   </Page>
 {:else}
-  <Page ground="sky" here="me" title={m.me_replay_none()} lead={m.me_replay_none_more()}>
-    <p><a href="/me/about/runs">{m.me_runs()}</a></p>
-  </Page>
+  <Out
+    ground="sky"
+    here="me"
+    title={m.me_replay_none()}
+    lead={m.me_replay_none_more()}
+    name={m.me_runs()}
+    label={m.me_replay_none_go()}
+    onpress={() => go("/me/about/runs", true)}
+  />
 {/if}
 
 <style>

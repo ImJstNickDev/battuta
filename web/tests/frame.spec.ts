@@ -46,6 +46,46 @@ test("a wrong address leads back to the path with the space bar", async ({ page 
   await expect(page).toHaveURL("/");
 });
 
+test("where there is nothing, every step leads somewhere", async ({ page }) => {
+  await answer(page, {});
+  await page.goto("/me/nothing");
+  await expect(title(page)).toHaveText("This exercise doesn’t exist");
+  await page.getByRole("main").getByRole("link", { name: "Shop" }).click();
+  await expect(page).toHaveURL("/shop");
+  await page.goto("/book/en.nothing");
+  await expect(title(page)).toHaveText("This book doesn’t exist");
+  await page.keyboard.press("Space");
+  await expect(page).toHaveURL("/branches");
+});
+
+test("steps fill the window and no more, and every name fits on its own", async ({ page }) => {
+  await answer(page, {});
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/me/nothing");
+  await expect(title(page)).toBeVisible();
+  // One pixel more would bring a bar for scrolling, on every page.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(900);
+  const names = page.getByRole("main").getByRole("listitem").getByRole("link");
+  await expect(names).toHaveCount(5);
+  const whole = names.evaluateAll((links) =>
+    links.filter((link) => {
+      const { right, top, height } = link.querySelector("span")!.getBoundingClientRect();
+      return link.contains(document.elementFromPoint(right, top + height / 2));
+    }),
+  );
+  expect(await whole).toHaveLength(5);
+});
+
+test("a page that breaks while it opens has a way out too", async ({ page }) => {
+  await answer(page, {});
+  await page.route("**/assets/alice-*.js", (route) => route.abort());
+  await page.goto("/book/en.alice");
+  await expect(title(page)).toHaveText("There was an error");
+  await expect(page.getByRole("button", { name: /reload/u })).toBeInViewport({ ratio: 1 });
+  await page.getByRole("main").getByRole("link", { name: "Path" }).click();
+  await expect(page).toHaveURL("/");
+});
+
 test("before signing in there is only the question, and then the page wanted", async ({ page }) => {
   await answer(page, { me: null });
   await page.goto("/shop");
@@ -97,6 +137,7 @@ test("in the smallest window everything is in sight without going sideways", asy
   // A window of 1280 by 1024 at 400% zoom.
   await page.setViewportSize({ width: 320, height: 256 });
   await page.goto("/nowhere");
-  await expect(page.getByRole("link", { name: "Shop" })).toBeInViewport({ ratio: 1 });
+  const sections = page.getByRole("navigation", { name: "Sections" });
+  await expect(sections.getByRole("link", { name: "Shop" })).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

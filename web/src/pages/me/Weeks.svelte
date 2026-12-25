@@ -270,6 +270,7 @@
   }
 
   .says > :global(h2) {
+    font-family: var(--titles);
     font-size: max(2rem, calc(62 * var(--d)));
     font-weight: 800;
     letter-spacing: -0.03em;

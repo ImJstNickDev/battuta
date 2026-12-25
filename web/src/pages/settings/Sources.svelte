@@ -66,8 +66,13 @@
     min-width: var(--finger);
   }
 
-  section {
-    max-width: 52rem;
+  /* Two beside each other, where there is room. */
+  section > :global(ul) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr));
+    gap: 0 4rem;
+    align-items: start;
+    max-width: none;
   }
 
   h2 {

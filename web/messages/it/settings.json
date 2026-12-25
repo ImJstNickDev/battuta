@@ -72,7 +72,7 @@
   "settings_boards": "Vuoi entrare nelle classifiche?",
   "settings_boards_help": "Gli altri vedono nome, pallina, titolo, targa, grado, velocità, punti della settimana e giorni di fila.",
   "settings_boards_off": "Un admin le ha disattivate.",
-  "settings_duels": "Gli altri possono sfidarti",
+  "settings_duels": "Gli altri possono sfidarti?",
   "settings_duels_help": "Se scegli No, nessuno può mandarti una sfida con il tuo nome.",
   "settings_guest_more": "I tuoi progressi sono solo in questo browser. Se ne cancelli i dati, li perdi per sempre.",
   "settings_guest_login": "Entra con il tuo account",

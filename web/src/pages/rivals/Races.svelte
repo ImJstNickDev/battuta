@@ -63,4 +63,18 @@
     display: grid;
     gap: 2rem;
   }
+
+  /* Two ways in, side by side: the lanes stay in the window. */
+  @media (min-width: 60rem) {
+    form {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0.75rem calc(80 * var(--d));
+      align-items: center;
+    }
+
+    p {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+  }
 </style>

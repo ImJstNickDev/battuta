@@ -121,6 +121,12 @@ test("a finger tries what it touches", async ({ browser }) => {
   await expect(name(page)).toHaveText("Standard");
   await page.locator(".stand button").filter({ hasText: "Lemon" }).tap();
   await expect(name(page)).toHaveText("Lemon");
+  // On a narrow step the metronome still keeps clear of the next one.
+  const spare = await step(page).evaluate((white: HTMLElement) => {
+    const metronome = white.querySelector(".metronome")!.getBoundingClientRect();
+    return white.getBoundingClientRect().left + white.offsetWidth - metronome.right;
+  });
+  expect(spare).toBeGreaterThan(6);
   await context.close();
 });
 

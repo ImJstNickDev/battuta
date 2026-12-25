@@ -93,26 +93,32 @@
     line-height: 1.3;
   }
 
-  /* The words have no room beside their piece: they stand below it. */
+  /* The words have no room beside their piece: they stand below it. Each line shows the whole
+     minute, or a short piece would be alone on the other side of the window. */
   @media (max-width: 1000px) {
     ol {
-      --wide: calc(100vw - 2 * var(--margin) - 2rem);
-
-      gap: 1.25rem;
+      gap: 1.75rem;
     }
 
     li {
-      --tall: 2.75rem;
-
       display: block;
       padding-left: 0;
     }
 
-    i {
+    i,
+    .typing i {
+      --from: calc(var(--start) * 100%);
+      --to: max(calc((var(--start) + var(--share)) * 100%), calc(var(--from) + 4px));
+
       display: block;
-      width: calc(var(--share) * var(--wide));
-      min-width: 4px;
-      margin: 0 0 0.375rem calc(var(--start) * var(--wide) + var(--tall) * 5 / 12);
+      height: 1.5rem;
+      margin: 0 0.625rem 0.5rem;
+      background: linear-gradient(
+        to right,
+        var(--later) var(--from),
+        var(--done) var(--from) var(--to),
+        var(--later) var(--to)
+      );
     }
   }
 </style>

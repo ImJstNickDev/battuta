@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Out from "../../app/Out.svelte";
   import Page from "../../app/Page.svelte";
   import { go } from "../../app/router.svelte";
   import type { PageProps } from "../../app/routes";
@@ -7,7 +8,6 @@
   import { usualOf } from "../../learn/path";
   import Ask from "../../look/Ask.svelte";
   import Field from "../../look/Field.svelte";
-  import SpaceBar from "../../look/SpaceBar.svelte";
   import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
@@ -50,13 +50,19 @@
   <Page ground="mint" here="free" title={own.title} {lead}>
     {#if missing}<p>{m.free_text_missing()}</p>{/if}
     {#if book}
-      <Chapters {book} {mark} {letters} place={ownPlace(id)}>{@render names(own)}</Chapters>
+      <Chapters book={{ ...book, title: own.title }} {mark} {letters} place={ownPlace(id)}>{@render names(own)}</Chapters>
     {:else}{@render names(own)}{/if}
   </Page>
 {:else}
-  <Page ground="mint" here="free" title={m.free_text_gone()}>
-    <SpaceBar alone label={m.free_back()} onpress={() => go("/free", true)} />
-  </Page>
+  <Out
+    ground="mint"
+    here="free"
+    title={m.free_text_gone()}
+    lead={m.free_text_gone_more()}
+    name={m.free_name()}
+    label={m.free_text_gone_go()}
+    onpress={() => go("/free", true)}
+  />
 {/if}
 
 {#snippet names({ title: name }: Kept)}

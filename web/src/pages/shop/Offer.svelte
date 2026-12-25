@@ -63,7 +63,7 @@
     /* It stands on the step, on the ground of the page. */
     position: absolute;
     bottom: 100%;
-    left: min(calc(50% + 92 * var(--d)), calc(100% - 84 * var(--d)));
+    left: min(calc(50% + 92 * var(--d)), calc(100% - 100 * var(--d)));
     transform: skewX(calc(-1 * var(--lean)));
     transform-origin: 0 100%;
   }

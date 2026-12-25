@@ -1,4 +1,5 @@
 <script lang="ts">
+  import params from "../../../../shared/params.json";
   import { EXPORT } from "../../api/client";
   import Page from "../../app/Page.svelte";
   import { go } from "../../app/router.svelte";
@@ -14,6 +15,7 @@
   import { handsIn } from "./fingers";
   import Columns from "./Columns.svelte";
   import Fact from "./Fact.svelte";
+  import First from "./First.svelte";
   import { chosenNow } from "./filter.svelte";
   import { headOf, NAMES, oneIn, readyFor, strikesOf } from "./heads";
   import { columnsOf, daysOf, minutesOf } from "./practice";
@@ -30,6 +32,8 @@
   const title = $derived(usual ? speedWords(usual.speed) : m.me_name());
   const lead = $derived(speeds ? trendIn(speeds) : m.app_wait());
 
+  /** Without a single exercise the steps are the whole page. */
+  const empty = $derived(app.runs.length === 0);
   const next = $derived((app.path && afterPath(app.path, app.settings.branch)) ?? m.me_path_title());
   const advice = $derived(adviceIn(keys, chosenNow().language, handsIn(app.layout), next));
   const letters = $derived(oneIn(runs));
@@ -70,32 +74,37 @@
   <p>{m.me_guest()} <TextButton label={m.settings_guest_login()} href="/login" /></p>
 {/snippet}
 
+{#snippet white()}
+  <!-- Never another thing to do under a finger that is already on the space bar. -->
+  {#if keys || runs.length === 0}
+    <h2 class="long"><Upright text={advice.title} /></h2>
+    {#if advice.more}<p><Upright text={advice.more} /></p>{/if}
+    {#if keyboard.here}
+      <SpaceBar label={advice.action} onpress={() => go(advice.href)} />
+    {:else}
+      <p><Upright text={m.path_touch()} /></p>
+    {/if}
+  {/if}
+{/snippet}
+
 <Page
   ground="sky"
   here="me"
   name={m.me_name()}
+  over={empty}
   {title}
   {lead}
-  {...app.runs.length > 0 && !app.info?.me && { told: guest }}
+  {...!empty && !app.info?.me && { told: guest }}
 >
-  <Weeks
-    weeks={usual ? (speeds?.weeks ?? []) : []}
-    usual={usual?.speed}
-    waiting={runs.length > 0 && !speeds}
-  >
-    <!-- Never another thing to do under a finger that is already on the space bar. -->
-    {#if keys || runs.length === 0}
-      <h2><Upright text={advice.title} /></h2>
-      {#if advice.more}<p><Upright text={advice.more} /></p>{/if}
-      {#if keyboard.here}
-        <SpaceBar label={advice.action} onpress={() => go(advice.href)} />
-      {:else}
-        <p><Upright text={m.path_touch()} /></p>
-      {/if}
-    {/if}
-  </Weeks>
+  {#if !usual && (speeds || empty)}
+    <First runs={speeds?.latest ?? []} needed={speeds?.needed ?? params.progress.typicalFrom} among={!empty}>
+      {@render white()}
+    </First>
+  {:else}
+    <Weeks weeks={speeds?.weeks ?? []} usual={usual?.speed} waiting={!speeds}>{@render white()}</Weeks>
+  {/if}
 
-  {#if app.runs.length > 0}
+  {#if !empty}
     <div class="facts">
       {#if usual && speeds}
         {@const { latest } = speeds}
@@ -171,18 +180,18 @@
         {/each}
       </ul>
     </nav>
-  {/if}
 
-  <footer>
-    <TextButton href="/settings" label={m.settings_name()} />
-    {#if app.info?.me && app.info.me.role !== "user"}
-      <TextButton href="/admin" label={m.admin_name()} />
-    {/if}
-    <TextButton
-      label={m.me_download()}
-      href={app.info?.me && app.online ? EXPORT : "/settings/data"}
-    />
-  </footer>
+    <footer>
+      <TextButton href="/settings" label={m.settings_name()} />
+      {#if app.info?.me && app.info.me.role !== "user"}
+        <TextButton href="/admin" label={m.admin_name()} />
+      {/if}
+      <TextButton
+        label={m.me_download()}
+        href={app.info?.me && app.online ? EXPORT : "/settings/data"}
+      />
+    </footer>
+  {/if}
 </Page>
 
 <style>

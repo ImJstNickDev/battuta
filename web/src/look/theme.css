@@ -129,6 +129,13 @@
   white-space: nowrap;
 }
 
+/* A name of several words goes on two lines: on one it would be smaller than the words below it. */
+.battuta .strike h2.long {
+  --letters: 14;
+
+  white-space: normal;
+}
+
 /* The pen goes far below the line, in an f or in a g. The words that follow make room for it. */
 :root[style*="calligraphy"] .battuta .strike h2 {
   margin-bottom: 0.3em;

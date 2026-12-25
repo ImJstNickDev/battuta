@@ -15,21 +15,22 @@
   <p><TextButton label={m.settings_guest_login()} href="/login" /></p>
   <Part title={m.settings_guest_with()} help={m.settings_guest_with_more()} />
 {:else}
-  {#if app.info?.boards === false}<Part title={m.settings_boards()} help={m.settings_boards_off()} />
-  {:else}
+  <Account>
+    {#if app.info?.boards === false}<Part title={m.settings_boards()} help={m.settings_boards_off()} />
+    {:else}
+      <Toggle
+        label={m.settings_boards()}
+        help={m.settings_boards_help()}
+        value={app.settings.boards}
+        onchoose={keep("boards")}
+      />
+    {/if}
     <Toggle
-      label={m.settings_boards()}
-      help={m.settings_boards_help()}
-      value={app.settings.boards}
-      onchoose={keep("boards")}
+      label={m.settings_duels()}
+      help={m.settings_duels_help()}
+      value={app.settings.duels}
+      onchoose={keep("duels")}
     />
-  {/if}
-  <Toggle
-    label={m.settings_duels()}
-    help={m.settings_duels_help()}
-    value={app.settings.duels}
-    onchoose={keep("duels")}
-  />
-  <Reminder />
-  <Account />
+    <Reminder />
+  </Account>
 {/if}
