@@ -71,7 +71,7 @@ Atkinson Hyperlegible Next, one file from 300 to 800. Body 500 at 1.25rem or mor
 - A number is large, with its unit in words next to it: `4 giorni di fila`, never an icon and a digit.
 - Only numbers that somebody can act on. Never a legend: if a drawing needs one, draw it differently or write the number.
 - Never put data in the shape or in the weight of letters.
-- When there is too little data, say so: `Ancora due prove e si sa`.
+- When there is too little data, say how much is missing: `Ancora 2 esercizi`.
 
 ## Motion
 
@@ -95,12 +95,44 @@ Silence is how the app begins. Whoever wants them switches on, one by one, the s
 
 ## Words
 
-- Short sentences that a child understands, in the second person. Say what to do, then why, if it helps.
-- Praise only what happened: `62 lettere su 64 al primo colpo`. No `Fantastico!`, no guilt, no urgency.
-- Buttons say what happens: `Premi spazio per cominciare`, `Crea l'invito`. The same action has the same name everywhere.
-- An error says what is wrong and what to do. It does not apologise.
-- Italian is written first and has to sound natural; English is not a translation word by word.
-- Apostrophes and quotes are curved (`’`, `“ ”`) in the interface, and straight only in the texts to type.
+People read them in the middle of a game. Few and plain, like the signs in a railway station.
+
+1. **One fact, one sentence**: who, does, what. A page that works without a text does not have it.
+2. **The word that people use**: `log`, `password`, `link`, `indirizzo IP`. Not a description of it.
+3. **Nothing after the fact.** No comfort, no moral, no reason that nobody asked for, no second sentence that says the first one again.
+4. **No figures of speech.** Fingers do not go home, letters do not run away, a book is not already yours. No `not this but that`, no groups of three for the rhythm, no riddles.
+5. **A colon comes before a value, a list or an example.** Two sentences are two sentences.
+6. **Short.** A title has at most five words, a button four after `Premi spazio per`, everything else about fourteen. Never more than two sentences together, except on the page about privacy and in the guides for whoever installs.
+7. **Praise only what was measured**: `62 lettere giuste su 64`. No `Fantastico!`, no guilt, no urgency.
+8. **An error says what is wrong, then what to do.** It does not apologise.
+9. **One thing, one name**, everywhere. The same action has the same words.
+10. Italian is written first, English is written again and not translated. Neither assumes that somebody is a man or a woman. Apostrophes and quotes are curved (`’`, `“ ”`) in the interface, straight only in the texts to type.
+
+| Not this | This |
+| --- | --- |
+| Più è vicino a 1, più il ritmo è regolare. Racconta come scrivi, non è un voto. | Più è vicino a 1, più il ritmo è regolare. |
+| Durano 2 volte una lettera. Il dito parte da casa sua, e dopo il segno ci torna. | Un segno ti costa il tempo di 2 lettere. |
+| Hai finito tutte le 70 unità: da qui scegli tu. Puoi seguire più di un ramo, e ognuno ricorda dove sei. | Hai finito il percorso. Scegli come continuare. |
+| Per cominciare serve il codice che il server ha scritto per te. Questo comando lo mostra: è dopo la parola “token”. | Cerca il token nei log del container: |
+| Qualche lettera è sfuggita, capita. Più avanti trovi un ripasso fatto apposta. | Hai sbagliato qualche lettera. Tra poco le ripassi. |
+| 12% del libro è già tuo | Hai scritto il 12% del libro |
+
+| Italian | English | What it is |
+| --- | --- | --- |
+| tappa | stop | one exercise of the path |
+| unità, sezione | unit, section | a group of stops, a group of units |
+| ramo | branch | a path after the last unit |
+| sfida | challenge | the test at the end of a unit or section; `sfida extra` and `sfida della settimana` win a pause |
+| sfida a distanza, gara | challenge, race | the same text against somebody: when they like, or all together |
+| esercizio | exercise | anything that was typed, in the pages about progress |
+| test di velocità | speed test | the free one |
+| prova ufficiale | official test | the one that gives a rank |
+| punti, livello | points, level | how much somebody has practised |
+| grado, stagione | rank, season | how quick somebody is, in a quarter of the year |
+| giorni di fila, pausa | days in a row, pause | never `serie` or `streak`; a pause saves a day |
+| pallina | ball | the person, in the game |
+| lettere giuste su 100 | letters right out of 100 | never a percentage, never `precisione al primo colpo` |
+| titolare, admin | owner, admin | who installed it, and who helps |
 
 ## Parts
 
@@ -109,7 +141,7 @@ In `web/src/look/`. Use them before you draw something new, and extend them rath
 | Part | What it is |
 | --- | --- |
 | `Page` | in `web/src/app/`: ground, header, title, two sentences, and what the page is about |
-| `Stairs` | the steps, their jumps and the ball |
+| `Stairs` | the steps, their jumps and the ball. With `climb` the ball touches every step on its way |
 | `Ball` | you: it waits, jumps, grows with the points |
 | `Disc` | a ball that stays still, of any size and look: in a lesson, beside a name, in the shop |
 | `Metronome` | you, on the road: the path as keys on a winding road, for whoever prefers it to the steps |
@@ -123,7 +155,7 @@ In `web/src/look/`. Use them before you draw something new, and extend them rath
 | `Hands` | two hands on the keyboard of the person, with the keys met so far. `/look/hands` shows every keyboard, while developing |
 | `Emblem` | a rank and its division. With `from`, what is new is built before the eyes. `/look/emblems` shows all of them, while developing |
 | `Field` | a white band to write in, with its label above and its error below |
-| `Choice` | a few leaning blocks: the one that is on is ink and stands taller, and the ball hops there while somebody chooses |
+| `Choice` | a few leaning blocks: the one that is on is ink and stands taller, and the ball hops there while somebody chooses. With `shown`, what each answer looks like stands beside it |
 | `Toggle` | yes or no, as two blocks before their words |
 | `Rows` | a list, with one large thing for each row, and yours in petrol |
 | `TextButton` | an underlined word, for everything that is not the main thing to do |
@@ -156,6 +188,18 @@ One file for each, `web/public/looks/<id>.svg`, named after its id in the shop. 
 - **Typefaces** are for the text to type, and five of them for the large titles too (`web/src/look/typefaces.ts`). `fonts/build.py` cuts them: every character of every language, l, I and 1 that differ, a zero with a mark, the same height and the same line as the first typeface, so that a lesson does not change its shape. The id in the shop is the name of the family. `wear` brings the one that is worn before a page opens, `bring` any other one to try on; text is measured only after that. Neither keeps a page waiting for more than a second and a half: then it has the usual letters until the next one.
 - **Titles** are the names of the shop itself, two to five words. None says whether it is a woman or a man.
 - **Plates** are files, `web/public/looks/<id>.svg`: a piece of 120 by 60 in the group `look` that repeats itself. They have no colours of their own but `--band`, `--mark`, `--light`, `--warm` and `--cool` of `Plate`, which stay so close to the ground that a name keeps a contrast of 4.5 on each. The row of oneself is petrol on every plate. The band leans, so what has to look round, as the polka dots, leans back.
+
+## The shop
+
+A flight of steps for each kind of thing, with one thing on each step: the higher it stands, the more it costs. What can only be won, or comes back with its season, stands at the top. Colours mean what they always do: ink is what you own, the soft tones are still to come.
+
+- The ball jumps onto a step to try the thing on, bought or not, and the whole page wears it with everything else that is being tried. `tried`, beside `worn`, holds these looks: the settings hear of a thing only when somebody wears it, and leaving the shop puts everything back.
+- On the white step stands a line that can be typed, as in a lesson, with the ball, the typeface and the sound that are being tried. Titles and plates are seen there on the name of the person. While somebody types the line, the space bar is a letter and buys nothing.
+- Whatever is pressed on the page, a kind, a step, `Rivedi`, the space bar goes back to the button of the white step: its name takes the focus.
+- One press buys and one more wears. Between the two the button does not listen for a moment.
+- What is missing is said in points, and in stops, days or weeks at the pace of the last four weeks. A bar fills up where the button will be, for points, days in a row and levels.
+- What was won is petrol until the shop has shown it once.
+- The steps are its own, in `pages/shop/stand.ts`: `Stairs` is on the first page that anybody sees, and stays light.
 
 ## What we never do
 
