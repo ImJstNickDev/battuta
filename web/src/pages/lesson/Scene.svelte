@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Disc from "../../look/Disc.svelte";
   import { toTitle } from "../../look/focus";
   import SpaceBar from "../../look/SpaceBar.svelte";
   import Stairs from "../../look/Stairs.svelte";
@@ -10,7 +11,7 @@
 
   const { scene, onpress }: { scene: Scene; onpress: () => void } = $props();
 
-  const { ground, title, lead, behind, name, detail, ahead, link } = $derived(scene);
+  const { ground, title, lead, behind, name, detail, ahead, looks, link } = $derived(scene);
   const here = $derived(behind.length);
   const steps = $derived([...behind, "", ...ahead]);
 
@@ -28,14 +29,21 @@
   <div class="view">
     <Stairs count={steps.length} {here} from={here - 1} need={300}>
       {#snippet step(index, state)}
+        {@const look = looks?.[index - here]}
         {#if index === here}
           <!-- White only once the ball has struck it. -->
           <div id="next" class="strike" class:soon={state !== "now"}>
             <h2 style:--letters={Math.max(4, widestOfTwo(name))}><Upright text={name} /></h2>
             <p><Upright text={detail} /></p>
+            {#if look}<span class="look"><Disc {look} /></span>{/if}
             <SpaceBar label={m.lesson_continue()} deaf={700} {onpress} />
           </div>
-        {:else}<p class="name"><Upright text={steps[index] ?? ""} /></p>{/if}
+        {:else}
+          <div class="name">
+            <Upright text={steps[index] ?? ""} />
+            {#if look}<span class="look"><Disc {look} /></span>{/if}
+          </div>
+        {/if}
       {/snippet}
     </Stairs>
   </div>
@@ -87,6 +95,27 @@
 
   .soon {
     visibility: hidden;
+  }
+
+  .look {
+    display: block;
+    width: calc(76 * var(--d));
+    margin: calc(12 * var(--d)) 0 0 calc(24 * var(--d));
+    transform: skewX(calc(-1 * var(--lean)));
+  }
+
+  .strike .look {
+    position: absolute;
+    top: 0;
+    right: calc(36 * var(--d));
+    width: calc(96 * var(--d));
+  }
+
+  /* On a phone the name takes the whole step. */
+  @media (max-width: 39rem) {
+    .strike .look {
+      top: 6rem;
+    }
   }
 
   .name {

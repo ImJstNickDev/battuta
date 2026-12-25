@@ -16,7 +16,7 @@
   "settings_small_struck": "il g",
   "settings_language": "In che lingua vuoi scrivere?",
   "settings_language_help": "Ogni lingua ha il suo percorso.",
-  "settings_language_here": "Sei all’unità {number}: {unit}.",
+  "settings_language_here": "Sei all’unità {unit}.",
   "settings_language_over": "Hai finito il percorso.",
   "settings_layout": "Che tastiera hai?",
   "settings_layout_all": "Mostra le altre tastiere",

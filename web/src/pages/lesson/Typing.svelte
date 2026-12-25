@@ -230,7 +230,7 @@
       const next = cells[position];
       const hidden = memory && !slipped;
       const text = [
-        slipped,
+        stay.caps ? m.lesson_caps() : slipped,
         told ?? "",
         starts && !hidden && word.length > 1 ? `${spelled(word)}.` : "",
         next === undefined || hidden ? "" : directions(layout, next, onPad),
@@ -370,7 +370,7 @@
 </script>
 
 <svelte:head><title>{name} - Battuta</title></svelte:head>
-<svelte:window onkeydown={onkeydown} onbeforeunload={stay.onbeforeunload} />
+<svelte:window onkeydown={onkeydown} onkeyup={stay.onkeyup} onbeforeunload={stay.onbeforeunload} />
 
 <main class="battuta lesson {ground}" class:code class:book={keeps} class:memory class:first class:unhelped={!helped} class:raced={above}>
   <header>
@@ -423,9 +423,11 @@
 
   <p class="unseen" id="intro">{intro}</p>
   <div class="notes" aria-hidden="true">
-    <p class:off={!noted || stay.leaving} class:strong={urgent}>{note}</p>
-    <p class:off={noted || stay.leaving}>{notes?.[row] ?? ""}</p>
+    {#if first}<p class="off">{intro}</p>{/if}
+    <p class:off={!noted || stay.leaving || stay.caps} class:strong={urgent}>{note}</p>
+    <p class:off={noted || stay.leaving || stay.caps}>{notes?.[row] ?? ""}</p>
     <p class="strong" class:off={!stay.leaving}>{leaving}</p>
+    <p class="strong" class:off={!stay.caps || stay.leaving}>{m.lesson_caps()}</p>
   </div>
   <p class="unseen" role="status">{spoken}</p>
   {#if helped}

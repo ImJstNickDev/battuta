@@ -174,7 +174,7 @@ describe("the shop", () => {
 
   test("the first thing comes within two days, then there is always one within a week", () => {
     const prices = ITEMS.map(({ price = 0 }) => price).filter(Boolean);
-    expect([Math.min(...prices), Math.max(...prices)]).toEqual([300, 25_000]);
+    expect([Math.min(...prices), Math.max(...prices)]).toEqual([300, 50_000]);
     // From 600 points a day to 2,500 in half a year, always for the cheapest thing on sale.
     const owned = new Set(["pause"]);
     let [balance, last] = [0, 0];
@@ -189,6 +189,11 @@ describe("the shop", () => {
       }
       expect(day - last, `day ${day}`).toBeLessThanOrEqual(day < 3 ? 1 : 7);
     }
+  });
+
+  test("somebody eager, with 160,000 points after two months, has bought less than half of it", () => {
+    const all = ITEMS.reduce((sum, { price = 0 }) => sum + price, 0);
+    expect(all).toBeGreaterThan(2 * 160_000);
   });
 
   test("the looks of a season come back every year", () => {

@@ -19,11 +19,14 @@ interface Try {
   readonly speed?: number;
   readonly typed?: number;
   readonly words?: { readonly taken: number; readonly all: number };
+  /** Nothing in the rain. */
+  readonly glue?: "" | " ";
   readonly at?: number;
 }
 
 function run(place: string, one: Try = {}): Run {
-  const { accuracy = 97, speed = 100, typed = 200, words, at = (clock += MINUTE) } = one;
+  const { accuracy = 97, speed = 100, typed = 200, words, glue = " " } = one;
+  const { at = (clock += MINUTE) } = one;
   const score = {
     version: 1,
     typed,
@@ -33,7 +36,7 @@ function run(place: string, one: Try = {}): Run {
     ...(words && { words }),
   } as const;
   const day = "2026-12-25";
-  const text = { lines: ["fj fj"], glue: " ", manner: "stop", grain: 0.1 } as const;
+  const text = { lines: ["fj fj"], glue, manner: "stop", grain: 0.1 } as const;
   return {
     id: `run-${at}-${place}`,
     at,
@@ -344,10 +347,15 @@ describe("stars and speed", () => {
   it("gives one for the end, one for precision and one for the usual speed", () => {
     expect(starsFor({ accuracy: 95, speed: 100 })).toBe(3);
     expect(starsFor({ accuracy: 94, speed: 100 })).toBe(2);
-    expect(starsFor({ accuracy: 95, speed: 99 })).toBe(2);
+    expect(starsFor({ accuracy: 95, speed: 97 })).toBe(2);
+    // Both are 20 words a minute.
+    expect(starsFor({ accuracy: 95, speed: 98 })).toBe(3);
     expect(starsFor({ accuracy: 84, speed: 300 })).toBe(1);
-    expect(starsFor({ speed: 20, words: { taken: 18, all: 20 } })).toBe(3);
-    expect(starsFor({ speed: 200, words: { taken: 17, all: 20 } })).toBe(2);
+    expect(starsFor({ speed: 20, glue: "", words: { taken: 18, all: 20 } })).toBe(3);
+    expect(starsFor({ speed: 200, glue: "", words: { taken: 17, all: 20 } })).toBe(2);
+    // From memory or on the beat, where one mistake loses a whole word.
+    expect(starsFor({ speed: 20, words: { taken: 16, all: 20 } })).toBe(3);
+    expect(starsFor({ speed: 20, words: { taken: 15, all: 20 } })).toBe(2);
   });
 
   it("compares every run with the ones before it, not with the ones after", () => {

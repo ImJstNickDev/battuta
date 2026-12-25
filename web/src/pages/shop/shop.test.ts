@@ -56,7 +56,7 @@ test("how much of the way is behind, where it can be counted", () => {
   const shares = Object.fromEntries(
     goodsOf("ball", someone).map((good) => [good.id, shareOf(good, someone)]),
   );
-  expect(shares).toMatchObject({ "ball.planet": 0.05, "ball.moon": 0.25 });
+  expect(shares).toMatchObject({ "ball.planet": 0.035, "ball.moon": 0.25 });
   expect(shares["ball.gold"]).toBeCloseTo(someone.level.number / 100);
   // For sale already, out of season, or a rank.
   for (const id of ["ball.lemon", "ball.melon", "ball.sun"]) expect(shares[id]).toBeUndefined();

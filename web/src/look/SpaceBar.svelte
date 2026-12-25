@@ -25,21 +25,23 @@
   }: Props = $props();
 
   /** A choice that is on already has no use for it. */
-  const BUSY = "button, input:not([type=radio]:checked), textarea, select, summary";
+  const BUSY = "button, input:not([type=radio]:checked), textarea, select, summary, a";
+  /** Enter too: many people press it without reading. */
+  const KEYS = new Set([" ", "Enter"]);
   const born = performance.now();
   let button: HTMLButtonElement;
   let down = $state(false);
 
   function onkeydown(event: KeyboardEvent): void {
-    if (event.key !== " " || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
-    // There the space bar already writes, or presses what has the focus.
+    if (!KEYS.has(event.key) || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+    // There the key already writes, or presses what has the focus.
     if (event.target instanceof Element && event.target.closest(BUSY)) return;
     event.preventDefault();
     if (event.timeStamp - born > deaf) down = true;
   }
 
   function onkeyup(event: KeyboardEvent): void {
-    if (event.key !== " " || !down) return;
+    if (!KEYS.has(event.key) || !down) return;
     down = false;
     button.click();
   }

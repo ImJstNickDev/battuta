@@ -12,7 +12,7 @@
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import { hands } from "./hands.svelte";
-  import { named, rowOf, type Prize } from "./items";
+  import { named, rowOf, spotOf, type Prize } from "./items";
   import Scene from "./Scene.svelte";
   import ViewWord from "./ViewWord.svelte";
   import Week from "./Week.svelte";
@@ -47,7 +47,7 @@
 
   const prize = $derived.by((): Prize => {
     const next = among[at + 1];
-    if (next) return { name: named(next.names), hint: m.path_next_unit({ number: next.number }) };
+    if (next) return { name: named(next.names), hint: spotOf(path.course, next) };
     return branch ? { name: m.path_branch_end(), hint: "" } : { name: m.path_end(), hint: m.path_end_hint() };
   });
 

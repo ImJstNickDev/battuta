@@ -162,7 +162,7 @@ A text comes out of `textFor` with the same words every time that course, stop, 
 - Whoever already knows a unit, or a section, can take its challenge at once and jump over it.
 - A stop whose first try is under 85 out of 100 gives one star, and adds a review two stops later, always before the challenge. It keeps to the new keys of that unit and to the pairs that went wrong. If that place is already behind, because the bad run came late from another device, there is no review.
 - The path never moves back: nothing before the last challenge passed is asked for again, not even a unit that a later version of the course has put there. Only a new `start` event moves its beginning.
-- Stars: one for the end, one for precision (95), one for speed (as fast as usual). Code, commands and numbers each have a usual speed of their own, because signs take longer than words.
+- Stars: one for the end, one for precision (95), one for speed (as fast as usual, in whole words a minute). In a game the last one is for 90 words in 100 taken from the rain, or for 80 words remembered, or letters on the beat, in 100: there a single mistake loses the word. Code, commands and numbers each have a usual speed of their own, because signs take longer than words.
 - `courseFor` gives the path on the keyboard in use: the first rows teach the keys where the fingers go, and units about characters that the keyboard does not have are left out. A `start` event that names one of those begins from the unit after it.
 - Every typing language has its own path, from the first keys. Points, streak and shop belong to the person.
 - After the last unit the path forks into branches. Each remembers its place.

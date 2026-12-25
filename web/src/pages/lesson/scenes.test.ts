@@ -7,7 +7,7 @@ import type { Unit } from "../../learn/types";
 import type { Run } from "../../model";
 import { overwriteGetLocale } from "../../paraglide/runtime";
 import type { Outcome } from "../../state/app.svelte";
-import { PRIZES, scenesOf } from "./scenes";
+import { FIRST, PRIZES, scenesOf } from "./scenes";
 
 const course = readCourse(
   JSON.parse(
@@ -50,8 +50,8 @@ const PLAIN: Outcome = {
   full: false,
   unrested: 0,
 };
-const titles = (outcome: Partial<Outcome>, from = unit("it.fj")) =>
-  scenesOf({ ...PLAIN, ...outcome }, from, course, "neutral").map(({ title }) => title);
+const titles = (outcome: Partial<Outcome>, from = unit("it.fj"), earned = 40_000) =>
+  scenesOf({ ...PLAIN, ...outcome }, from, course, "neutral", earned).map(({ title }) => title);
 
 beforeAll(() => overwriteGetLocale(() => "it"));
 
@@ -84,7 +84,7 @@ describe("the scenes after a stop", () => {
   });
 
   it("tell the end of the path, and which branches begin there", () => {
-    const [scene] = scenesOf({ ...PLAIN, over: true }, unit("it.page"), course, "neutral");
+    const [scene] = scenesOf({ ...PLAIN, over: true }, unit("it.page"), course, "neutral", 0);
     expect(scene?.title).toBe("Hai finito il percorso!");
     expect(scene?.name).toBe("Scegli un ramo");
     expect(scene?.ahead).toContain("Codice");
@@ -92,6 +92,16 @@ describe("the scenes after a stop", () => {
 
   it("leave the next unit of the same section to the step where the ball lands", () => {
     expect(titles({ opened: unit("it.dk") })).toEqual([]);
+  });
+
+  it("tell of the shop once, as soon as the points buy something", () => {
+    expect([299, 359, 360].map((earned) => titles({ points: 60 }, unit("it.fj"), earned))).toEqual([
+      [],
+      ["Puoi comprare la prima cosa"],
+      [],
+    ]);
+    expect(ITEMS).toContainEqual(expect.objectContaining(FIRST));
+    expect(Math.min(...ITEMS.map(({ price = Infinity }) => price))).toBe(FIRST.price);
   });
 
   it("know the name of everything that can only be won", () => {

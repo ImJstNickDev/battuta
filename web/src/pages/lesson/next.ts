@@ -5,7 +5,7 @@ import { partsOf } from "../../model";
 import { m } from "../../paraglide/messages";
 import { app, type Outcome } from "../../state/app.svelte";
 import { chapterName, pagesFrom, pagesOf } from "../path/book";
-import { named, rowOf } from "../path/items";
+import { named, rowOf, spotOf } from "../path/items";
 import type { Task } from "./task";
 import { wayOf } from "./way";
 
@@ -70,7 +70,7 @@ export function nextOf(task: Task, { passed, opened, over }: Outcome): Next {
     return {
       ...HOME,
       name: named(opened.names),
-      detail: m.path_next_unit({ number: opened.number }),
+      detail: course ? spotOf(course, opened) : "",
     };
   if (over) return { ...HOME, name: m.path_choose(), to: "/branches" };
   if (!way) return { ...HOME, name: m.path_name() };

@@ -16,7 +16,7 @@
   const { prize, width, height, size, enough }: Props = $props();
 
   /** What is left beside the name, and below it, where the hint stands. */
-  const name = $derived(fitted(prize.name, width - Math.max(28, 0.17 * width), 0.7 * height, enough));
+  const name = $derived(fitted(prize.name, width - Math.max(28, 0.25 * width), 0.7 * height, enough));
 </script>
 
 <!-- What stands at the end of the row: it is read whole, or it waits until its step is in sight. -->

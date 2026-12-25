@@ -8,6 +8,8 @@ export class Stay {
   leaving = $state(false);
   /** The keys go somewhere else. */
   lost = $state(false);
+  /** Caps Lock is on, a slip away from the A: every letter comes out wrong. */
+  caps = $state(false);
   #how: { readonly strict?: boolean; readonly keeps?: boolean } = {};
   /** Time passes only while somebody can type, unless it is the same for everybody. */
   readonly going = $derived(this.begun && (this.#how.strict || (!this.lost && !this.leaving)));
@@ -47,6 +49,11 @@ export class Stay {
     // It is not a letter: it only brings somebody back.
     event.preventDefault();
     this.back();
+  };
+
+  /** Only when a key is up do all systems tell how Caps Lock is now. */
+  onkeyup = (event: KeyboardEvent): void => {
+    this.caps = event.getModifierState("CapsLock");
   };
 
   onbeforeunload = (event: BeforeUnloadEvent): void => {

@@ -44,7 +44,7 @@ export const ITEMS: readonly Item[] = [
   // Ink, two thin grooves, orange label with a hole.
   sell("ball", "record", 5000),
   // Lilac with two darker bands, and a flat ring that leans and passes in front.
-  sell("ball", "planet", 14_000),
+  sell("ball", "planet", 20_000),
   // Winter: raspberry, three bundles of parallel threads that cross.
   season("ball", "wool", 1, 3000),
   // Spring: orange, ink head and middle line, six ink dots.
@@ -72,7 +72,7 @@ export const ITEMS: readonly Item[] = [
   // Old door key: square bow with a square hole, two teeth.
   sell("metronome", "key", 7500),
   // Thin handle, block for the head: it strikes the ground at every beat.
-  sell("metronome", "hammer", 11_000),
+  sell("metronome", "hammer", 18_000),
   // Conductor's baton: long white needle, small drop of cork as its handle.
   prize("metronome", "baton", atRank("moderato")),
 
@@ -87,7 +87,7 @@ export const ITEMS: readonly Item[] = [
   // Orange, grapefruit, lime, lemon, mandarin: the brightest set.
   sell("colours", "citrus", 13_000),
   // Moss, fern, bark, mushroom, bilberry.
-  sell("colours", "forest", 18_000),
+  sell("colours", "forest", 30_000),
   // Winter: five pale blues and greys with a drop of violet.
   season("colours", "frost", 1, 9000),
   // Spring: grass, poppy, cornflower, daisy, clover.
@@ -113,7 +113,7 @@ export const ITEMS: readonly Item[] = [
   // Two or three very short and very high chirps.
   sell("voice", "crickets", 7500),
   // A plucked string that rings under the next one, five tones.
-  sell("voice", "harp", 11_000),
+  sell("voice", "harp", 20_000),
   // Small bells, high, with a long and quiet tail.
   prize("voice", "bells", daysInARow(30)),
   // Three square waves an octave apart, short and full.
@@ -129,7 +129,7 @@ export const ITEMS: readonly Item[] = [
   // A jump: the curve makes one full loop at its top.
   sell("trail", "loop", 6000),
   // A jump: up at once, then slowly down below a striped half disc.
-  sell("trail", "parachute", 10_000),
+  sell("trail", "parachute", 18_000),
   // Winter: five flakes, each of three crossed bars, that fall from the curve.
   season("trail", "snow", 1, 4000),
   // Spring: pink leaning petals that turn while they fall.
@@ -153,7 +153,7 @@ export const ITEMS: readonly Item[] = [
   // Leaning blades open behind the ball from one point.
   sell("party", "fan", 9000),
   // The ball and two smaller ones go round in the air.
-  sell("party", "juggler", 15_000),
+  sell("party", "juggler", 30_000),
   // Winter: the ball lands on two larger white ones, and gets an orange nose.
   season("party", "snowman", 1, 6000),
   // Spring: a stalk grows, five leaning petals open around the ball.
@@ -179,7 +179,7 @@ export const ITEMS: readonly Item[] = [
   // Narrow, tall and bold.
   sell("typeface", "poster", 17_000),
   // Letters made of squares, still easy to tell apart.
-  sell("typeface", "pixel", 22_000),
+  sell("typeface", "pixel", 35_000),
   // An italic written with a broad pen.
   prize("typeface", "calligraphy", atLevel(36)),
 
@@ -190,7 +190,7 @@ export const ITEMS: readonly Item[] = [
   sell("title", "touch", 3000),
   sell("title", "pinkie", 6000),
   sell("title", "semicolon", 10_000),
-  sell("title", "whirlwind", 16_000),
+  sell("title", "whirlwind", 25_000),
   prize("title", "month", daysInARow(30)),
   prize("title", "year", daysInARow(365)),
   prize("title", "wind", atRank("presto")),
@@ -207,7 +207,7 @@ export const ITEMS: readonly Item[] = [
   // Square tiles with a quarter disc in every corner, two colours.
   sell("plate", "majolica", 13_000),
   // Petrol and orange diamonds, a border, fringes at both ends, and an edge that waves.
-  sell("plate", "carpet", 25_000),
+  sell("plate", "carpet", 50_000),
   // Two branches of leaning leaves that open from the middle.
   prize("plate", "laurel", atRank("allegro")),
 ];

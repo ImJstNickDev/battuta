@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { StopState, Unit } from "../../learn/types";
+import type { Course, StopState, Unit } from "../../learn/types";
 import { overwriteGetLocale } from "../../paraglide/runtime";
-import { fitted, lasting, named, rowOf, weekday, widestOfTwo } from "./items";
+import { fitted, lasting, named, rowOf, spotOf, weekday, widestOfTwo } from "./items";
 
 overwriteGetLocale(() => "it");
 
@@ -25,6 +25,16 @@ const UNIT: Unit = {
   known: new Set(),
   stops: [],
 };
+
+it("numbers a unit in its section, and names the section with its first one", () => {
+  const units: Unit[] = [
+    { ...UNIT, number: 10, group: "it.top" },
+    { ...UNIT, number: 11, group: "it.top" },
+  ];
+  const top = { id: "it.top", names: { it: "Riga sopra" }, units };
+  const course: Course = { language: "it", version: 1, units, sections: [top], branches: [] };
+  expect(units.map((unit) => spotOf(course, unit))).toEqual(["Riga sopra", "unità 2"]);
+});
 
 const row = (state: "done" | "now" | "later", stops: readonly StopState[]) =>
   rowOf({ stateOf: () => state, stopsOf: () => stops }, UNIT, PRIZE);

@@ -11,7 +11,7 @@ The promise and the starting point
 - The promise is typing without looking at the keyboard. Higher speed is not guaranteed to everyone. (F02, F03, F05)
 - The app states expected times from zero on new text, with errors not deducted: 14 to 20 WPM after about 10 hours, 23 to 33 after 40 to 75 hours. (F21)
 - At about 20 WPM the app suggests moving everyday typing to the new technique, because that is the real source of practice hours. The threshold is a hypothesis to be tested. (F04, F22)
-- A placement step picks one of three paths. The learner types one line in their own way. Above 20 WPM they type a second line with their hands covered, and the difference shows how much they rely on sight. (F03, F05, F13)
+- A placement step picks one of three paths. The learner types one line in their own way. Above 20 WPM they type a second line with their hands covered, and the difference shows how much they rely on sight. (F03, F05, F13) The 20 WPM and the other limits, `start` in `shared/params.json`, are guesses: no study has measured them.
 - Learners starting from zero may look at their hands in the first hours. (F09)
 - People who type fast but look at the keys are told in advance that they will drop below half their speed. Their old and new technique have separate curves, and their exercises can only be solved with the eyes on the screen. (F05, F10)
 - People who already type without looking skip the letters and start from slow pairs, accents, digits and symbols. (F13, F30)

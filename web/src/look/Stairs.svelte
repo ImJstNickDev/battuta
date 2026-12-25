@@ -230,4 +230,10 @@
     background: var(--strike);
     color: var(--on-strike);
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .step {
+      transition: none;
+    }
+  }
 </style>

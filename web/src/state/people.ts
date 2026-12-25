@@ -72,7 +72,7 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
     hard: true,
     exams: true,
     bought: [
-      ["ball.planet", 14_000],
+      ["ball.planet", 20_000],
       ["colours.citrus", 13_000],
       ["plate.piano", 7000],
     ],

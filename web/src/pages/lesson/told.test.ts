@@ -1,5 +1,34 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+import { runOf } from "../../game/fixtures";
 import { m } from "../../paraglide/messages";
+import { overwriteGetLocale } from "../../paraglide/runtime";
+import { marksFor } from "./told";
+
+beforeAll(() => overwriteGetLocale(() => "en"));
+
+const run = runOf({
+  day: "2027-01-18",
+  place: "stop:it.fj.1",
+  typed: 368,
+  right: 329,
+  time: 60_000,
+});
+const detailsOf = (game: "text" | "echo", outcome: object) =>
+  marksFor({ game }, { run, usual: 100, measured: true, ...outcome }, "words").map(({ detail }) =>
+    detail.replaceAll("\u00A0", " "),
+  );
+
+it("says what each star needs", () => {
+  expect(detailsOf("text", {})[1]).toBe("329 letters right out of 368, 350 needed");
+  const score = { ...run.score, words: { taken: 5, all: 11 } };
+  expect(detailsOf("echo", { run: { ...run, score } })[2]).toBe(
+    "5 words remembered out of 11, 9 needed",
+  );
+});
+
+it("shows no second limit after a lost challenge", () => {
+  expect(detailsOf("text", { passed: false })[1]).toBe("329 letters right out of 368");
+});
 
 /** What one star says for so many words, or letters, in a game. */
 const said = (kind: "rain" | "echo" | "beat", won: number, locale: "it" | "en") =>

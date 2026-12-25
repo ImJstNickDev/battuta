@@ -12,7 +12,7 @@ Does everybody get to the end? How long does it take, and is anybody bored, stuc
 - **The path takes 26 to 30 hours** to whoever begins from zero, 10 to 13 of them for the alphabet. With 15 minutes a day that is 55 days for the alphabet and four and a half months for the end. With 45 minutes on Sundays it is most of a year.
 - **Whoever can already type** is through in about two hours, by jumping.
 - **Precision needs no perfection.** Tests used to count from 95 letters right out of 100. In a trial with 96 people, 15 who took them never had a rank. Real people under 25 words a minute miss 4.4 letters in 100 ([learning](learning.md)), so many of them would have met the same wall. Tests now count from 92. Of the very careless, who miss 9 letters in 100, 41 out of 149 still never have a rank.
-- **The first thing of the shop comes on day 1 to 4, the points for the dearest after three months** for somebody typical. Fast people get there in two weeks: points count letters, and they type more of them.
+- **The first thing of the shop comes on day 1 to 4, the points for the dearest after three months** for somebody typical. Fast people get there in two weeks: points count letters, and they type more of them. The dearest thing cost 25,000 points then and costs 50,000 now, because an eager person had 159,000 after sixty days. On the same curve that takes somebody typical about five months.
 - **Sentences hardly ever come back.** Walking the Italian path once, from 60 to 200 letters a minute, 3% of the sentences came twice; it was 30% before a text looked at the past runs. From 250 to 350 letters a minute it is 27%, and it was 44%: there the sentences are not enough.
 
 ## Still to watch

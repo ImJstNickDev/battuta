@@ -41,6 +41,10 @@ test("a challenge that is lost asks for less the next time, and never the same t
   const first = await page.locator("#text").textContent();
   await typeBadly(page);
   await expect(page.getByText(/ne servivano 90.*Adesso ne bastano 88/)).toBeVisible();
+  // One limit is enough: what the star for precision needs is another number.
+  await expect(page.getByRole("listitem").filter({ hasText: "Precisione" })).not.toContainText(
+    "ne servono",
+  );
   await page.getByRole("button", { name: "Premi spazio per riprovare" }).click();
   await expect(page.locator("#intro")).toHaveText(/88 lettere giuste su 100/);
   expect(await page.locator("#text").textContent()).not.toBe(first);

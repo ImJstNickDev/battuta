@@ -50,7 +50,7 @@
 
   /* The view says how large, and all the names of a row are as large as the longest one allows. */
   .name {
-    font-size: max(1rem, min(calc(var(--name) * var(--d)), calc(100cqi / (0.54 * var(--letters)))));
+    font-size: max(1rem, min(calc(var(--name) * var(--d)), calc(100cqi / (0.62 * var(--letters)))));
     font-weight: 700;
     line-height: 1.15;
   }

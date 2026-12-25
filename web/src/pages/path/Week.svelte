@@ -1,9 +1,14 @@
 <script lang="ts">
   import type { DayState, Streak } from "../../game/types";
   import { m } from "../../paraglide/messages";
+  import { app } from "../../state/app.svelte";
   import { weekday } from "./items";
 
   const { streak }: { streak: Streak } = $props();
+
+  const first = $derived(app.runs.reduce((day, run) => (run.day < day ? run.day : day), app.today));
+  /** Nobody has missed the days before the first one. */
+  const week = $derived(streak.week.filter(({ day }) => day >= first));
 
   const TOLD: Record<DayState, (day: { day: string }) => string> = {
     done: m.path_day_done,
@@ -14,14 +19,14 @@
     later: m.path_day_later,
   };
 
-  const now = $derived(streak.week.findLastIndex(({ state }) => state !== "later"));
+  const now = $derived(week.findLastIndex(({ state }) => state !== "later"));
 </script>
 
 <p class="days">
   <span>{m.path_streak({ days: streak.days })}</span>
   <!-- The days are steps too. One that was missed is not there. -->
   <span class="week" role="list">
-    {#each streak.week as { day, state }, index (day)}
+    {#each week as { day, state }, index (day)}
       <span class="day {state}" role="listitem">
         <b aria-hidden="true">{index === now ? m.path_today() : state === "paused" ? m.path_paused() : weekday(day)}</b>
         <span class="unseen">{TOLD[state]({ day: weekday(day, 0, "long") })}</span>

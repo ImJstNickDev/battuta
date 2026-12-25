@@ -16,7 +16,7 @@
   "settings_small_struck": "the c",
   "settings_language": "Which language do you want to type?",
   "settings_language_help": "Each language has its own path.",
-  "settings_language_here": "You are at unit {number}: {unit}.",
+  "settings_language_here": "You are at unit {unit}.",
   "settings_language_over": "You have finished the path.",
   "settings_layout": "Which keyboard do you have?",
   "settings_layout_all": "Show the other keyboards",

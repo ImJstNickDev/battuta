@@ -222,7 +222,7 @@
       const drop = falling.find(({ id }) => id === target) ?? falling[0];
       const next = drop?.word[typed];
       const word = drop && typed === 0 ? m.lesson_rain_word({ word: spelled(drop.word) }) : "";
-      const now = [text, word, next ? directions(layout, next) : ""].join(" ").trim();
+      const now = [stay.caps ? m.lesson_caps() : text, word, next ? directions(layout, next) : ""].join(" ").trim();
       spoken = now === spoken ? `${now}\u00A0` : now;
     }, 500);
   }
@@ -278,7 +278,7 @@
 </script>
 
 <svelte:head><title>{name} - Battuta</title></svelte:head>
-<svelte:window onkeydown={stay.onkeydown} onbeforeunload={stay.onbeforeunload} />
+<svelte:window onkeydown={stay.onkeydown} onkeyup={stay.onkeyup} onbeforeunload={stay.onbeforeunload} />
 
 <main class="battuta rain {ground}">
   <header>
@@ -289,6 +289,7 @@
   <h1 class="unseen">{name}</h1>
 
   {#if stay.leaving}<p class="ready">{m.lesson_leaving()}</p>
+  {:else if stay.caps}<p class="ready">{m.lesson_caps()}</p>
   {:else if !stay.begun}<p class="ready" id="intro">{intro}</p>{/if}
   <div class="sky-above" lang={language} aria-hidden="true" bind:this={sky}>
     {#each drops as drop (drop.id)}
@@ -381,6 +382,7 @@
     font-weight: 800;
     letter-spacing: -0.02em;
     text-align: center;
+    text-wrap: balance;
   }
 
   .drop {

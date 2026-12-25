@@ -2,8 +2,8 @@
 import params from "../../../../shared/params.json";
 import { inFigures } from "../../app/numbers";
 import { levelIn, passed as wonGame, PASSED } from "../../learn/free";
-import { marksOf } from "../../learn/path";
-import { accuracyOf, type Score, type Settings, speedOf } from "../../model";
+import { isQuick, marksOf, wordsNeeded } from "../../learn/path";
+import { accuracyOf, type Run, type Settings, speedOf } from "../../model";
 import { m } from "../../paraglide/messages";
 import type { Outcome } from "../../state/app.svelte";
 import { shareOf } from "../path/book";
@@ -22,23 +22,25 @@ export interface Mark {
 const inUnit = (letters: number, unit: Settings["unit"]) =>
   inFigures(Math.round(unit === "words" ? letters / 5 : letters));
 
-function fastOf(score: Score, usual: number, unit: Settings["unit"], game: Game, first: boolean) {
+function fastOf(run: Run, usual: number, unit: Settings["unit"], game: Game, first: boolean) {
+  const { score } = run;
   const { words } = score;
   // Enough for the star, and there is none: it has to say why.
-  const quick = words
-    ? 100 * words.taken >= params.stars.rain * words.all
-    : speedOf(score) >= usual;
+  const quick = isQuick(run, usual);
   const wrong =
     quick && accuracyOf(score) < params.review.under
       ? m.lesson_mark_fast_wrong({ needed: params.review.under })
       : undefined;
-  if (words && game !== "text")
+  if (words && game !== "text") {
+    const told = m.lesson_mark_words_more({ kind: game, won: words.taken, all: words.all });
     return {
       name: { rain: m.lesson_mark_rain, echo: m.lesson_mark_echo, beat: m.lesson_mark_beat }[
         game
       ](),
-      detail: wrong ?? m.lesson_mark_words_more({ kind: game, won: words.taken, all: words.all }),
+      detail:
+        wrong ?? (quick ? told : m.lesson_mark_words_missing({ told, needed: wordsNeeded(run) })),
     };
+  }
   const speed = inUnit(speedOf(score), unit);
   return {
     name: m.lesson_mark_fast(),
@@ -52,7 +54,13 @@ function fastOf(score: Score, usual: number, unit: Settings["unit"], game: Game,
 
 export function marksFor(
   { game }: Pick<Task, "game">,
-  { run, usual, measured, marks: given }: Outcome,
+  {
+    run,
+    usual,
+    measured,
+    passed,
+    marks: given,
+  }: Pick<Outcome, "run" | "usual" | "measured" | "passed" | "marks">,
   unit: Settings["unit"],
 ): readonly Mark[] {
   const { score } = run;
@@ -62,16 +70,18 @@ export function marksFor(
     { name: m.lesson_mark_end(), detail: "", won: marks.end },
     {
       name: m.lesson_mark_precise(),
-      detail: marks.precise
-        ? m.lesson_mark_precise_more({ right, typed })
-        : m.lesson_mark_precise_missing({
-            right,
-            typed,
-            needed: inFigures(Math.ceil((params.stars.accuracy * score.typed) / 100)),
-          }),
+      // After a challenge that was lost, one limit is enough: the one to pass.
+      detail:
+        marks.precise || passed === false
+          ? m.lesson_mark_precise_more({ right, typed })
+          : m.lesson_mark_precise_missing({
+              right,
+              typed,
+              needed: inFigures(Math.ceil((params.stars.accuracy * score.typed) / 100)),
+            }),
       won: marks.precise,
     },
-    { ...fastOf(score, usual, unit, game, !measured), won: marks.fast },
+    { ...fastOf(run, usual, unit, game, !measured), won: marks.fast },
   ];
 }
 

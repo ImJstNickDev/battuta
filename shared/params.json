@@ -6,7 +6,8 @@
   },
   "stars": {
     "accuracy": 95,
-    "rain": 90
+    "rain": 90,
+    "game": 80
   },
   "review": {
     "under": 85,

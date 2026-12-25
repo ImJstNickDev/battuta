@@ -1,6 +1,6 @@
 /** Where somebody is on a path. Pure: the same facts always give the same path. */
 import params from "../../../shared/params.json" with { type: "json" };
-import { accuracyOf, speedOf, type Event, type Run } from "../model";
+import { accuracyOf, type Event, LETTERS_IN_A_WORD, type Run, speedOf } from "../model";
 import type { Branch, Course, PathState, Section, Stop, StopState, Unit } from "./types";
 
 /** What all the tries at one place say. */
@@ -266,17 +266,29 @@ export interface Marks {
   readonly fast: boolean;
 }
 
-export function marksOf({ score }: Run, usual: number): Marks {
-  const accuracy = accuracyOf(score);
-  const { words } = score;
-  const quick = words
-    ? 100 * words.taken >= params.stars.rain * words.all
-    : speedOf(score) >= usual;
+/** In whole words a minute, as the pages show them: `12, as a rule 12` has to be a star. */
+const inWords = (speed: number) => Math.round(speed / LETTERS_IN_A_WORD);
+
+/**
+ * What the third star asks for in a game. A word of the rain is taken in the end, after a mistake
+ * too. In the others one mistake loses a whole word, or the beat: 80 there is 95 letters in 100.
+ */
+export const wordsNeeded = ({ glue, score }: Pick<Run, "glue" | "score">): number =>
+  Math.ceil(((glue ? params.stars.game : params.stars.rain) * (score.words?.all ?? 0)) / 100);
+
+/** Enough for the third star, if the letters are right too. */
+export const isQuick = (run: Pick<Run, "glue" | "score">, usual: number): boolean =>
+  run.score.words
+    ? run.score.words.taken >= wordsNeeded(run)
+    : inWords(speedOf(run.score)) >= inWords(usual);
+
+export function marksOf(run: Run, usual: number): Marks {
+  const accuracy = accuracyOf(run.score);
   return {
     end: true,
     precise: accuracy >= params.stars.accuracy,
     // Pressing anything as fast as possible is not speed.
-    fast: quick && accuracy >= params.review.under,
+    fast: isQuick(run, usual) && accuracy >= params.review.under,
   };
 }
 

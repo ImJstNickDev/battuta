@@ -21,6 +21,8 @@ export interface Scene {
   readonly name: string;
   readonly detail: string;
   readonly ahead: readonly string[];
+  /** Balls to look at: on the white step, then on those to come. */
+  readonly looks?: readonly string[];
   /** Another way to go on. */
   readonly link?: { readonly label: string; readonly to: string };
 }
@@ -49,16 +51,33 @@ const slotOf = (id: string) => id.split(".")[0] ?? "";
 const NAMES = params.level.names.map(([, name]) => String(name));
 const minutes = (count: number) => m.lesson_scene_minutes({ count });
 
+/** The cheapest ball: with its price in hand, points are worth knowing about. */
+export const FIRST = { id: "ball.lemon", price: 300 };
+
 /**
  * First what the typing has opened, then what the day has given, then what comes with the points,
  * and at the end the hands, that may need a rest.
- * Whatever is missing here has not happened.
+ * Whatever is missing here has not happened. `earned` are all the points so far.
  */
 export function scenesOf(
-  { before, after, streak, firstToday, opened, over, pause, won, run, full, unrested }: Outcome,
+  {
+    before,
+    after,
+    points,
+    streak,
+    firstToday,
+    opened,
+    over,
+    pause,
+    won,
+    run,
+    full,
+    unrested,
+  }: Outcome,
   unit: Unit | undefined,
   course: Course,
   form: Settings["form"],
+  earned: number,
 ): readonly Scene[] {
   const scenes: Scene[] = [];
 
@@ -75,7 +94,7 @@ export function scenesOf(
       lead: m.lesson_scene_section_more({ units: units.length }),
       behind: last ? [named(last.names)] : [],
       name: named(opened.names),
-      detail: m.path_next_unit({ number: opened.number }),
+      detail: m.path_next_unit({ number: 1 }),
       ahead: units.slice(1, 5).map(({ names }) => named(names)),
     });
   }
@@ -138,6 +157,26 @@ export function scenesOf(
     });
   }
 
+  if (earned >= FIRST.price && earned - points < FIRST.price) {
+    const { price } = FIRST;
+    scenes.push({
+      ground: "lime",
+      title: m.lesson_scene_shop(),
+      lead: m.lesson_scene_shop_more(),
+      behind: [],
+      name: m.shop_item_ball_lemon(),
+      detail: m.lesson_points({ count: price, points: inFigures(price) }),
+      ahead: [
+        m.shop_item_ball_button(),
+        m.shop_item_ball_tennis(),
+        m.shop_item_ball_marble(),
+        m.shop_item_ball_record(),
+      ],
+      looks: [FIRST.id, "ball.button", "ball.tennis", "ball.marble", "ball.record"],
+      link: { label: m.lesson_scene_prize_see(), to: "/shop" },
+    });
+  }
+
   const [prize, ...others] = won;
   if (prize) {
     scenes.push({
@@ -147,6 +186,7 @@ export function scenesOf(
       name: prizeName(prize),
       detail: m.lesson_scene_prize_slot({ slot: slotOf(prize) }),
       ahead: ["", "", "", ""],
+      ...(slotOf(prize) === "ball" && { looks: [prize] }),
       link: { label: m.lesson_scene_prize_see(), to: "/shop" },
     });
   }

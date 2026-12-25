@@ -1,5 +1,5 @@
 /** What the steps and the keys of the road say. Both views show the same things. */
-import type { Names, PathState, Stop, StopKind, StopState, Unit } from "../../learn/types";
+import type { Course, Names, PathState, Stop, StopKind, StopState, Unit } from "../../learn/types";
 import { m } from "../../paraglide/messages";
 import { getLocale } from "../../paraglide/runtime";
 
@@ -61,6 +61,13 @@ export const named = (names: Names): string => curved(names[getLocale()] ?? name
 
 /** The apostrophe of print. In a text to type it stays as it is on the key. */
 export const curved = (text: string): string => text.replaceAll("'", "’");
+
+/** A unit has the number that it has in its section. The first one says which section that is. */
+export function spotOf({ sections, branches }: Course, unit: Unit): string {
+  const group = [...sections, ...branches].find(({ id }) => id === unit.group);
+  const before = group?.units.indexOf(unit) ?? 0;
+  return group && before === 0 ? named(group.names) : m.path_next_unit({ number: before + 1 });
+}
 
 /** `2 minutes`, `30 seconds`, or `2 min` where there is little room. */
 export const lasting = (minutes: number, unitDisplay: "long" | "short" = "long"): string =>

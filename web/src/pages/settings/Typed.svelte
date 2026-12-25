@@ -31,7 +31,7 @@
   const here = $derived.by(() => {
     if (!path) return "";
     if (path.finished) return m.settings_language_over();
-    return m.settings_language_here({ number: path.unit.number, unit: inOurs(path.unit.names) });
+    return m.settings_language_here({ unit: inOurs(path.unit.names) });
   });
 
   /** Those of this computer, and the one in use. They keep their places while somebody chooses. */
