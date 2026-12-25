@@ -66,6 +66,10 @@ jobs:
       - run: pnpm --filter @battuta/web e2e --project ${{ matrix.browser }}
       - run: pnpm bench
         if: matrix.browser == 'chromium'
+      # A browser on these computers is slower than ours: what a page showed explains more than its error.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with: { name: "failed-${{ matrix.browser }}", path: web/test-results, retention-days: 7 }
 
   image:
     runs-on: ubuntu-24.04
