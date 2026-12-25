@@ -111,7 +111,7 @@ pub async fn signed(app: &App, headers: &HeaderMap) -> Result<Option<Signed>, Ap
         && let Err(error) = seen(app, signed, at).await
     {
         // Whoever only reads must not be stopped by a disk that is full.
-        tracing::warn!(%error, "cannot write that a session was used");
+        tracing::warn!(%error, "cannot record that a session was used");
     }
     Ok(found)
 }

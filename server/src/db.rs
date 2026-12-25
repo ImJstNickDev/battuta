@@ -92,12 +92,12 @@ impl fmt::Display for OpenError {
             ),
             Self::NetworkDrive(path) => write!(
                 formatter,
-                "{} is on a network drive, where SQLite can corrupt its file. Use a local disk",
+                "{} is on a network drive, where SQLite can corrupt the database. Use a local disk",
                 path.display()
             ),
             Self::InUse(path) => write!(
                 formatter,
-                "another Battuta is already running on {}: stop it first",
+                "another Battuta is already using {}: stop it first",
                 path.display()
             ),
             Self::NotOurs(path) => {
@@ -106,9 +106,9 @@ impl fmt::Display for OpenError {
             Self::Damaged(found) => write!(formatter, "the database is damaged: {found}"),
             Self::Newer { found, known } => write!(
                 formatter,
-                "the database is at version {found} but this release only knows {known}. \
-                 Install the newer release again, or restore the copy made before the upgrade: \
-                 docs/install.md says how"
+                "the database is at version {found}, but this release only supports up to {known}. \
+                 Install the newer release again, or restore the backup made before the upgrade: \
+                 see docs/install.md"
             ),
             Self::NotReady(path) => write!(
                 formatter,

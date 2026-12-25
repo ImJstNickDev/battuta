@@ -63,10 +63,10 @@ test("a challenge goes to somebody with a text, and comes back with who was fast
 
   const milo = await enter(browser, installation, "Milo");
   await milo.goto("/rivals/duels");
-  await expect(title(milo)).toHaveText("Rosa challenges you");
+  await expect(title(milo)).toHaveText("Rosa has challenged you");
   // Whoever would rather send one first does not lose sight of the one that waits.
-  await milo.getByRole("button", { name: "Challenge anybody" }).click();
-  await expect(title(milo)).toHaveText("Challenge anybody");
+  await milo.getByRole("button", { name: "Challenge somebody" }).click();
+  await expect(title(milo)).toHaveText("Challenge somebody");
   await expect(milo.getByRole("link", { name: "Answer" })).toBeVisible();
   await milo.reload();
   await milo.getByRole("button", { name: "Press space to answer" }).waitFor();
@@ -75,7 +75,7 @@ test("a challenge goes to somebody with a text, and comes back with who was fast
   await milo.keyboard.press("Space");
   await milo.waitForTimeout(3000);
   await byHand(milo, await textOf(milo));
-  await expect(title(milo)).toHaveText(/^(?:Rosa wins|You won|You are even)/u);
+  await expect(title(milo)).toHaveText(/^(?:Rosa won|You won|It’s a draw)/u);
   await rosa.reload();
   await expect(rosa.getByRole("heading", { name: "Finished" })).toBeVisible();
 });
@@ -91,7 +91,7 @@ test("two people race in a room, also when the network goes away for a moment", 
   await rosa.goto("/rivals/race");
   await rosa.getByRole("button", { name: "Press space to open a room" }).waitFor();
   await rosa.keyboard.press("Space");
-  await expect(title(rosa)).toHaveText("You are the only one");
+  await expect(title(rosa)).toHaveText("You’re the only one");
   const { pathname } = new URL(rosa.url());
 
   const milo = await enter(browser, installation, "Milo");
@@ -103,7 +103,7 @@ test("two people race in a room, also when the network goes away for a moment", 
   await milo.goto("/rivals/race");
   await milo.getByRole("button", { name: "Press space to open a room" }).waitFor();
   await milo.keyboard.type(pathname.replace("/race/", "").toUpperCase(), { delay: 20 });
-  await expect(milo.getByRole("button", { name: "Press space to go in" })).toBeVisible();
+  await expect(milo.getByRole("button", { name: "Press space to join" })).toBeVisible();
   await milo.keyboard.press("Space");
   await expect(title(milo)).toHaveText("There are 2 of you");
   await expect(title(rosa)).toHaveText("There are 2 of you");
@@ -153,7 +153,7 @@ test("the leaderboards show nobody who has not joined, and let everybody out", a
   await page.goto("/rivals/boards");
   await page.getByRole("button", { name: "Press space" }).waitFor();
   await page.keyboard.press("Space");
-  await expect(title(page)).toHaveText("You are the only one");
+  await expect(title(page)).toHaveText("You’re the only one");
   await expect(page.getByRole("listitem").getByText("Rosa")).toBeVisible();
   // The button is gone: the keyboard goes on from the title.
   await expect(title(page)).toBeFocused();

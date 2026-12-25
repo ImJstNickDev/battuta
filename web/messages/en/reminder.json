@@ -1,19 +1,19 @@
 {
   "reminder_when": "When would you like a reminder?",
-  "reminder_help": "It comes only if you have not typed yet that day.",
-  "reminder_permission": "The browser will ask for your permission.",
+  "reminder_help": "You only get it if you haven’t typed yet that day.",
+  "reminder_permission": "Your browser will ask for permission.",
   "reminder_never": "Never",
   "reminder_title": "One stop is enough for today",
   "reminder_body": "It takes one to three minutes.",
   "reminder_account": "You need an account for reminders.",
   "reminder_home": "On iPhone and iPad press Share, then “Add to Home Screen”. Open Battuta from there.",
-  "reminder_none": "This browser has no notifications.",
+  "reminder_none": "This browser doesn’t support notifications.",
   "reminder_refused": "The browser blocks notifications from Battuta. Allow them from the icon next to the address.",
-  "reminder_offline": "The server is not answering and the time has not changed. Try again later.",
-  "reminder_failed": "The browser does not receive notifications. Look for “push messaging” in its settings.",
+  "reminder_offline": "The server isn’t answering, so the time hasn’t changed. Try again later.",
+  "reminder_failed": "The browser isn’t receiving notifications. Look for “push messaging” in its settings.",
   "reminder_name": "One reminder a day",
   "reminder_today": "Next one: today at {hour}.",
   "reminder_tomorrow": "Next one: tomorrow at {hour}.",
-  "reminder_unanswered": "The browser’s permission is missing. Choose a time again and press Allow.",
-  "reminder_insecure": "Reminders only work with an https address. Ask whoever runs the server."
+  "reminder_unanswered": "The browser hasn’t given permission. Choose a time again and press Allow.",
+  "reminder_insecure": "Reminders only work from an https address. Ask whoever runs the server."
 }

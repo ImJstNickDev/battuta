@@ -111,7 +111,7 @@ test("nonsense that somebody wears breaks no page", async ({ browser, installati
   await ada.goto("/rivals/race");
   await ada.getByRole("button", { name: "Press space" }).waitFor();
   await ada.keyboard.press("Space");
-  await expect(ada.getByRole("heading", { level: 1 })).toHaveText("You are the only one");
+  await expect(ada.getByRole("heading", { level: 1 })).toHaveText("You’re the only one");
   const olga = await enter(browser, installation, "Olga");
   await olga.goto(new URL(ada.url()).pathname);
   for (const page of [ada, olga])

@@ -44,7 +44,7 @@ async function strikeRidges(page: Page): Promise<void> {
 }
 
 test("from zero to the first key without a mouse", async ({ page }) => {
-  await expect(title(page)).toHaveText("Which language will you type?");
+  await expect(title(page)).toHaveText("Which language do you want to type in?");
   await page.keyboard.press("Space");
   await sayKeyboard(page);
   await page.keyboard.press("Space");
@@ -70,13 +70,13 @@ test("whoever types without looking begins after the letters", async ({ page }) 
   await page.keyboard.press("Space");
   await sayKeyboard(page);
   await page.keyboard.press("Space");
-  await page.getByRole("button", { name: "No, I can type already" }).click();
+  await page.getByRole("button", { name: "No, I can already type" }).click();
   await copyLine(page);
   await expect(title(page)).toHaveText("Now without looking at the keys");
   // Whoever closes the page here has typed something, and has not begun yet.
   await page.goto("/");
   await expect(title(page)).toHaveText("How do you type now?");
-  await page.getByRole("button", { name: "No, I can type already" }).click();
+  await page.getByRole("button", { name: "No, I can already type" }).click();
   await copyLine(page);
   await expect(title(page)).toHaveText("Now without looking at the keys");
   await copyLine(page);
@@ -109,7 +109,7 @@ test("says it when a part of the page cannot be loaded", async ({ page }) => {
   await page.keyboard.press("Space");
   await expect(title(page)).toHaveText("How do you type now?");
   await page.route(/Show/u, (route) => route.abort());
-  await page.getByRole("button", { name: "No, I can type already" }).click();
+  await page.getByRole("button", { name: "No, I can already type" }).click();
   await expect(title(page)).toHaveText("There was an error");
 });
 
@@ -117,10 +117,10 @@ test("whoever has to look hears what it costs, and chooses", async ({ page }) =>
   await page.keyboard.press("Space");
   await sayKeyboard(page);
   await page.keyboard.press("Space");
-  await page.getByRole("button", { name: "No, I can type already" }).click();
+  await page.getByRole("button", { name: "No, I can already type" }).click();
   await copyLine(page);
-  await page.getByRole("button", { name: "I cannot do it" }).click();
-  await expect(page.getByText("For some weeks you will type more slowly")).toBeVisible();
+  await page.getByRole("button", { name: "I can’t do it" }).click();
+  await expect(page.getByText("You’ll type more slowly for a few weeks")).toBeVisible();
   await expect(page.getByRole("heading", { level: 2 })).toHaveText("From F and J");
   await expect(page.getByRole("button", { name: "No, start from words" })).toBeVisible();
 });
@@ -134,7 +134,7 @@ test("corrects a keyboard that is not the one of the computer", async ({ page, b
   await expect(page.getByRole("status").filter({ hasText: "You pressed K" })).toBeVisible();
   await sayKeyboard(page);
   await page.getByRole("button", { name: "No, they say something else" }).click();
-  await expect(title(page)).toHaveText("Another keyboard is selected");
+  await expect(title(page)).toHaveText("Your computer is set to another keyboard");
   await page.keyboard.press("Space");
   await expect(title(page)).toHaveText("Press the key to the right of the L");
   const keyboard = await ItalianKeyboard.connect(page);
@@ -154,7 +154,7 @@ test("shows every keyboard to whoever has one that we do not know", async ({ pag
     ] as const)
       dispatchEvent(new KeyboardEvent("keydown", { code, key, cancelable: true }));
   });
-  await expect(title(page)).toHaveText("We do not have your keyboard");
+  await expect(title(page)).toHaveText("We don’t have your keyboard");
   await page.getByRole("button", { name: /Italian$/ }).click();
   await expect(title(page)).toHaveText("How do you type now?");
   await expect(page.getByRole("button", { name: "Change Italian" })).toBeVisible();
@@ -166,7 +166,7 @@ test.describe("on a phone", () => {
   test("says that a keyboard is needed, and lets look around", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "only Chromium takes the mouse away");
     await expect(title(page)).toHaveText("You need a keyboard");
-    await page.getByRole("button", { name: "Look at the path" }).click();
+    await page.getByRole("button", { name: "See the path" }).click();
     await expect(page).toHaveURL("/");
     await expect(page.getByRole("navigation", { name: "Sections" })).toBeVisible();
   });

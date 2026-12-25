@@ -133,14 +133,14 @@ pub async fn every_night(db: Db) {
     loop {
         hours.tick().await;
         if let Err(error) = db.write(|change| forget(change, now())).await {
-            tracing::error!(%error, "old lines could not be deleted");
+            tracing::error!(%error, "old log entries could not be deleted");
         }
         if let Err(error) = races::forget_old(&db).await {
-            tracing::error!(%error, "old challenges could not be erased");
+            tracing::error!(%error, "old challenges could not be deleted");
         }
         // In case the server that erased something stopped before the log was empty.
         if let Err(error) = db.forget_deleted().await {
-            tracing::error!(%error, "the log of the database could not be emptied");
+            tracing::error!(%error, "the database's write-ahead log could not be emptied");
         }
         let made = async {
             let rows = db.backups().await?.rows;
@@ -150,7 +150,7 @@ pub async fn every_night(db: Db) {
             Ok::<_, DbError>(())
         };
         if let Err(error) = made.await {
-            tracing::error!(%error, "the backup of this night failed: trying again in an hour");
+            tracing::error!(%error, "the nightly backup failed: trying again in an hour");
         }
     }
 }

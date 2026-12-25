@@ -56,17 +56,17 @@ const USAGE: &str = "\
 Usage: battuta [command]
 
   serve     start the server (default)
-  health    exit with 0 when a running server answers
+  health    exit with 0 if the server answers
   setup-token
-            print the token that creates the owner
+            print the token for creating the owner's account
   reset-link <name>
-            print a link that gives somebody a new password
+            print a link for changing somebody's password
   backup [-]
-            copy the database to its backup folder, or to the standard output;
-            the server can be running
+            back up the database to the backup folder, or to standard output with -;
+            the server can stay on
   restore <file>
-            put a backup in the place of the database, with the server stopped;
-            a name from the backup folder is enough, - reads the standard input
+            replace the database with a backup: stop the server first; <file> is a
+            path, a name from the backup folder, or - for standard input
   version   print the version
 
 Settings are environment variables: BATTUTA_URL (required), BATTUTA_LISTEN,
@@ -128,7 +128,7 @@ fn health_command() -> ExitCode {
     match healthy {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => {
-            eprintln!("battuta: the server is not healthy");
+            eprintln!("battuta: the server is running but not healthy");
             ExitCode::FAILURE
         }
         Err(error) => {
@@ -159,14 +159,14 @@ fn backup_command(to: Option<&str>) -> Result<String, Box<dyn Error>> {
     let out: Option<&mut dyn Write> = match to {
         None => None,
         Some("-") if out.is_terminal() => {
-            return Err("a backup is not text: send it to a file, with > battuta.db".into());
+            return Err("a backup is not text: write it to a file with > battuta.db".into());
         }
         Some("-") => Some(&mut out),
-        Some(_) => return Err("backup takes nothing, or - for the standard output".into()),
+        Some(_) => return Err("backup takes no argument, or - for standard output".into()),
     };
     Ok(match backup::command(&data, out)? {
-        Some(name) => format!("Made {}", data.join("backup").join(name).display()),
-        None => "Made and sent.".into(),
+        Some(name) => format!("Backup saved: {}", data.join("backup").join(name).display()),
+        None => "Backup sent to standard output.".into(),
     })
 }
 
@@ -174,7 +174,8 @@ fn restore_command(from: Option<&str>) -> Result<String, Box<dyn Error>> {
     let data = config::data_from_env();
     // The container has no shell to look into the folder.
     let which = |said: &str| format!("{said}. {}", backups(&data));
-    let from = from.ok_or_else(|| which("say which backup, or - for the standard input"))?;
+    let from =
+        from.ok_or_else(|| which("missing file: battuta restore <file>, or - for standard input"))?;
     let (mut file, name): (Box<dyn Read>, _) = if from == "-" {
         (Box::new(std::io::stdin()), "".into())
     } else {
@@ -191,7 +192,7 @@ fn restore_command(from: Option<&str>) -> Result<String, Box<dyn Error>> {
     let aside = backup::restore(&data, &mut file, &name)?;
     Ok(match aside {
         Some(aside) => format!(
-            "Restored. What was there before is in {}",
+            "Restored. The previous database is now {}",
             data.join("backup").join(aside).display()
         ),
         None => "Restored.".into(),

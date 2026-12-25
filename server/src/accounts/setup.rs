@@ -64,7 +64,7 @@ pub async fn prepare(app: &App) -> Result<Option<String>, ApiError> {
 }
 
 fn invitation(base: &Url, secret: &str) -> String {
-    format!("to create the owner, open {base}setup and paste this token: {secret}")
+    format!("to create the owner's account, open {base}setup and paste this token: {secret}")
 }
 
 fn kept(folder: &Path) -> Option<String> {
@@ -98,7 +98,7 @@ pub fn command(config: &Config) -> Result<String, String> {
         .map(|secret| invitation(&config.public_url, &secret))
         .ok_or_else(|| {
             format!(
-                "no token in {}: the owner exists already, or the server has never started",
+                "no token in {}: either the owner already exists or the server has never started",
                 config.data.display()
             )
         })

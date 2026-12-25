@@ -72,14 +72,14 @@ test("a whole day without a network reaches the server", async ({ context, page,
 
   const evening = await context.newPage();
   await evening.goto(versions.address);
-  await expect(news(evening, "The server is not answering")).toBeVisible();
+  await expect(news(evening, "The server isn’t answering")).toBeVisible();
   await goOn(evening, /fj\.4$/u);
   await expect(field(evening)).toBeFocused();
   await evening.keyboard.press("Escape");
 
   versions.down = false;
   await context.setOffline(false);
-  await expect(news(evening, "The server is answering again")).toBeVisible({ timeout: 20_000 });
+  await expect(news(evening, "The server is back")).toBeVisible({ timeout: 20_000 });
   const facts = await context.request.get(`${versions.address}/api/export`);
   const { runs }: { runs: { place: string }[] } = await facts.json();
   expect(runs.map(({ place }) => place)).toEqual(["stop:en.fj.1", "stop:en.fj.2", "stop:en.fj.3"]);
@@ -230,13 +230,13 @@ test("a reminder comes only at the hour that somebody chooses", async ({
   await expect(page.getByText("The browser blocks notifications")).toBeVisible();
   // The page notices by itself what somebody changes in the browser.
   await permit("prompt");
-  await expect(page.getByText("The browser will ask")).toBeVisible();
+  await expect(page.getByText("Your browser will ask")).toBeVisible();
   // Closed without an answer.
   await page.evaluate(() => {
     Notification.requestPermission = () => Promise.resolve("default");
   });
   await hour("7 PM").click();
-  await expect(page.getByText("The browser’s permission is missing")).toBeVisible();
+  await expect(page.getByText("The browser hasn’t given permission")).toBeVisible();
   await expect(hour("Never")).toBeChecked();
   expect(await time()).toBeNull();
   await permit("granted");
@@ -255,7 +255,7 @@ test("a reminder comes only at the hour that somebody chooses", async ({
 test("every part of the app can be kept at once", async ({ page, versions }) => {
   await page.goto(`${versions.address}/settings/data`);
   await page.getByRole("button", { name: "Download the rest" }).click({ timeout: 15_000 });
-  await expect(page.getByText("You have downloaded everything")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Everything is downloaded")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("button", { name: "Keep only the path" })).toBeFocused();
   versions.down = true;
   await page.getByRole("link", { name: "Speed" }).click();

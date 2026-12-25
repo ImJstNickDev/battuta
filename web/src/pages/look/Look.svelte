@@ -103,10 +103,10 @@
   <label>A file, as the browser draws it<br /><input type="file" /></label>
 
   <Ask
-    label="Erase everything"
-    question="Erase everything?"
-    more="Every exercise, every point and every day in a row. Nobody can bring them back."
-    yes="Erase everything"
+    label="Delete everything"
+    question="Delete everything?"
+    more="Every exercise, every point and every day in a row. This can’t be undone."
+    yes="Delete everything"
     onyes={() => new Promise((done) => setTimeout(done, 500))}
   />
   <p>

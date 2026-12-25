@@ -106,7 +106,7 @@ People read them in the middle of a game. Few and plain, like the signs in a rai
 7. **Praise only what was measured**: `62 lettere giuste su 64`. No `Fantastico!`, no guilt, no urgency.
 8. **An error says what is wrong, then what to do.** It does not apologise.
 9. **One thing, one name**, everywhere. The same action has the same words.
-10. Italian is written first, English is written again and not translated. Neither assumes that somebody is a man or a woman. Apostrophes and quotes are curved (`’`, `“ ”`) in the interface, straight only in the texts to type.
+10. Italian is written first, English is written again and not translated. English is British and uses contractions: `can’t`, `doesn’t`. Neither assumes that somebody is a man or a woman. Apostrophes and quotes are curved (`’`, `“ ”`) in the interface, straight only in the texts to type.
 
 | Not this | This |
 | --- | --- |
@@ -123,7 +123,7 @@ People read them in the middle of a game. Few and plain, like the signs in a rai
 | unità, sezione | unit, section | a group of stops, a group of units |
 | ramo | branch | a path after the last unit |
 | sfida | challenge | the test at the end of a unit or section; `sfida extra` and `sfida della settimana` win a pause |
-| sfida a distanza, gara | challenge, race | the same text against somebody: when they like, or all together |
+| sfida a distanza, gara | one-to-one challenge, race | the same text against somebody: when they like, or all together |
 | esercizio | exercise | anything that was typed, in the pages about progress |
 | test di velocità | speed test | the free one |
 | prova ufficiale | official test | the one that gives a rank |
@@ -132,10 +132,11 @@ People read them in the middle of a game. Few and plain, like the signs in a rai
 | giorni di fila, pausa | days in a row, pause | never `serie` or `streak`; a pause saves a day |
 | pallina | ball | the person, in the game |
 | lettere giuste su 100 | letters right out of 100 | never a percentage, never `precisione al primo colpo` |
+| continua | continue | never `go on` |
 | titolare, admin | owner, admin | who installed it, and who helps |
 | i tuoi testi | your texts | what somebody has added in `Libero` |
 | riga centrale, lineetta in rilievo | home row, small bump | on the keyboard |
-| cancella, annulla | delete or remove, cancel | in Italian never `togli`, `rimuovi`, `elimina` |
+| cancella, annulla | delete or remove, cancel | in Italian never `togli`, `rimuovi`, `elimina`; in English never `erase` |
 | attiva, disattiva | switch on, switch off | a setting |
 | entra, esci, scollega | sign in, sign out | an account; `entra` and `esci` for the leaderboards too |
 | offline | offline | never `senza rete` |

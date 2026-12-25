@@ -623,7 +623,7 @@
           "id": "en.common-100",
           "kind": "words",
           "names": {
-            "en": "The 100 commonest words",
+            "en": "The 100 most common words",
             "it": "Le 100 parole più usate"
           },
           "reason": {
@@ -665,7 +665,7 @@
           "id": "en.same-finger",
           "kind": "words",
           "names": {
-            "en": "Two keys, the same finger",
+            "en": "Two keys, same finger",
             "it": "Due tasti, lo stesso dito"
           },
           "reason": {
@@ -679,7 +679,7 @@
           "id": "en.one-hand",
           "kind": "words",
           "names": {
-            "en": "Words with one hand only",
+            "en": "One-handed words",
             "it": "Parole con una mano sola"
           },
           "source": "words:one-hand",
@@ -796,7 +796,7 @@
           "id": "en.right-capitals",
           "kind": "keys",
           "names": {
-            "en": "Capitals of the right hand",
+            "en": "Right-hand capitals",
             "it": "Maiuscole della mano destra"
           },
           "reason": {
@@ -810,7 +810,7 @@
           "id": "en.left-capitals",
           "kind": "keys",
           "names": {
-            "en": "Capitals of the left hand",
+            "en": "Left-hand capitals",
             "it": "Maiuscole della mano sinistra"
           },
           "reason": {
@@ -834,7 +834,7 @@
           "id": "en.openings",
           "kind": "sentences",
           "names": {
-            "en": "Beginnings of sentences",
+            "en": "Sentence starts",
             "it": "Inizi di frase"
           },
           "source": "sentences:everyday",
@@ -844,7 +844,7 @@
           "id": "en.all-capitals",
           "kind": "sentences",
           "names": {
-            "en": "Capitals everywhere",
+            "en": "Lots of capitals",
             "it": "Tante maiuscole"
           },
           "source": "words:names",
@@ -928,7 +928,7 @@
           "id": "en.dialogues",
           "kind": "sentences",
           "names": {
-            "en": "Dialogues",
+            "en": "Dialogue",
             "it": "Dialoghi"
           },
           "source": "marks:\"?!",
@@ -1036,7 +1036,7 @@
           "id": "en.sprints",
           "kind": "words",
           "names": {
-            "en": "The 500 commonest words",
+            "en": "The 500 most common words",
             "it": "Le 500 parole più usate"
           },
           "source": "words:1-500",
@@ -1058,7 +1058,7 @@
           "id": "en.slow-pairs",
           "kind": "words",
           "names": {
-            "en": "The pairs that slow you down",
+            "en": "Your slow pairs",
             "it": "Le tue coppie lente"
           },
           "source": "own",
@@ -1068,7 +1068,7 @@
           "id": "en.rhythm",
           "kind": "words",
           "names": {
-            "en": "Keeping time",
+            "en": "On the beat",
             "it": "A tempo"
           },
           "reason": {
@@ -1179,7 +1179,7 @@
           "id": "en.typing.thousand",
           "kind": "words",
           "names": {
-            "en": "The 1000 commonest words",
+            "en": "The 1000 most common words",
             "it": "Le 1000 parole più usate"
           },
           "source": "words:1-1000"
@@ -1216,7 +1216,7 @@
           "id": "en.typing.dense",
           "kind": "marks",
           "names": {
-            "en": "A lot of punctuation",
+            "en": "Lots of punctuation",
             "it": "Tanta punteggiatura"
           },
           "keys": [".", ",", ";", ":", "?", "!", "\"", "(", ")", "-"],
@@ -1388,7 +1388,7 @@
           "id": "en.code.javascript.symbols",
           "kind": "marks",
           "names": {
-            "en": "The symbols of JavaScript",
+            "en": "JavaScript symbols",
             "it": "I segni di JavaScript"
           },
           "keys": [
@@ -1542,7 +1542,7 @@
           "id": "en.code.typescript.symbols",
           "kind": "marks",
           "names": {
-            "en": "The symbols of TypeScript",
+            "en": "TypeScript symbols",
             "it": "I segni di TypeScript"
           },
           "keys": [
@@ -1697,7 +1697,7 @@
           "id": "en.code.python.symbols",
           "kind": "marks",
           "names": {
-            "en": "The symbols of Python",
+            "en": "Python symbols",
             "it": "I segni di Python"
           },
           "keys": ["(", ")", "[", "]", "{", "}", "\"", "'", ":", "=", ".", ",", "_", "-", ">", "+"],
@@ -1834,7 +1834,7 @@
           "id": "en.code.rust.symbols",
           "kind": "marks",
           "names": {
-            "en": "The symbols of Rust",
+            "en": "Rust symbols",
             "it": "I segni di Rust"
           },
           "keys": [
@@ -1937,7 +1937,7 @@
           "id": "en.code.rust.files",
           "kind": "texts",
           "names": {
-            "en": "Files and the command line",
+            "en": "Files and command line",
             "it": "File e riga di comando"
           },
           "source": "file:code/rust.txt#146-165",
@@ -1991,7 +1991,7 @@
           "id": "en.code.go.symbols",
           "kind": "marks",
           "names": {
-            "en": "The symbols of Go",
+            "en": "Go symbols",
             "it": "I segni di Go"
           },
           "keys": [
@@ -2144,7 +2144,7 @@
           "id": "en.code.c.symbols",
           "kind": "marks",
           "names": {
-            "en": "The symbols of C",
+            "en": "C symbols",
             "it": "I segni di C"
           },
           "keys": [
@@ -2301,7 +2301,7 @@
           "id": "en.code.html.symbols",
           "kind": "marks",
           "names": {
-            "en": "The symbols of HTML",
+            "en": "HTML symbols",
             "it": "I segni di HTML"
           },
           "keys": ["<", ">", "/", "\"", "=", "-", ".", "!"],
@@ -2334,7 +2334,7 @@
           "id": "en.code.html.text-links",
           "kind": "texts",
           "names": {
-            "en": "Texts and links",
+            "en": "Text and links",
             "it": "Testi e link"
           },
           "keys": ["&", "_", "@", "+"],
@@ -2354,7 +2354,7 @@
           "id": "en.code.html.forms",
           "kind": "texts",
           "names": {
-            "en": "Forms and their fields",
+            "en": "Forms and fields",
             "it": "Moduli e campi"
           },
           "source": "file:code/html.txt#86-105"
@@ -2402,7 +2402,7 @@
           "id": "en.code.html.svg-drawings",
           "kind": "texts",
           "names": {
-            "en": "Small drawings in SVG",
+            "en": "Small SVG drawings",
             "it": "Piccoli disegni in SVG"
           },
           "source": "file:code/html.txt#186-205",
@@ -2437,7 +2437,7 @@
           "id": "en.code.css.symbols",
           "kind": "marks",
           "names": {
-            "en": "The symbols of CSS",
+            "en": "CSS symbols",
             "it": "I segni di CSS"
           },
           "keys": ["{", "}", ":", ";", ".", "#", "-", "(", ")", ",", "%", "@", "*"],
@@ -2574,7 +2574,7 @@
           "id": "en.code.sql.symbols",
           "kind": "marks",
           "names": {
-            "en": "The symbols of SQL",
+            "en": "SQL symbols",
             "it": "I segni di SQL"
           },
           "keys": ["(", ")", ";", ",", ".", "*", "'", "=", "_", "<", ">"],
@@ -2606,7 +2606,7 @@
           "id": "en.code.sql.filter-sort",
           "kind": "texts",
           "names": {
-            "en": "Filters and order",
+            "en": "Filtering and sorting",
             "it": "Filtri e ordine"
           },
           "source": "file:code/sql.txt#46-65"
@@ -2795,7 +2795,7 @@
           "id": "en.office.apartment-notes",
           "kind": "texts",
           "names": {
-            "en": "Notes in the stairwell",
+            "en": "Notes to the neighbours",
             "it": "Vita di condominio"
           },
           "source": "file:languages/en/branches/office.txt#56-66"
@@ -2847,7 +2847,7 @@
         "it": "Numeri e tastierino"
       },
       "reason": {
-        "en": "On the top row or on the keypad.",
+        "en": "On the number row or the keypad.",
         "it": "Sulla riga in alto o sul tastierino."
       },
       "units": [
@@ -2932,7 +2932,7 @@
           "id": "en.tongue.first",
           "kind": "texts",
           "names": {
-            "en": "To begin with",
+            "en": "Easy",
             "it": "Facili"
           },
           "source": "file:languages/en/branches/tongue.txt#1-20"
@@ -2979,7 +2979,7 @@
           "id": "en.tongue.one-hand",
           "kind": "texts",
           "names": {
-            "en": "One hand per word",
+            "en": "One-handed words",
             "it": "Parole con una mano sola"
           },
           "source": "file:languages/en/branches/tongue.txt#153-176",
@@ -3030,7 +3030,7 @@
           "id": "en.terminal.files",
           "kind": "texts",
           "names": {
-            "en": "Files and texts",
+            "en": "Files and text",
             "it": "File e testi"
           },
           "keys": ["*", "$", "|", "{", "}", "^", "#", "=", "<", "[", "]", "+", "\\", ">"],

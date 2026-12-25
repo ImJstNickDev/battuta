@@ -87,7 +87,7 @@ fn public_url_from(text: &str) -> Result<Url, ConfigError> {
         variable: "BATTUTA_URL",
         problem: format!("{problem} (got \"{text}\")"),
     };
-    let incomplete = || fail("expected a whole address, for example https://battuta.example.com");
+    let incomplete = || fail("expected a full address, for example https://battuta.example.com");
     let url = Url::parse(text).map_err(|_| incomplete())?;
     let local = match url.host() {
         Some(Host::Domain(name)) => name == "localhost" || name.ends_with(".localhost"),
@@ -106,7 +106,7 @@ fn public_url_from(text: &str) -> Result<Url, ConfigError> {
         return Err(fail("only the domain is allowed, without a path"));
     }
     if !url.username().is_empty() || url.password().is_some() {
-        return Err(fail("a user name or password does not belong here"));
+        return Err(fail("remove the user name and password"));
     }
     Ok(url)
 }

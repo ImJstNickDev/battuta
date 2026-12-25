@@ -81,12 +81,12 @@ test("without a network a test waits, and goes when the page is opened again", a
   network.away = true;
   await expect(title(page)).toHaveText("The test is over", { timeout: 10_000 });
   await page.keyboard.press("Escape");
-  await expect(page.getByText("Your last test has not reached the server yet.")).toBeVisible();
+  await expect(page.getByText("Your last test hasn’t reached the server yet.")).toBeVisible();
   network.away = false;
   await page.reload();
   await expect.poll(() => handed.length).toBe(1);
   expect(handed[0]).toMatchObject({ place: "exam:0192-a", lines: LINES });
-  await expect(page.getByText("Your last test has not reached the server yet.")).toBeHidden();
+  await expect(page.getByText("Your last test hasn’t reached the server yet.")).toBeHidden();
 });
 
 test("what the end of a test has said is not said again on the page of the ranks", async ({
@@ -98,11 +98,11 @@ test("what the end of a test has said is not said again on the page of the ranks
     route.fulfill({ status: 400, json: { error: "inconsistent" } }),
   );
   await take(page);
-  await expect(title(page)).toHaveText("This test does not count", { timeout: 10_000 });
+  await expect(title(page)).toHaveText("This test doesn’t count", { timeout: 10_000 });
   await page.getByRole("link", { name: "Speed", exact: true }).click();
   await expect(page).toHaveURL("/ranks");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText("First test");
-  await expect(page.getByText("Your last test does not count.")).toBeHidden();
+  await expect(page.getByText("Your last test doesn’t count.")).toBeHidden();
 });
 
 test("whoever has no account is told why there are no tests", async ({ page }) => {
@@ -175,7 +175,7 @@ test("a rank won without a network is seen when the network is back", async ({ p
   await write();
   await expect(title(page)).toHaveText("The test is over");
   await page.keyboard.press("Escape");
-  await expect(page.getByText("Your last test has not reached the server yet.")).toBeVisible();
+  await expect(page.getByText("Your last test hasn’t reached the server yet.")).toBeVisible();
   await expect(rank).toHaveText("Moderato\u00A01");
   away = false;
   await page.clock.fastForward(10_000);

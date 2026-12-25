@@ -4,7 +4,7 @@ import { expect, PASSWORD, test } from "./installation.ts";
 
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const part = (page: Page, name: string) =>
-  page.getByRole("navigation", { name: "Administration" }).getByRole("link", { name });
+  page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name });
 
 async function signIn(page: Page, address: string, name: string): Promise<void> {
   await page.goto(address);
@@ -24,11 +24,11 @@ test("the owner invites, suspends, closes the invite, and finds it all in the lo
   await signIn(page, installation.address, "Olga");
 
   // Whoever installs it can let the others in before the first questions.
-  await page.getByRole("banner").getByRole("link", { name: "Administration" }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Admin" }).click();
   await expect(title(page)).toHaveText("Invite somebody");
   // At this width the header has no room for it: the account leads there.
   await page.goto(`${installation.address}/settings/account`);
-  await page.getByRole("main").getByRole("link", { name: "Administration" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Admin" }).click();
   await page.getByRole("radio", { name: "Up to 5" }).check();
   await page.getByRole("button", { name: "Press space to make the invite" }).click();
   await expect(title(page)).toHaveText("Invite made");

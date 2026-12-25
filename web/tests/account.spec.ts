@@ -48,7 +48,7 @@ test("the owner climbs the first steps, from the line of the log to the first pa
   await code.fill(`open ${installation.address}/setup and paste this token: ${installation.token}`);
   await code.press("Enter");
 
-  await expect(title(page)).toHaveText("What is your name?");
+  await expect(title(page)).toHaveText("What’s your name?");
   await expect(name(page)).toBeFocused();
   await page.keyboard.type("Ada");
   await page.keyboard.press("Enter");
@@ -56,13 +56,13 @@ test("the owner climbs the first steps, from the line of the log to the first pa
   await page.keyboard.type("too short");
   await expect(page.getByText("6 characters to go")).toBeVisible();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("alert")).toHaveText("It takes at least 15 characters.");
+  await expect(page.getByRole("alert")).toHaveText("Use at least 15 characters.");
   // The server knows the common ones.
   await password(page).fill("passwordpassword");
   await page.keyboard.press("Enter");
-  await expect(title(page)).toHaveText("Which language for Battuta?");
+  await expect(title(page)).toHaveText("Which language do you want Battuta in?");
   await page.getByRole("button", { name: "Press space" }).press("Space");
-  await expect(page.getByRole("alert")).toContainText("Many people use it");
+  await expect(page.getByRole("alert")).toContainText("It’s too common");
   await expect(password(page)).toHaveValue("passwordpassword");
   await password(page).fill(PASSWORD);
   await page.keyboard.press("Enter");
@@ -81,7 +81,7 @@ test("the token can arrive with the address, and does not stay there", async ({
   installation,
 }) => {
   await page.goto(`${installation.address}/setup#${installation.token}`);
-  await expect(title(page)).toHaveText("What is your name?");
+  await expect(title(page)).toHaveText("What’s your name?");
   await expect(page).toHaveURL(`${installation.address}/setup`);
 });
 
@@ -100,7 +100,7 @@ test("signing in: wrong, without a network, and right, without losing what is ty
   await page.route("**/api/login", (route) => route.abort());
   await password(page).fill(PASSWORD);
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("alert")).toContainText("not answering");
+  await expect(page.getByRole("alert")).toContainText("isn’t answering");
   await expect(name(page)).toHaveValue("olga");
   await expect(password(page)).toHaveValue(PASSWORD);
 
@@ -136,10 +136,10 @@ test("an invite says who sent it, survives a reload, and works once", async ({
   await installation.own();
   const link = await installation.invite();
   await page.goto(link);
-  await expect(title(page)).toHaveText("Olga invites you to Battuta");
+  await expect(title(page)).toHaveText("Olga has invited you to Battuta");
   await expect(page).toHaveURL(`${installation.address}/join`);
   await page.reload();
-  await expect(title(page)).toHaveText("Olga invites you to Battuta");
+  await expect(title(page)).toHaveText("Olga has invited you to Battuta");
   await name(page).fill("OLGA");
   await page.keyboard.press("Enter");
   await expect(password(page)).toBeFocused();
@@ -155,7 +155,7 @@ test("an invite says who sent it, survives a reload, and works once", async ({
   await expect(password(page)).toHaveCount(0);
 
   await page.goto(link);
-  await expect(title(page)).toHaveText("This link does not work");
+  await expect(title(page)).toHaveText("This link doesn’t work");
 
   // Ada tries another link, and changes her mind.
   await page.goto(await installation.invite());
@@ -186,8 +186,8 @@ test("what a guest has typed goes to nobody without a question", async ({ page, 
   await play(page, address);
   await page.goto(`${address}/login`);
   await signIn(page, "Bea");
-  await page.getByRole("button", { name: "It is not mine" }).click();
-  await page.getByRole("button", { name: "Erase for ever" }).click();
+  await page.getByRole("button", { name: "No, delete it" }).click();
+  await page.getByRole("button", { name: "Delete for good" }).click();
   // Nobody knows anything about her, so she meets the questions of the first visit.
   await expect(page).toHaveURL(/\/start$/u);
   expect(await exercises(page)).toBe(0);
@@ -236,13 +236,13 @@ test("guests are switched off while one of them types: nothing is lost", async (
   await playWhile(page, address, () => installation.letGuestsIn(false));
 
   await page.goto(`${address}/shop`);
-  await expect(title(page)).toHaveText("Now you need an account");
+  await expect(title(page)).toHaveText("You now need an account");
   await expect(page.getByText("still in this browser")).toBeVisible();
   // Theirs to take or to erase, also from outside.
   await page.getByRole("link", { name: "Your data" }).click();
-  await expect(page.getByRole("button", { name: "Erase everything" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delete everything" })).toBeVisible();
   await page.getByRole("link", { name: "Sign in" }).click();
-  await expect(title(page)).toHaveText("Now you need an account");
+  await expect(title(page)).toHaveText("You now need an account");
 
   await join(page, installation, "Ada");
   await expect(title(page)).toHaveText("Is this exercise yours?");
@@ -279,7 +279,7 @@ test("signed out from elsewhere while typing: the exercise stays with its owner"
   await page.goto(address);
   await page.getByRole("link", { name: "Sign in to your account" }).click();
   await signIn(page, "Ada");
-  await expect(title(page)).toHaveText("Which language will you type?");
+  await expect(title(page)).toHaveText("Which language do you want to type in?");
 
   await playWhile(page, address, () => page.context().clearCookies());
   await page.getByRole("button", { name: "Press space" }).press("Space");
@@ -297,7 +297,7 @@ test("the first questions are for each person, once", async ({ page, installatio
   await installation.letGuestsIn();
   const { address } = installation;
   await page.goto(address);
-  await expect(title(page)).toHaveText("Which language will you type?");
+  await expect(title(page)).toHaveText("Which language do you want to type in?");
   await page.getByRole("button", { name: "No, Italian" }).click();
   await expect(title(page)).toHaveText("Press the key to the right of the L");
 
@@ -308,7 +308,7 @@ test("the first questions are for each person, once", async ({ page, installatio
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("link", { name: "Ada" })).toHaveCount(0);
   await page.goto(address);
-  await expect(title(page)).toHaveText("Which language will you type?");
+  await expect(title(page)).toHaveText("Which language do you want to type in?");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText("English");
 });
 
@@ -406,7 +406,7 @@ test("a passkey is made in the settings, and opens the door with one press", asy
     if (request.method() === "POST" && request.postData()?.includes("credential")) answers += 1;
   });
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
-  await expect(page.getByText("This passkey is not valid.")).toBeVisible();
+  await expect(page.getByText("This passkey isn’t valid.")).toBeVisible();
   await signIn(page, "Olga", "five quick black cats");
   await signedIn(page, "Olga");
   expect(answers).toBeLessThan(3);
@@ -443,10 +443,10 @@ test("the account: the others are signed out, the password changes, and all of i
   await page.keyboard.press("Enter");
   await expect(page.getByText("Password changed.")).toBeVisible();
 
-  await page.getByRole("button", { name: "Erase your account" }).click();
+  await page.getByRole("button", { name: "Delete your account" }).click();
   await expect(page.getByLabel("Your password")).toBeFocused();
   await page.keyboard.type(PASSWORD);
-  await page.getByRole("button", { name: "Erase it for ever" }).click();
+  await page.getByRole("button", { name: "Delete for good" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Wrong password" })).toBeVisible();
   await page.getByLabel("Your password").fill("five quick black cats");
   await page.keyboard.press("Enter");

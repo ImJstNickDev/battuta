@@ -41,9 +41,9 @@ test("a speed test, the same text again, and then a new one", async ({ page }) =
   await page.getByRole("button", { name: "Try the same text again" }).click();
   // The first run of a day has something else to say before.
   await expect(title(page)).toHaveText("The first day!");
-  await page.getByRole("button", { name: "Press space to go on" }).click();
+  await page.getByRole("button", { name: "Press space to continue" }).click();
   expect(await type(page)).toBe(first);
-  await expect(page.getByText("does not change your usual speed")).toBeVisible();
+  await expect(page.getByText("doesn’t change your usual speed")).toBeVisible();
 
   // What was done last is the first thing to do.
   await page.goto("/free");
@@ -57,10 +57,10 @@ test("the arrows go from one thing to the next, and the space bar starts it", as
   await page.goto("/free");
   await page.getByRole("radio", { name: "Speed test" }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("button", { name: "Press space to add" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Press space to add a text" })).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("radio", { name: "Rain" })).toBeChecked();
-  await expect(page.getByText("before they touch the ground")).toBeVisible();
+  await expect(page.getByText("before they hit the ground")).toBeVisible();
   await page.keyboard.press("Space");
   await expect(page).toHaveURL("/type/game:rain.1");
 });
@@ -103,13 +103,13 @@ test("a book of one's own keeps its place until it is removed", async ({ page })
   expect(await type(page)).toMatch(/^1 She went up/u);
   await expect(page.getByText("The next page")).toBeVisible();
   await page.goto(own);
-  await expect(page.getByText(/You are at [\d.]+%/)).toBeVisible();
+  await expect(page.getByText(/You’re at [\d.]+%/)).toBeVisible();
   await page.keyboard.press("Space");
   await expect(text(page)).toHaveText(/^[2-9] She went up/);
 
   await page.goto("/free");
-  await expect(page.getByText(/You are at [1-9]/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Press space to go on" })).toBeVisible();
+  await expect(page.getByText(/You’re at [1-9]/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Press space to continue" })).toBeVisible();
 
   await page.goto(own);
   await page.getByRole("button", { name: "Remove" }).click();
@@ -129,7 +129,7 @@ test("a text that is over begins again", async ({ page }) => {
   const all = await type(page);
   await expect(page.getByLabel("Type the text here")).toHaveCount(0);
   await page.goto("/free");
-  await expect(page.getByText("You are at the end.")).toBeVisible();
+  await expect(page.getByText("You’ve finished it.")).toBeVisible();
   await page.getByRole("button", { name: "Press space to start" }).click();
   await expect(text(page)).toHaveText(all);
 });

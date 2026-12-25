@@ -16,7 +16,7 @@ interface Asked {
   usual?: string;
 }
 
-const field = (page: Page) => page.getByLabel(/^Type the (text here|words that fall)$/);
+const field = (page: Page) => page.getByLabel(/^Type the (text here|falling words)$/);
 
 async function open(page: Page, asked: Asked = {}): Promise<void> {
   await page.goto(`/look/lesson?${new URLSearchParams({ lines: TEXT, ...asked }).toString()}`);
@@ -56,7 +56,7 @@ test.describe("a mistake", () => {
     await open(page, { lines: "il gatto dorme" });
     await page.keyboard.type("il gs");
     await expect(waiting(page)).toHaveText("a");
-    await expect(note(page, "You pressed s, but a goes here.")).toBeVisible();
+    await expect(note(page, "You pressed s. Press a.")).toBeVisible();
     // Nothing goes on, whatever comes.
     await page.keyboard.type("tto dorme");
     expect(await behind(page)).toBe(4);
@@ -215,9 +215,9 @@ test.describe("the window", () => {
     await expect(page.locator(".light .now")).toBeInViewport({ ratio: 1 });
   });
 
-  test("says how to go on when the keys go elsewhere", async ({ page }) => {
+  test("says how to continue when the keys go elsewhere", async ({ page }) => {
     await open(page, { lines: "il gatto dorme" });
-    const lost = page.getByText("Click here or press space to go on");
+    const lost = page.getByText("Click here or press space to continue");
     await expect(lost).toBeHidden();
     await page.keyboard.type("il");
     await field(page).evaluate((element) => element.blur());
@@ -244,10 +244,10 @@ test.describe("leaving", () => {
     await open(page, { lines: "il gatto dorme" });
     await page.keyboard.type("il");
     await page.keyboard.press("Escape");
-    await expect(note(page, "this exercise does not count")).toBeVisible();
+    await expect(note(page, "this exercise won’t count")).toBeVisible();
     // Whoever goes on typing has answered.
     await page.keyboard.type(" g");
-    await expect(note(page, "this exercise does not count")).toBeHidden();
+    await expect(note(page, "this exercise won’t count")).toBeHidden();
     expect(await behind(page)).toBe(4);
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
@@ -268,7 +268,7 @@ test("who listens hears the letter and the way to it, in the pauses only", async
   await page.keyboard.type("fjf", { delay: 60 });
   await expect(status).toHaveText("the space bar: thumb.");
   await page.keyboard.type(" k");
-  await expect(status).toHaveText(/^You pressed k, but j goes here\. .*j: right index finger/);
+  await expect(status).toHaveText(/^You pressed k\. Press j\. .*j: right index finger/);
   const said = await page.evaluate(() => Reflect.get(globalThis, "said") as unknown);
   expect(said).toHaveLength(2);
 });
@@ -332,7 +332,7 @@ test("the first word of the rain waits for its first letter", async ({ page }) =
   await page.keyboard.type("cxa");
   await expect(page.locator(".drop .ball")).toBeVisible();
   await page.keyboard.type("sa");
-  await expect(page.locator(".rain header .count")).toContainText("word taken");
+  await expect(page.locator(".rain header .count")).toContainText("word caught");
 });
 
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
@@ -348,7 +348,7 @@ test.describe("from one stop to the next", () => {
     await type(page);
     await expect(title(page)).toHaveText("First stop!");
     await expect(title(page)).toBeFocused();
-    await expect(title(page)).toHaveAccessibleDescription(/worth a point.*Press space to go on/s);
+    await expect(title(page)).toHaveAccessibleDescription(/one point.*Press space to continue/s);
     await page.keyboard.press("Space");
     await expect(title(page)).toHaveText("First stop!");
     // A key that somebody still holds is not an answer.
@@ -403,11 +403,11 @@ test.describe("from one stop to the next", () => {
 test("the digits come from the keypad for whoever wants them there", async ({ page }) => {
   await page.goto("/path/en.numbers.d456?as=finished");
   await page.getByRole("button", { name: "Use the keypad" }).click();
-  await expect(page.getByRole("button", { name: "Use the top row" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Use the number row" })).toBeVisible();
   // The space bar begins at once: it does not press that word again.
   await page.keyboard.press("Space");
   await expect(field(page)).toBeFocused();
-  await expect(page.getByText(/^Middle finger on the 5/).last()).toBeVisible();
+  await expect(page.getByText(/^Middle finger on 5/).last()).toBeVisible();
   const [digit = "", then = ""] = (await page.locator("#text").textContent()) ?? "";
   await page.keyboard.type(digit);
   await expect(page.getByText(`${then}: `).filter({ hasText: "on the keypad" })).toBeAttached();

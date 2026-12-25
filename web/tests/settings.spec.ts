@@ -37,22 +37,22 @@ const written = (page: Page, key: string) =>
 
 test("an answer counts at once and stays", async ({ page }) => {
   await page.goto("/settings");
-  await answer(page, "Which language do you want to type?", "Italiano").check();
-  await page.getByRole("link", { name: "The lesson" }).click();
+  await answer(page, "Which language do you want to type in?", "Italiano").check();
+  await page.getByRole("link", { name: "Lessons" }).click();
   await answer(page, "What happens when you make a mistake?", "The text goes on").check();
-  await page.getByRole("link", { name: "The look" }).click();
+  await page.getByRole("link", { name: "Appearance" }).click();
   await answer(page, "Light or dark?", "Dark").check();
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
   await expect.poll(() => written(page, "theme")).toBe("dark");
   await page.reload();
   await expect(answer(page, "Light or dark?", "Dark")).toBeChecked();
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
-  await page.getByRole("link", { name: "The lesson" }).click();
+  await page.getByRole("link", { name: "Lessons" }).click();
   await expect(
     answer(page, "What happens when you make a mistake?", "The text goes on"),
   ).toBeChecked();
   await page.getByRole("link", { name: "What you type" }).click();
-  await expect(answer(page, "Which language do you want to type?", "Italiano")).toBeChecked();
+  await expect(answer(page, "Which language do you want to type in?", "Italiano")).toBeChecked();
 });
 
 test("another language of the interface speaks at once, on the same page", async ({ page }) => {
@@ -70,7 +70,7 @@ test("three keys find the keyboard, and the focus stays where it was", async ({ 
   await expect(page.getByText("Press the key to the right of the L")).toBeVisible();
   // A key that nobody asked for changes nothing.
   for (const key of ["KeyL", "Semicolon", "Quote", "Enter"]) await page.keyboard.press(key);
-  await expect(page.getByText("It is this one: US.")).toBeVisible();
+  await expect(page.getByText("It’s this one: US.")).toBeVisible();
   await expect(answer(page, ask, "US")).toBeChecked();
   await expect(page.getByRole("button", { name: "Find it with three keys" })).toBeFocused();
   // This button goes away.
@@ -85,11 +85,11 @@ test("a guest takes a copy away, and erases everything only after a question", a
   const file = await (await waiting).path();
   expect(JSON.parse(readFileSync(file, "utf8"))).toMatchObject({ app: "battuta", runs: [] });
 
-  const erase = page.getByRole("button", { name: "Erase everything" });
+  const erase = page.getByRole("button", { name: "Delete everything" });
   await erase.click();
   await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
   await erase.click();
-  await expect(page.getByText("Everything erased.")).toBeVisible();
+  await expect(page.getByText("Everything deleted.")).toBeVisible();
 });
 
 test("the sources and the contact are the real ones", async ({ page }) => {

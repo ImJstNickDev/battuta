@@ -11,7 +11,7 @@ test("what was typed can be looked at again, key by key", async ({ page }) => {
 
   await page.goto("/me");
   await expect(
-    page.getByText("2 more exercises with new texts to measure your speed."),
+    page.getByText("Do 2 more exercises with new texts to measure your speed."),
   ).toBeVisible();
   await page.locator('a[href="/me/about/runs"]').first().click();
   await page.locator('a[href^="/me/0"]').click();
@@ -22,7 +22,7 @@ test("what was typed can be looked at again, key by key", async ({ page }) => {
   // The mouse was on another button: the space bar does what the large one says all the same.
   await expect(page.getByRole("button", { name: "Next mistake" })).not.toBeFocused();
   await page.keyboard.press("Space");
-  await expect(page.getByRole("button", { name: /to watch/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /to replay/ })).toBeVisible();
   await page.getByRole("slider").focus();
   await page.keyboard.press("Space");
   await expect(page.getByRole("button", { name: /to stop/ })).toBeVisible();

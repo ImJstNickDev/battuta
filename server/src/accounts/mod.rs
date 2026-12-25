@@ -211,8 +211,8 @@ async fn login(
         static ONCE: Once = Once::new();
         ONCE.call_once(|| {
             tracing::warn!(
-                "tries to sign in are slowed down for an address of a private network. If people \
-                 come from the internet, the proxy hides where from, and they all share one limit: \
+                "sign-in attempts from a private address are being slowed down. If they come from \
+                 the internet, the proxy hides their real addresses and they all share one limit: \
                  see \"Visitors over IPv6\" in docs/install.md"
             );
         });
@@ -448,7 +448,7 @@ fn erase(change: &Transaction<'_>, signed: &Signed, changed_at: i64) -> rusqlite
 /// `battuta reset-link <name>`
 pub fn reset_link(config: &Config, name: &str) -> Result<String, String> {
     if name.is_empty() {
-        return Err("say whose password it is: battuta reset-link <name>".into());
+        return Err("missing name: battuta reset-link <name>".into());
     }
     let failed = |error: rusqlite::Error| error.to_string();
     let mut connection = db::beside(&config.data).map_err(|error| error.to_string())?;
@@ -463,7 +463,7 @@ pub fn reset_link(config: &Config, name: &str) -> Result<String, String> {
         )
         .optional()
         .map_err(failed)?
-        .ok_or_else(|| format!("nobody is called \"{name}\" here"))?;
+        .ok_or_else(|| format!("no account is called \"{name}\""))?;
     let secret = tokens::create_reset(&change, user, None).map_err(failed)?;
     audit(&change, "$ battuta reset-link", "reset_link", &shown).map_err(failed)?;
     change.commit().map_err(failed)?;
