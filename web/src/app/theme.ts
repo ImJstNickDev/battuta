@@ -1,24 +1,19 @@
+import { keep, root } from "../look/colours";
 import type { Settings } from "../model";
 
-const KEY = "theme";
-
-/** Light or dark, and how much moves, as the person has chosen. */
-export function paint({ theme, motion }: Pick<Settings, "theme" | "motion">): void {
-  const root = document.documentElement;
+/**
+ * Light or dark, the colours worn, and how much moves, as the person has chosen. The next visit
+ * finds them in the storage: `index.html` puts them on before the first picture.
+ */
+export function paint({
+  theme,
+  motion,
+  colours,
+}: Pick<Settings, "theme" | "motion" | "colours">): void {
   root.style.colorScheme = theme === "auto" ? "" : theme;
   root.dataset["motion"] = motion;
-  try {
-    localStorage.setItem(KEY, root.style.colorScheme);
-  } catch {
-    // Without storage the next visit begins with the colours of the system.
-  }
-}
-
-/** The settings arrive after the first picture: a dark room must not see a white flash. */
-export function paintAgain(): void {
-  try {
-    document.documentElement.style.colorScheme = localStorage.getItem(KEY) ?? "";
-  } catch {
-    // Nothing was kept.
-  }
+  keep("theme", root.style.colorScheme);
+  // Most people wear nothing: they do not need the part that knows how.
+  if (colours !== "plain" || document.adoptedStyleSheets[0])
+    void import("../look/colours/wear").then((part) => part.default(colours));
 }

@@ -1,0 +1,55 @@
+/* The lights of the north, on midnight blue. */
+.battuta {
+  --ink: light-dark(#0a1138, #e6fbf4);
+  --strike: light-dark(#ffffff, #ecf6f6);
+  --on-strike: #0a1138;
+}
+
+/* Ice green. */
+:root,
+.sky {
+  --ground: light-dark(#a2f6c9, #00281b);
+  --later: light-dark(#5cdca0, #004e35);
+  --done: light-dark(#0a1138, #018451);
+  --hand: light-dark(#6fb0c0, #246876);
+}
+
+/* Turquoise. */
+.pink {
+  --ground: light-dark(#48e3db, #00343a);
+  --later: light-dark(#0cc1c1, #00545c);
+  --done: light-dark(#0a1138, #027980);
+  --hand: light-dark(#53a6c2, #317670);
+}
+
+/* Violet. */
+.mint {
+  --ground: light-dark(#cbb1ff, #22064c);
+  --later: light-dark(#b08eee, #47228a);
+  --done: light-dark(#0a1138, #7a48d9);
+  --hand: light-dark(#75a39e, #236a65);
+}
+
+/* Magenta. */
+.lilac {
+  --ground: light-dark(#f390d3, #3f0933);
+  --later: light-dark(#d966bc, #741c62);
+  --done: light-dark(#0a1138, #ba30a2);
+  --hand: light-dark(#78b1ab, #317670);
+}
+
+/* Midnight. */
+.lime {
+  --ground: light-dark(#81a9f6, #050c38);
+  --later: light-dark(#6289e2, #182c77);
+  --done: light-dark(#0a1138, #365fcc);
+  --hand: light-dark(#88cdc6, #236a65);
+}
+
+/* The edge of the light. */
+.sun {
+  --ground: light-dark(#eeea4e, #493e05);
+  --later: light-dark(#dbc400, #605601);
+  --done: light-dark(#0a1138, #897501);
+  --hand: light-dark(#7bc0b9, #216970);
+}

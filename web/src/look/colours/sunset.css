@@ -1,0 +1,57 @@
+/* One evening, in the order of the path: it ends in the first blue of the night. */
+.battuta {
+  --ink: light-dark(#25102f, #ffe9dc);
+  --strike: light-dark(#ffffff, #fdeee6);
+  --on-strike: #25102f;
+}
+
+/* Apricot. */
+:root,
+.sky {
+  --ground: light-dark(#ffc689, #623b1c);
+  --later: light-dark(#ef9e4f, #894f24);
+  --done: light-dark(#25102f, #b25e21);
+  --hand: light-dark(#6fb0c0, #2b6d7c);
+}
+
+/* Coral. */
+.pink {
+  --ground: light-dark(#fb9f72, #361413);
+  --later: light-dark(#e77e47, #6c302c);
+  --done: light-dark(#25102f, #b65317);
+  --hand: light-dark(#88cada, #246876);
+  --on-done: light-dark(#ffe5d8, #ffffff);
+}
+
+/* Rose. */
+.mint {
+  --ground: light-dark(#f898b6, #4c0927);
+  --later: light-dark(#e27198, #801f47);
+  --done: light-dark(#25102f, #bd3c6f);
+  --hand: light-dark(#82c3d3, #327382);
+  --on-done: light-dark(#ffe3ea, #ffffff);
+}
+
+/* Mauve. */
+.lilac {
+  --ground: light-dark(#ce97dd, #350e41);
+  --later: light-dark(#b474c9, #602873);
+  --done: light-dark(#25102f, #924bac);
+  --hand: light-dark(#6ca59f, #306964);
+}
+
+/* Night. */
+.lime {
+  --ground: light-dark(#98acfc, #0e0b39);
+  --later: light-dark(#7a8de5, #2c2c73);
+  --done: light-dark(#25102f, #595dbe);
+  --hand: light-dark(#75a39e, #236a65);
+}
+
+/* The last light. */
+.sun {
+  --ground: light-dark(#ffc92d, #543500);
+  --later: light-dark(#e8a200, #744800);
+  --done: light-dark(#25102f, #a56700);
+  --hand: light-dark(#7bc0b9, #216a6a);
+}

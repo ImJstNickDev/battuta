@@ -1,0 +1,56 @@
+/* A bay, from the water near the beach to the deep. */
+.battuta {
+  --ink: light-dark(#04202c, #e2f3f0);
+  --strike: light-dark(#ffffff, #edf5f3);
+  --on-strike: #04202c;
+}
+
+/* Shallow water. */
+:root,
+.sky {
+  --ground: light-dark(#87dfdf, #01323a);
+  --later: light-dark(#51bfc5, #09525f);
+  --done: light-dark(#04202c, #1b7589);
+  --hand: light-dark(#63a7a0, #317670);
+}
+
+/* Foam. */
+.pink {
+  --ground: light-dark(#cbebe4, #264341);
+  --later: light-dark(#97d0c7, #32605f);
+  --done: light-dark(#04202c, #3b7a7e);
+  --hand: light-dark(#69aaba, #327382);
+}
+
+/* Lagoon. */
+.mint {
+  --ground: light-dark(#56c2e5, #001e39);
+  --later: light-dark(#29a3cf, #093f6a);
+  --done: light-dark(#04202c, #1d68a5);
+  --hand: light-dark(#7ba9a4, #236a65);
+}
+
+/* Seaweed. */
+.lilac {
+  --ground: light-dark(#a3c577, #1b2f17);
+  --later: light-dark(#7fa754, #34512a);
+  --done: light-dark(#04202c, #52783f);
+  --hand: light-dark(#69aaba, #246876);
+  --on-done: light-dark(#e1f2cf, #ffffff);
+}
+
+/* Wet sand. */
+.lime {
+  --ground: light-dark(#e9caa0, #463322);
+  --later: light-dark(#cfa877, #694c33);
+  --done: light-dark(#04202c, #906641);
+  --hand: light-dark(#6fb0c0, #327382);
+}
+
+/* The light on the water. */
+.sun {
+  --ground: light-dark(#f9d95e, #543902);
+  --later: light-dark(#e2b42c, #704e00);
+  --done: light-dark(#04202c, #9c6c0d);
+  --hand: light-dark(#7bc0b9, #216a6a);
+}

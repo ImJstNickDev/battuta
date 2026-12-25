@@ -24,6 +24,15 @@ Two questions decide every change: **is it clearer? is it more of a game?** A ch
 - Light and dark are both designed: every token has two values in `theme.css`.
 - Text has a contrast of 4.5 at least, the text to type 7.
 
+### Sets of colours
+
+The shop sells other values for the same tokens, one file for each set in `web/src/look/colours/`; `plain.css` is what everybody has. A set is a place, taken from a picture of something real, and every token keeps its meaning: white stays white, you stay petrol, the end of a stop stays yellow. Nothing in it is red, in the dark either: a poppy is orange, a grapefruit pink.
+
+- Use the tokens, never a colour of your own: a page that does is right in all the sets. A colour between two of them is a `color-mix`.
+- `colours.test.ts` checks every set, light and dark: what has to be read, what has to be told apart, what must not be red, and the five grounds for people who do not see red or green.
+- `/look/colours`, during development, shows them all on small pages.
+- To show a set that is not worn, put `{@attach inColours("colours.frost")}` around a `.battuta` with its ground.
+
 ## Shapes
 
 - One shape: a parallelogram that leans by 5 parts every 12, as the rows of a keyboard are shifted (`--lean`, 22.62 degrees). It is always flat: no outlines, shadows, gradients, rounded corners, textures.

@@ -121,7 +121,7 @@
     <div class="ball"><Ball x={90} y={0} points={62} grown unit="points" /></div>
   </div>
   <Way share={0.6} />
-  <p><a href="/look/hands">The hands, on every keyboard</a></p>
+  <p><a href="/look/hands">The hands, on every keyboard</a>, <a href="/look/colours">every set of colours</a></p>
 
   <Rows label="Nobody" items={[]} key={() => 0} none="Nobody has joined yet." row={nobody} />
   <Rows label="People" items={people} key={({ id }) => id} mine={({ id }) => id === 3}>

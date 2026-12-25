@@ -1,0 +1,56 @@
+/* Sticks of chalk, and the blackboard that is behind you. */
+.battuta {
+  --ink: light-dark(#1b2d28, #ebefe6);
+  --strike: light-dark(#ffffff, #f1f1ea);
+  --on-strike: #1b2d28;
+}
+
+/* Blue. */
+:root,
+.sky {
+  --ground: light-dark(#afcfdd, #27383f);
+  --later: light-dark(#89b0c3, #3b545f);
+  --done: light-dark(#1b2d28, #4d7589);
+  --hand: light-dark(#75a39e, #317670);
+}
+
+/* Rose. */
+.pink {
+  --ground: light-dark(#ddb1b2, #3a2829);
+  --later: light-dark(#c48e91, #5d4042);
+  --done: light-dark(#1b2d28, #935e61);
+  --hand: light-dark(#72a8b6, #2f757c);
+  --on-done: light-dark(#fce5e5, #ffffff);
+}
+
+/* Sage. */
+.mint {
+  --ground: light-dark(#c2d7ba, #313e33);
+  --later: light-dark(#9fb996, #475a49);
+  --done: light-dark(#1b2d28, #5d7a62);
+  --hand: light-dark(#6ca2b0, #327382);
+}
+
+/* Violet. */
+.lilac {
+  --ground: light-dark(#beb1d2, #292335);
+  --later: light-dark(#a192b8, #463d57);
+  --done: light-dark(#1b2d28, #70618d);
+  --hand: light-dark(#81afaa, #2a706b);
+}
+
+/* Straw. */
+.lime {
+  --ground: light-dark(#f0e4bf, #4d4430);
+  --later: light-dark(#d4c292, #655b41);
+  --done: light-dark(#1b2d28, #81714d);
+  --hand: light-dark(#6fb0c0, #327382);
+}
+
+/* Yellow. */
+.sun {
+  --ground: light-dark(#fccf7a, #4f3815);
+  --later: light-dark(#e0ac56, #6e4e20);
+  --done: light-dark(#1b2d28, #996d31);
+  --hand: light-dark(#7abfc0, #246876);
+}

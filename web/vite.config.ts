@@ -9,6 +9,10 @@ export default defineConfig({
   plugins: [
     svelte({ compilerOptions: { runes: true } }),
     paraglideVitePlugin({ project: "./project.inlang" }),
+    {
+      name: "no-indents",
+      transformIndexHtml: { order: "post", handler: (page) => page.replaceAll(/\n\s+/gu, "\n") },
+    },
   ],
   build: {
     // The oldest browsers we support, all from 2024.

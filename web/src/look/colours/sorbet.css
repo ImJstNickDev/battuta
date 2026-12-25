@@ -1,0 +1,55 @@
+/* Five tubs behind a cold glass, on a stain of blackberry. */
+.battuta {
+  --ink: light-dark(#371228, #ffe9ee);
+  --strike: light-dark(#ffffff, #fcecee);
+  --on-strike: #371228;
+}
+
+/* Strawberry. */
+:root,
+.sky {
+  --ground: light-dark(#febdce, #5a2234);
+  --later: light-dark(#f293aa, #87354e);
+  --done: light-dark(#371228, #b8436c);
+  --hand: light-dark(#76b7c6, #327382);
+}
+
+/* Mint. */
+.pink {
+  --ground: light-dark(#bef1d8, #1f4c3f);
+  --later: light-dark(#7fd8b1, #256753);
+  --done: light-dark(#371228, #2f8166);
+  --hand: light-dark(#6fb0c0, #327382);
+}
+
+/* Blueberry. */
+.mint {
+  --ground: light-dark(#bbc3f8, #262451);
+  --later: light-dark(#9aa2ee, #424181);
+  --done: light-dark(#371228, #6263bf);
+  --hand: light-dark(#75a39e, #236a65);
+}
+
+/* Peach. */
+.lilac {
+  --ground: light-dark(#ffc9a0, #59311f);
+  --later: light-dark(#f1a268, #82482b);
+  --done: light-dark(#371228, #aa5c35);
+  --hand: light-dark(#6fb0c0, #2b6d7c);
+}
+
+/* Pistachio. */
+.lime {
+  --ground: light-dark(#e1efb2, #414c27);
+  --later: light-dark(#bcd477, #52632d);
+  --done: light-dark(#371228, #627c38);
+  --hand: light-dark(#7bc0b9, #327382);
+}
+
+/* Vanilla. */
+.sun {
+  --ground: light-dark(#fbde83, #593a00);
+  --later: light-dark(#e7b844, #775000);
+  --done: light-dark(#371228, #9e6b11);
+  --hand: light-dark(#7bc0b9, #216970);
+}

@@ -1,0 +1,58 @@
+/* What is below the trees after the rain. */
+.battuta {
+  --ink: light-dark(#16200f, #eceadb);
+  --strike: light-dark(#ffffff, #f2f0e4);
+  --on-strike: #16200f;
+}
+
+/* Fern. */
+:root,
+.sky {
+  --ground: light-dark(#88cfa3, #062918);
+  --later: light-dark(#64b283, #18492e);
+  --done: light-dark(#16200f, #33764c);
+  --hand: light-dark(#6fb0c0, #236a65);
+  --on-done: light-dark(#d3f5de, #ffffff);
+}
+
+/* Bark. */
+.pink {
+  --ground: light-dark(#caa289, #3b1907);
+  --later: light-dark(#b38469, #5b321c);
+  --done: light-dark(#16200f, #905d47);
+  --hand: light-dark(#88cada, #236a65);
+  --on-done: light-dark(#fce7d9, #ffffff);
+}
+
+/* Moss. */
+.mint {
+  --ground: light-dark(#c5ce70, #34390c);
+  --later: light-dark(#a4af4a, #4d5617);
+  --done: light-dark(#16200f, #68752a);
+  --hand: light-dark(#7abec6, #246876);
+  --on-done: light-dark(#eaf0ca, #ffffff);
+}
+
+/* Bilberry. */
+.lilac {
+  --ground: light-dark(#a2a7e2, #1b173a);
+  --later: light-dark(#8787ca, #383368);
+  --done: light-dark(#16200f, #635ea8);
+  --hand: light-dark(#99c9c4, #236a65);
+}
+
+/* Mushroom. */
+.lime {
+  --ground: light-dark(#e8d8c4, #4b4036);
+  --later: light-dark(#d0b59a, #665749);
+  --done: light-dark(#16200f, #836d59);
+  --hand: light-dark(#6ca2b0, #327382);
+}
+
+/* The light between the leaves. */
+.sun {
+  --ground: light-dark(#efd044, #553d00);
+  --later: light-dark(#d6ab1b, #735201);
+  --done: light-dark(#16200f, #9b6d0b);
+  --hand: light-dark(#7bc0b9, #216970);
+}

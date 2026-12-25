@@ -6,6 +6,15 @@
     <meta name="color-scheme" content="light dark" />
     <title>Battuta</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" />
+    <script>
+      try {
+        const { theme, ground = "", colours } = localStorage;
+        document.documentElement.style.colorScheme = theme;
+        document.documentElement.className = ground;
+        if (colours) (document.adoptedStyleSheets = [new CSSStyleSheet()])[0].replaceSync(colours);
+      } catch {}
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>

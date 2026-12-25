@@ -1,0 +1,55 @@
+/* A window in January. */
+.battuta {
+  --ink: light-dark(#0c1b33, #eaf2fb);
+  --strike: light-dark(#ffffff, #eef3f8);
+  --on-strike: #0c1b33;
+}
+
+/* Ice. */
+:root,
+.sky {
+  --ground: light-dark(#d1ecf4, #1e3f4c);
+  --later: light-dark(#9dcde0, #325b6d);
+  --done: light-dark(#0c1b33, #437792);
+  --hand: light-dark(#69ada6, #317670);
+}
+
+/* The violet of the early morning. */
+.pink {
+  --ground: light-dark(#e1cee7, #362b3d);
+  --later: light-dark(#c5abd0, #564561);
+  --done: light-dark(#0c1b33, #7e648e);
+  --hand: light-dark(#75a39e, #317670);
+}
+
+/* The sky behind it. */
+.mint {
+  --ground: light-dark(#7db7e0, #061935);
+  --later: light-dark(#5a98cb, #1b3a65);
+  --done: light-dark(#0c1b33, #3866a7);
+  --hand: light-dark(#6ca59f, #236a65);
+}
+
+/* The shadow on the snow. */
+.lilac {
+  --ground: light-dark(#c3c1f0, #231e41);
+  --later: light-dark(#a4a0dc, #413a6d);
+  --done: light-dark(#0c1b33, #6960a7);
+  --hand: light-dark(#75a39e, #236a65);
+}
+
+/* Rime. */
+.lime {
+  --ground: light-dark(#adc7ca, #3b4649);
+  --later: light-dark(#86a9b0, #4b5c61);
+  --done: light-dark(#0c1b33, #5d747d);
+  --hand: light-dark(#85bbc9, #327382);
+}
+
+/* A low sun. */
+.sun {
+  --ground: light-dark(#f3e096, #4c3c19);
+  --later: light-dark(#dcbc63, #69511e);
+  --done: light-dark(#0c1b33, #917030);
+  --hand: light-dark(#7bc0b9, #246876);
+}

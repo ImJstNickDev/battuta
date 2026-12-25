@@ -1,0 +1,57 @@
+/* A field in May. */
+.battuta {
+  --ink: light-dark(#13260f, #f3f3de);
+  --strike: light-dark(#ffffff, #f5f5e8);
+  --on-strike: #13260f;
+}
+
+/* Grass. */
+:root,
+.sky {
+  --ground: light-dark(#99e274, #14390b);
+  --later: light-dark(#75c259, #28591b);
+  --done: light-dark(#13260f, #3c8136);
+  --hand: light-dark(#7abfc0, #246876);
+  --on-done: light-dark(#ddf3d2, #ffffff);
+}
+
+/* Poppy, an orange one: red is for mistakes. */
+.pink {
+  --ground: light-dark(#fe9f49, #391c03);
+  --later: light-dark(#e78022, #794313);
+  --done: light-dark(#13260f, #b45f14);
+  --hand: light-dark(#88cada, #216a6a);
+  --on-done: light-dark(#feebd6, #ffffff);
+}
+
+/* Cornflower. */
+.mint {
+  --ground: light-dark(#8fb4f8, #0a1d4c);
+  --later: light-dark(#6c96e4, #203d81);
+  --done: light-dark(#13260f, #3e6ac5);
+  --hand: light-dark(#75a39e, #236a65);
+}
+
+/* Clover. */
+.lilac {
+  --ground: light-dark(#e99dd6, #44183c);
+  --later: light-dark(#d279bd, #6e2e63);
+  --done: light-dark(#13260f, #a44a94);
+  --hand: light-dark(#75b9b3, #317670);
+}
+
+/* Daisy. */
+.lime {
+  --ground: light-dark(#f2e6a4, #3f3b21);
+  --later: light-dark(#dac469, #60562a);
+  --done: light-dark(#13260f, #827331);
+  --hand: light-dark(#7bc0b9, #327382);
+}
+
+/* Buttercup. */
+.sun {
+  --ground: light-dark(#ffcf2c, #5a3a00);
+  --later: light-dark(#e6a900, #784f00);
+  --done: light-dark(#13260f, #a16900);
+  --hand: light-dark(#7bc0b9, #216970);
+}

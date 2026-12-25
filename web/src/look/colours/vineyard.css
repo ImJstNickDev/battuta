@@ -1,0 +1,58 @@
+/* The rows in October, and the cellar. */
+.battuta {
+  --ink: light-dark(#2a0f1a, #f6e8d8);
+  --strike: light-dark(#ffffff, #f8ede1);
+  --on-strike: #2a0f1a;
+}
+
+/* Rust. */
+:root,
+.sky {
+  --ground: light-dark(#f09561, #35190d);
+  --later: light-dark(#d2713e, #6d320f);
+  --done: light-dark(#2a0f1a, #af5629);
+  --hand: light-dark(#7cbdcd, #216a6a);
+  --on-done: light-dark(#ffe5d8, #ffffff);
+}
+
+/* Must. */
+.pink {
+  --ground: light-dark(#e19ebc, #451626);
+  --later: light-dark(#ca789f, #732b45);
+  --done: light-dark(#2a0f1a, #af4971);
+  --hand: light-dark(#7cbdcd, #2f757c);
+  --on-done: light-dark(#fcdfeb, #ffffff);
+}
+
+/* Ochre. */
+.mint {
+  --ground: light-dark(#f8bf60, #4c3517);
+  --later: light-dark(#de9b35, #724e1f);
+  --done: light-dark(#2a0f1a, #a1671f);
+  --hand: light-dark(#7abec6, #246876);
+}
+
+/* Plum. */
+.lilac {
+  --ground: light-dark(#be9dd8, #270f2e);
+  --later: light-dark(#a37dc0, #50295b);
+  --done: light-dark(#2a0f1a, #854f98);
+  --hand: light-dark(#6ca59f, #236a65);
+}
+
+/* Olive. */
+.lime {
+  --ground: light-dark(#bcc487, #2b300c);
+  --later: light-dark(#9da560, #4d5217);
+  --done: light-dark(#2a0f1a, #6d7329);
+  --hand: light-dark(#63a4b3, #216970);
+  --on-done: light-dark(#eaefd0, #ffffff);
+}
+
+/* A dry leaf. */
+.sun {
+  --ground: light-dark(#fedd4d, #553c00);
+  --later: light-dark(#e7b715, #735100);
+  --done: light-dark(#2a0f1a, #9d6c07);
+  --hand: light-dark(#7bc0b9, #216970);
+}

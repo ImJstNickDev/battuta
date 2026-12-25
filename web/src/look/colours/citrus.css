@@ -1,0 +1,58 @@
+/* Fruit cut in half, in the sun. In the dark, fruit on a tree. */
+.battuta {
+  --ink: light-dark(#1c2606, #fbf3d9);
+  --strike: light-dark(#ffffff, #fbf4e2);
+  --on-strike: #1c2606;
+}
+
+/* Orange. */
+:root,
+.sky {
+  --ground: light-dark(#ff9407, #381400);
+  --later: light-dark(#e17201, #7b3505);
+  --done: light-dark(#1c2606, #bb550e);
+  --hand: light-dark(#7bc0b9, #216a6a);
+  --on-done: light-dark(#fee3bf, #ffffff);
+}
+
+/* Grapefruit. */
+.pink {
+  --ground: light-dark(#ffacc3, #350b1d);
+  --later: light-dark(#ef799d, #792247);
+  --done: light-dark(#1c2606, #ba3a71);
+  --hand: light-dark(#8dd0e2, #246876);
+  --on-done: light-dark(#fee3ea, #ffffff);
+}
+
+/* Lime. */
+.mint {
+  --ground: light-dark(#7cd759, #202918);
+  --later: light-dark(#57b741, #375321);
+  --done: light-dark(#1c2606, #468019);
+  --hand: light-dark(#7abfc0, #246876);
+  --on-done: light-dark(#dbf4d3, #ffffff);
+}
+
+/* Mandarin. */
+.lilac {
+  --ground: light-dark(#ffca89, #472800);
+  --later: light-dark(#f0a14a, #7a4800);
+  --done: light-dark(#1c2606, #ad6306);
+  --hand: light-dark(#76b7c6, #216a6a);
+}
+
+/* Lemon. */
+.lime {
+  --ground: light-dark(#eeea6e, #403a00);
+  --later: light-dark(#d6c63a, #645900);
+  --done: light-dark(#1c2606, #807701);
+  --hand: light-dark(#7bc0b9, #216970);
+}
+
+/* Peel. */
+.sun {
+  --ground: light-dark(#ffd60c, #5c4000);
+  --later: light-dark(#e5b003, #785601);
+  --done: light-dark(#1c2606, #9e6b01);
+  --hand: light-dark(#7bc0b9, #246876);
+}

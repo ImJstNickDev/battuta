@@ -23,7 +23,10 @@
   const target = $derived(admitted(here().path, app.info));
 
   $effect(follow);
-  $effect(() => paint(app.settings));
+  $effect(() => {
+    // Before that nobody knows, and the window looks as in the last visit.
+    if (app.ready) paint(app.settings);
+  });
   $effect(() => void Object.assign(worn, looksOf(app.settings)));
   $effect(() => {
     app.open().catch((error: unknown) => {
@@ -109,8 +112,9 @@
 {/snippet}
 
 {#if !shown}
-  <!-- Most of the times nobody sees it: it waits for a fifth of a second. -->
-  <div class="battuta sky wait" aria-busy="true">
+  <!-- Most of the times nobody sees it: it waits for a fifth of a second, on the
+       ground of the last visit. -->
+  <div class="battuta wait" aria-busy="true">
     <Header waiting />
     <p class="unseen">{m.app_wait()}</p>
   </div>
