@@ -116,7 +116,7 @@
   <Climb
     title={m.start_phone()}
     lead={m.start_phone_more({ host: location.host })}
-    steps={[{ name: "" }, { name: nameIn(app.course?.units[0]?.names) }]}
+    steps={[{ name: "" }, ...(app.course?.units.slice(0, 4) ?? []).map(({ names }) => ({ name: nameIn(names) }))]}
     here={0}
     answer={m.start_phone_answer()}
     label={m.start_phone_go()}

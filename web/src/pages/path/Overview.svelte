@@ -7,7 +7,7 @@
   import { m } from "../../paraglide/messages";
   import { getLocale } from "../../paraglide/runtime";
   import { app } from "../../state/app.svelte";
-  import { hands } from "./hands.svelte";
+  import { keyboard } from "../../look/keyboard.svelte";
   import { named } from "./items";
   import Known from "./Known.svelte";
   import { familiesOf } from "./place";
@@ -42,7 +42,7 @@
         <li>
           <div class="name">
             <h2>{named(section.names)}</h2>
-            {#if now && hands.typing}<TextButton label={m.path_known()} onpress={() => (known = !known)} />{/if}
+            {#if now && keyboard.here}<TextButton label={m.path_known()} onpress={() => (known = !known)} />{/if}
             {#if hard}<TextButton label={m.path_hard_open()} about={named(section.names)} href="/type/{hard.place}" />{/if}
           </div>
           <ol class="units">
@@ -160,7 +160,7 @@
     /* As tall as the others, so that they form columns. The corners lean out on the left. */
     .units {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(6.6rem, 1fr));
       align-items: stretch;
       margin-left: 1.5rem;
     }

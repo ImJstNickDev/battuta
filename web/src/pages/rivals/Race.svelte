@@ -11,7 +11,7 @@
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import { soundEnd, soundOver } from "../../state/sounds";
-  import { hands } from "../path/hands.svelte";
+  import { keyboard } from "../../look/keyboard.svelte";
   import Flight, { type Climber } from "./Flight.svelte";
   import Gate from "./Gate.svelte";
   import Listed from "./Listed.svelte";
@@ -74,7 +74,9 @@
     // Who is slow keeps what they have typed: the text ends first, and then its page.
     if (race.state === "over") return mine && !mine.place && !typed && at > 0 ? "typing" : "over";
     if (!mine) return "watching";
-    return typed || mine.place ? "arrived" : "typing";
+    if (typed || mine.place) return "arrived";
+    // A phone watches. The first key of a real keyboard brings the text.
+    return keyboard.here ? "typing" : "watching";
   });
 
   /** Why there is no way back into the room. Nobody loses the text under their hands for it, or a result. */
@@ -227,7 +229,7 @@
             {:else}{m.rivals_room_more({ free: MOST - runners.length })}{/if}
           </p>
           <Spoken language={race.language} />
-          {#if !hands.typing}<p>{m.rivals_touch()}</p>{/if}
+          {#if !keyboard.here}<p>{m.path_touch()}</p>{/if}
         </div>
         {@render track()}
         <div class="door">
@@ -270,9 +272,9 @@
     <Page
       ground="pink"
       here="rivals"
-      title={now === "watching" ? m.rivals_race_late() : title}
+      title={!mine ? m.rivals_race_late() : now === "arrived" ? title : m.rivals_race()}
       name={m.rivals_race()}
-      lead={now === "watching" ? m.rivals_race_late_more() : lead}
+      lead={!mine ? m.rivals_race_late_more() : now === "arrived" ? lead : m.path_touch()}
     >
       <p role="status">
         {#if live?.lost && !mine?.place && now === "arrived"}{m.rivals_race_kept()}

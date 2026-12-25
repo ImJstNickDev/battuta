@@ -11,7 +11,7 @@
   import SpaceBar from "../../look/SpaceBar.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
-  import { hands } from "./hands.svelte";
+  import { keyboard } from "../../look/keyboard.svelte";
   import { named, rowOf, spotOf, type Prize } from "./items";
   import Scene from "./Scene.svelte";
   import ViewWord from "./ViewWord.svelte";
@@ -104,7 +104,7 @@
     </nav>
     <TextButton label={branch ? m.path_branches() : m.path_whole()} href={branch ? "/branches" : "/path"} />
     {#if first}<TextButton label={m.path_first_test()} href="/start" />
-    {:else if today && hands.typing}<TextButton label={m.path_known()} onpress={() => (known = !known)} />{/if}
+    {:else if today && keyboard.here}<TextButton label={m.path_known()} onpress={() => (known = !known)} />{/if}
     {#if branch && unit.source?.startsWith("digits:")}
       <TextButton label={onPad ? m.path_with_row() : m.path_with_pad()} onpress={changeDigits} />
     {/if}
@@ -117,7 +117,7 @@
     {/await}
   {/if}
   {#if !today}
-    <div class="back"><SpaceBar alone label={hands.typing ? m.path_back() : m.path_back_touch()} onpress={() => go("/")} /></div>
+    <div class="back"><SpaceBar alone label={keyboard.here ? m.path_back() : m.path_back_touch()} onpress={() => go("/")} /></div>
   {:else}
     {#if branch}
       {#await import("./Followed.svelte") then { default: Followed }}<Followed course={path.course} />{/await}
@@ -150,14 +150,15 @@
   }
 
   nav span:first-child {
+    text-wrap: balance;
     margin-right: 0.4em;
   }
 
   nav :is(a, .none) {
     display: grid;
     place-content: center;
-    width: 1.6em;
-    height: 1.4em;
+    width: max(1.6em, var(--finger));
+    height: max(1.4em, var(--finger));
     color: inherit;
   }
 

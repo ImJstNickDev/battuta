@@ -27,7 +27,6 @@
   "ranks_free": "Premi spazio per un test",
   "ranks_login": "Entra",
   "ranks_offline": "Il server non risponde. Riprova più tardi.",
-  "ranks_touch": "Per le prove apri Battuta su un computer.",
   "ranks_waiting": "La tua ultima prova non è ancora arrivata al server. Battuta riprova da sola fino alle {time}.",
   "ranks_path": "Premi spazio per tornare al percorso",
   "ranks_failed": "Il testo non è arrivato",

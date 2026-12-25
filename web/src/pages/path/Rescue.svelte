@@ -7,7 +7,7 @@
   import TextButton from "../../look/TextButton.svelte";
   import Upright from "../../look/Upright.svelte";
   import { m } from "../../paraglide/messages";
-  import { hands } from "./hands.svelte";
+  import { keyboard } from "../../look/keyboard.svelte";
   import { lasting, weekday } from "./items";
 
   interface Props {
@@ -36,7 +36,7 @@
             <h2 style:--letters={time.length}><Upright text={time} /></h2>
             <p><Upright text={m.path_repair_task()} /></p>
             <span></span>
-            {#if hands.typing}
+            {#if keyboard.here}
               <SpaceBar label={m.path_start()} onpress={() => go(`/type/repair:${repair.day}`)} />
             {:else}<p><Upright text={m.path_touch()} /></p>{/if}
           </div>

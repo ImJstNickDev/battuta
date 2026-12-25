@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from "../paraglide/messages";
+  import { keyboard } from "./keyboard.svelte";
   import Upright from "./Upright.svelte";
 
   interface Props {
@@ -28,6 +30,12 @@
   const BUSY = "button, input:not([type=radio]:checked), textarea, select, summary, a";
   /** Enter too: many people press it without reading. */
   const KEYS = new Set([" ", "Enter"]);
+  /** A phone has no space bar to press, and its Enter may have another name. */
+  const said = $derived(
+    keyboard.here
+      ? label
+      : label.replace(m.app_press(), m.app_tap()).replace(m.app_press_enter(), m.app_tap()),
+  );
   /** The page has come, or a letter was typed before it listened. */
   let last = performance.now();
   let button: HTMLButtonElement;
@@ -66,7 +74,7 @@
   class:alone
   aria-disabled={busy || undefined}
   {onclick}
-><span><Upright text={label} /></span></button>
+><span><Upright text={said} /></span></button>
 
 <style>
   button {

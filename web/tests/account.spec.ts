@@ -458,3 +458,17 @@ test("the account: the others are signed out, the password changes, and all of i
   });
   expect(again.status).toBe(401);
 });
+
+test.describe("on a phone", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("a finger signs in, and no key is named", async ({ page, installation }) => {
+    await installation.own();
+    await lookAround(page);
+    await page.goto(`${installation.address}/login`);
+    await name(page).fill("Olga");
+    await password(page).fill(PASSWORD);
+    await page.getByRole("button", { name: "Tap to sign in" }).tap();
+    await signedIn(page, "Olga");
+  });
+});

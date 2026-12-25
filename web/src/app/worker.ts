@@ -70,6 +70,7 @@ export async function serve(): Promise<void> {
   // Listening does not start by itself when it begins after the page has loaded.
   serviceWorker.startMessages();
   tell();
+  installed();
 
   // Browsers look for a newer worker when a page opens: some stay open for days.
   let looked = Date.now();
@@ -78,6 +79,19 @@ export async function serve(): Promise<void> {
     looked = Date.now();
     registration.update().catch(() => {});
   });
+}
+
+/**
+ * An app on the screen of a phone must open everywhere, on a train too: it takes every part the
+ * first time. Not `appinstalled`, which Safari does not have. After that the settings decide.
+ */
+function installed(): void {
+  const key = "battuta:installed";
+  if (!matchMedia("(display-mode: standalone)").matches || localStorage.getItem(key)) return;
+  keep(true)
+    // Whoever lost the network half way gets the rest the next time.
+    .then(({ missing }) => missing > 0 || localStorage.setItem(key, "1"))
+    .catch(console.error);
 }
 
 /** The security policy lets only this one through, in the browsers that know trusted types. */

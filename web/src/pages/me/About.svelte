@@ -5,7 +5,7 @@
   import SpaceBar from "../../look/SpaceBar.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
-  import { hands } from "../path/hands.svelte";
+  import { keyboard } from "../../look/keyboard.svelte";
   import Board from "./about/Board.svelte";
   import Fingers from "./about/Fingers.svelte";
   import { handsIn } from "./fingers";
@@ -75,7 +75,7 @@
       {#if someErased}<p>{m.me_erased()}</p>{/if}
       <Runs {runs} {course} erased={app.erased} />
     {/if}
-  {:else if head && hands.typing}
+  {:else if head && keyboard.here}
     <div><SpaceBar alone label={m.me_path_go()} onpress={() => go("/")} /></div>
   {/if}
   {#if rests}
@@ -106,11 +106,14 @@
   ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem 1.75rem;
+    gap: 0 1.75rem;
   }
 
   a {
     display: inline-block;
+    align-content: center;
+    min-width: var(--finger);
+    min-height: var(--finger);
     padding: 0.25rem 0;
   }
 

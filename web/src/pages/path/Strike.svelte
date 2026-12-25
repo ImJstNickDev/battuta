@@ -4,7 +4,7 @@
   import Stars from "../../look/Stars.svelte";
   import Upright from "../../look/Upright.svelte";
   import { m } from "../../paraglide/messages";
-  import { hands } from "./hands.svelte";
+  import { keyboard } from "../../look/keyboard.svelte";
   import type { Item } from "./items";
 
   const { item }: { item: Item } = $props();
@@ -21,7 +21,7 @@
   <div class="prizes">
     {#if item.stars !== undefined}<Stars won={item.stars} label={item.stars > 0 ? m.path_stars({ won: item.stars }) : m.path_to_win()} />{/if}
   </div>
-  {#if hands.typing}
+  {#if keyboard.here}
     <SpaceBar label={item.begun ? m.lesson_continue() : m.path_start()} onpress={() => item.place && go(`/type/${item.place}`)} />
   {:else}
     <p class="touch"><Upright text={m.path_touch()} /></p>

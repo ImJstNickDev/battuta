@@ -22,6 +22,9 @@
   .link {
     position: relative;
     display: inline-block;
+    align-content: center;
+    min-width: var(--finger);
+    min-height: var(--finger);
     padding: 0.25rem 0;
     line-height: 1.2;
   }

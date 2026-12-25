@@ -6,7 +6,7 @@ import type { Item, Slot } from "../../game/types";
 import type { Run, Settings } from "../../model";
 import { m } from "../../paraglide/messages";
 import { getLocale } from "../../paraglide/runtime";
-import { hands } from "../path/hands.svelte";
+import { keyboard } from "../../look/keyboard.svelte";
 import type { Good, Person } from "./goods";
 import { paceTo } from "./pace";
 
@@ -85,7 +85,7 @@ export function factsOf(
   bought: boolean,
 ): string[] {
   const { wallet, settings, today } = person;
-  if (state === "worn") return [m.shop_is_on(), hands.typing ? m.shop_try() : m.shop_try_touch()];
+  if (state === "worn") return [m.shop_is_on(), keyboard.here ? m.shop_try() : m.shop_try_touch()];
   if (state === "yours") {
     const { balance } = wallet;
     const facts = [

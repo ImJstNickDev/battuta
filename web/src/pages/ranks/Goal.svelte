@@ -2,6 +2,7 @@
   import params from "../../../../shared/params.json";
   import { nameOf } from "../../game/ranks";
   import type { RankState, Standing } from "../../game/types";
+  import { keyboard } from "../../look/keyboard.svelte";
   import SpaceBar from "../../look/SpaceBar.svelte";
   import Upright from "../../look/Upright.svelte";
   import { type Exam, LETTERS_IN_A_WORD } from "../../model";
@@ -39,4 +40,4 @@
 <h2 style:--letters={nameOf(standing).length}><Upright text={nameOf(standing)} /></h2>
 <p><Upright text={told} /></p>
 {#if rank.next}<Tries exams={lately(valid, rank)} tries={rank.next.tries} />{:else}<div></div>{/if}
-<SpaceBar {label} {onpress} />
+{#if keyboard.here}<SpaceBar {label} {onpress} />{:else}<p><Upright text={m.path_touch()} /></p>{/if}

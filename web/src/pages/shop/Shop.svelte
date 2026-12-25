@@ -14,7 +14,7 @@
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import { soundSample } from "../../state/sounds";
-  import { hands } from "../path/hands.svelte";
+  import { keyboard } from "../../look/keyboard.svelte";
   import { factsOf, hintOf } from "./facts";
   import { goodsOf, KINDS, newsOf, shareOf, type Good, type GoodState } from "./goods";
   import Offer from "./Offer.svelte";
@@ -214,7 +214,7 @@
   </ul>
   <p>
     {ABOUT[slot]()}
-    {#if hands.typing && ["ball", "voice", "typeface"].includes(slot)}{m.shop_type()}{/if}
+    {#if keyboard.here && ["ball", "voice", "typeface"].includes(slot)}{m.shop_type()}{/if}
     {#if Object.keys(tried).some((kind) => kind !== slot)}<TextButton label={m.shop_undress()} onpress={undress} />{/if}
   </p>
   {#if !named && (worn.title || worn.plate !== "plain")}<div class="me">{@render me()}</div>{/if}
@@ -317,7 +317,7 @@
   }
 
   .kinds button {
-    min-height: 1.9em;
+    min-height: max(1.9em, var(--finger));
     padding: 0 0.55em;
   }
 

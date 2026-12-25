@@ -190,6 +190,13 @@
     }
   }
 
+  /* More of a long name. */
+  @media (max-width: 480px) {
+    .large {
+      --type: 1.0625rem;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .lane span {
       transition: none;

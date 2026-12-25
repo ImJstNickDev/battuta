@@ -3,6 +3,7 @@
   import "../look/theme.css";
   import { type Component, tick, untrack } from "svelte";
   import { toTitle } from "../look/focus";
+  import { keyboard } from "../look/keyboard.svelte";
   import SpaceBar from "../look/SpaceBar.svelte";
   import Stairs from "../look/Stairs.svelte";
   import { wear } from "../look/typeface";
@@ -37,6 +38,9 @@
   const target = $derived(
     admitted(here().path, app.info, app.whole && isNew(app.runs, app.events), app.gone !== undefined),
   );
+
+  /** What is typed there cannot be typed on the glass of a phone. The first key brings the page. */
+  const mute = $derived(!keyboard.here && /^\/(?:type\/|ranks\/test$)/u.test(here().path));
 
   $effect(follow);
   $effect(() => watch(app.online, app.waiting));
@@ -196,6 +200,8 @@
       {/snippet}
     </Stairs>
   </Page>
+{:else if mute}
+  {@render out(m.app_keyboard(), m.app_keyboard_more(), m.path_name(), m.app_home(), () => go("/"))}
 {:else if !("wrong" in shown)}
   {#key shown}
     <svelte:boundary onerror={onbroken} {failed}>

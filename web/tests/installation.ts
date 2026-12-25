@@ -4,7 +4,13 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type Browser, expect, type Page, test as base } from "@playwright/test";
+import {
+  type Browser,
+  type BrowserContextOptions,
+  expect,
+  type Page,
+  test as base,
+} from "@playwright/test";
 
 /** Playwright builds it before the tests, unless they look at a container. */
 const SERVER = join(import.meta.dirname, "../../target/debug/battuta");
@@ -119,9 +125,14 @@ export class Installation {
 }
 
 /** A browser of their own, where somebody has just signed in. */
-export async function enter(browser: Browser, place: Installation, name: string): Promise<Page> {
+export async function enter(
+  browser: Browser,
+  place: Installation,
+  name: string,
+  device: BrowserContextOptions = {},
+): Promise<Page> {
   const { address } = place;
-  const context = await browser.newContext({ baseURL: address, locale: "en-US" });
+  const context = await browser.newContext({ baseURL: address, locale: "en-US", ...device });
   const answer = await place.ask("/login", { name, password: PASSWORD });
   const [cookie = "", value = ""] = answer.headers.get("set-cookie")?.split(/[=;]/u) ?? [];
   await context.addCookies([{ name: cookie, value, url: address }]);

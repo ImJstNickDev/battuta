@@ -276,6 +276,34 @@ test("a reminder comes only at the hour that somebody chooses", async ({
   await expect.poll(time).toBeNull();
 });
 
+test("the installed app has every page without a network", async ({ page, versions }) => {
+  await page.addInitScript(() => {
+    const ask = globalThis.matchMedia.bind(globalThis);
+    globalThis.matchMedia = (query) =>
+      ask(query === "(display-mode: standalone)" ? "(min-width: 0px)" : query);
+  });
+  await page.goto(versions.address);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const { active } = await navigator.serviceWorker.ready;
+          return new Promise((resolve) => {
+            const { port1, port2 } = new MessageChannel();
+            port1.addEventListener("message", ({ data }) => resolve(data.missing));
+            port1.start();
+            active?.postMessage({ kind: "held" }, [port2]);
+          });
+        }),
+      { timeout: 40_000 },
+    )
+    .toBe(0);
+  versions.down = true;
+  await page.getByRole("link", { name: "Shop" }).click();
+  await expect(title(page)).not.toHaveText("There was an error");
+  await expect(page.locator(".stand")).toBeVisible();
+});
+
 test("every part of the app can be kept at once", async ({ page, versions }) => {
   await page.goto(`${versions.address}/settings/data`);
   await page.getByRole("button", { name: "Download the rest" }).click({ timeout: 15_000 });

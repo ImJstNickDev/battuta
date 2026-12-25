@@ -60,6 +60,12 @@
 </Page>
 
 <style>
+  /* The shortest names have three letters. */
+  p a {
+    display: inline-block;
+    min-width: var(--finger);
+  }
+
   section {
     max-width: 52rem;
   }

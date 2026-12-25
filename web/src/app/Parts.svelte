@@ -63,6 +63,9 @@
   a {
     position: relative;
     display: inline-grid;
+    align-content: center;
+    min-width: var(--finger);
+    min-height: var(--finger);
   }
 
   /* The room of the thick letters: nothing moves when another part opens. */
@@ -82,12 +85,19 @@
   /* You are here: the ball rests on the word, as it does in the name of the app. */
   i {
     position: absolute;
-    bottom: calc(100% - 0.25rem);
+    top: calc(50% - 1.35rem);
     left: calc(50% - 0.375rem);
     width: 0.75rem;
     height: 0.75rem;
     border-radius: 50%;
     background: var(--you);
     pointer-events: none;
+  }
+
+  @media (pointer: coarse) {
+    nav {
+      row-gap: 0;
+      margin-top: 1rem;
+    }
   }
 </style>

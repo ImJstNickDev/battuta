@@ -15,7 +15,7 @@
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import { soundEnd, soundOver } from "../../state/sounds";
-  import { hands } from "../path/hands.svelte";
+  import { keyboard } from "../../look/keyboard.svelte";
   import { reachedAt, seenBy, waiting } from "./duels";
   import { insteadOf } from "../../learn/typable";
   import Flight, { type Climber } from "./Flight.svelte";
@@ -203,8 +203,8 @@
         {/if}
       {/if}
       {#if seen.state === "answer" && (doing === "open" || doing === "again")}
-        {#if hands.typing}<SpaceBar alone label={m.rivals_begin()} onpress={() => (doing = "typing")} />
-        {:else}<p>{m.rivals_touch()}</p>{/if}
+        {#if keyboard.here}<SpaceBar alone label={m.rivals_begin()} onpress={() => (doing = "typing")} />
+        {:else}<p>{m.path_touch()}</p>{/if}
       {:else}
         {#if seen.state === "wait" && !row.to}<Share path="/duel/{code}" />{/if}
         {@render home()}

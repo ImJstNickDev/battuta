@@ -44,8 +44,8 @@ test("cuts a line that is too long after a space, and loses no letter", () => {
   const words = (columns: number) =>
     linesOf(one, cells, columns).map((line) => line.cells.join(""));
   expect(words(40)).toEqual(["il vicino pota ", "la siepe"]);
-  expect(words(9)).toEqual(["il vicino ", "pota ", "la siepe"]);
+  expect(words(9)).toEqual(["il vicino ", "pota la ", "siepe"]);
   // A word longer than the window stays whole.
   expect(words(4)).toEqual(["il ", "vicino ", "pota ", "la ", "siepe"]);
-  expect(linesOf(one, cells, 9).map(({ from }) => from)).toEqual([0, 10, 15]);
+  expect(linesOf(one, cells, 9).map(({ from }) => from)).toEqual([0, 10, 18]);
 });

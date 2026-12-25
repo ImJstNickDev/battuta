@@ -13,7 +13,7 @@
   import { getLocale } from "../../paraglide/runtime";
   import { app } from "../../state/app.svelte";
   import { tests } from "../../state/tests.svelte";
-  import { hands } from "../path/hands.svelte";
+  import { keyboard } from "../../look/keyboard.svelte";
   import Climb from "./Climb.svelte";
   import Goal from "./Goal.svelte";
   import { hourOf, inWords, likely, pastOf, rulesOf, typical, validOf } from "./speeds";
@@ -75,17 +75,16 @@
   {@const name = standing ? nameOf(standing) : m.ranks_test({ number: valid.length + 1 })}
   {#if guest}
     {@render none(m.ranks_guest(), usual ? m.ranks_guest_like({ rank: nameOf(like) }) : m.ranks_guest_more())}
-    {#if hands.typing}<SpaceBar label={m.ranks_free()} onpress={() => go("/type/test:60s")} />{/if}
-  {:else if !hands.typing}
-    {@render none(name, m.ranks_touch())}
-  {:else if !app.online}
+    {#if keyboard.here}<SpaceBar label={m.ranks_free()} onpress={() => go("/type/test:60s")} />{/if}
+  {:else if keyboard.here && !app.online}
     {@render none(name, m.ranks_offline())}
     <SpaceBar label={m.ranks_path()} onpress={() => go("/")} />
   {:else if standing}
     <Goal {rank} {standing} {valid} label={m.ranks_go()} onpress={test} />
   {:else}
     {@render none(name, rulesOf())}
-    <SpaceBar label={m.ranks_go()} onpress={test} />
+    {#if keyboard.here}<SpaceBar label={m.ranks_go()} onpress={test} />
+    {:else}<div></div><p><Upright text={m.path_touch()} /></p>{/if}
   {/if}
 {/snippet}
 

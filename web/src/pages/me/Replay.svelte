@@ -11,7 +11,7 @@
   import { accuracyOf, speedOf } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
-  import { hands } from "../path/hands.svelte";
+  import { keyboard } from "../../look/keyboard.svelte";
   import { placeName } from "./places";
   import { linesOf, type Playback, playbackOf, pressesAt } from "./playback";
   import { agoDay, clockOf, count, speedWords, timeOf } from "./say";
@@ -158,7 +158,7 @@
           <div class="play">
             <SpaceBar
               alone
-              label={(playing ? STOP : PLAY)[hands.typing ? 0 : 1]}
+              label={(playing ? STOP : PLAY)[keyboard.here ? 0 : 1]}
               onpress={turn}
             />
           </div>
@@ -339,7 +339,7 @@
 
     display: block;
     width: 100%;
-    height: 2.25rem;
+    height: max(2.25rem, var(--finger));
     margin: 0.25rem 0;
     appearance: none;
     background: linear-gradient(var(--done) 0 0) 0 / calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--done-share)) 0.5rem no-repeat, linear-gradient(var(--later) 0 0) 0 / 100% 0.5rem no-repeat;

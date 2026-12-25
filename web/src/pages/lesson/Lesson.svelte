@@ -88,6 +88,8 @@
         test: parts.testIn(outcome, written.strokes),
         ...parts.whatToTell(task, outcome, written.strokes),
       };
+      // In a low window the text was somewhere below.
+      scrollTo(0, 0);
     } catch (error) {
       failed = error;
     }

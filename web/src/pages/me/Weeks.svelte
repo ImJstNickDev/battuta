@@ -23,6 +23,7 @@
   const { weeks, usual, waiting = false, children }: Props = $props();
 
   let stage = $state.raw<Stage>();
+  let inWindow = $state(innerHeight);
 
   const GAP = 6;
   /** The number of a week and its day need this much. */
@@ -91,13 +92,16 @@
 
   const drawn = $derived.by(() => {
     if (!stage || waiting) return undefined;
-    const together = draw(stage, false);
     // With no room for four weeks beside it, or for its button, the white step has a line of its own.
-    const room = begun.length === 0 ? stage.width >= 640 : together.goal.width >= NARROWEST;
-    const enough = room && together.steps.length >= Math.min(4, begun.length);
-    return enough ? together : draw(stage, true);
+    // The height of the window decides, not that of the drawing: it follows from what is decided here.
+    const { steps, goal } = draw({ ...stage, height: inWindow }, false);
+    const room = begun.length === 0 ? stage.width >= 640 : goal.width >= NARROWEST;
+    const enough = room && steps.length >= Math.min(4, begun.length);
+    return draw(stage, !enough);
   });
 </script>
+
+<svelte:window bind:innerHeight={inWindow} />
 
 <div
   class="room"

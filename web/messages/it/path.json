@@ -68,7 +68,7 @@
   "path_day_later": "{day}, deve ancora venire",
   "path_first_test": "So già scrivere",
   "path_return_more": "{days, plural, one {È passato # giorno.} other {Sono passati # giorni.}} Per ripassare, rifai una tappa già fatta.",
-  "path_touch": "Per scrivere apri Battuta su un computer.",
+  "path_touch": "Per scrivere serve una tastiera vera.",
   "path_choose": "Scegli un ramo",
   "path_choose_first": "Hai finito il percorso. Puoi seguire più rami insieme.",
   "path_choose_more": "Puoi seguire più rami insieme.",

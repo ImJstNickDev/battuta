@@ -238,7 +238,7 @@
     pointer-events: none;
   }
 
-  @media (max-width: 640px) {
+  @media (max-width: 640px), (max-height: 540px), (max-width: 1200px) and (max-height: 700px) {
     .trail,
     .pawn {
       --tall: calc(122 * var(--d));

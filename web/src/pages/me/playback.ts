@@ -77,11 +77,15 @@ export interface Line {
   readonly cells: readonly string[];
 }
 
-/** The lines of a run, cut again after a space where they are longer than the window is wide. */
+/**
+ * The lines of a run, cut again after a space where they are longer than the window is wide. In
+ * prose all of them are, or one word would stay alone in every second line.
+ */
 export function linesOf(run: Run, cells: readonly string[], columns: number): readonly Line[] {
+  const long = run.glue === " " && run.lines.some((text) => characters(text).length > columns);
   const all: Line[] = [];
   let from = 0;
-  for (const text of run.lines) {
+  for (const text of long ? [run.lines.join(run.glue)] : run.lines) {
     const end = Math.min(cells.length, from + characters(text).length + (run.glue === "" ? 0 : 1));
     while (from < end) {
       const rest = cells.slice(from, end);

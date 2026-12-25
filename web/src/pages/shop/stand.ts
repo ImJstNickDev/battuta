@@ -25,7 +25,7 @@ export function standOf(count: number, here: number, stage: Stage, slim: number)
   const last = count - 1;
   // Letters stop shrinking before the drawings do, and on a phone the
   // sentences and the button take more lines.
-  const more = width < 375 ? 60 : width < 480 ? 40 : 0;
+  const more = width < 375 ? 60 : width < 480 ? 50 : 0;
   const need = NEED * (1 + 6 * spaced) * (0.72 * d + 0.28) + more;
   const low = Math.max(
     Math.min(0.75 * height, need),

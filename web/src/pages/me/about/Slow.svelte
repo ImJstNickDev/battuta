@@ -4,7 +4,7 @@
   import SpaceBar from "../../../look/SpaceBar.svelte";
   import TextButton from "../../../look/TextButton.svelte";
   import { m } from "../../../paraglide/messages";
-  import { hands } from "../../path/hands.svelte";
+  import { keyboard } from "../../../look/keyboard.svelte";
   import type { Slowness } from "../../../metrics/times";
   import { NAMES } from "../heads";
   import { trainingOf } from "../places";
@@ -24,7 +24,7 @@
 </script>
 
 {#if worst.length > 0}
-  {#if hands.typing}<div>
+  {#if keyboard.here}<div>
     <SpaceBar
       alone
       label={m.me_pairs_train({ pairs: list(worst) })}
@@ -43,7 +43,7 @@
       </span>
     {/snippet}
     {#snippet action({ name })}
-      {#if hands.typing}
+      {#if keyboard.here}
         <TextButton label={m.me_train()} about={name} href={trainingOf(language, [name], what)} />
       {/if}
     {/snippet}

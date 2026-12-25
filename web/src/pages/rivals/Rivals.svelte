@@ -16,7 +16,7 @@
   import { accuracyOf } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
-  import { hands } from "../path/hands.svelte";
+  import { keyboard } from "../../look/keyboard.svelte";
   import { placed } from "./boards";
   import { endOf, readDuels, seenBy } from "./duels";
   import Pauses from "./Pauses.svelte";
@@ -164,8 +164,8 @@
               <p>
                 <Upright text={best > 0 && !week.won ? m.rivals_week_again({ best, needed }) : m.rivals_week_task({ needed })} />
               </p>
-              {#if hands.typing}<SpaceBar label={m.rivals_begin()} onpress={() => go(one.href)} />
-              {:else}<p class="touch"><Upright text={m.rivals_touch()} /></p>{/if}
+              {#if keyboard.here}<SpaceBar label={m.rivals_begin()} onpress={() => go(one.href)} />
+              {:else}<p class="touch"><Upright text={m.path_touch()} /></p>{/if}
             {:else if one.id === "duels"}
               {@const name = waiting[0]?.from.name ?? ""}
               <h2 class="long" style:--letters={lettersOf(name)}><Upright text={m.rivals_duel({ name })} /></h2>
@@ -268,7 +268,7 @@
     display: none;
   }
 
-  @media (max-width: 700px) {
+  @media (max-width: 640px) {
     .view {
       --least: 24rem;
 

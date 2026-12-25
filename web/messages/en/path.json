@@ -68,7 +68,7 @@
   "path_day_later": "{day}, still to come",
   "path_first_test": "I can already type",
   "path_return_more": "{days, plural, one {It’s been # day.} other {It’s been # days.}} Replay an old stop to practise.",
-  "path_touch": "To type, open Battuta on a computer.",
+  "path_touch": "You need a real keyboard to type.",
   "path_choose": "Choose a branch",
   "path_choose_first": "You’ve finished the path. You can follow several branches at once.",
   "path_choose_more": "You can follow several branches at once.",

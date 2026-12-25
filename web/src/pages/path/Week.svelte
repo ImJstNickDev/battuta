@@ -4,7 +4,7 @@
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import TextButton from "../../look/TextButton.svelte";
-  import { hands } from "./hands.svelte";
+  import { keyboard } from "../../look/keyboard.svelte";
   import { repairOf, weekday } from "./items";
 
   const { streak }: { streak: Streak } = $props();
@@ -22,7 +22,7 @@
     later: m.path_day_later,
   };
 
-  const repair = $derived(hands.typing ? repairOf(streak) : undefined);
+  const repair = $derived(keyboard.here ? repairOf(streak) : undefined);
   const now = $derived(week.findLastIndex(({ state }) => state !== "later"));
 </script>
 

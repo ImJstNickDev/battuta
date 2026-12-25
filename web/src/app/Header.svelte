@@ -70,9 +70,9 @@
   {#if open}
     <nav aria-label={m.app_sections()}>
       {#each SECTIONS as { id, href, name } (id)}{@render link(id, href, name())}{/each}
-      {@render link("settings", "/settings", m.settings_name(), "wide")}
-      {#if me && me.role !== "user"}{@render link("admin", "/admin", m.admin_name(), "wider")}{/if}
     </nav>
+    {#if me && me.role !== "user"}{@render link("admin", "/admin", m.admin_name(), "side wide")}{/if}
+    {@render link("settings", "/settings", m.settings_name(), "side")}
     <a class="person" class:full={facts} href="/me" aria-current={here === "me" ? "page" : undefined}>
       <span><b>{name}</b>{#if facts}, {facts.level}{/if}</span>
       {#if facts}<Way share={facts.share} /><span class="more">
@@ -164,11 +164,13 @@
 
   nav {
     display: flex;
-    flex: 1;
     gap: 0 2rem;
   }
 
   a {
+    align-content: center;
+    min-width: var(--finger);
+    min-height: var(--finger);
     padding: 0.375rem 0;
     text-decoration: none;
   }
@@ -182,21 +184,9 @@
     font-weight: 800;
   }
 
-  /* These two are also one step away, from the page of the person. */
-  .wide {
+  /* The first one takes what is left. */
+  nav + .side {
     margin-left: auto;
-  }
-
-  @media (max-width: 1359px) {
-    .wide {
-      display: none;
-    }
-  }
-
-  @media (max-width: 1559px) {
-    .wider {
-      display: none;
-    }
   }
 
   .aside {
@@ -205,6 +195,17 @@
     justify-content: end;
     gap: 0 1.75rem;
     margin-left: auto;
+  }
+
+  /* It is also one step away, from the page of the person. */
+  @media (max-width: 1559px) {
+    .wide {
+      display: none;
+    }
+
+    .wide + .side {
+      margin-left: auto;
+    }
   }
 
   @media (max-width: 480px) {
@@ -216,8 +217,29 @@
 
   .person {
     display: grid;
-    margin-left: auto;
     line-height: 1.2;
+  }
+
+  /* All on one line: a long name takes two. */
+  @media (min-width: 1180px) {
+    header {
+      flex-wrap: nowrap;
+    }
+
+    nav,
+    .side {
+      flex: none;
+    }
+  }
+
+  @media (max-width: 1399px) {
+    header {
+      gap: 0 2rem;
+    }
+
+    nav {
+      gap: 0 1.25rem;
+    }
   }
 
   .person:not([aria-current]) b {
@@ -265,12 +287,16 @@
       font-size: 1.5rem;
     }
 
+    .side,
     .person {
       font-size: 1.0625rem;
     }
 
+    .side {
+      margin-left: auto;
+    }
+
     nav {
-      flex: none;
       flex-wrap: wrap;
       order: 1;
       gap: 0 1.25rem;
@@ -279,6 +305,12 @@
 
     .news {
       order: 2;
+    }
+  }
+
+  @media (pointer: coarse) {
+    header {
+      padding-block: 0.25rem;
     }
   }
 
@@ -294,16 +326,19 @@
       padding: 0.25rem 0;
     }
 
-    .full {
+    .person {
       order: 2;
       width: 100%;
       text-wrap: balance;
     }
   }
 
-  /* Here they need two lines: the second one would be the odd one out. */
+  /* Here they need two lines, and nobody stays alone on the second one. */
   @media (max-width: 349px) {
     nav {
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+      gap: 0 1.5rem;
       justify-content: start;
     }
   }

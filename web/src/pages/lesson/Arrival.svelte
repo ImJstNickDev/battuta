@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import Ball from "../../look/Ball.svelte";
+  import Disc from "../../look/Disc.svelte";
   import { toTitle } from "../../look/focus";
   import HighFive from "../../look/HighFive.svelte";
   import type PartyKind from "../../look/Party.svelte";
@@ -61,7 +62,7 @@
   /** Jumps done, as a number that grows: 1.5 is half way from the first step to the next. */
   let clock = $state(0);
 
-  /** No room for jumps: the steps lie one under the other. */
+  /** No room for jumps: the steps lie one under the other, and the ball hops beside its points. */
   const small = $derived((stage?.width ?? 1440) < 860);
   const d = $derived(stage?.d ?? 1);
   const rise = $derived(96 * d);
@@ -103,8 +104,9 @@
   );
   const share = $derived(Math.min(1, clock - jump));
   const [x, y] = $derived(jumps[jump]?.(share) ?? [0, 0]);
+  const stars = $derived(marks.filter(({ won }) => won).length);
   /** One jump for each star, and the one into the hand. A narrow window has the same times. */
-  const last = $derived(marks.filter(({ won }) => won).length + 1);
+  const last = $derived(stars + 1);
   const landed = $derived(clock >= last);
   /** The points have filled the level, one jump later. */
   const filled = $derived(clock >= last + 1);
@@ -114,7 +116,6 @@
 
   onMount(() => {
     let halt: (() => void) | undefined;
-    const stars = last - 1;
     // Without a star the first jump is the last one, and a new level comes after it.
     const wait = calm() ? 0 : HOP * (stars > 0 ? 1 : 2);
     const waiting = setTimeout(() => {
@@ -140,7 +141,7 @@
     <!-- Who listens hears all of it at once, down to what the space bar does. -->
     <h1 aria-describedby="lead points marks next" style:--letters={title.length}>{title}</h1>
     {#if lead}<p id="lead">{lead}</p>{/if}
-    {#if points > 0}<p id="points" class="points" class:unseen={!small}>+{m.lesson_points({ count: points, points: inFigures(points) })}</p>{/if}
+    {#if points > 0}<p id="points" class="points" class:unseen={!small}>{#if small}<i style:--hops={stars} style:--hop="{HOP}ms" style:--seen="{SEEN}ms"><Disc look={worn.ball} /></i>{/if}+{m.lesson_points({ count: points, points: inFigures(points) })}</p>{/if}
     {#if next.jump}{@const { label, place } = next.jump}<TextButton {label} onpress={() => onjump(place)} />
     {:else if next.place}
       <TextButton
@@ -245,10 +246,34 @@
   }
 
   .told .points {
+    /* The ball hops, and what is above stays in sight. */
+    margin-top: 1.5rem;
     color: var(--you);
     font-size: 2.25rem;
     font-weight: 800;
     letter-spacing: -0.02em;
+  }
+
+  .points i {
+    display: inline-block;
+    width: 3.5rem;
+    height: 3.5rem;
+    margin-right: 0.75rem;
+    vertical-align: middle;
+    animation: hop var(--hop) var(--seen) var(--hops);
+  }
+
+  @keyframes hop {
+    from,
+    to {
+      transform: scale(1.08, 0.9);
+      animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+    }
+
+    50% {
+      transform: translateY(-36%);
+      animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+    }
   }
 
   .told :global(.link) {
@@ -428,7 +453,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    li.done i {
+    li.done i,
+    .points i {
       animation: none;
     }
 

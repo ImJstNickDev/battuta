@@ -176,7 +176,7 @@
   }
 
   /* Sentences take more lines there, and the page scrolls. */
-  @media (max-width: 374px) {
+  @media (max-width: 479px) {
     .stand {
       min-height: 32rem;
     }

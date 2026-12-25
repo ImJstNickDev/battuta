@@ -141,8 +141,8 @@
     }
   }
 
-  /* No room for the title beside the steps. */
-  @media (max-width: 640px) {
+  /* No room for the title beside the steps: on a phone, on its side too, and in a low window. */
+  @media (max-width: 640px), (max-height: 540px), (max-width: 1200px) and (max-height: 700px) {
     .page {
       grid-template-rows: auto auto minmax(24rem, 1fr);
     }
@@ -152,12 +152,14 @@
       grid-template-rows: auto auto minmax(27rem, 1fr);
     }
 
-    .told {
-      font-size: 1.125rem;
-    }
-
     .view {
       grid-row: 3;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .told {
+      font-size: 1.125rem;
     }
   }
 </style>

@@ -130,6 +130,12 @@
     gap: 0 1.5rem;
   }
 
+  a {
+    align-content: center;
+    min-width: var(--finger);
+    min-height: var(--finger);
+  }
+
   section {
     display: grid;
     gap: 0.5rem;

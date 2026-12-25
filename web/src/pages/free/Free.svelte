@@ -23,7 +23,7 @@
   import { partsOf } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
-  import { hands } from "../path/hands.svelte";
+  import { keyboard } from "../../look/keyboard.svelte";
   import { CODE, codeName } from "./code";
   import { inPercent } from "../../app/numbers";
   import Shape, { type Thing } from "./Shape.svelte";
@@ -209,7 +209,7 @@
             {/if}
           </div>
           <div class="go">
-            {#if hands.typing || (thing === "text" && !own)}
+            {#if keyboard.here || (thing === "text" && !own)}
               <SpaceBar label={press} onpress={start} />
             {:else}<p><Upright text={m.path_touch()} /></p>{/if}
           </div>
@@ -223,6 +223,8 @@
 <style>
   /* In the dark, what is off on the white step has to stay pale. */
   .room {
+    /* A window that is not wide for its height, as a tablet, has room for smaller steps only. */
+    --d: clamp(0.72px, min(calc(var(--height) / 810), calc(100vw / 1300)), 1.6px);
     --pale: light-dark(var(--later), color-mix(in oklab, var(--strike), var(--later) 35%));
     /* What the white step says needs this height. The others go up as far as the title lets them. */
     --low: calc(max(21.5rem, 440 * var(--d)) * (1 + 1.5 * var(--spaced)));
@@ -407,6 +409,13 @@
     left: 70%;
     height: 0;
     transform: skewX(calc(-1 * var(--lean)));
+  }
+
+  /* There the title stands above, and the ball and the shapes need their room below it. */
+  @media (width >= 1120px) and (max-height: 540px) {
+    .room {
+      padding-top: calc(110 * var(--d));
+    }
   }
 
   /* Side by side they would be too narrow: the white one has a line of its own, above the others. */

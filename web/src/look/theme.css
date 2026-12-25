@@ -64,6 +64,18 @@
   text-decoration-thickness: 4px;
 }
 
+/* A link in a sentence is pressed above and below its word too: the lines stay where they are. */
+@media (pointer: coarse) {
+  :where(.battuta :is(p, b) a) {
+    padding-block: 0.6rem;
+  }
+}
+
+.battuta summary {
+  align-content: center;
+  min-height: var(--finger);
+}
+
 /* What the browser draws by itself stays its own, in our colours. */
 .battuta {
   accent-color: var(--you);
@@ -128,6 +140,22 @@
 
 .battuta .strike > button {
   align-self: end;
+}
+
+/* The smallest phones, and a window made of a quarter: every line is needed. */
+@media (max-width: 374px) {
+  .battuta .strike {
+    padding-inline: 0.75rem;
+  }
+
+  .battuta .strike p {
+    font-size: 1rem;
+  }
+
+  .battuta .strike > button {
+    padding-inline: 0.25rem;
+    font-size: 1rem;
+  }
 }
 
 /* How much is behind: one leaning bar, with both its ends in sight. */

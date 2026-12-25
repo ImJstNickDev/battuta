@@ -152,6 +152,13 @@
     line-height: 1.1;
   }
 
+  /* Eight numbers have no room there, and the one of the chosen finger is written below. */
+  @media (max-width: 379px) {
+    .fingers b {
+      visibility: hidden;
+    }
+  }
+
   .name {
     font-size: clamp(0.8125rem, 1.4vw, 1.125rem);
   }
@@ -175,7 +182,7 @@
   }
 
   .keys button {
-    min-width: 2.25rem;
+    min-width: max(2.25rem, var(--finger));
     font-size: 2.5rem;
     font-weight: 500;
     line-height: 1.2;

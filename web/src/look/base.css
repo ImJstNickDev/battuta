@@ -44,6 +44,8 @@
       (1 - 2 * var(--spaced))
   );
   --margin: max(1.25rem, 4.4vw);
+  /* What is pressed is never smaller, on both sides. A mouse is happy with less. */
+  --finger: 0px;
 
   /* The one of the page: see colours.ts. */
   background: var(--ground);
@@ -51,6 +53,12 @@
   color-scheme: light dark;
   -webkit-text-size-adjust: none;
   text-size-adjust: none;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --finger: 2.75rem;
+  }
 }
 
 body,

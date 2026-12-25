@@ -65,6 +65,8 @@ Atkinson Hyperlegible Next, one file from 300 to 800, and a second one with the 
 - No cards, no boxes around things, no columns of equal tiles, no lines between rows. Space separates, size orders.
 - Lists are rows with one large thing at the left and at most one action at the right.
 - It works from 320 to 2560 pixels, with a zoom of 400%, and in a low window (1280 by 640).
+- What is pressed is at least 44 pixels wide and high where fingers press: `--finger`, in `base.css`.
+- On a phone people look round, and are told that a keyboard is needed only where they would type. `keyboard.here` in `look/keyboard.svelte.ts` knows if there is one: the first real key says so.
 
 ## Numbers
 
@@ -157,7 +159,7 @@ In `web/src/look/`. Use them before you draw something new, and extend them rath
 | `Ball` | you: it waits, jumps, grows with the points |
 | `Disc` | a ball that stays still, of any size and look: in a lesson, beside a name, in the shop |
 | `Metronome` | you, on the road: the path as keys on a winding road, for whoever prefers it to the steps |
-| `SpaceBar` | the one button of a page, pressed by the space bar too |
+| `SpaceBar` | the one button of a page, pressed by the space bar too. Its label begins with `Premi spazio per`: a phone reads `Tocca per` in its place |
 | `Stars` | three stars, won or not |
 | `Upright` | words that stand up in a leaning box |
 | `HighFive` | the hand at the end of a perfect stop |

@@ -85,5 +85,6 @@
 
   .contact {
     white-space: pre-line;
+    overflow-wrap: anywhere;
   }
 </style>

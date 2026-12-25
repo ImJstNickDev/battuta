@@ -51,6 +51,8 @@
   const landing = new Map<number, Animation>();
   /** Which of the `COLUMNS` each of them has, with the place that it takes there. */
   const lanes = new Map<number, Lane>();
+  /** The share of the way that a word needs to come out whole. */
+  let own = 0;
   /** Keys meant for a word that has just touched the ground. */
   let deaf = 0;
 
@@ -82,6 +84,8 @@
     const deep = newer ? !newer.deep : COLUMNS.filter((other) => other < (COLUMNS[column] ?? 0)).length % 2 > 0;
     change({ ...drop, column, deep }, "lost");
     lost += 1;
+    lanes.delete(drop.id);
+    hurry();
     pour();
   }
 
@@ -105,7 +109,10 @@
   /** How far a word has come: below zero it still waits for those before it, out of sight. */
   const wayOf = (id: number) => Number(landing.get(id)?.currentTime) - (lanes.get(id)?.wait ?? 0);
 
-  /** Where a word has gone there is room for the one that was waiting behind it. */
+  /**
+   * Where a word has gone there is room for the one that was waiting behind it. In a narrow window
+   * all of them wait: the first one is in sight at once, or there would be nothing to type.
+   */
   function hurry(): void {
     for (const [id, animation] of landing) {
       const [lane, passed] = [lanes.get(id), wayOf(id)];
@@ -116,6 +123,11 @@
       );
       if (!met) animation.currentTime = lane.wait;
     }
+    const [first] = [...lanes].toSorted(([one], [other]) => wayOf(other) - wayOf(one));
+    if (!first) return;
+    const [id, { wait, time }] = first;
+    const animation = landing.get(id);
+    if (animation && wayOf(id) < own * time) animation.currentTime = wait + own * time;
   }
 
   /** The next word that cannot be mistaken for one already in the air. */
@@ -142,6 +154,7 @@
       const drop = untrack(() => drops.find((one) => one.id === id));
       if (!drop) return;
       const height = sky.clientHeight;
+      own = element.offsetHeight / height;
       const wide = Math.max(0, sky.clientWidth - element.offsetWidth);
       // Where the sky is narrow the words fall steeper, or they would leave it.
       const across = Math.min(LEAN * height, wide / 2);
@@ -151,7 +164,7 @@
       });
       const lane = laneFor(
         COLUMNS.map((_, turn) => ((wide - across) * (COLUMNS[(id + turn) % COLUMNS.length] ?? 0)) / 100),
-        { width: element.offsetWidth, time: drop.time, near: (1.5 * element.offsetHeight) / height },
+        { width: element.offsetWidth, time: drop.time, near: 1.5 * own },
         others,
       );
       const { left, wait, time } = lane;
@@ -173,6 +186,7 @@
         animation.pause();
       }
       landing.set(id, animation);
+      if (untrack(() => stay.begun)) hurry();
       return () => {
         animation.cancel();
         landing.delete(id);
@@ -331,7 +345,7 @@
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
     height: var(--height);
-    min-height: 26rem;
+    min-height: 11rem;
     position: relative;
   }
 
@@ -349,6 +363,7 @@
   }
 
   header button {
+    min-height: var(--finger);
     justify-self: start;
     text-decoration: underline 1px;
     text-underline-offset: 0.25em;
@@ -520,6 +535,22 @@
     /* The words taken fly to it, so the number says enough. */
     .count > span:not(.number) {
       display: none;
+    }
+  }
+
+  /* A window that a large zoom has made very low: the ground stays in it, and so do the words. */
+  @media (max-height: 20rem) {
+    header {
+      min-height: 2.75rem;
+    }
+
+    .earth {
+      height: 1.75rem;
+    }
+
+    .ready {
+      font-size: 1.125rem;
+      line-height: 1.2;
     }
   }
 

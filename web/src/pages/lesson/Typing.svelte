@@ -519,6 +519,7 @@
   }
 
   header button {
+    min-height: var(--finger);
     justify-self: start;
     text-decoration: underline 1px;
     text-underline-offset: 0.25em;
@@ -831,11 +832,18 @@
 
   @media (max-width: 860px) {
     header {
-      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-columns: auto minmax(0, 1fr) auto;
       gap: 1rem;
     }
 
     .count {
+      font-size: 1.0625rem;
+    }
+  }
+
+  /* The number alone: its words would leave no room for the bar. */
+  @media (max-width: 480px) {
+    .count > :global(span) {
       display: none;
     }
   }

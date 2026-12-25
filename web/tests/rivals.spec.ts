@@ -206,6 +206,34 @@ test("two people race in a room, also when the network goes away for a moment", 
   expect(runs).toHaveLength(2);
 });
 
+test("a phone watches the race, until it has a keyboard", async ({ browser, installation }) => {
+  await installation.own();
+  const longest = "WWWWilhelminaConstantina";
+  for (const name of ["Rosa", longest]) await installation.person(name);
+  const rosa = await enter(browser, installation, "Rosa");
+  await rosa.goto("/rivals/race");
+  await rosa.getByRole("button", { name: "Press space to open a room" }).waitFor();
+  await rosa.keyboard.press("Space");
+  await expect(title(rosa)).toHaveText("You’re the only one");
+
+  const small = { hasTouch: true, viewport: { width: 320, height: 640 } };
+  const phone = await enter(browser, installation, longest, small);
+  await phone.goto(new URL(rosa.url()).pathname);
+  await expect(title(phone)).toHaveText("There are 2 of you");
+  // A long name does not push the last lane out of the window.
+  const last = phone.getByRole("list", { name: "Live race" }).locator(".lane").last();
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ ratio: 1 });
+
+  await expect(title(rosa)).toHaveText("There are 2 of you");
+  await rosa.keyboard.press("Space");
+  await expect(title(phone)).toHaveText("Live race");
+  await expect(phone.getByText("You need a real keyboard to type")).toBeVisible();
+  await expect(field(phone)).toHaveCount(0);
+  await phone.keyboard.press("Shift");
+  await expect(field(phone)).toBeFocused();
+});
+
 test("the leaderboards show nobody who has not joined, and let everybody out", async ({
   browser,
   installation,

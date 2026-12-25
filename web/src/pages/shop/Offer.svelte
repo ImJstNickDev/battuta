@@ -6,7 +6,7 @@
   import TextButton from "../../look/TextButton.svelte";
   import Upright from "../../look/Upright.svelte";
   import { m } from "../../paraglide/messages";
-  import { hands } from "../path/hands.svelte";
+  import { keyboard } from "../../look/keyboard.svelte";
   import type { Good } from "./goods";
   import Line from "./Line.svelte";
 
@@ -36,9 +36,9 @@
   let typing = $state(false);
   const label = $derived.by(() => {
     const kind = { kind: slot };
-    if (good.state === "open") return hands.typing ? m.shop_buy(kind) : m.shop_buy_touch(kind);
+    if (good.state === "open") return keyboard.here ? m.shop_buy(kind) : m.shop_buy_touch(kind);
     if (good.state === "yours" && slot !== "pause")
-      return hands.typing ? m.shop_wear(kind) : m.shop_wear_touch(kind);
+      return keyboard.here ? m.shop_wear(kind) : m.shop_wear_touch(kind);
     return "";
   });
 </script>

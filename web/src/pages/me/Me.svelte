@@ -8,7 +8,7 @@
   import { speedOf } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
-  import { hands } from "../path/hands.svelte";
+  import { keyboard } from "../../look/keyboard.svelte";
   import { afterPath } from "../path/items";
   import { adviceIn } from "./advice";
   import { handsIn } from "./fingers";
@@ -87,7 +87,7 @@
     {#if keys || runs.length === 0}
       <h2><Upright text={advice.title} /></h2>
       {#if advice.more}<p><Upright text={advice.more} /></p>{/if}
-      {#if hands.typing}
+      {#if keyboard.here}
         <SpaceBar label={advice.action} onpress={() => go(advice.href)} />
       {:else}
         <p><Upright text={m.path_touch()} /></p>
@@ -200,6 +200,10 @@
   }
 
   nav a {
+    display: inline-block;
+    align-content: center;
+    min-width: var(--finger);
+    min-height: var(--finger);
     font-size: 1.75rem;
     font-weight: 800;
     letter-spacing: -0.02em;
