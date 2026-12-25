@@ -25,6 +25,22 @@ The project uses pnpm only. Do not add files of npm or Yarn.
 
 Browser tests need the browsers once: `pnpm --filter @battuta/web exec playwright install`. Add `--project chromium` to use only one.
 
+## See a page with a past
+
+Most pages say something only to whoever has typed for a while. With `pnpm dev`, or with Vite alone and no server, add `?as=` to any address:
+
+| Address | Who you are |
+| --- | --- |
+| `/?as=nobody` | a guest who has never typed |
+| `/?as=first` | the first day, three stops done |
+| `/?as=twentieth` | the twentieth day: a pause spent this week, today still to come |
+| `/?as=sixtieth` | the sixtieth day: official tests, a rank, a few things of the shop |
+| `/?as=finished` | the path is over, and a branch has begun |
+| `/?as=saving` | yesterday was missed: only the long exercise saves the streak |
+| `/?as=rich` | many points, things bought and worn |
+
+Their texts, runs and points come out of the same functions as everybody's (`web/src/state/people.ts`), in the language and on the keyboard that the browser suggests. They ask nothing of the server, and the last ones need a few seconds. What you do as one of them is gone when the page is read again. The tab remembers who you are: `/?as=` makes you yourself again. A build has none of this.
+
 ## Rules worth knowing
 
 - **Know where things go.** [docs/architecture.md](docs/architecture.md) says what each folder holds and what the parts promise each other; [DESIGN.md](DESIGN.md) says how a page looks.

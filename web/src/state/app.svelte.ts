@@ -1,23 +1,51 @@
 /**
  * What the pages read, and the few things that they can ask for.
  *
- * It holds the facts, and everything else is worked out from them by the pure parts. Pages never
- * talk to the store, and never keep a copy of what is here.
+ * It holds the facts, and everything else is worked out from them by the pure parts, only when a
+ * fact has changed and only if somebody reads it. Pages never talk to the store, and never keep a
+ * copy of what is here.
  */
+import params from "../../../shared/params.json" with { type: "json" };
+import { ApiError, getInfo } from "../api/client";
 import type { Info } from "../api/generated/Info";
+import { clockGrain } from "../engine/clock";
+import { pack } from "../engine/log";
+import { scoreOf } from "../engine/replay";
+import { dayOf } from "../game/calendar";
+import { earnedOf, levelOf, walletOf } from "../game/points";
+import { rankOf, ranksOf } from "../game/ranks";
+import { obstacleTo, winsOf } from "../game/shop";
+import { streakOf } from "../game/streak";
 import type { Item, Level, RankState, Streak, Wallet } from "../game/types";
-import type { Marks } from "../learn/path";
+import { LANGUAGES, loadCourse, loadLayout } from "../learn/content";
+import { courseFor } from "../learn/keyboard";
+import { guessLayout } from "../learn/layouts";
+import { branchPathOf, findStop, type Marks, marksOf, pathOf, usualOf } from "../learn/path";
 import type { Course, Layout, PathState, Unit } from "../learn/types";
 import {
+  accuracyOf,
   DEFAULTS,
   type Event,
   type Exam,
   type Glue,
   type Manner,
+  partsOf,
   type Run,
   type Settings,
   type Stroke,
 } from "../model";
+import { extractLocaleFromNavigator, getLocale, isLocale, setLocale } from "../paraglide/runtime";
+import {
+  type Facts,
+  forget,
+  type Listener,
+  openStore,
+  rememberedInfo,
+  type Status,
+  type Store,
+} from "../store/store";
+import { newId } from "./id";
+import { settingsIn } from "./settings";
 
 /** What a page knows about a text that has just been typed. */
 export interface Typed {
@@ -28,25 +56,30 @@ export interface Typed {
   readonly strokes: readonly Stroke[];
   /** Unix time of the first press. */
   readonly at: number;
+  /** Only when its place does not say it: a challenge from somebody who types another language. */
+  readonly language?: string;
   /** Only in the rain. */
   readonly words?: { readonly taken: number; readonly all: number };
 }
 
 /** What a run has changed: everything that the end of a stop has to tell. */
 export interface Outcome {
+  /** With its key log: the runs of `app.runs` have none, see `app.withKeys`. */
   readonly run: Run;
-  /** Points given by this run. */
+  /** Points given by this run. In a very long day they can be fewer than its letters. */
   readonly points: number;
   readonly before: Level;
   readonly after: Level;
+  /** On the day of the run: yesterday, for whoever began before midnight. */
   readonly streak: Streak;
-  /** Today counts from now on. */
+  /** That day counts from now on. */
   readonly firstToday: boolean;
-  /** Only for the stops of a path. */
+  /** Only for the stops of a path, their reviews and their challenges. */
   readonly marks?: Marks;
   /** Letters a minute, as a rule, before this run. */
   readonly usual: number;
-  /** Only for what can be missed: a challenge, a hard one, an official test. */
+  /** Only for what can be missed: a challenge, a hard one, an official test that the server still
+   * has to confirm. */
   readonly passed?: boolean;
   /** The unit that a won challenge has opened. */
   readonly opened?: Unit;
@@ -56,7 +89,55 @@ export interface Outcome {
   readonly won: readonly string[];
 }
 
-class App {
+/** Milliseconds that a page waits for the server, when only its answer can say what to show. */
+const PATIENCE = 4000;
+
+const soon = (work: Promise<unknown>): Promise<unknown> =>
+  Promise.race([
+    work,
+    new Promise((resolve) => {
+      setTimeout(resolve, PATIENCE);
+    }),
+  ]);
+
+const isLanguage = (code: string | undefined) => LANGUAGES.some((one) => one.code === code);
+
+/** What this browser seems to type, until somebody says it on the page `/start`. */
+async function guess(): Promise<Partial<Settings>> {
+  const spoken = [...navigator.languages.map((one) => one.slice(0, 2)), getLocale()];
+  const language = spoken.find(isLanguage);
+  return { ...(language && { language }), layout: await guessLayout() };
+}
+
+/**
+ * The interface in a language: Paraglide remembers it in this browser, and the texts change when
+ * the page is read again. It never comes back when that has to happen.
+ */
+function speak(locale: string): Promise<void> {
+  if (!isLocale(locale) || locale === getLocale()) return Promise.resolve();
+  void setLocale(locale, { reload: false });
+  // A browser that keeps nothing would read the page again for ever.
+  if (getLocale() !== locale) return Promise.resolve();
+  location.reload();
+  return new Promise(() => {});
+}
+
+/** The things of the shop that a person wears, by the names of their settings. */
+const LOOKS = [
+  "ball",
+  "metronome",
+  "colours",
+  "voice",
+  "trail",
+  "party",
+  "typeface",
+  "title",
+  "plate",
+] as const;
+
+type Bare<One> = One extends Event ? Omit<One, "id" | "at" | "day"> : never;
+
+export class App {
   /** The answer of the server, or the last one that this browser remembers. */
   info = $state.raw<Info>();
   /** The server answered the last time that it was asked. */
@@ -67,80 +148,366 @@ class App {
   waiting = $state(0);
 
   settings = $state.raw<Readonly<Settings>>(DEFAULTS);
+  /** In the order of their time, without their key logs: `withKeys` has them. */
   runs = $state.raw<readonly Run[]>([]);
   events = $state.raw<readonly Event[]>([]);
   exams = $state.raw<readonly Exam[]>([]);
   /** The local day. It changes at midnight, and when the computer wakes up. */
-  today = $state("2026-01-01");
+  today = $state(dayOf(Date.now()));
 
   /** Those of the language and of the keyboard chosen, once they are here. */
   course = $state.raw<Course>();
   layout = $state.raw<Layout>();
 
+  readonly #path = $derived(this.course && pathOf(this.course, this.runs, this.events));
+  readonly #streak = $derived(streakOf(this.runs, this.events, this.today));
+  readonly #level = $derived(levelOf(earnedOf(this.runs)));
+  readonly #ranks = $derived(ranksOf(this.exams, this.today));
+  readonly #wallet = $derived(
+    walletOf(this.runs, this.events, winsOf(this.#level, this.#streak, this.#ranks)),
+  );
+  readonly #language = $derived(this.settings.language);
+  readonly #keyboard = $derived(this.settings.layout);
+  readonly #rank = $derived(rankOf(this.exams, this.#language, this.#keyboard, this.today));
+
+  #store: Store | undefined;
+  #user: number | "guest" = "guest";
+  #guess: Partial<Settings> = {};
+  /** Goes up at every change made here: whatever was read before it is old. */
+  #changes = 0;
+  #reading: Promise<void> = Promise.resolve();
+  /** People come and go one at a time. */
+  #coming: Promise<void> = Promise.resolve();
+  #clock: ReturnType<typeof setTimeout> | undefined;
+
   /** Reads what this browser has, then asks the server. */
-  open(): Promise<void> {
+  async open(): Promise<void> {
+    this.#guess = await guess();
+    addEventListener("focus", () => this.#wake());
+    document.addEventListener("visibilitychange", () => this.#wake());
+    this.#wake();
+
+    if (import.meta.env.DEV) {
+      const person = await (await import("./people")).personIn(location, this.#guess);
+      if (person) {
+        this.#take(person.store, person.info, await person.store.read());
+        this.ready = true;
+        return;
+      }
+    }
+
+    addEventListener("online", () => void this.#ask());
+    addEventListener("offline", () => (this.online = false));
+    const last = rememberedInfo();
+    if (last) {
+      await this.#next(() => this.#enter(last, false));
+      void this.#ask();
+    } else {
+      // The answer decides which page comes first.
+      await soon(this.#ask());
+      if (!this.#store) await this.#next(() => this.#enter(this.info, false));
+      if (!extractLocaleFromNavigator()) await speak(this.info?.language ?? "");
+    }
     this.ready = true;
-    return Promise.resolve();
   }
 
   get path(): PathState | undefined {
-    throw new Error("not written yet");
+    return this.#path;
   }
 
   get wallet(): Wallet {
-    throw new Error("not written yet");
+    return this.#wallet;
   }
 
   get level(): Level {
-    throw new Error("not written yet");
+    return this.#level;
   }
 
   get streak(): Streak {
-    throw new Error("not written yet");
+    return this.#streak;
   }
 
   /** For the language and the keyboard chosen. */
   get rank(): RankState {
-    throw new Error("not written yet");
+    return this.#rank;
   }
 
+  /** After another `locale` the page is read again: its texts are in the language that it had. */
   set<Key extends keyof Settings>(key: Key, value: Settings[Key]): void {
     this.settings = { ...this.settings, [key]: value };
+    this.#changes++;
+    const kept = this.#kept.set(key, value);
+    if (key === "language" || key === "layout") void this.#prepare();
+    if (key === "locale") void kept.then(() => speak(this.settings.locale));
   }
 
   /** Keeps a run, sends it, and says what it has changed. */
-  finish(typed: Typed): Promise<Outcome> {
-    throw new Error(`not written yet: ${typed.place}`);
+  async finish(typed: Typed): Promise<Outcome> {
+    const { place, lines, glue, manner, strokes, at, words } = typed;
+    const named = partsOf(place)[1];
+    const language = typed.language ?? (isLanguage(named) ? named : undefined);
+    const { language: chosen, layout } = this.settings;
+    const [keys, course] = await Promise.all([
+      pack(strokes),
+      // Without its course the run counts all the same: only the path has nothing to say about it.
+      this.courseIn(language ?? chosen).catch(() => undefined),
+    ]);
+    const run: Omit<Run, "keys"> = {
+      id: newId(),
+      at,
+      day: dayOf(at),
+      place,
+      language: language ?? chosen,
+      layout,
+      lines: [...lines],
+      glue,
+      manner,
+      score: { ...scoreOf(lines.join(glue), manner, strokes, glue), ...(words && { words }) },
+      grain: clockGrain(strokes),
+    };
+    const stop = course && findStop(course, place);
+    const branch = course?.branches.find(({ id }) => id === stop?.unit.group);
+    const now = () => ({
+      path:
+        branch && course
+          ? branchPathOf(course, branch, this.runs, this.events)
+          : this.#pathOn(course),
+      wallet: this.wallet,
+      level: this.level,
+      // Whoever began before midnight has saved that day, not this one.
+      streak: run.day === this.today ? this.streak : streakOf(this.runs, this.events, run.day),
+    });
+
+    this.#wake();
+    // From here to `after` nothing else can change the facts.
+    const { runs } = this;
+    const before = now();
+    this.runs = runs.toSpliced(runs.findLastIndex((one) => one.at <= at) + 1, 0, run);
+    const after = now();
+    this.#changes++;
+    const whole = { ...run, keys };
+    await this.#kept.addRun(whole);
+
+    const usual = before.path?.usual ?? usualOf(runs, run.language);
+    const passed = passedBy(run, stop?.stop.needed);
+    const opened = passed && after.path?.unit !== before.path?.unit ? after.path?.unit : undefined;
+    return {
+      run: whole,
+      points: after.wallet.earned - before.wallet.earned,
+      before: before.level,
+      after: after.level,
+      streak: after.streak,
+      firstToday: !before.streak.today,
+      ...(stop && { marks: marksOf(run, usual) }),
+      usual,
+      ...(passed !== undefined && { passed }),
+      ...(opened && { opened }),
+      pause: after.streak.pauses > before.streak.pauses,
+      won: [...after.wallet.owned].filter((id) => !before.wallet.owned.has(id)),
+    };
   }
 
-  /** False when there are not enough points. */
-  buy(item: Item): Promise<boolean> {
-    throw new Error(`not written yet: ${item.id}`);
+  /** The course of a language on the keyboard in use: `course`, when it is that one. */
+  async courseIn(language: string): Promise<Course> {
+    const { layout } = this.settings;
+    if (this.course?.language === language && this.layout?.id === layout) return this.course;
+    const [course, keyboard] = await Promise.all([loadCourse(language), loadLayout(layout)]);
+    return courseFor(course, keyboard);
+  }
+
+  /** False when it cannot be bought: `obstacleTo` in `game/shop` says why. */
+  async buy(item: Item): Promise<boolean> {
+    const { id, price } = item;
+    if (price === undefined || obstacleTo(item, this.wallet, this.streak, this.today)) return false;
+    await this.#record({ kind: "buy", data: { item: id, price } });
+    return true;
   }
 
   /** Puts the beginning of the path of the chosen language at a unit. */
   startAt(unit: string): Promise<void> {
-    throw new Error(`not written yet: ${unit}`);
+    return this.#record({ kind: "start", data: { language: this.settings.language, unit } });
   }
 
   /** Erases the key logs of the runs before a time, or everything. */
-  erase(what: "keys" | "everything", before: number): Promise<void> {
-    throw new Error(`not written yet: ${what} ${before}`);
+  async erase(what: "keys" | "everything", before: number): Promise<void> {
+    await this.#record({ kind: what === "keys" ? "erase" : "reset", data: { before } });
+    if (what === "keys") return;
+    await this.#read();
+    // Nobody goes on wearing what they do not have any more.
+    for (const key of LOOKS)
+      if (this.settings[key] !== DEFAULTS[key] && !this.wallet.owned.has(this.settings[key]))
+        this.set(key, DEFAULTS[key]);
   }
 
+  /** Empty once they have been erased. They can be on the server only: then it takes a network. */
   strokes(run: string): Promise<readonly Stroke[]> {
-    throw new Error(`not written yet: ${run}`);
+    return this.#kept.strokes(run);
   }
 
-  sync(): Promise<void> {
-    return Promise.resolve();
+  /** A run as it travels to the server, or nothing when its key log has been erased. */
+  async withKeys(run: Run): Promise<Run | undefined> {
+    const strokes = await this.strokes(run.id);
+    return strokes.length > 0 ? { ...run, keys: await pack(strokes) } : undefined;
   }
 
-  /** After signing in or out: other facts, from the beginning. */
-  change(info: Info): Promise<void> {
+  /** Sends and takes what is new, whatever the network does. What has arrived is here at its end. */
+  async sync(): Promise<void> {
+    await this.#kept.sync();
+    await this.#reading;
+  }
+
+  /**
+   * After signing in or out: other facts, from the beginning. `info` is a new answer of the server.
+   * `erased`: the account of the person who goes away is gone, and so is what this browser has.
+   */
+  change(info: Info, erased = false): Promise<void> {
+    return this.#next(async () => {
+      const user = this.#user;
+      await this.#enter(info, true);
+      if (erased && user !== "guest" && user !== this.#user) await forget(user);
+    });
+  }
+
+  get #kept(): Store {
+    if (!this.#store) throw new Error("nothing has been read yet");
+    return this.#store;
+  }
+
+  #next(work: () => Promise<void>): Promise<void> {
+    this.#coming = this.#coming.catch(() => undefined).then(work);
+    return this.#coming;
+  }
+
+  /** `asked`: the server has just said who this is, so it is worth waiting for what it has. */
+  async #enter(info: Info | undefined, asked: boolean): Promise<void> {
+    const user = info?.me?.id ?? "guest";
+    if (this.#store && user === this.#user) {
+      this.info = info;
+      return;
+    }
+    let store: Store | undefined;
+    let told: Status | undefined;
+    let missed = false;
+    const listen: Listener = (status, news) => {
+      told = status;
+      if (store && store === this.#store) this.#hear(status, news);
+      else missed ||= news;
+    };
+    store = await openStore(user, listen);
+    let facts = await store.read();
+    if (asked && user !== "guest" && facts.runs.length === 0 && facts.settings.size === 0) {
+      // A new browser: without this, whoever has come far would see the first step.
+      await soon(store.sync());
+      facts = await store.read();
+      missed = false;
+    }
+    const before = this.#store;
+    this.#user = user;
+    this.#take(store, info, facts);
+    before?.close();
+    if (told) this.#hear(told, missed);
+    await speak(this.settings.locale);
+  }
+
+  #take(store: Store, info: Info | undefined, facts: Facts): void {
+    this.#store = store;
     this.info = info;
-    return Promise.resolve();
+    this.waiting = 0;
+    this.#fill(facts);
   }
+
+  #fill({ runs, events, exams, settings }: Facts): void {
+    this.runs = runs;
+    this.events = events;
+    this.exams = exams;
+    this.settings = settingsIn(settings, this.#guess);
+    void this.#prepare();
+  }
+
+  #hear({ online, signedOut, waiting }: Status, news: boolean): void {
+    // The store of a guest never asks the server.
+    if (this.#user !== "guest") this.online = online;
+    this.waiting = waiting;
+    if (signedOut) void this.#ask();
+    if (news) this.#reading = this.#read();
+  }
+
+  async #read(): Promise<void> {
+    const store = this.#kept;
+    let changes: number;
+    let facts: Facts;
+    do {
+      changes = this.#changes;
+      facts = await store.read();
+      if (store !== this.#store) return;
+    } while (changes !== this.#changes);
+    this.#fill(facts);
+  }
+
+  async #ask(): Promise<void> {
+    let info: Info;
+    try {
+      info = await getInfo();
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      this.online = error.code !== "offline";
+      return;
+    }
+    this.online = true;
+    await this.change(info);
+    // What could not be downloaded without a network.
+    await this.#prepare();
+  }
+
+  /** A computer that sleeps stops its timers too: none of them lasts longer than a minute. */
+  #wake(): void {
+    clearTimeout(this.#clock);
+    const now = Date.now();
+    const midnight = new Date(now).setHours(24, 0, 0, 0);
+    this.#clock = setTimeout(() => this.#wake(), Math.min(midnight - now, 60_000));
+    const today = dayOf(now);
+    if (today === this.today) return;
+    this.today = today;
+    // Whoever never closes the page finds out about a new version of the app.
+    if (this.ready) void this.#ask();
+  }
+
+  /** The course and the keyboard of the settings. The old ones stay until these are here. */
+  async #prepare(): Promise<void> {
+    const { language, layout } = this.settings;
+    if (this.course?.language === language && this.layout?.id === layout) return;
+    try {
+      const [course, keyboard] = await Promise.all([this.courseIn(language), loadLayout(layout)]);
+      if (language !== this.settings.language || layout !== this.settings.layout) return;
+      this.layout = keyboard;
+      this.course = course;
+    } catch (error) {
+      // Without a network: the next answer of the server tries again.
+      console.error(error);
+    }
+  }
+
+  #pathOn(course: Course | undefined): PathState | undefined {
+    return course === this.course ? this.path : course && pathOf(course, this.runs, this.events);
+  }
+
+  async #record(fact: Bare<Event>): Promise<void> {
+    const at = Date.now();
+    const event: Event = { id: newId(at), at, day: dayOf(at), ...fact };
+    this.events = [...this.events, event];
+    this.#changes++;
+    await this.#kept.addEvent(event);
+  }
+}
+
+/** `needed` is what the stop asks for. The challenge of a week and an official test have none. */
+function passedBy(run: Omit<Run, "keys">, needed?: number): boolean | undefined {
+  const accuracy = accuracyOf(run.score);
+  if (needed !== undefined) return accuracy >= needed;
+  if (run.place.startsWith("hard:")) return accuracy >= params.hard.accuracy;
+  if (run.place.startsWith("exam:"))
+    return accuracy >= params.exam.accuracy && run.score.typed >= params.exam.letters;
+  return undefined;
 }
 
 export const app = new App();

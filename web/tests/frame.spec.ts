@@ -29,7 +29,8 @@ test("another page begins from its title, and going back works", async ({ page }
   await expect(page).toHaveURL("/shop");
   await expect(title(page)).toBeFocused();
   await page.goBack();
-  await expect(page.getByRole("link", { name: "Path" })).toHaveAttribute("aria-current", "page");
+  const path = page.getByRole("link", { name: "Path", exact: true });
+  await expect(path).toHaveAttribute("aria-current", "page");
 });
 
 test("a wrong address leads back to the path with the space bar", async ({ page }) => {

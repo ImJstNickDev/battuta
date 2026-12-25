@@ -32,5 +32,7 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts"],
+    // For the tests of what remembers: on a server, runes do not.
+    alias: { "vitest-environment-client": `${import.meta.dirname}/src/state/client.ts` },
   },
 });

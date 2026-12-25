@@ -93,6 +93,8 @@ export interface Exam {
 
 /** Everything that a person can choose. */
 export interface Settings {
+  /** Language of the interface, or nothing for the one of the browser. */
+  locale: string;
   /** Language to type, and keyboard to type it on. */
   language: string;
   layout: string;
@@ -135,6 +137,7 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
+  locale: "",
   language: "en",
   layout: "us",
   path: "steps",

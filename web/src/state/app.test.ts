@@ -1,0 +1,366 @@
+// @vitest-environment client
+import "fake-indexeddb/auto";
+import { IDBFactory } from "fake-indexeddb";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Info } from "../api/generated/Info";
+import { dayOf } from "../game/calendar";
+import { ITEMS } from "../game/shop";
+import { loadCourse } from "../learn/content";
+import { DEFAULTS, type Event, type Run, type Stroke } from "../model";
+import { getLocale } from "../paraglide/runtime";
+import { forget, openStore } from "../store/store";
+import { Server, USER } from "../store/stories";
+import { App, type Typed } from "./app.svelte";
+
+const DAY = 86_400_000;
+const NOON = new Date(2026, 11, 25, 12).getTime();
+
+/** The few things of a browser that the app looks at. */
+let page = new EventTarget();
+const reload = vi.fn();
+let kept = new Map<string, string>();
+let server = new Server();
+let network = true;
+let asked = 0;
+let me: Info["me"] = null;
+const PERSON = { id: USER, name: "Marta", role: "user", passkeys: 0 } as const;
+
+const info = (): Info => ({
+  version: "1",
+  setup: false,
+  guests: true,
+  boards: true,
+  language: "it",
+  password: 10,
+  hidden: {},
+  me,
+});
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOON, toFake: ["Date"] });
+  server.now = NOON + 100 * DAY;
+  page = Object.assign(new EventTarget(), { visibilityState: "visible" });
+  // The apps of the tests before this one still use theirs.
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("document", page);
+  vi.stubGlobal("window", globalThis);
+  vi.stubGlobal("navigator", { languages: ["it-IT", "en"], platform: "Linux x86_64" });
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (key: string, value: string) => void kept.set(key, value),
+  });
+  for (const name of ["addEventListener", "removeEventListener"] as const)
+    vi.stubGlobal(name, page[name].bind(page));
+  vi.stubGlobal("location", { search: "", reload });
+  vi.stubGlobal("fetch", (path: string, { body }: { body?: string }) => {
+    if (!network) return Promise.reject(new TypeError("no network"));
+    if (path === "/api/info") asked++;
+    return Promise.resolve(
+      Response.json(path === "/api/info" ? info() : server.answer(JSON.parse(body ?? ""))),
+    );
+  });
+});
+
+afterEach(() => {
+  kept = new Map();
+  server = new Server();
+  network = true;
+  me = null;
+  asked = 0;
+  reload.mockClear();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+async function open(): Promise<App> {
+  const app = new App();
+  await app.open();
+  return app;
+}
+
+/** Somebody who types a text, with a wrong key before some of its letters. */
+function typed(place: string, text: string, slips = 0, at = Date.now()): Typed {
+  const strokes: Stroke[] = [];
+  for (const [index, key] of Array.from(text).entries()) {
+    if (index < slips) strokes.push({ key: "#", at: strokes.length * 200, hold: 80 });
+    strokes.push({ key, at: strokes.length * 200, hold: 80 });
+  }
+  return { place, lines: [text], glue: " ", manner: "stop", strokes, at };
+}
+
+const TEXT = "fj fj jf jf ff jj fj fj jf jf ff jj fj fj jf jf fj j";
+
+/** What was typed on another day. */
+const old = (id: string, days: number, more: Partial<Run> = {}): Run => {
+  const at = NOON - days * DAY;
+  const score = { version: 1, typed: 3000, right: 3000, kept: 3000, time: 600_000 } as const;
+  return {
+    id,
+    at,
+    day: dayOf(at),
+    place: "stop:it.fj.1",
+    language: "it",
+    layout: "it-linux",
+    lines: ["fj"],
+    glue: " ",
+    manner: "stop",
+    score,
+    grain: 1,
+    ...more,
+  };
+};
+
+/** Facts that are in this browser before the app opens. */
+async function keep(user: number | "guest", ...facts: (Run | Event | [string, unknown])[]) {
+  const store = await openStore(user);
+  for (const fact of facts)
+    if (Array.isArray(fact)) await store.set(...fact);
+    else await ("score" in fact ? store.addRun(fact) : store.addEvent(fact));
+  await store.sync();
+  store.close();
+}
+
+const item = (id: string) => {
+  const found = ITEMS.find((one) => one.id === id);
+  if (!found) throw new Error(id);
+  return found;
+};
+
+describe("opening", () => {
+  it("shows what is here without a network, for the person of the last time", async () => {
+    me = PERSON;
+    await open();
+    network = false;
+    await keep(USER, old("a", 1), old("b", 0), ["theme", "dark"]);
+    const app = await open();
+    expect(app.ready).toBe(true);
+    expect(app.runs.map(({ id }) => id)).toEqual(["a", "b"]);
+    expect(app.settings.theme).toBe("dark");
+    expect(app.streak).toMatchObject({ days: 2, today: true });
+    await vi.waitFor(() => expect(app.online).toBe(false));
+    await vi.waitFor(() => expect(app.waiting).toBe(3));
+    expect(app.info?.me?.name).toBe("Marta");
+  });
+
+  it("guesses language and keyboard until somebody chooses them", async () => {
+    const app = await open();
+    expect(app.settings).toMatchObject({ language: "it", layout: "it-linux" });
+    await vi.waitFor(() => expect(app.path?.unit.id).toBe("it.fj"));
+    app.set("layout", "us");
+    await vi.waitFor(() => expect(app.layout?.id).toBe("us"));
+    app.set("language", "en");
+    await vi.waitFor(() => expect(app.path?.unit.id).toBe("en.fj"));
+    expect((await open()).settings).toMatchObject({ language: "en", layout: "us" });
+  });
+
+  it("does not break on what another version has written", async () => {
+    const strange: [string, unknown][] = [
+      ["language", "tlh"],
+      ["layout", 7],
+      ["path", "tunnel"],
+      ["size", 90],
+      ["sounds", null],
+      ["ball", "trail.snow"],
+      ["branch", { it: 3 }],
+      ["future", { any: "thing" }],
+      ["title", "title.owl"],
+    ];
+    await keep("guest", ...strange);
+    const app = await open();
+    expect(app.settings).toEqual({
+      ...DEFAULTS,
+      language: "it",
+      layout: "it-linux",
+      title: "title.owl",
+    });
+    const store = await openStore("guest");
+    expect((await store.read()).settings.get("path")).toBe("tunnel");
+    store.close();
+  });
+
+  it("speaks the language that the person has chosen, and tries only once", async () => {
+    await keep("guest", ["locale", "en"]);
+    expect(getLocale()).toBe("it");
+    void new App().open();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(getLocale()).toBe("en");
+    expect((await open()).ready).toBe(true);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("people", () => {
+  it("brings what a guest did to the account they open, and leaves it there", async () => {
+    const app = await open();
+    await app.finish(typed("stop:it.fj.1", TEXT));
+    me = PERSON;
+    await app.change(info());
+    expect(app.runs).toHaveLength(1);
+    await vi.waitFor(() => expect(server.shelf.runs).toHaveLength(1));
+    me = null;
+    await app.change(info());
+    expect(app.runs).toEqual([]);
+    expect(app.info?.me).toBeNull();
+  });
+
+  it("waits for the past of whoever signs in on a new browser", async () => {
+    await keep(USER, old("a", 0), ["theme", "dark"]);
+    await forget(USER);
+    const app = await open();
+    me = PERSON;
+    await app.change(info());
+    expect(app.runs.map(({ id }) => id)).toEqual(["a"]);
+    expect(app.settings.theme).toBe("dark");
+  });
+
+  it("shows what another tab has added, and never loses what is being typed here", async () => {
+    const [one, other] = [await open(), await open()];
+    await Promise.all([
+      one.finish(typed("stop:it.fj.1", TEXT)),
+      other.finish(typed("stop:it.fj.2", TEXT)),
+    ]);
+    await vi.waitFor(() => expect(one.runs).toHaveLength(2));
+    await vi.waitFor(() => expect(other.runs).toHaveLength(2));
+  });
+});
+
+describe("the end of a text", () => {
+  it("tells what the first run of all has changed", async () => {
+    const app = await open();
+    const { run, ...told } = await app.finish(typed("stop:it.fj.1", TEXT));
+    expect(run).toMatchObject({ day: "2026-12-25", language: "it", layout: "it-linux" });
+    expect(run.id).toMatch(/^[\da-f]{8}-[\da-f]{4}-7[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/u);
+    expect(Number.parseInt(run.id.replace("-", "").slice(0, 12), 16)).toBe(NOON);
+    expect(told).toMatchObject({
+      points: TEXT.length,
+      before: { number: 0 },
+      after: { number: 0 },
+      firstToday: true,
+      streak: { days: 1, today: true },
+      usual: 40,
+      marks: { end: true, precise: true, fast: true },
+      pause: false,
+      won: [],
+    });
+    expect(told).not.toHaveProperty("passed");
+    expect(app.path?.at).toBe(1);
+    expect(app.wallet.balance).toBe(TEXT.length);
+    expect(app.runs[0]).not.toHaveProperty("keys");
+    expect(await app.strokes(run.id)).toHaveLength(TEXT.length);
+    expect(await app.withKeys(run)).toEqual(run);
+    const again = await app.finish(typed("stop:it.fj.2", TEXT));
+    expect(again.firstToday).toBe(false);
+    // Three hundred letters a minute are the usual now.
+    expect(again.usual).toBeGreaterThan(290);
+  });
+
+  it("opens the next unit when its challenge is won, and only then", async () => {
+    const app = await open();
+    const lost = await app.finish(typed("stop:it.fj.challenge", TEXT, 10));
+    expect(lost).toMatchObject({ passed: false });
+    expect(lost.opened).toBeUndefined();
+    const won = await app.finish(typed("stop:it.fj.challenge", TEXT));
+    expect(won).toMatchObject({ passed: true, opened: { id: "it.dk" } });
+    const again = await app.finish(typed("stop:it.fj.challenge", TEXT));
+    expect(again.passed).toBe(true);
+    expect(again.opened).toBeUndefined();
+  });
+
+  it("knows the path of a branch, and of a language that is not the chosen one", async () => {
+    const app = await open();
+    const { branches } = await loadCourse("en");
+    const [first, second] = branches.find(({ units }) => units.length > 1)?.units ?? [];
+    const { opened, run } = await app.finish(typed(`stop:${first?.id}.challenge`, TEXT));
+    expect(run.language).toBe("en");
+    expect(opened?.id).toBe(second?.id);
+  });
+
+  it("gives the day to whoever began before midnight", async () => {
+    await keep("guest", old("a", 1));
+    const app = await open();
+    const night = new Date(2026, 11, 26).getTime();
+    vi.setSystemTime(night + 30_000);
+    const late = await app.finish(typed("stop:it.fj.2", TEXT, 0, night - 30_000));
+    expect(late).toMatchObject({ firstToday: true, streak: { days: 2, today: true } });
+    expect(late.run.day).toBe("2026-12-25");
+    expect(app.today).toBe("2026-12-26");
+    expect(app.streak).toMatchObject({ days: 2, today: false });
+    const next = await app.finish(typed("stop:it.fj.3", TEXT));
+    expect(next).toMatchObject({ firstToday: true, streak: { days: 3 } });
+  });
+
+  it("tells a pause that was won from one that was spent", async () => {
+    const { at, day } = old("a", 2);
+    const pause: Event = { id: "p", at, day, kind: "buy", data: { item: "pause", price: 1500 } };
+    await keep("guest", old("a", 2), pause);
+    const app = await open();
+    expect(app.streak).toMatchObject({ days: 1, pauses: 0, today: false });
+    const { pause: won, streak } = await app.finish(typed("stop:it.fj.2", TEXT));
+    expect(won).toBe(false);
+    expect(streak).toMatchObject({ days: 2, pauses: 0 });
+    const hard = await app.finish(typed("hard:it.2026-W52", TEXT));
+    expect(hard).toMatchObject({ passed: true, pause: true, streak: { pauses: 1 } });
+    const again = await app.finish(typed("hard:it.2026-W52", TEXT));
+    expect(again).toMatchObject({ passed: true, pause: false });
+  });
+
+  it("names what was won with it, once", async () => {
+    const week = [6, 5, 4, 3, 2, 1].map((days) => old(`day ${days}`, days));
+    await keep("guest", ...week);
+    const app = await open();
+    expect((await app.finish(typed("stop:it.fj.2", TEXT))).won).toEqual(["trail.footprints"]);
+    expect((await app.finish(typed("stop:it.fj.2", TEXT))).won).toEqual([]);
+  });
+});
+
+describe("the rest", () => {
+  it("sells once, and only what can be paid", async () => {
+    await keep("guest", old("a", 0));
+    const app = await open();
+    expect(await app.buy(item("ball.planet"))).toBe(false);
+    const twice = await Promise.all([app.buy(item("pause")), app.buy(item("ball.button"))]);
+    expect(twice).toEqual([true, true]);
+    expect(app.wallet).toMatchObject({ earned: 3000, spent: 2200 });
+    expect(await app.buy(item("ball.button"))).toBe(false);
+    expect((await open()).wallet.balance).toBe(800);
+  });
+
+  it("begins the path where it is told", async () => {
+    const app = await open();
+    await vi.waitFor(() => expect(app.path).toBeDefined());
+    await app.startAt("it.sl");
+    expect(app.path?.unit.id).toBe("it.sl");
+  });
+
+  it("erases everything, and nobody goes on wearing it", async () => {
+    await keep("guest", old("a", 1), old("b", 0));
+    const app = await open();
+    await app.buy(item("ball.button"));
+    app.set("ball", "ball.button");
+    app.set("theme", "dark");
+    vi.setSystemTime(NOON + 1000);
+    await app.erase("everything", Date.now());
+    expect(app.runs).toEqual([]);
+    expect(app.wallet).toMatchObject({ earned: 0, balance: 0 });
+    expect(app.settings).toMatchObject({ ball: "plain", theme: "dark" });
+  });
+
+  it("works out again only what has changed", async () => {
+    await keep("guest", old("a", 0));
+    const app = await open();
+    await vi.waitFor(() => expect(app.path).toBeDefined());
+    const all = () => [app.path, app.wallet, app.level, app.streak, app.rank];
+    const before = all();
+    app.set("theme", "dark");
+    for (const [index, one] of all().entries()) expect(one).toBe(before[index]);
+  });
+
+  it("notices a new day when the computer wakes up, and asks for a new version", async () => {
+    const app = await open();
+    await vi.waitFor(() => expect(asked).toBe(1));
+    vi.setSystemTime(NOON + DAY);
+    page.dispatchEvent(new globalThis.Event("visibilitychange"));
+    expect(app.today).toBe("2026-12-26");
+    await vi.waitFor(() => expect(asked).toBe(2));
+  });
+});

@@ -63,6 +63,8 @@ What somebody typed in one go. `web/src/model.ts` has the exact type.
 | `exam:<id>` | an official test |
 | `test:60s`, `test:50w`, `text:<id>`, `game:rain` | speed tests, own texts, games on their own |
 | `duel:<code>`, `race:<code>` | against somebody |
+| `pairs:it.ch-sc` | pairs of letters that somebody wants to train |
+| `code:python` | code, apart from the branches |
 | `start:it` | the first test |
 
 ### Key log
@@ -266,6 +268,18 @@ Settings, events and runs have the shape that they have in a sync. There are two
 ### Reminders
 
 The server knows no time zones: the browser works out the moments of the next 30 days, each with its local day, and sends them again at every visit, also from a browser without reminders of its own, with `null` as subscription. A person has one hour, on every browser that asked for reminders and is still signed in. At most one reminder a day goes out, none on a day that already has a run, and none more than an hour late or after midnight. It is an empty message, so the notification service learns nothing: the service worker writes the text. Until somebody asks for a reminder there is no key, and no request to anybody.
+
+## State
+
+`web/src/state/app.svelte.ts` holds the facts in the memory of the page, and pages read everything from there. What follows from the facts is worked out when somebody reads it, and again only after one of its inputs has changed.
+
+- **At the start** the last answer of the server says who is here, their facts are read from the disk, and the page is shown. Then the server is asked. Only a browser that has never had an answer waits for it, four seconds at most, because it decides which page comes first.
+- **After a run** `finish` gives back what it has changed. Its day is the one of its first press: whoever began before midnight has saved that day. The runs in memory have no key logs; `strokes` and `withKeys` fetch them.
+- **Settings** that this version does not know, or that make no sense, count as not chosen, and stay as they are where they are kept. `web/src/state/settings.ts` has a check for each. Until somebody chooses them, language and keyboard are a guess.
+- **The language of the interface** is the setting `locale`. Paraglide remembers it in the browser; on another device it is taken over at the next start, never in the middle of a page.
+- **A text** comes from `exerciseAt(place)`, in `web/src/state/exercise.ts`: all that a lesson needs, for each place that the browser can resolve. A review is made of the pairs that went wrong in the run that asked for it.
+
+Tests of `.svelte.ts` files begin with `// @vitest-environment client`: otherwise Svelte prepares them for a server, where nothing is remembered.
 
 ## Screens
 
