@@ -152,6 +152,8 @@ it("tells rhythm only from a fine clock, and overlap only to whoever is quick", 
     return touch ? rest : one;
   });
   expect(rhythmOf(coarse)).toBeUndefined();
+  const machine: Numbers = { ...quick[0]!, spread: [250, 26.34, 2.775] };
+  expect(rhythmOf([machine])?.spread).toBe(1);
 });
 
 it("finds the words that are slow beyond their letters, and no other", () => {

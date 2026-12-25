@@ -280,8 +280,9 @@ export function rhythmOf(numbers: readonly Numbers[]): Rhythm | undefined {
   if (free < rules.rhythmFrom || presses < rules.rhythmFrom) return undefined;
   const words = (kept * 60_000) / time / LETTERS_IN_A_WORD;
   return {
-    // 1.28 standard deviations leave a tenth above them. They add up, a tenth does not.
-    spread: Math.exp(1.2816 * Math.sqrt(squares / free)),
+    // 1.28 standard deviations leave a tenth above them. They add up, a tenth does not. Presses that
+    // are all alike leave only what rounding took from them: it can be less than nothing.
+    spread: Math.exp(1.2816 * Math.sqrt(Math.max(0, squares) / free)),
     down: down / presses,
     ...(words >= rules.overlapFrom && { overlap: overlapping / presses }),
   };
