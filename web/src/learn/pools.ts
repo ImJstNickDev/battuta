@@ -116,6 +116,18 @@ const inSentences = new Map<string, Promise<readonly string[]>>();
 const wordsInSentences = (language: string, test: RegExp): Promise<readonly string[]> =>
   keepIn(inSentences, `${language} ${test.source}`, () => findInSentences(language, test));
 
+/**
+ * Words that mean something alone. Not the first of a sentence, whose capital says nothing, not
+ * half a name, "Rapa" and "Nui" or the "Mare" of "Mare del Nord", and not "Mrs".
+ */
+const insideOf = (sentence: string): string[] =>
+  Array.from(
+    sentence.matchAll(
+      /(?<=\p{L},? )(?<!\p{Lu}[\p{L}']* )(?!(?:Mrs?|Ms|Dr)\b)\p{L}[\p{L}']*(?![\p{L}'-]| (?:of (?:the )?|d\p{Ll}{1,4}[ '])?\p{Lu})|(?<=\p{L},? )\p{Ll}[\p{L}']*/gu,
+    ),
+    ([word]) => word,
+  );
+
 async function findInSentences(language: string, test: RegExp): Promise<readonly string[]> {
   const sentences = (await loadSentences(language)).map(({ text }) => text);
   const names = `languages/${language}/branches/names`;
@@ -123,10 +135,17 @@ async function findInSentences(language: string, test: RegExp): Promise<readonly
     sentences.push(...recordsOf(await loadText(names)).flatMap(({ lines }) => lines));
   const counts = new Map<string, number>();
   for (const sentence of sentences)
-    // Not the first word: its capital says nothing.
-    for (const [word] of sentence.matchAll(/(?<=\p{L},? )\p{L}[\p{L}']*/gu))
+    for (const word of insideOf(sentence))
       if (test.test(word)) counts.set(word, (counts.get(word) ?? 0) + 1);
-  return [...counts].toSorted(([, a], [, b]) => b - a).map(([word]) => word);
+  // "Street" and "Chicken" are capitals of one sentence, "Sun" and "Earth" are names in many.
+  const plain = new Set(await dictionary(language));
+  return [...counts]
+    .filter(([word, count]) => {
+      const small = word.toLowerCase();
+      return count > 2 || word === small || !plain.has(small);
+    })
+    .toSorted(([, a], [, b]) => b - a)
+    .map(([word]) => word);
 }
 
 export const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
@@ -159,7 +178,10 @@ async function wordsOf(reader: Reader, source: string): Promise<Pool> {
   if (source === "long") return some((word) => word.length >= 9);
   if (source === "apostrophe") {
     const pool = some((word) => word.includes("'"));
-    return { ...pool, main: [...new Set([...pool.main, ...(await of(/\p{L}'\p{L}/u))])] };
+    return {
+      ...pool,
+      main: [...new Set([...pool.main, ...(await of(/\p{L}'\p{L}{2}|\p{L}{2}'\p{L}/u))])],
+    };
   }
   if (source === "names") return { ...some(() => false), main: await of(/^\p{Lu}\p{Ll}/u) };
   if (source === "capitals") {
@@ -197,11 +219,14 @@ function dressed(word: string, key: string, other: string, language: string): st
     const at = "()[]{}<>".indexOf(key) & ~1;
     return "()[]{}<>".charAt(at) + word + "()[]{}<>".charAt(at + 1);
   }
-  return "-_/+=*&|".includes(key) ? word + key + other : key + word;
+  return "_+=*&|".includes(key) ? word + key + other : key + word;
 }
 
-/** Words with the keys that the unit teaches, and the others. */
-export async function newWords(reader: Reader, dice: Dice): Promise<Pool> {
+/**
+ * Words with the keys that the unit teaches, and the others. In a `drill` some words are so short
+ * that a mark is one letter in three: too many full stops for a text of words.
+ */
+export async function newWords(reader: Reader, dice: Dice, drill = false): Promise<Pool> {
   const { unit, allowed } = reader;
   if (isCode(unit)) {
     const { main } = await wordPool(reader, dice);
@@ -220,23 +245,30 @@ export async function newWords(reader: Reader, dice: Dice): Promise<Pool> {
     extra.push(...(await wordsOf(reader, "apostrophe")).main.filter((word) => word.length < 8));
   const digits = others.filter((key) => /\d/u.test(key)).join("");
   if (digits) extra.push(...bareNumbers(digits, allowed, dice));
-  const short = words.filter((word) => word.length < 6).slice(0, 200);
-  // With words this short, a mark is one letter in three or four.
-  const tiny = short.filter((word) => word.length < 3);
+  const short = words.filter((word) => word.length > 1 && word.length < 6).slice(0, 200);
+  // With the new letter too, where there is one: "ex." and "taxi." teach both keys at once.
+  const tiny = drill
+    ? [
+        ...(letters.length > 0 ? pool.main.filter((word) => word.length < 6).slice(0, 20) : []),
+        ...short.filter((word) => word.length === 2),
+      ]
+    : [];
   others.forEach((key, index) => {
-    if (/\d/u.test(key)) return;
+    // Digits have their numbers. The apostrophe has its words: nobody writes 'un' for "un".
+    if (/\d/u.test(key) || (key === "'" && extra.length > FEW)) return;
     const mine = /\p{Lu}/u.test(key)
       ? words.filter((word) => word.startsWith(key.toLowerCase())).slice(0, 40)
-      : key === "'" && extra.length > FEW
-        ? tiny.slice(0, 12)
-        : key === "-"
-          ? tiny
-          : [...short.filter((_, at) => at % others.length === index), ...tiny];
-    // It often stands alone - like this - and not between two words.
-    if (key === "-") extra.push(key);
+      : [...short.filter((_, at) => at % others.length === index), ...tiny];
+    if (key === "-" || key === "/") {
+      // Few words have them, and none is made up. A dash often stands alone - like this.
+      extra.push(...(key === "-" ? [key] : []), ...words.filter((word) => word.includes(key)));
+      return;
+    }
+    // Beside a new letter, a full stop after every word would hide it.
+    const some = letters.length > 0 && !drill ? mine.slice(0, Math.max(6, pool.main.length)) : mine;
     extra.push(
-      ...mine.map((word, at) =>
-        dressed(word, key, mine[(at + 1) % mine.length] ?? word, reader.language),
+      ...some.map((word, at) =>
+        dressed(word, key, some[(at + 1) % some.length] ?? word, reader.language),
       ),
     );
   });
@@ -265,11 +297,17 @@ export async function wordPool(reader: Reader, dice: Dice): Promise<Pool> {
   }
   if (kind === "file") {
     const { records } = await recordsAt(detail);
-    const text = records.flatMap(({ lines }) => lines).join(" ");
+    const lines = records.flatMap((record) => record.lines);
+    const text = lines.join(" ");
     // Nobody who came for code wants the words of the dictionary.
     if (isCode(unit))
       return { main: piecesOf(text).filter((one) => madeOf(one, allowed)), rest: [] };
-    const words = Array.from(text.matchAll(/\p{L}[\p{L}\p{N}_]+(?:'\p{L}+)?/gu), ([word]) => word);
+    // Out of its sentence, a word with a capital has to be a name.
+    const names = lines.flatMap(insideOf).filter((word) => /^\p{Lu}\p{Ll}/u.test(word));
+    const small = text.matchAll(
+      /(?<![\p{L}\p{N}'@./_-])\p{Ll}[\p{Ll}']*\p{Ll}(?![\p{L}\p{N}'@/_]|\.\p{L})/gu,
+    );
+    const words = [...Array.from(small, ([word]) => word), ...names];
     const main = [...new Set(words)].filter((word) => word.length < 13 && madeOf(word, allowed));
     return { main, rest: (await vocabulary(reader)).slice(0, MANY) };
   }
@@ -339,7 +377,10 @@ export async function sentencePool(reader: Reader, dice: Dice): Promise<Pool> {
   const [kind = "", ...rest] = (unit.source ?? "").split(":");
   const detail = rest.join(":");
   if (kind === "sentences") {
-    const main = await sentencesFor(reader, detail === "all" ? [] : detail.split(","));
+    const main =
+      detail === "early"
+        ? await earlySentences(reader)
+        : await sentencesFor(reader, detail === "all" ? [] : detail.split(","));
     return detail === "early" ? split(main, (text) => newIn(unit, text)) : { main, rest: [] };
   }
   if (kind === "marks") return marked(reader, Array.from(detail));
@@ -347,8 +388,11 @@ export async function sentencePool(reader: Reader, dice: Dice): Promise<Pool> {
     const all = await phrases(reader, detail, dice);
     const signed = split(all, (phrase) => hasAny(phrase, unit.keys));
     // A sign such as `/` or `%` stands in few phrases: it has to be in half of them at least.
+    // They come in turns, so that a text does not say the same thing with other numbers.
     const main =
-      signed.main.length < 4 ? all : [...signed.main, ...signed.rest.slice(0, signed.main.length)];
+      signed.main.length < 4
+        ? all
+        : signed.main.flatMap((phrase, at) => [phrase].concat(signed.rest[at] ?? []));
     return { main, rest: [] };
   }
   if (kind === "own") {
@@ -372,11 +416,26 @@ export async function sentencePool(reader: Reader, dice: Dice): Promise<Pool> {
 
 const newIn = (unit: Unit, text: string) => unit.keys.length === 0 || hasAny(text, unit.keys);
 
+/** The easiest sentences. Their file has no full stops: they get one as soon as it is known. */
+const earlySentences = (reader: Reader) =>
+  remember(reader.allowed, `${reader.language} closed ${[...reader.hidden].join()}`, async () => {
+    const { allowed } = reader;
+    const all = await sentencesFor(reader, ["early"]);
+    // The few letters of the first row make "la saga da gala fa la gag": good until there is better.
+    const rich = all.filter((text) => new Set(text.replaceAll(/\P{L}/gu, "")).size > 7);
+    const early = rich.length >= FEW ? rich : all;
+    if (!allowed.has(".")) return early;
+    return early.map((text) => {
+      const first = capital(text.charAt(0));
+      return `${allowed.has(first) ? first + text.slice(1) : text}${/[.!?]$/u.test(text) ? "" : "."}`;
+    });
+  });
+
 /** The early sentences as long as they are enough, then all the others. */
 async function everySentence(reader: Reader): Promise<readonly string[]> {
   // The first lesson downloads nothing that it cannot use.
   if ((await vocabulary(reader)).length === 0) return [];
-  const early = await sentencesFor(reader, ["early"]);
+  const early = await earlySentences(reader);
   const letters = reader.unit.keys.filter(isLetter);
   const mine = early.filter((text) => letters.length > 0 && hasAny(text, letters));
   // The others are written with the whole alphabet: two rows are not enough for them.

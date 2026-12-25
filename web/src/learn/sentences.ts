@@ -16,7 +16,7 @@ export function codeOf(sentence: string): string {
 /** Where a sentence ends: a mark, perhaps a closing quote, then a space before a new beginning. */
 const END = /[.!?]["')]*(?= +["'(]*[\p{Lu}\d])/gu;
 /** "Mr. Holmes", "J. Watson": this full stop ends nothing. */
-const SHORT = /(?:^|[\s("'])\p{Lu}\p{L}{0,2}\.$/u;
+export const SHORT = /(?:^|[\s("'])\p{Lu}\p{L}{0,2}\.$/u;
 
 /** Cuts a paragraph after its sentences. Joined again with a space, it is the same as before. */
 export function sentencesIn(paragraph: string): string[] {

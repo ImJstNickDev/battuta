@@ -73,7 +73,8 @@ function strangers(text: string, { letters, marks, keyboards }: Language, more =
 
 /** The first group of rows that can write a text. */
 function stageOf(text: string, { stages }: Language): string {
-  const known = new Set(" ");
+  // An early sentence has the commas that it cannot do without, and waits for that key.
+  const known = new Set(" ,");
   for (const [name, letters] of stages) {
     for (const letter of letters) known.add(letter);
     if (Array.from(text).every((character) => known.has(character))) return name;
@@ -108,7 +109,7 @@ function checkWords(path: string, language: Language): void {
   const early = basename(path) === "early.tsv";
   let last = Number.POSITIVE_INFINITY;
   rows.forEach(([word = "", count, ...rest], index) => {
-    const odd = strangers(word, { ...language, marks: "'" });
+    const odd = strangers(word, { ...language, marks: early ? "'-/" : "'" });
     if (!word || word.includes(" ") || odd) complain(path, index + 1, `not a word: ${word}`);
     if (rest.length > 0 || (count === undefined) !== early) complain(path, index + 1, "columns");
     if (early) return;
@@ -119,7 +120,15 @@ function checkWords(path: string, language: Language): void {
   const words = rows.map(([word = ""]) => word);
   checkDoubles(path, words);
   report.push(
-    `${path}: ${words.length} words${early ? ` (${countStages(path, words, language)})` : ""}`,
+    `${path}: ${words.length} words${
+      early
+        ? ` (${countStages(
+            path,
+            words.map((word) => word.replaceAll(/[-/]/gu, "")),
+            language,
+          )})`
+        : ""
+    }`,
   );
 }
 
@@ -231,12 +240,16 @@ function checkLicence(path: string): void {
     else if (folder === ".") return complain(path, 1, "no licence");
     else folder = dirname(folder);
   }
-  const licence: Record<string, unknown> = JSON.parse(read(found));
+}
+
+function checkFields(path: string): void {
+  const licence: Record<string, unknown> = JSON.parse(read(path));
   for (const field of ["title", "author", "url", "licence", "changes"])
-    if (typeof licence[field] !== "string") complain(found, 1, `no "${field}"`);
+    if (typeof licence[field] !== "string") complain(path, 1, `no "${field}"`);
 }
 
 function check(path: string): void {
+  if (path.endsWith("licence.json")) return checkFields(path);
   const language = languageOf(path);
   const name = basename(path);
   checkLicence(path);
@@ -271,7 +284,7 @@ if (command !== "check") {
 const wanted = (path: string) => `/${ROOT}/${path}`.includes(`/${only.replace(/\/$/u, "")}/`);
 const paths = readdirSync(ROOT, { recursive: true, encoding: "utf8" })
   .filter((path) => [".tsv", ".txt", ".json"].includes(extname(path)))
-  .filter((path) => !path.endsWith("licence.json") && (!only || wanted(`${path}/`)))
+  .filter((path) => !only || wanted(`${path}/`))
   .toSorted();
 if (paths.length === 0) problems.push(`${ROOT}: nothing here is called ${only}`);
 for (const path of paths) {

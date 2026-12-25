@@ -8,13 +8,13 @@ import {
   type Item,
   linesOf,
   LONGEST_TEXT,
+  paragraph,
   roomFor,
   stammers,
   SHORTEST_TEXT,
   wrap,
 } from "./lines";
 import {
-  capital,
   densityOf,
   hasAny,
   isCode,
@@ -242,25 +242,34 @@ async function mixed(kitchen: Kitchen): Promise<Recipe> {
   // Numbers have their own words: `47`, `12/8`, `30%`.
   const pool = unit.source?.startsWith("digits:")
     ? await wordPool(kitchen, some)
-    : await newWords(kitchen, some);
+    : await newWords(kitchen, some, true);
   const main = pool.main.filter((word) => hasAny(word, unit.keys));
   const real = reserved(kitchen, main, 60);
   const density = densityOf(unit.keys);
-  const thick = (least: number) => main.filter((word) => density(word) >= least);
-  const dense = thick(1 / 3).length < 3 ? thick(1 / 4) : thick(1 / 3);
+  const thick = (all: readonly string[]) => {
+    const least = [1 / 3, 1 / 4].find(
+      (share) => all.filter((word) => density(word) >= share).length >= 6,
+    );
+    return all.filter((word) => density(word) >= (least ?? 1 / 5));
+  };
+  // Each key has its turn, or "x." would be nothing but full stops.
+  const each = unit.keys.map((key) => thick(main.filter((word) => word.includes(key))));
+  const dense = [...new Set(each.flat())];
+  // The dash stands alone between words: nothing has to be made up around it.
+  const alone = dense.some((word) => word.length === 1);
+  const turns = (dice: Dice) =>
+    braid(dice, ...each.map((mine) => [Math.min(mine.length, 8), forever(dice, mine)] as const));
   return (dice) => {
     const groups = blend(dice, unit.keys, older(kitchen), handOf);
     if (real.length < 3) return groups;
     return steady(
       unit.keys,
       wordsOutOf(dice, slowFirst(kitchen, real)),
-      dense.length < 3
-        ? groups
-        : braid(
-            dice,
-            [dense.length, forever(dice, dense)],
-            [Math.max(0, 6 - dense.length), groups],
-          ),
+      alone
+        ? turns(dice)
+        : dense.length < 3
+          ? groups
+          : braid(dice, [dense.length, turns(dice)], [Math.max(0, 6 - dense.length), groups]),
     );
   };
 }
@@ -396,7 +405,15 @@ async function words(kitchen: Kitchen): Promise<Recipe> {
   const apart = Math.ceil((0.8 * letters) / averageOf(own));
   const mine = slowFirst(
     kitchen,
-    all ? startingIn(kitchen, shuffled(diceOf(unit.id), own), apart, WORDS) : own,
+    // A challenge and a review have an order of their own, or they would repeat the first stop.
+    all
+      ? startingIn(
+          kitchen,
+          shuffled(diceOf(WORDS.has(stop.kind) ? unit.id : `${unit.id} ${stop.id}`), own),
+          apart,
+          WORDS,
+        )
+      : own,
   );
   const others = slowFirst(kitchen, rest);
   // With few words of its own, a unit would repeat them too often.
@@ -417,8 +434,8 @@ async function sentences(kitchen: Kitchen): Promise<Recipe> {
     chain(
       sentencesOutOf(dice, kitchen, mine, apart),
       // Words with the new keys are worth more than sentences without them.
-      once(dice, unit.keys.length > 0 ? [] : rest),
-      once(dice, main),
+      once(dice, unit.keys.length > 0 ? [] : rest.filter(standsAlone)),
+      once(dice, main.filter(standsAlone)),
       more(dice),
     );
 }
@@ -470,6 +487,8 @@ function startingIn<One>(
 
 const divisor = (a: number, b: number): number => (b === 0 ? a : divisor(b, a % b));
 
+const isNumbers = (unit?: Unit) => unit?.source?.startsWith("digits:") ?? false;
+
 /** Without full stops a sentence has to end with its line, or nobody sees where it ends. */
 const standsAlone = (text: string) => CLOSED.test(text) || wrap(text.split(" ")).fits;
 
@@ -500,13 +519,18 @@ async function hard(kitchen: Kitchen): Promise<Recipe> {
       Math.max(least, Math.ceil(all.length / 3)),
     );
   };
-  // A phrase with a number stands here among sentences, and becomes one.
-  const closed = (text: string) =>
-    text.endsWith(",") && kitchen.allowed.has(".") ? `${capital(text.slice(0, -1))}.` : text;
-  const long = thick(
-    pools.flatMap(([{ main }]) => main.slice(0, 400).filter(standsAlone).map(closed)),
-    40,
+  // Phrases with numbers have no full stops: they stand among phrases of their own kind, in turns.
+  const numbers = pools.map(([{ main }], at) => (isNumbers(some[at]) ? main : []));
+  const phrases = (numbers[0] ?? []).flatMap((_, at) =>
+    numbers.flatMap((mine) => mine.slice(at, at + 1)),
   );
+  const long =
+    phrases.length > 0
+      ? phrases
+      : thick(
+          pools.flatMap(([{ main }]) => main.slice(0, 400).filter(standsAlone)),
+          40,
+        );
   const short = thick(
     pools.flatMap(([, { main }]) => main.filter((word) => word.length > 3).slice(0, 300)),
     60,
@@ -623,8 +647,8 @@ async function loneWords(kitchen: Kitchen): Promise<string[]> {
     if (size >= letters) break;
     add(word);
   }
-  // Better a shorter text than one filled with groups that are no words, unless it is too short.
-  const short = size < letters / 2 && keys.length > 0;
+  // Better a few words than many groups that are no words: the rain begins again at its end.
+  const short = (size < FEWEST || chosen.size < 8) && keys.length > 0;
   for (let at = 0; at < 600; at++) {
     if (!short || size >= letters) break;
     add(scramble(dice, keys, 3 + Math.floor(at / 60) + (at % 2)));
@@ -704,50 +728,91 @@ function codeFrom(
   };
 }
 
-/** Sentences in their order, from the beginning of a record, or of a paragraph of a long one. */
-function storyFrom(records: readonly TextRecord[], kitchen: Kitchen): string[] {
-  const { letters, seen } = kitchen;
-  const starts = records.flatMap((record, at) =>
-    record.lines.flatMap((text, line) =>
-      line === 0 || lettersOf(record.lines.slice(line)) > letters
-        ? [{ at, line, text: `${text} ${record.lines[line + 1] ?? ""}` }]
-        : [],
-    ),
-  );
-  const size =
-    averageOf(records.map(({ lines }) => lines.join(" "))) * (records.length / starts.length);
-  const apart = Math.max(1, Math.round(letters / size));
-  // A letter begins with "Ciao Marta," which is too little to know it by.
-  const deck = seen.freshest(startingIn(kitchen, starts, apart, WHOLE), ({ text }) => text);
-  const { at = 0, line: first = 0 } = deck[0] ?? {};
-  const paragraphs = records.flatMap((_, turn) => {
-    const { lines = [] } = records[(at + turn) % records.length] ?? {};
-    return turn === 0 ? lines.slice(first) : lines;
-  });
-  return paragraphsIn(paragraphs.map(sentencesIn), letters);
+/** A paragraph, or one sentence of a paragraph too long for the time there is. */
+interface Piece {
+  readonly text: string;
+  /** Which paragraph of its record it comes from. */
+  readonly paragraph: number;
 }
 
-/** Whole sentences from the first one, until there are enough letters and the lines come out. */
-function paragraphsIn(paragraphs: readonly (readonly string[])[], letters: number): string[] {
-  const { least } = roomFor(letters);
-  const all: string[] = [];
-  const ends = new Set<number>();
-  let size = -1;
-  // The longest text whose lines come out: at the length wanted, they may not.
-  let best: string[] = [];
-  for (const paragraph of paragraphs) {
-    for (const [at, sentence] of paragraph.entries()) {
-      if (best.length > 0 && size + 1 + sentence.length > LONGEST_TEXT) return best;
-      all.push(...sentence.split(" "));
-      size += sentence.length + 1;
-      if (at === paragraph.length - 1) ends.add(all.length - 1);
-      if (size < SHORTEST_TEXT) continue;
-      const { lines, fits } = wrap(all, ends);
-      if (fits) best = lines;
-      if (fits && size >= least) return best;
+const sizeOf = (pieces: readonly Piece[]) => lettersOf(pieces.map(({ text }) => text)) - 1;
+const joinedFrom = (pieces: readonly Piece[], first: number) =>
+  pieces
+    .slice(first)
+    .map(({ text }) => text)
+    .join(" ");
+
+/**
+ * Letters, stories, tongue twisters: each from its beginning to its end. One that is too long for
+ * the time goes on in the next text, from the paragraph where it was left.
+ */
+function storyFrom(records: readonly TextRecord[], kitchen: Kitchen): string[] {
+  const { letters, seen } = kitchen;
+  const stories = records.map(({ lines }) =>
+    lines.flatMap((text, at): Piece[] =>
+      text.length > letters * 0.6
+        ? sentencesIn(text).map((sentence) => ({ text: sentence, paragraph: at }))
+        : [{ text, paragraph: at }],
+    ),
+  );
+  // Where somebody stopped, the next piece was typed longer ago than the one before it.
+  const begun: Piece[][] = [];
+  for (const story of stories) {
+    // "Grazie, Paola" is too little to know it by.
+    const times = story.map(({ text }, at) =>
+      seen.when(text.split(" ").length > 3 ? text : joinedFrom(story, at)),
+    );
+    const next = times.findIndex((time, at) => at > 0 && time < (times[at - 1] ?? 0));
+    const left = story.slice(next);
+    if (next > 0 && sizeOf(left) >= SHORTEST_TEXT) {
+      begun.push(left);
+      break;
     }
   }
-  return best.length > 0 ? best : wrap(all).lines;
+  const apart = Math.max(
+    1,
+    Math.round(letters / averageOf(stories.map((one) => joinedFrom(one, 0)))),
+  );
+  const deck = seen.freshest(startingIn(kitchen, stories, apart, WHOLE), (story) =>
+    joinedFrom(story, 0),
+  );
+  const chosen: Piece[][] = [];
+  let size = 0;
+  for (const story of [...begun, ...deck]) {
+    const whole = size + sizeOf(story) <= Math.min(letters * 1.3, LONGEST_TEXT);
+    // Better a shorter text than one more letter without its end.
+    if (!whole && size >= Math.max(letters * 0.4, SHORTEST_TEXT)) continue;
+    const taken = whole ? story : takenFrom(story, letters - size);
+    chosen.push(taken);
+    size += sizeOf(taken) + 1;
+    if (!whole || size >= letters * 0.85) break;
+  }
+  return linesFrom(chosen);
+}
+
+/** The first pieces of a story, and also the last ones when only a greeting would remain. */
+function takenFrom(story: Piece[], letters: number): Piece[] {
+  let end = 1;
+  const upTo = (last: number) => sizeOf(story.slice(0, last));
+  while (end < story.length) {
+    const next = upTo(end + 1);
+    if (upTo(end) >= SHORTEST_TEXT && next - letters > letters - upTo(end)) break;
+    if (next > LONGEST_TEXT) break;
+    end++;
+  }
+  const left = sizeOf(story.slice(end));
+  return left <= Math.max(FEWEST, letters * 0.3) && upTo(story.length) <= LONGEST_TEXT
+    ? story
+    : story.slice(0, end);
+}
+
+/** A paragraph begins on a new line, as in any letter: that is how a greeting is seen. */
+function linesFrom(stories: readonly (readonly Piece[])[]): string[] {
+  return stories.flatMap((story) =>
+    [...Map.groupBy(story, (piece) => piece.paragraph).values()].flatMap((pieces) =>
+      paragraph(joinedFrom(pieces, 0)),
+    ),
+  );
 }
 
 /* Texts that belong to no stop */

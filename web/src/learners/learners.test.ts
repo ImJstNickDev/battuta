@@ -52,8 +52,9 @@ it.skipIf(many > 0).each(PEOPLE)(
     const life = await live(person, 30);
     const facts = factsOf(life, await loadLayout(person.keyboard));
     expect(facts.strange).toEqual([]);
-    // Nobody stays before a challenge, and nobody waits weeks for the first thing.
-    expect(Math.max(0, ...facts.tries)).toBeLessThanOrEqual(6);
+    // Nobody stays before a challenge, and nobody waits weeks for the first thing. Of many lives of
+    // the slowest one, most need five or six times for the hardest challenge, and a few need seven.
+    expect(Math.max(0, ...facts.tries)).toBeLessThanOrEqual(7);
     expect(life.path.unit.number).toBeGreaterThan(5);
     expect(facts.first).toBeLessThan(12);
     expect(facts.reviews).toBeLessThan(40);

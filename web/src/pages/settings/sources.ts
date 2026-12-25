@@ -61,9 +61,9 @@ export const SOURCES = KINDS.flatMap(([kind]) => {
 /** Where a licence can be read: `Unicode-DFS-2016 AND MIT` has two. */
 export const licencesOf = (licence: string): readonly { name: string; url: string }[] =>
   licence.split(" AND ").map((name) => {
-    const [, terms, version] = /^CC-([A-Z-]+)-([\d.]+)$/u.exec(name) ?? [];
+    const [, terms, version, country] = /^CC-([A-Z-]+)-([\d.]+)(?:-([A-Z]{2}))?$/u.exec(name) ?? [];
     const url = terms
-      ? `https://creativecommons.org/licenses/${terms.toLowerCase()}/${version}/`
+      ? `https://creativecommons.org/licenses/${terms.toLowerCase()}/${version}/${country ? `${country.toLowerCase()}/` : ""}`
       : `https://spdx.org/licenses/${name}.html`;
     return { name: name.replaceAll("-", " "), url };
   });

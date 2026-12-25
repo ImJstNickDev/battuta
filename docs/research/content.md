@@ -7,7 +7,7 @@ Research from December 2026. Status lines say whether an independent review conf
 ## What we decided
 
 - The code is AGPL-3.0. Words and sentences carry their own separate licences (LIC-6, CON-2).
-- Words come from Google Books n-grams, CC BY 3.0 (LIC-1, CUR-4).
+- Words come from Google Books n-grams, CC BY 3.0, and from the sentences of Tatoeba, CC BY 2.0 FR, of which only the words are counted (LIC-1, CUR-4). The frequency is the geometric mean of the two. In the Italian list made from books alone, *comma* was the 128th word, *giudice* the 283rd and *ciao* the 2,391st; *buongiorno* was not among the first 6,000. After the blend the list is read and corrected by hand.
 - Sentences come from Tatoeba, CC BY 2.0 FR, and from the files written by Mozilla Common Voice volunteers, CC0. The Common Voice files extracted from Wikipedia are left out (LIC-1, PACK-8).
 - The keybr, Monkeytype, wordfreq and FrequencyWords lists are excluded for licence or origin (LIC-2, LIC-3).
 - `khangtu22/touch-typing-tutor` has no licence, so only ideas are taken from it, never code or texts. keyflow serves as a list of features and everything is rewritten (LIC-7).
@@ -653,7 +653,7 @@ Status: Not re-checked. Basis: read in documentation.
 ## Risks and open points
 
 - Figures to recount. Everything measured on the blend or on Common Voice included Wikipedia text: PACK-4, PACK-5, PACK-8, CUR-4 (except its Google Books figures), CUR-5, CUR-7, and part of LIC-1, PACK-1, PACK-3, PACK-7 and CUR-9. The CUR-2, CUR-3, CUR-8 and CUR-11 figures come from FrequencyWords, which will not ship. Recompute all of them on the final list.
-- Word source. The plan names Google Books for words, while the research built frequency as the median of three sources and required agreement of two. How the second check works without the Wikipedia files is not settled. The cleaned orgtre list has 10,000 words, fewer than the 20,000-word extended list and the 30,000-word list used in CUR-7.
+- Word source. The list that ships blends two sources, Google Books and Tatoeba, and was read by hand. The cleaned orgtre list has 10,000 words, fewer than the 20,000-word extended list and the 30,000-word list used in CUR-7.
 - Final key order. The plan starts Italian with I, S, A, M, E, T and adds two letters at a time; the research generator starts with a, l, d, e, i, s and was measured without the rule on neighbouring keys. The generator must implement the plan's rules, and its yield must be measured again. The first letters for English are not stated in the plan.
 - Learning effect. The order is optimised for vocabulary, not for proven learning, and the reach costs are estimates. Early keys away from the home row (mean cost 0.69 against 0.20 in Italian) may form bad finger habits if finger guidance is weak. The structure should allow comparing the generated and classic orders.
 - Licence of each pack. Sentences from Tatoeba, sentences from Common Voice and words from Google Books keep different terms. The exact licence of the derived word list is not stated in the plan. Because the plan also uses Tatoeba for targeted exercises, attribution by sentence is needed throughout the course, not only for the first letters as the research proposed.

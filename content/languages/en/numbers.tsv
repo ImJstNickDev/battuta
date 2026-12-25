@@ -51,7 +51,7 @@ dates	October {2-28}, {1950-2029}
 dates	November {2-28}
 dates	December {2-28}, {1950-2029}
 dates	{1-12}/{1-28}/{1950-2029}
-dates	from {2-9}/{2-9} to {2-9}/{2-9}
+dates	from {2-5}/{2-9} to {6-9}/{2-9}
 dates	{01-12}/{01-28}/{20-29}
 dates	{2020-2029}-{10-12}-{10-28}
 dates	May {2-14} to {15-28}
@@ -81,3 +81,19 @@ prices	{5-9} for the price of {1-4}
 prices	${1-40}.{10-99} a pound
 prices	{4-44} dollars in all
 prices	total: ${10-199}.{10-99}
+dates	doors open at {5-9}:{10-59}
+dates	see you at {1-12}:{10-59}
+dates	{1-12}/{2-28} at {1-12}:{10-59}
+dates	due on {1-12}/{2-28}
+dates	closed on {1-12}/{2-28}
+dates	open until {5-11}:{10-59}
+dates	alarm at {5-9}:{10-59}
+prices	${2-49} each
+prices	a pizza for ${6-19}
+prices	the ticket costs ${5-40}
+prices	apples at ${1-4}.{10-99} a pound
+prices	a tip of ${2-9}
+prices	battery at {5-99}%
+prices	humidity at {30-95}%
+prices	chance of rain: {10-90}%
+prices	{1-99}% cocoa

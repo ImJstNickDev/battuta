@@ -57,7 +57,7 @@ dates	{01-28}/{01-12}/{20-29}
 dates	{1-28}-{1-12}-{2020-2029}
 dates	dal {2-7} al {12-28} maggio
 dates	dal {2-7} al {12-28} agosto
-dates	dal {2-7}/{2-9} al {2-7}/{2-9}
+dates	dal {2-4}/{2-5} al {5-7}/{6-9}
 dates	l'8 marzo
 dates	l'11 novembre
 dates	nell'estate del {1950-2029}
@@ -67,7 +67,7 @@ dates	entro il {12-28} del mese
 dates	nato il {12-28} marzo {1950-2020}
 dates	lunedì {2-28}
 dates	venerdì {2-28}
-dates	sabato {2-28} e domenica
+dates	sabato {2-28} a pranzo
 prices	{2-99} euro
 prices	{1-99},{10-99} euro
 prices	{1-99},{00-99} euro
@@ -87,3 +87,23 @@ prices	{5-9} al prezzo di {1-4}
 prices	{1-40},{10-99} euro al chilo
 prices	{4-44} euro in tutto
 prices	totale: {10-199},{10-99} €
+dates	ore {8-22}:{10-59}
+dates	ci vediamo alle {8-22}:{10-59}
+dates	il {12-28}/{1-12} alle {8-22}:{10-59}
+dates	scade il {12-28}/{1-12}
+dates	chiuso il {12-28}/{1-12}
+dates	aperto fino alle {17-22}:{10-59}
+dates	sveglia alle {5-9}:{10-59}
+prices	{2-49} € l'uno
+prices	{2-49} € a testa
+prices	una pizza a {6-12} €
+prices	il biglietto costa {5-40} €
+prices	mele a {1-4},{10-99} € al chilo
+prices	mancia di {2-9} €
+prices	batteria al {12-79}%
+prices	batteria all'{80-89}%
+prices	umidità al {30-79}%
+prices	umidità all'{80-89}%
+prices	pioggia al {12-79}%
+prices	pioggia all'{80-89}%
+prices	{1-99}% di cacao

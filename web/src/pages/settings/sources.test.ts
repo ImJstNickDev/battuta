@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { expect, test } from "vitest";
-import { SOURCES, typeface } from "./sources";
+import { licencesOf, SOURCES, typeface } from "./sources";
 
 const FONTS = new URL("../../look/fonts/", import.meta.url);
 
@@ -42,4 +42,11 @@ test("a reserved name is not part of the author", () => {
     author: "2011-2012 The Some Thing Project Authors",
     url: "https://some.where/thing",
   });
+});
+
+test("a licence written for one country has its own address", () => {
+  expect(licencesOf("CC-BY-2.0-FR AND CC-BY-SA-4.0").map(({ url }) => url)).toEqual([
+    "https://creativecommons.org/licenses/by/2.0/fr/",
+    "https://creativecommons.org/licenses/by-sa/4.0/",
+  ]);
 });

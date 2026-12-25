@@ -1,0 +1,7 @@
+{
+  "title": "The English words of every day: how often they are in everyday sentences",
+  "author": "The contributors of Tatoeba",
+  "url": "https://tatoeba.org",
+  "licence": "CC-BY-2.0-FR",
+  "changes": "Only the words were counted, in the English sentences exported in December 2026 (about 15.8 million words, sentences that differ only in their marks counted once). Words nearly always written with a capital, such as Tom and Mary, were left out. No sentence is in the app. Export: https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences.tsv.bz2"
+}

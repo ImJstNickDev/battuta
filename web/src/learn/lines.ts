@@ -1,4 +1,5 @@
 /** Turns words and sentences into lines that are pleasant to type. */
+import { SHORT } from "./sentences";
 
 export const LINE = { shortest: 26, longest: 44 };
 /** Two lines of the shortest kind, and the space between them. */
@@ -7,6 +8,65 @@ export const LONGEST_TEXT = 1200;
 
 /** Worse than anything that a line of the right length can cost. */
 const OUTSIDE = 1000;
+
+/** A sign that stands alone between two words: `-`, `€`, `+`. */
+const SIGN = /^[^\p{L}\p{N}\s]$/u;
+
+/**
+ * Breaks one paragraph as a book does: full lines, rather after a comma than before it, and a last
+ * one as short as it comes.
+ */
+export function paragraph(text: string): string[] {
+  const words = text.split(" ");
+  // Two lines are read as two halves: "Ercole decide il decollo alle dieci, / ma il deltaplano..."
+  const halves = text.length <= 2 * LINE.longest;
+  const costs = [0];
+  const starts = [0];
+  for (let end = 1; end <= words.length; end++) {
+    let best = Number.POSITIVE_INFINITY;
+    let from = end - 1;
+    let length = -1;
+    const last = end === words.length;
+    const before = words[end - 1] ?? "";
+    // "St. / Moritz" is no pause.
+    const pause = CLOSED.test(before) && !SHORT.test(before);
+    const paused = last || pause ? 0 : halves ? 5 : 1.2;
+    const cut = cutsBefore(words, end) ? 40 : 0;
+    for (let start = end - 1; start >= 0; start--) {
+      length += (words[start]?.length ?? 0) + 1;
+      if (length > LINE.longest && start < end - 1) break;
+      const empty = last
+        ? Math.max(0, (halves ? 18 : 12) - length) / 3
+        : ((LINE.longest - length) / 8) ** 2;
+      // Every line costs something, or a short paragraph would become three.
+      const cost = (costs[start] ?? 0) + 1.5 + paused + cut + empty;
+      if (cost < best) {
+        best = cost;
+        from = start;
+      }
+    }
+    costs.push(best);
+    starts.push(from);
+  }
+  return linesAt(words, starts);
+}
+
+function linesAt(words: readonly string[], starts: readonly number[]): string[] {
+  const lines: string[] = [];
+  for (let end = words.length; end > 0; end = starts[end] ?? 0)
+    lines.unshift(words.slice(starts[end], end).join(" "));
+  return lines;
+}
+
+/**
+ * A line that would begin here cuts something: a sign is kept with the word before it, or with
+ * the one after it when it begins what somebody says.
+ */
+const cutsBefore = (words: readonly string[], at: number) => {
+  const opens = (sign: number) => sign === 0 || /[.!?:]["')]*$/u.test(words[sign - 1] ?? "");
+  if (SIGN.test(words[at] ?? "")) return !opens(at);
+  return at > 0 && SIGN.test(words[at - 1] ?? "") && opens(at - 1);
+};
 
 /**
  * Breaks a text between words, into lines as even as they can be. `ends` holds the words after
@@ -27,12 +87,14 @@ export function wrap(
     let from = end - 1;
     let length = -1;
     let crossed = 0;
+    const cut = cutsBefore(words, end) ? 40 : 0;
     for (let start = end - 1; start >= 0; start--) {
       length += (words[start]?.length ?? 0) + 1;
       if (length > LINE.longest && start < end - 1) break;
       if (start < end - 1 && ends.has(start)) crossed++;
       const cost =
         (costs[start] ?? 0) +
+        cut +
         crossed * 4 +
         ((LINE.longest - length) / 12) ** 2 +
         (length < LINE.shortest ? OUTSIDE + 20 * (LINE.shortest - length) : 0) +
@@ -45,10 +107,7 @@ export function wrap(
     costs.push(best);
     starts.push(from);
   }
-  const lines: string[] = [];
-  for (let end = words.length; end > 0; end = starts[end] ?? 0)
-    lines.unshift(words.slice(starts[end], end).join(" "));
-  return { lines, fits: (costs.at(-1) ?? 0) < OUTSIDE };
+  return { lines: linesAt(words, starts), fits: (costs.at(-1) ?? 0) < OUTSIDE };
 }
 
 /** One or more words that belong together: a word, a group of letters, a sentence. */

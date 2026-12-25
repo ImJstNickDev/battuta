@@ -3,7 +3,16 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import codes from "../../../shared/vectors/codes.json";
 import { loadCommon, loadCourse, loadEarly, loadLayout, loadRare, loadSentences } from "./content";
 import { courseFor } from "./keyboard";
-import { bareNumbers, phrases, recordsAt, sentencesFor, vocabulary } from "./pools";
+import { paragraph, wrap } from "./lines";
+import {
+  bareNumbers,
+  phrases,
+  recordsAt,
+  sentencePool,
+  sentencesFor,
+  vocabulary,
+  wordPool,
+} from "./pools";
 import { diceOf } from "./random";
 import { Seen } from "./seen";
 import { sentencesIn } from "./sentences";
@@ -59,6 +68,18 @@ const unitIn = (of: Course, id: string) => {
 const make = (unit: Unit, kind: Stop["kind"], more: Partial<TextRequest> = {}) =>
   textFor(ask(unit, stopOf(unit, kind), more));
 
+/** What one person types, a text after the other. */
+async function inTurn(times: number, next: (seed: number, seen: Seen) => Promise<Text>) {
+  const seen = new Seen();
+  const texts: string[] = [];
+  for (let seed = 0; seed < times; seed++) {
+    const text = await next(seed, seen);
+    seen.add(text);
+    texts.push(joined(text));
+  }
+  return texts;
+}
+
 const joined = ({ lines, glue }: Text) => lines.join(glue);
 /** Sources whose lines are typed as they are written in their file. */
 const asWritten = ({ source }: Unit) => source?.startsWith("file:") ?? false;
@@ -98,7 +119,9 @@ function brokenBy(request: TextRequest, text: Text): string[] {
   for (const character of all.replaceAll("\n", ""))
     if (character !== " " && !(unit.known.has(character) && keyboard.has(character)))
       complain(`"${character}" is not known yet`);
-  if (prose && lines.some((line) => line.length < 26 || line.length > 44))
+  // A greeting has a line of its own.
+  const shortest = asWritten(unit) || stop.kind === "review" ? 1 : 26;
+  if (prose && lines.some((line) => line.length < shortest || line.length > 44))
     complain("a line is too short or too long");
   if (!written && new Set(lines).size < lines.length) complain("the same line twice");
   if (all.length < 40 || all.length > 1200) complain(`${all.length} letters`);
@@ -152,11 +175,12 @@ describe("textFor", () => {
     for (const unit of course.units) {
       // Half of the stops each time: every kind meets half of the sources.
       for (const stop of unit.stops.filter((_, index) => (index + unit.number) % 2 === 0)) {
-        const texts = await Promise.all(
-          [0, 1, 2, 2].map(async (seed) => joined(await textFor(ask(unit, stop, { seed })))),
+        const texts = await inTurn(3, (seed, seen) => textFor(ask(unit, stop, { seed, seen })));
+        expect(new Set(texts).size, `${unit.id} ${stop.kind}`).toBe(3);
+        const [one, again] = await Promise.all(
+          [1, 1].map((seed) => textFor(ask(unit, stop, { seed }))),
         );
-        expect(new Set(texts.slice(0, 3)).size, `${unit.id} ${stop.kind}`).toBe(3);
-        expect(texts[3]).toBe(texts[2]);
+        expect(again).toEqual(one);
       }
     }
   });
@@ -166,10 +190,10 @@ describe("textFor", () => {
     for (const source of ["file:code/python.txt#1-15", "file:languages/it/branches/long.txt#1-5"])
       for (let stops = 2; stops <= 13; stops++) {
         const unit = { ...base, source, stops: base.stops.slice(-stops) };
-        const texts = await Promise.all(
-          [0, 1, 2].map((seed) => make(unit, "challenge", { seed, usual: 25 })),
+        const texts = await inTurn(3, (seed, seen) =>
+          make(unit, "challenge", { seed, seen, usual: 25 }),
         );
-        expect(new Set(texts.map(joined)).size, `${source} ${stops}`).toBe(3);
+        expect(new Set(texts).size, `${source} ${stops}`).toBe(3);
       }
   });
 
@@ -207,9 +231,29 @@ describe("textFor", () => {
       for (let seed = 0; seed < 5; seed++) {
         const letters = joined(await make(unit, "mix", { seed })).replaceAll(" ", "");
         const fresh = Array.from(letters).filter((letter) => unit.keys.includes(letter));
-        expect(fresh.length / letters.length, `${unit.id} ${letters}`).toBeGreaterThan(0.24);
+        // Nearly no word has an apostrophe in four letters.
+        const least = unit.keys.includes("'") ? 0.2 : 0.24;
+        expect(fresh.length / letters.length, `${unit.id} ${letters}`).toBeGreaterThan(least);
       }
     }
+  });
+
+  it("gives each new key its part of `mix`", async () => {
+    // Eleven Italian words have an x: one word in eight is as much as they can fill.
+    for (const keys of ["x.", "c,"])
+      for (let seed = 0; seed < 5; seed++) {
+        const words = joined(await make(teaches(keys), "mix", { seed })).split(" ");
+        for (const key of keys)
+          expect(
+            words.filter((word) => word.includes(key)).length / words.length,
+            `${key} ${words.join(" ")}`,
+          ).toBeGreaterThan(0.12);
+      }
+  });
+
+  it("teaches the apostrophe with words that have one", async () => {
+    for (let seed = 0; seed < 5; seed++)
+      expect(joined(await make(teaches("'"), "mix", { seed }))).not.toMatch(/(?:^| )'/u);
   });
 
   it("writes real words as soon as there are three", async () => {
@@ -353,6 +397,126 @@ describe("textFor", () => {
     expect(commands.notes?.[0]?.["it"]).toMatch(/\p{L}{3}/u);
   });
 
+  it("begins a letter at its beginning, and the next one after its signature", async () => {
+    const address = "languages/it/branches/office.txt#1-11";
+    const { records } = await recordsAt(address);
+    const letters = records.map(({ lines }) => lines.join(" "));
+    const unit = { ...wants("file:languages/it/branches/long.txt#1-5"), source: `file:${address}` };
+    for (const usual of [350, 520]) {
+      const text = joined(await make(unit, "text", { usual }));
+      const whole = letters.filter((letter) => text.includes(letter));
+      expect(whole.length, text).toBeGreaterThan(0);
+      expect(whole.join(" ").length, text).toBe(text.length);
+    }
+  });
+
+  it("goes on with a letter where somebody has left it, down to the signature", async () => {
+    const address = "languages/it/branches/office.txt#1-11";
+    const { records } = await recordsAt(address);
+    const unit = { ...wants("file:languages/it/branches/long.txt#1-5"), source: `file:${address}` };
+    for (const usual of [40, 80, 130]) {
+      const texts = await inTurn(12, (seed, seen) => make(unit, "text", { usual, seed, seen }));
+      const all = texts.join(" ");
+      const met = records.filter(({ lines }) => all.includes(lines[1] ?? ""));
+      const ended = met.filter(({ lines }) => all.includes(lines.join(" ")));
+      // No sentence comes twice before the first letter comes back.
+      const back = texts.indexOf(texts[0] ?? "", 1);
+      const round = texts.slice(0, back < 0 ? texts.length : back).join(" ");
+      const sentences = records.flatMap(({ lines }) => lines.flatMap(sentencesIn));
+      expect(sentences.filter((one) => round.split(one).length > 2)).toEqual([]);
+      // Only the last one can still be open.
+      expect(met.length - ended.length, all).toBeLessThan(2);
+      expect(ended.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("gives a sentence without a full stop a line of its own", async () => {
+    const early = (await loadSentences("en", ["early"])).map(({ text }) => text);
+    const english = await loadCourse("en");
+    let found = 0;
+    for (const unit of english.units.slice(0, 24))
+      for (const stop of unit.stops.filter(({ kind }) => kind === "sentences")) {
+        const { lines } = await textFor({ ...ask(unit, stop, { usual: 350 }), course: english });
+        const text = lines.join(" ");
+        if (text.includes(".")) continue;
+        for (const one of early.filter((sentence) => ` ${text} `.includes(` ${sentence} `))) {
+          expect(lines).toContain(one);
+          found++;
+        }
+      }
+    expect(found).toBeGreaterThan(20);
+  });
+
+  it("does not give the short commands every time", async () => {
+    const unit = wants("file:code/terminal.tsv#1-39");
+    const texts = await inTurn(2, (seed, seen) => make(unit, "text", { usual: 50, seed, seen }));
+    const [first = "", second = ""] = texts;
+    expect(second.split("\n").filter((line) => first.split("\n").includes(line))).toEqual([]);
+  });
+
+  it("gives a paragraph a line of its own, as a greeting has", async () => {
+    const unit = {
+      ...wants("file:languages/it/branches/long.txt#1-5"),
+      source: "file:languages/it/branches/office.txt#1-1",
+    };
+    const { lines } = await make(unit, "text", { usual: 400 });
+    expect(lines[0]).toBe("Buongiorno Carla,");
+    expect(lines.at(-1)).toBe("Riccardo");
+  });
+
+  it("gives alone only words that mean something alone", async () => {
+    const unit = wants("file:languages/it/branches/names.txt#1-9");
+    const all = new Set<string>();
+    for (let seed = 0; seed < 8; seed++)
+      for (const word of (await make(unit, "rain", { seed, usual: 400 })).lines) all.add(word);
+    expect(all).toContain("Cracovia");
+    // The first word of a sentence, half a name.
+    for (const word of ["Da", "Il", "York", "Kuala"]) expect(all).not.toContain(word);
+    // "All'alba" is one word.
+    for (const word of ["all", "dell", "nell", "un'"]) expect(all).not.toContain(word);
+  });
+
+  it("knows a name from a word that has a capital only once", async () => {
+    const reader = { layout, hidden: new Set<string>(), slow: [], keyboard: typable(layout) };
+    const unit = wants("words:101-400");
+    const names = async (language: string) => {
+      const source = { ...unit, source: "words:names" };
+      const allowed = new Set(typable(layout));
+      return (await wordPool({ ...reader, language, unit: source, allowed }, diceOf("n"))).main;
+    };
+    const english = await names("en");
+    expect(english).toEqual(expect.arrayContaining(["Sun", "Earth", "London"]));
+    for (const word of ["Street", "Chicken", "Isle", "Lady"]) expect(english).not.toContain(word);
+    const italian = await names("it");
+    expect(italian).toEqual(expect.arrayContaining(["Terra", "Roma"]));
+    for (const word of ["Mare", "Mezzo", "Dolce"]) expect(italian).not.toContain(word);
+  });
+
+  it("leaves the sentences of the first row when there are better ones", async () => {
+    const eyes = { language: "it", layout, hidden: new Set<string>(), slow: [] };
+    const unit = wants("sentences:early");
+    const some = async (keys: string) => {
+      const allowed = new Set(keys);
+      const reader = { ...eyes, unit: { ...unit, keys: [] }, allowed, keyboard: allowed };
+      return (await sentencePool(reader, diceOf("e"))).main;
+    };
+    expect(await some("asdfghjklò ")).toContain("la saga da gala fa la gag");
+    const later = await some("asdfghjklòqwertyuiopvmc,x. ");
+    expect(later).not.toContain("la saga da gala fa la gag.");
+    // A comma that is needed is there, and the sentence has waited for it.
+    expect(later).toContain("rema tu, io guardo la riva.");
+    expect((await some("asdfghjklòqwertyuiopvm ")).join()).not.toContain("rema tu");
+  });
+
+  it("makes up no words with a hyphen", async () => {
+    const real = new Set(await loadEarly("it"));
+    for (const [keys, kinds] of [["z-", ["mix", "words", "rain"]]] as const)
+      for (const kind of kinds)
+        for (let seed = 0; seed < 4; seed++)
+          for (const word of (await make(teaches(keys), kind, { seed })).lines.join(" ").split(" "))
+            if (/\p{L}-\p{L}/u.test(word)) expect(real).toContain(word);
+  });
+
   it("keeps the challenge for what the unit has not shown", async () => {
     for (const source of ["sentences:all", "file:languages/it/branches/long.txt#1-5"]) {
       const unit = wants(source);
@@ -449,7 +613,7 @@ describe("textFor", () => {
         if (!stop) continue;
         const having = async (pairs: readonly string[]) => {
           let text = "";
-          for (let seed = 0; seed < 6; seed++)
+          for (let seed = 0; seed < 12; seed++)
             text += joined(
               await textFor({ ...ask(unit, stop, { seed, slow: pairs }), course: real }),
             );
@@ -668,7 +832,55 @@ describe("sentences", () => {
   });
 });
 
+const wrapped = (text: string) => wrap(text.split(" ")).lines;
+
+describe("lines", () => {
+  it("of a paragraph are full, and a short one is cut where the voice stops", () => {
+    expect(
+      paragraph("Il bidello collauda lo scivolo, lo scolaro gli tiene pure le ciabatte."),
+    ).toEqual(["Il bidello collauda lo scivolo,", "lo scolaro gli tiene pure le ciabatte."]);
+    expect(paragraph("Buongiorno Carla,")).toEqual(["Buongiorno Carla,"]);
+    // The full stop of "St." is no pause.
+    expect(paragraph("A red train climbs from Tirano to St. Moritz.")[0]).not.toMatch(/St\.$/u);
+  });
+
+  it("keep a sign with its word", () => {
+    expect(
+      wrapped("Il conto della cena con gli amici era 146,44 € e nessuno di noi aveva soldi"),
+    ).toEqual(["Il conto della cena con gli amici era", "146,44 € e nessuno di noi aveva soldi"]);
+    for (const text of [
+      "La nave dei pinguini - quella con le vele rosse - parte da sola - e senza fretta",
+      "- Hai visto passare il mio gatto grigio? - No, signora. - Allora era un cuscino.",
+    ])
+      for (const line of wrapped(text)) {
+        expect(line).not.toMatch(/^- (?!No|Hai|Allora)/u);
+        expect(line).not.toMatch(/[.?] -$/u);
+      }
+  });
+});
+
 describe("numbers", () => {
+  it("make no sentence of a date alone, and no days that go backwards", async () => {
+    const digits = unitWith(({ source }) => source === "digits:prices");
+    for (let seed = 0; seed < 12; seed++) {
+      const text = joined(
+        await textFor(ask(digits, { ...stopOf(digits, "mix"), kind: "hard" }, { seed })),
+      );
+      expect(text).not.toMatch(/\d\. /u);
+    }
+    for (const language of ["it", "en"]) {
+      const every = { language, allowed: typable(layout), keyboard: typable(layout) };
+      for (const phrase of await phrases(every, "dates", diceOf(language))) {
+        const [, one, two] = /^(?:dal|from) (\d+\/\d+) (?:al|to) (\d+\/\d+)/u.exec(phrase) ?? [];
+        if (!one || !two) continue;
+        const [a = 0, b = 0, c = 0, d = 0] = `${one}/${two}`.split("/").map(Number);
+        expect(language === "it" ? b * 31 + a < d * 31 + c : a * 31 + b < c * 31 + d, phrase).toBe(
+          true,
+        );
+      }
+    }
+  });
+
   it("have the article that is said before them", async () => {
     const all = new Set("abcdefghijklmnopqrstuvwxyzàèéìòùV'0123456789,:/-€% ");
     const eyes = { language: "it", allowed: all, keyboard: all };
@@ -676,9 +888,7 @@ describe("numbers", () => {
       const some = await phrases(eyes, what === "digits" ? "0123456789" : what, diceOf("articles"));
       expect(some.length).toBeGreaterThan(20);
       // "L'8 marzo", "l'11 novembre", and one of something is not many.
-      expect(some.filter((text) => /\b(?:il|dal|al|del) (?:8|11|80)\b(?!%)/u.test(text))).toEqual(
-        [],
-      );
+      expect(some.filter((text) => /\b(?:il|dal|al|del) (?:8|11|8\d)\b/u.test(text))).toEqual([]);
       expect(some.filter((text) => /\b1 (?:gradi|gatti|giorni|litri|euro)\b/u.test(text))).toEqual(
         [],
       );
