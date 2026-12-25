@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { runOf } from "../../game/fixtures";
 import { m } from "../../paraglide/messages";
 import { overwriteGetLocale } from "../../paraglide/runtime";
-import { marksFor } from "./told";
+import { leadOf, marksFor } from "./told";
 
 beforeAll(() => overwriteGetLocale(() => "en"));
 
@@ -43,6 +43,16 @@ describe("the numbers of a game", () => {
     expect(said("rain", 1, "en")).toBe("1 word caught out of 40");
     expect(said("beat", 1, "en")).toBe("1 letter on the beat out of 40");
   });
+});
+
+it("says how many words the new keys have opened", () => {
+  const task = { first: false, place: "stop:it.ty.challenge", needed: 90, game: "text" } as const;
+  const streak = { days: 1, longest: 1, today: true, pauses: 0, week: [] };
+  const outcome = { run, passed: true, over: false, streak };
+  const reach = { before: 28, now: 61, all: 1000 };
+  expect(leadOf(task, outcome, undefined, { left: 0 }, reach)).toMatch(
+    /^You can type 61 of the 1.?000 most used words\. Before it was 28\.$/u,
+  );
 });
 
 it("says one word a minute, and one letter right", () => {

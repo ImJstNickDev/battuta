@@ -26,6 +26,13 @@ it("gives the digits of the keypad to no finger of the top row", () => {
   expect(handOn(layout, true)("a")).toHaveLength(1);
 });
 
+it("does not take a test without looking for the speed that somebody has", () => {
+  const sort = sortIn(courseIn("it"));
+  expect(sort(at("test:60s.sentences"))).toBe("text");
+  expect(sort(at("test:60s.sentences.covered"))).toBe("practice");
+  expect(sort(at("test:60s.sentences.covered.again"))).toBe("practice");
+});
+
 it("says what each run is good for", () => {
   const sort = sortIn(courseIn("it"));
   const course = courseIn("it");

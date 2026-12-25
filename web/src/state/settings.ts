@@ -66,7 +66,10 @@ const CHECKS: { readonly [Key in keyof Settings]: Check<Settings[Key]> } = {
     isRecord(value) && Object.values(value).every(isText),
   code: isText,
   digits: oneOf("row", "keypad"),
+  compare: isFlag,
   form: oneOf("feminine", "masculine", "neutral"),
+  level: isFlag,
+  everyday: isFlag,
 };
 
 export const isSetting = (key: string): key is keyof Settings => Object.hasOwn(CHECKS, key);

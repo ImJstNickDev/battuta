@@ -3,6 +3,7 @@ import type { Run } from "../model";
 import type { Sort } from "../metrics/run";
 import type { Hand, Reach } from "../metrics/times";
 import { chordsFor, fingerOf, placeOf } from "./layouts";
+import { isCovered } from "./free";
 import { firstLate } from "./course";
 import { findStop } from "./path";
 import type { Course, Layout, Unit } from "./types";
@@ -58,6 +59,7 @@ export function sortIn(course: Course): (run: Pick<Run, "place" | "glue" | "scor
   return ({ place, glue, score }) => {
     const [where = ""] = place.split(":");
     if (score.words || glue === "" || where === "game") return "paced";
+    if (isCovered(place)) return "practice";
     if (FREE.has(where)) return glue === " " ? "text" : "practice";
     if (!stops.has(place)) stops.set(place, findStop(course, place));
     const found = stops.get(place);

@@ -17,6 +17,7 @@
     </g>
   </svg>
   <p class="eyes">{m.start_eyes()}</p>
+  <p class="wrists">{m.start_wrists()}</p>
   <p class="back">{m.start_back()}</p>
   <p class="feet">{m.start_feet()}</p>
 </div>
@@ -74,6 +75,11 @@
     width: max-content;
     max-width: 8em;
     text-align: right;
+  }
+
+  .wrists {
+    top: 39%;
+    left: 40%;
   }
 
   .feet {

@@ -158,8 +158,14 @@ export interface Settings {
   code: string;
   /** Digits from the row or from the keypad. */
   digits: "row" | "keypad";
+  /** Whether half of the slow pairs is left without exercises, to see if they work. */
+  compare: boolean;
   /** Which form the names of the levels take in Italian. */
   form: "feminine" | "masculine" | "neutral";
+  /** Whether the level is on the screen. Points always are: they are money. */
+  level: boolean;
+  /** Has been told once to type like this outside the app too. */
+  everyday: boolean;
 }
 
 export const DEFAULTS: Settings = {
@@ -192,7 +198,10 @@ export const DEFAULTS: Settings = {
   branch: {},
   code: "javascript",
   digits: "row",
+  compare: true,
   form: "masculine",
+  level: true,
+  everyday: false,
 };
 
 /** The parts of a place: `stop:it.fj.3` is `["stop", "it", "fj", "3"]`. */

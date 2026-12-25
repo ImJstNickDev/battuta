@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { addDays } from "../../game/calendar";
   import { pausedYesterday } from "../../game/streak";
   import type { DayState, Streak } from "../../game/types";
   import { m } from "../../paraglide/messages";
@@ -10,8 +11,16 @@
   const { streak }: { streak: Streak } = $props();
 
   const first = $derived(app.runs.reduce((day, run) => (run.day < day ? run.day : day), app.today));
-  /** Nobody has missed the days before the first one. */
-  const week = $derived(streak.week.filter(({ day }) => day >= first));
+  /** Seven days. Nobody has missed those before the first one: then the week begins there. */
+  const week = $derived.by(() => {
+    const since = streak.week.filter(({ day }) => day >= first);
+    const last = since.at(-1)?.day ?? app.today;
+    const later = Array.from({ length: 7 - since.length }, (_, after) => ({
+      day: addDays(last, after + 1),
+      state: "later" as const,
+    }));
+    return [...since, ...later];
+  });
 
   const TOLD: Record<DayState, (day: { day: string }) => string> = {
     done: m.path_day_done,

@@ -40,26 +40,32 @@ export function adviceIn(
   language: string,
   hands: HandsInUse,
   next: string,
+  isTrained: (pair: string) => boolean,
 ): Step {
   const onPath = { action: m.me_path_go(), href: "/" };
+  const none = { title: next, action: m.me_path_on(), href: "/" };
   const advice = keys?.advice;
-  if (!keys || !advice) return { title: next, action: m.me_path_on(), href: "/" };
+  if (!keys || !advice) return none;
   const { what, on, amount } = advice;
   if (what !== "pairs" && what !== "letters") {
     const [title, more] = WORDS[what];
     return { title: title(hands), more: more({ ...hands, amount: count(amount, 1) }), ...onPath };
   }
   // A letter that is slow everywhere is practised after the ones that it follows most badly.
-  const pairs =
+  const pairs = (
     what === "pairs"
       ? on
       : keys.times.pairs
           .map(({ pair }) => pair)
-          .filter((pair) => on.some((one) => pair.endsWith(one)));
+          .filter((pair) => on.some((one) => pair.endsWith(one)))
+  )
+    .filter(isTrained)
+    .slice(0, MOST);
+  if (pairs.length === 0) return none;
   return {
-    title: m.me_train_title({ pairs: list(on) }),
+    title: m.me_train_title({ pairs: list(what === "pairs" ? pairs : on) }),
     more: m.me_train_more(),
     action: m.me_train_go(),
-    href: trainingOf(language, pairs.slice(0, MOST)),
+    href: trainingOf(language, pairs),
   };
 }

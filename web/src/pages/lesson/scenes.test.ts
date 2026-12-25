@@ -52,8 +52,9 @@ const PLAIN: Outcome = {
   full: false,
   unrested: 0,
 };
+const SHOWN = { form: "neutral", level: true, unit: "words" } as const;
 const titles = (outcome: Partial<Outcome>, from = unit("it.fj"), earned = 40_000) =>
-  scenesOf({ ...PLAIN, ...outcome }, from, course, "neutral", run.day, earned).map(
+  scenesOf({ ...PLAIN, ...outcome }, from, course, SHOWN, run.day, earned).map(
     ({ title }) => title,
   );
 
@@ -89,10 +90,31 @@ describe("the scenes after a stop", () => {
 
   it("tell the end of the path, and which branches begin there", () => {
     const over = { ...PLAIN, over: true };
-    const [scene] = scenesOf(over, unit("it.page"), course, "neutral", run.day, 0);
+    const [scene] = scenesOf(over, unit("it.page"), course, SHOWN, run.day, 0);
     expect(scene?.title).toBe("Hai finito il percorso!");
     expect(scene?.name).toBe("Scegli un ramo");
     expect(scene?.ahead).toContain("Codice");
+  });
+
+  it("say nothing of the level to whoever has hidden it", () => {
+    const after = level(21, "artisan");
+    const shown = (hidden: boolean) =>
+      scenesOf(
+        { ...PLAIN, after },
+        unit("it.fj"),
+        course,
+        { ...SHOWN, level: !hidden },
+        run.day,
+        0,
+      );
+    expect(shown(false)).toHaveLength(1);
+    expect(shown(true)).toEqual([]);
+  });
+
+  it("send whoever is quick enough to type like this everywhere", () => {
+    const [scene] = scenesOf(PLAIN, unit("it.fj"), course, SHOWN, run.day, 0, 104);
+    expect(scene?.title).toBe("Scrivi così anche altrove");
+    expect(scene?.name).toBe("20");
   });
 
   it("leave the next unit of the same section to the step where the ball lands", () => {
@@ -116,7 +138,7 @@ describe("the scenes after a stop", () => {
 });
 
 const done = (today: string) =>
-  scenesOf({ ...PLAIN, firstToday: true }, unit("it.fj"), course, "neutral", today, 0)[0];
+  scenesOf({ ...PLAIN, firstToday: true }, unit("it.fj"), course, SHOWN, today, 0)[0];
 
 describe("the days in a row at the end of a stop", () => {
   it("count from tomorrow when today is done", () => {
@@ -142,7 +164,7 @@ it("the long exercise that saves the days has said them already", () => {
 
 it("a pause won is a step, and those that can still be won are to come", () => {
   const won = { ...PLAIN, pause: true };
-  const [scene] = scenesOf(won, unit("it.fj"), course, "neutral", run.day, 0);
+  const [scene] = scenesOf(won, unit("it.fj"), course, SHOWN, run.day, 0);
   expect(scene).toMatchObject({ behind: ["1 pausa"], name: "2 pause", ahead: ["3 pause"] });
 });
 

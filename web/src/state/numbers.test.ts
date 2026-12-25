@@ -7,7 +7,7 @@ import { DEFAULTS, type Event } from "../model";
 import type { Facts, Store } from "../store/store";
 import { app } from "./app.svelte";
 import { exerciseAt } from "./exercise";
-import { numbersIn, recentNumbers, slowNow } from "./numbers";
+import { isTrained, numbersIn, recentNumbers, slowNow } from "./numbers";
 import { PEOPLE, storeOf } from "./people";
 
 const NOW = new Date(2026, 11, 25, 12).getTime();
@@ -71,4 +71,13 @@ it("finds the pairs that somebody has not learnt well, and puts them in the next
   app.events = [...facts.events, erased(NOW)];
   expect(await recentNumbers()).toEqual([]);
   expect(made).toBeGreaterThan(2 * (await count()));
+});
+
+it("leaves half of the slow pairs alone, unless somebody wants exercises for all", async () => {
+  const some = await slowNow();
+  expect(some.every(isTrained)).toBe(true);
+  app.settings = { ...app.settings, compare: false };
+  const all = await slowNow();
+  expect(all.length).toBeGreaterThan(some.length);
+  expect(all).toEqual(expect.arrayContaining([...some]));
 });

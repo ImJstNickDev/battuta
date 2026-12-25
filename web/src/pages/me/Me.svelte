@@ -9,6 +9,7 @@
   import { speedOf } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
+  import { isTrained } from "../../state/numbers";
   import { keyboard } from "../../look/keyboard.svelte";
   import { afterPath } from "../path/items";
   import { adviceIn } from "./advice";
@@ -35,7 +36,9 @@
   /** Without a single exercise the steps are the whole page. */
   const empty = $derived(app.runs.length === 0);
   const next = $derived((app.path && afterPath(app.path, app.settings.branch)) ?? m.me_path_title());
-  const advice = $derived(adviceIn(keys, chosenNow().language, handsIn(app.layout), next));
+  const advice = $derived(
+    adviceIn(keys, chosenNow().language, handsIn(app.layout), next, isTrained),
+  );
   const letters = $derived(oneIn(runs));
   const days = $derived(columnsOf(runs, app.today));
   /** Three pieces are enough here, and each has room for its name. */

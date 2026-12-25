@@ -1,6 +1,7 @@
 <script lang="ts">
   import Choice from "../../look/Choice.svelte";
   import Fingers from "../../look/Fingers.svelte";
+  import Toggle from "../../look/Toggle.svelte";
   import type { Manner } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
@@ -60,6 +61,12 @@
       options={COUNTS}
       value={settings.count}
       onchoose={keep("count")}
+    />
+    <Toggle
+      label={m.settings_compare()}
+      help={m.settings_compare_help()}
+      value={settings.compare}
+      onchoose={keep("compare")}
     />
   </div>
   {#if app.layout}<Small layout={app.layout} help={settings.hands} size={settings.size} />{/if}

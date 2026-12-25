@@ -32,9 +32,12 @@
   const texts = $derived(app.texts);
   const code = $derived(app.settings.code);
 
-  let test = $state.raw<Test>(
-    testAt(lastRun(runs, "test")?.place ?? "") ?? { amount: 60, unit: "s", of: "words" },
-  );
+  const { amount, unit, of } = testAt(lastRun(runs, "test")?.place ?? "") ?? {
+    amount: 60,
+    unit: "s",
+    of: "words",
+  };
+  let test = $state.raw<Test>({ amount, unit, of });
   /** The text that was typed last, or the newest one. */
   const own = $derived.by(() => {
     const [, id] = partsOf(lastRun(runs, "text")?.place ?? "");

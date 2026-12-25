@@ -6,7 +6,7 @@ import type { Ground } from "../../app/Page.svelte";
 import { daysBetween } from "../../game/calendar";
 import { repairedBy } from "../../game/streak";
 import { groundOf } from "../../look/stairs";
-import type { Settings } from "../../model";
+import { figureOf, type Settings } from "../../model";
 import { m } from "../../paraglide/messages";
 import type { Outcome } from "../../state/app.svelte";
 import type { Course, Unit } from "../../learn/types";
@@ -60,7 +60,8 @@ export const FIRST = { id: "ball.lemon", price: 300 };
 /**
  * First what the typing has opened, then what the day has given, then what comes with the points,
  * and at the end the hands, that may need a rest.
- * Whatever is missing here has not happened. `earned` are all the points so far.
+ * Whatever is missing here has not happened. `earned` are all the points so far, `everyday` is the
+ * speed, in letters a minute, of whoever is quick enough to type like this everywhere.
  */
 export function scenesOf(
   {
@@ -79,9 +80,10 @@ export function scenesOf(
   }: Outcome,
   unit: Unit | undefined,
   course: Course,
-  form: Settings["form"],
+  { form, level, unit: speedUnit }: Pick<Settings, "form" | "level" | "unit">,
   today: string,
   earned: number,
+  everyday?: number,
 ): readonly Scene[] {
   const scenes: Scene[] = [];
 
@@ -118,6 +120,22 @@ export function scenesOf(
       detail: "",
       // The last step is the widest one.
       ahead: [...others.slice(0, 3), ...others.slice(3).slice(-1)],
+    });
+  }
+
+  if (everyday) {
+    scenes.push({
+      ground: "mint",
+      title: m.lesson_scene_everyday(),
+      lead: m.lesson_scene_everyday_more(),
+      behind: [""],
+      name: inFigures(figureOf(everyday, speedUnit)),
+      detail: speedUnit === "words" ? m.me_words_unit() : m.me_letters_unit(),
+      ahead: [
+        m.lesson_scene_everyday_mail(),
+        m.lesson_scene_everyday_chat(),
+        m.lesson_scene_everyday_work(),
+      ],
     });
   }
 
@@ -160,7 +178,7 @@ export function scenesOf(
     });
   }
 
-  if (after.name !== before.name) {
+  if (level && after.name !== before.name) {
     const at = NAMES.indexOf(after.name);
     const name = levelName(after.name, form);
     scenes.push({

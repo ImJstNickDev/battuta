@@ -88,16 +88,18 @@
     <h2>{m.app_streak({ count: streak.days, days: inFigures(streak.days) })}</h2>
     {#if streak.longest > 0}<p>{m.me_streak_longest({ count: streak.longest })}</p>{/if}
   </li>
-  <li>
-    <h2>
-      {m.app_level({ name: levelName(level.name, app.settings.form), level: level.number })}
-    </h2>
-    {#if level.missing > 0}
-      <p>
-        {m.me_level_missing({ count: level.missing, points: inFigures(level.missing) })}
-      </p>
-    {/if}
-  </li>
+  {#if app.settings.level}
+    <li>
+      <h2>
+        {m.app_level({ name: levelName(level.name, app.settings.form), level: level.number })}
+      </h2>
+      {#if level.missing > 0}
+        <p>
+          {m.me_level_missing({ count: level.missing, points: inFigures(level.missing) })}
+        </p>
+      {/if}
+    </li>
+  {/if}
   <li>
     <h2>{m.app_points({ count: wallet.balance, points: inFigures(wallet.balance) })}</h2>
     <p><a href="/shop">{m.shop_name()}</a></p>

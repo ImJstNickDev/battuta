@@ -16,7 +16,7 @@ export interface Known {
 const NOTHING: ReadonlySet<string> = new Set();
 const can = (word: string, keys: ReadonlySet<string>) =>
   Array.from(word).every((of) => keys.has(of));
-const countOf = (words: readonly string[], keys: ReadonlySet<string>) =>
+export const countOf = (words: readonly string[], keys: ReadonlySet<string>) =>
   words.reduce((sum, word) => sum + (can(word, keys) ? 1 : 0), 0);
 
 /** A key counts once its unit is behind, however well it goes: this is not about speed. */

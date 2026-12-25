@@ -68,7 +68,7 @@ test("whoever installs it climbs from the first question to the second day of ty
   // The days before the first one were not missed: the week begins today.
   await page.goto(installation.address);
   const week = page.locator(".week").getByRole("listitem");
-  await expect(week).toHaveCount(5);
+  await expect(week).toHaveCount(7);
   await expect(week.first()).toContainText("oggi");
   await expect(week.first()).toContainText("fatto");
 

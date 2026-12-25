@@ -15,6 +15,9 @@ const all = new Intl.ListFormat(locale);
 
 export const count = (value: number, digits = 0): string =>
   value.toLocaleString(locale, { maximumFractionDigits: digits });
+/** "−12%". */
+export const change = (share: number): string =>
+  share.toLocaleString(locale, { style: "percent", signDisplay: "exceptZero" });
 export const list = (words: readonly string[]): string => all.format(words);
 
 /** A key, or what it types, inside a sentence: a mark alone would look like one of ours. */

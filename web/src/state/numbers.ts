@@ -5,6 +5,7 @@
  */
 import params from "../../../shared/params.json" with { type: "json" };
 import { handOn, sortIn } from "../learn/measure";
+import { isLeft, turnOf } from "../learn/turns";
 import { type Numbers, numbersOf } from "../metrics/run";
 import { type Hand, slowPairs, timesOf } from "../metrics/times";
 import type { Layout } from "../learn/types";
@@ -68,8 +69,13 @@ export const recentNumbers = (): Promise<readonly Numbers[]> =>
 /** The hand of who is typing now, with the digits where they type them. */
 export const handNow = (layout: Layout): Hand => handOn(layout, app.settings.digits === "keypad");
 
-/** The pairs that take this person longer than the others, the worst first. */
+/** Whether a slow pair has exercises these days: half of them do not, unless somebody wants all. */
+export const isTrained = (pair: string): boolean =>
+  !app.settings.compare || !isLeft(pair, turnOf(app.today));
+
+/** The pairs to train now: those that take this person longer than the others, the worst first. */
 export async function slowNow(): Promise<readonly string[]> {
   const { layout } = app;
-  return layout ? slowPairs(timesOf(await recentNumbers(), handNow(layout))) : [];
+  if (!layout) return [];
+  return slowPairs(timesOf(await recentNumbers(), handNow(layout))).filter(isTrained);
 }

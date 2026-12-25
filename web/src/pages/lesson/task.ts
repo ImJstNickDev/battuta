@@ -2,7 +2,7 @@
 import params from "../../../../shared/params.json";
 import { characters } from "../../engine/typing";
 import { hardOfSection, hardOfWeek } from "../../game/hard";
-import { kindAt } from "../../learn/free";
+import { isCovered, kindAt } from "../../learn/free";
 import { whoIsOnRidges } from "../../learn/layouts";
 import { usualOf } from "../../learn/path";
 import type { Layout, Names, Stop, StopKind, Unit } from "../../learn/types";
@@ -143,6 +143,7 @@ async function wordsOf(
   if (kind === "repair") return { name: m.path_review(), intro: m.lesson_intro_repair() };
   if (kind === "pairs") return { name: m.lesson_name_pairs(), intro: m.lesson_intro_pairs() };
   if (kind === "words") return { name: m.me_words(), intro: m.lesson_intro_slow_words() };
+  if (isCovered(place)) return { name: m.lesson_name_test(), intro: m.start_covered_more() };
   if (kind === "test")
     return {
       name: m.lesson_name_test(),

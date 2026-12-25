@@ -1,13 +1,14 @@
 /** Reads the runs in question and their keys, and says when it has finished. */
 import params from "../../../../shared/params.json" with { type: "json" };
 import { loadCommon } from "../../learn/content";
+import { isCovered } from "../../learn/free";
 import { sortIn } from "../../learn/measure";
 import type { Course, Layout } from "../../learn/types";
 import type { Numbers, Sort } from "../../metrics/run";
 import type { Run } from "../../model";
 import { app } from "../../state/app.svelte";
 import { handNow, numbersIn } from "../../state/numbers";
-import { keysOf, rawOf, speedsOf, textsOf } from "./facts";
+import { keysOf, oldWayOf, rawOf, speedsOf, textsOf } from "./facts";
 import { type Chosen, runsNow } from "./filter.svelte";
 import { kindIn } from "./kinds";
 import { knownOf } from "./language";
@@ -118,6 +119,15 @@ export function readings(chosen: () => Chosen, period: () => number) {
     /** The usual speed with the wrong keys too. */
     get raw() {
       return raw;
+    },
+    /** The speed of whoever looked at the keys before, in the language of these numbers. */
+    get old() {
+      return course && oldWayOf(app.runs, course.language);
+    },
+    get covered() {
+      return app.runs.findLast(
+        (run) => isCovered(run.place) && run.language === language && run.layout === keyboard,
+      );
     },
     get keys() {
       return keys;

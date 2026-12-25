@@ -6,6 +6,7 @@ import {
   comparableOf,
   type Progress,
   progressOf,
+  spreadOf,
   type Typical,
   typicalOf,
   unseenOf,
@@ -38,13 +39,16 @@ import {
 } from "../../metrics/totals";
 import { type Run, speedOf } from "../../model";
 import type { Kind } from "./kinds";
+import { verdictOf } from "../start/placing";
 import { minutesOf } from "./practice";
 
 /** A week of practice, from its Monday, or from the first day of all. Speeds are letters a minute. */
 export interface Week {
   readonly day: string;
-  /** Nothing when there were too few runs to say it. */
+  /** Nothing when there were too few runs to say it. `low` and `high` hold eight out of ten. */
   readonly speed?: number;
+  readonly low?: number;
+  readonly high?: number;
   readonly minutes: number;
 }
 
@@ -73,7 +77,11 @@ export function speedsOf(
   const text = last ? comparableOf(runs, last, sortOf) : [];
   const whole = typicalOf(text) !== undefined;
   const others = unseenOf(runs).filter(
-    (run) => sortOf(run) !== "paced" && run.score.typed >= params.speed.shortest,
+    (run) =>
+      sortOf(run) !== "paced" &&
+      // The first test says how somebody typed before, not how they do.
+      !run.place.startsWith("start:") &&
+      run.score.typed >= params.speed.shortest,
   );
   const compared = whole ? text : others;
   const usual = typicalOf(compared);
@@ -89,6 +97,17 @@ export function speedsOf(
       return typical ? [{ kind, typical }] : [];
     }),
   };
+}
+
+/**
+ * How fast somebody typed while they looked at the keys: where the new way has to arrive. Nothing
+ * for whoever did not say it, or did not look.
+ */
+export function oldWayOf(runs: readonly Run[], language: string): number | undefined {
+  const lineAt = (place: string) => runs.findLast((run) => run.place === place)?.score;
+  const usual = lineAt(`start:${language}`);
+  if (!usual || verdictOf(usual, lineAt(`start:${language}.covered`)) !== "eyes") return undefined;
+  return speedOf(usual);
 }
 
 /** The usual speed of some runs, with the wrong keys too: nothing when too few have their log. */
@@ -108,10 +127,11 @@ function weeksOf(runs: readonly Run[], compared: readonly Run[], today: string):
   const first = compared[0] ?? runs[0];
   if (!first) return weeks;
   for (let day = mondayOf(first.day); day <= today; day = addDays(day, 7)) {
-    const speeds = some.get(day)?.map(({ score }) => speedOf(score)) ?? [];
+    const own = some.get(day) ?? [];
+    const { speed, low, high } = spreadOf(own);
     weeks.push({
       day: day < first.day ? first.day : day,
-      ...(speeds.length >= params.progress.typicalFrom && { speed: middleOf(speeds) }),
+      ...(own.length >= params.progress.typicalFrom && { speed, low, high }),
       minutes: minutesOf(all.get(day) ?? []),
     });
   }

@@ -37,6 +37,7 @@
 
   const compared = $derived.by(() => {
     if (place.endsWith(AGAIN)) return m.free_end_same();
+    if (test.covered) return m.free_end_covered({ usual: shown(outcome.usual) });
     if (usual.speed === undefined) return m.free_end_missing({ count: usual.missing });
     return m.free_end_usual({ usual: shown(usual.speed) });
   });

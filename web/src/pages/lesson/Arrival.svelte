@@ -22,12 +22,13 @@
   import { isWeekly } from "../../game/hard";
   import { isFree, nextOf } from "./next";
   import type { Task } from "./task";
-  import { leadOf, marksFor, titleOf } from "./told";
+  import { leadOf, marksFor, type Reach, titleOf } from "./told";
 
   interface Props {
     task: Task;
     outcome: Outcome;
     advice: Advice | undefined;
+    reach: Reach | undefined;
     /** To what comes next, or to the same text when it has to be tried again. */
     onnext: () => void;
     /** To something else, instead. */
@@ -35,7 +36,7 @@
     onhome: () => void;
   }
 
-  const { task, outcome, advice, onnext, onjump, onhome }: Props = $props();
+  const { task, outcome, advice, reach, onnext, onjump, onhome }: Props = $props();
   const { before, after, points } = $derived(outcome);
   const missed = $derived(outcome.passed === false);
   const next = $derived(nextOf(task, outcome));
@@ -56,7 +57,7 @@
     if (party) void import("../../look/Party.svelte").then((part) => (Party = part.default)).catch(() => {});
   });
   const title = $derived(titleOf(task, outcome, five, party));
-  const lead = $derived(leadOf(task, outcome, advice, next));
+  const lead = $derived(leadOf(task, outcome, advice, next, reach));
 
   let stage = $state.raw<Stage>();
   /** Jumps done, as a number that grows: 1.5 is half way from the first step to the next. */
@@ -209,7 +210,7 @@
     {/if}
   </div>
 
-  <Level {before} {after} {landed} {filled} />
+  {#if app.settings.level}<Level {before} {after} {landed} {filled} />{/if}
 </main>
 
 <style>

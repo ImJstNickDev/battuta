@@ -78,11 +78,13 @@ export interface Typical {
 
 /** The usual speed, never the best one. `comparable` comes from `comparableOf`. */
 export function typicalOf(comparable: readonly Run[]): Typical | undefined {
-  const speeds = comparable
-    .slice(-params.speed.window)
-    .map(({ score }) => speedOf(score))
-    .toSorted((a, b) => a - b);
-  if (speeds.length < rules.typicalFrom) return undefined;
+  const latest = comparable.slice(-params.speed.window);
+  return latest.length < rules.typicalFrom ? undefined : spreadOf(latest);
+}
+
+/** The middle speed of some runs, and between which eight out of ten are. */
+export function spreadOf(runs: readonly Run[]): Typical {
+  const speeds = runs.map(({ score }) => speedOf(score)).toSorted((a, b) => a - b);
   const at = (share: number) => {
     const place = share * (speeds.length - 1);
     const low = speeds[Math.floor(place)] ?? 0;

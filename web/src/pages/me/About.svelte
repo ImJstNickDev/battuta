@@ -5,8 +5,11 @@
   import SpaceBar from "../../look/SpaceBar.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
+  import { isTrained } from "../../state/numbers";
+  import { lastDayOf, turnOf } from "../../learn/turns";
   import { keyboard } from "../../look/keyboard.svelte";
   import Board from "./about/Board.svelte";
+  import Compare from "./about/Compare.svelte";
   import Fingers from "./about/Fingers.svelte";
   import { handsIn } from "./fingers";
   import Language from "./about/Language.svelte";
@@ -49,7 +52,7 @@
 >
   {#if app.runs.length > 0 && subject !== "language"}<Filter {course} />{/if}
   {#if head && !head.early}
-    {#if subject === "speed" && speeds}<Speed {speeds} raw={read.raw} {texts} />
+    {#if subject === "speed" && speeds}<Speed {speeds} raw={read.raw} old={read.old} covered={read.covered} {texts} />
     {:else if subject === "mistakes" && keys && layout}
       <Mistakes mistakes={keys.mistakes} cost={keys.cost} {runs} {layout} />
     {:else if subject === "minute" && keys?.minute}<Minute minute={keys.minute} hands={handsIn(layout)} />
@@ -62,7 +65,9 @@
         what="pairs"
         slow={slow.map((one) => ({ ...one, name: one.pair }))}
         language={chosenNow().language}
+        left={(pair) => (isTrained(pair) ? undefined : lastDayOf(turnOf(app.today)))}
       />
+      {#if app.settings.compare && layout}<Compare language={chosenNow().language} {layout} />{/if}
     {:else if subject === "words" && texts}
       <Slow
         what="words"

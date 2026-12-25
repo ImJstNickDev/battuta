@@ -2,6 +2,7 @@
   import { levelName } from "../../app/levels";
   import Choice from "../../look/Choice.svelte";
   import TextButton from "../../look/TextButton.svelte";
+  import Toggle from "../../look/Toggle.svelte";
   import { figureOf, LETTERS_IN_A_WORD } from "../../model";
   import { m } from "../../paraglide/messages";
   import { getLocale, locales } from "../../paraglide/runtime";
@@ -75,7 +76,8 @@
     value={settings.unit}
     onchoose={keep("unit")}
   />
-  {#if hasForms}
+  <Toggle label={m.settings_level()} value={settings.level} onchoose={keep("level")} />
+  {#if hasForms && settings.level}
     <Choice label={m.settings_form()} options={FORMS} value={settings.form} onchoose={keep("form")} />
   {/if}
 </div>

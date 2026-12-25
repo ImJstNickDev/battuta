@@ -1,4 +1,5 @@
 /** What a run was, in words. */
+import { isCovered } from "../../learn/free";
 import type { Course, Names, Unit } from "../../learn/types";
 import { partsOf, type Run } from "../../model";
 import { m } from "../../paraglide/messages";
@@ -41,6 +42,7 @@ function namedBy({ units, sections, branches }: Course, id: string): string | un
 export function placeName({ place }: Pick<Run, "place">, course: Course | undefined): string {
   const [kind = "", ...rest] = partsOf(place);
   const id = rest.join(".");
+  if (kind === "test" && isCovered(place)) return m.me_place_covered();
   if (kind === "repair") return m.me_place_repair({ day: longDay(id) });
   if (kind === "pairs") return m.me_place_pairs({ pairs: pairsIn(place).join(", ") });
   if (kind === "words") return m.me_place_words({ words: askedAt(place).split("-").join(", ") });

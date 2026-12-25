@@ -1,6 +1,7 @@
 /** Where somebody is on a path. Pure: the same facts always give the same path. */
 import params from "../../../shared/params.json" with { type: "json" };
 import { accuracyOf, type Event, figureOf, type Run, speedOf } from "../model";
+import { testAt } from "./free";
 import type { Branch, Course, PathState, Section, Stop, StopState, Unit } from "./types";
 
 /** What all the tries at one place say. */
@@ -206,6 +207,7 @@ export const usualOf = (runs: readonly Run[], language: string, place = ""): num
 const saysSpeed = ({ language, place, score }: Run, wanted: string): boolean =>
   language === wanted &&
   place !== `start:${language}` &&
+  !testAt(place)?.covered &&
   !score.words &&
   score.typed >= params.speed.shortest;
 
@@ -221,6 +223,8 @@ class Paces {
 
   add({ place, score }: Run): void {
     const sort = sortOf(place);
+    // Whoever answers the first questions again takes back what they did the time before.
+    if (place.startsWith("start:")) this.#paces.delete(sort);
     let pace = this.#paces.get(sort);
     if (!pace) this.#paces.set(sort, (pace = new Pace()));
     pace.add(speedOf(score));

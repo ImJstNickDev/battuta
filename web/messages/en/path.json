@@ -93,6 +93,7 @@
   "path_branch_long": "{units, plural, one {# unit} other {# units}}",
   "path_book_where": "{chapter}, {share} of the book",
   "path_book_by": "By {author}.",
+  "path_book_own": "Add a book of your own",
   "path_chapter": "Part {number}",
   "path_pages": "{pages, plural, one {# page left} other {# pages left}}",
   "path_chapter_pages": "{chapter}, {pages}",

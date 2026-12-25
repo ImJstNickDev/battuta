@@ -66,7 +66,10 @@
   {@const alone = families.filter(({ branches }) => branches.length === 1)}
   {#snippet flight(title: string, branches: readonly Branch[])}
     {@const wide = branches.some(({ reason }) => reason)}
-    <Flight {title} count={branches.length} across={Math.max(4, branches.length)} least={wide ? 10 : 7} lines={wide && !finished ? 4 : 2}>
+    {#snippet links()}
+      {#if branches.some(({ book }) => book)}<TextButton label={m.path_book_own()} href="/free/text" />{/if}
+    {/snippet}
+    <Flight {title} {links} count={branches.length} across={Math.max(4, branches.length)} least={wide ? 10 : 7} lines={wide && !finished ? 4 : 2}>
       {#snippet step(index)}
         {@const branch = branches[index]}
         {#if branch}

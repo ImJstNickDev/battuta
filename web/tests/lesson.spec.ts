@@ -479,7 +479,7 @@ test.describe("from one stop to the next", () => {
     // With no way back to the path, where the same question would come again.
     await page.getByRole("button", { name: /^Skip / }).click();
     // What was won is told in between.
-    const next = page.getByRole("button", { name: "Press space to go on" });
+    const next = page.getByRole("button", { name: "Press space to continue" });
     await expect(async () => {
       await next.click({ timeout: 500 }).catch(() => {});
       expect(page.url()).not.toBe(first);

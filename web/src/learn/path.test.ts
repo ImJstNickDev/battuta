@@ -384,7 +384,13 @@ describe("stars and speed", () => {
     const few = run("test:60s", { speed: 900, typed: 39 });
     const english = { ...run("test:60s", { speed: 900 }), language: "en" };
     const before = run("start:it", { speed: 900 });
-    expect(usualOf([...ten, rain, few, english, before], "it")).toBeCloseTo(55);
+    const covered = run("test:60s.sentences.covered", { speed: 900 });
+    expect(usualOf([...ten, rain, few, english, before, covered], "it")).toBeCloseTo(55);
+  });
+
+  it("forgets the first line without looking when somebody answers again", () => {
+    const twice = [210, 60].map((speed) => run("start:it.covered", { speed }));
+    expect(usualOf(twice, "it")).toBeCloseTo(60);
   });
 
   it("keeps the speed of code apart from the one of words", () => {

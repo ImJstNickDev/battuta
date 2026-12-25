@@ -10,6 +10,7 @@
   import { leftAlone } from "./alone";
   import type { Scene } from "./scenes";
   import { taskAt, type Task } from "./task";
+import type { Reach } from "./told";
   import Typing, { type Written } from "./Typing.svelte";
 
   const { params }: PageProps = $props();
@@ -27,6 +28,7 @@
     readonly task: Task;
     readonly outcome: Outcome;
     readonly advice: Advice | undefined;
+    readonly reach: Reach | undefined;
     readonly scenes: readonly Scene[];
     /** Only of a speed test: it has an end of its own. */
     readonly test: ReturnType<Awaited<ReturnType<typeof theEnd>>["testIn"]>;
@@ -86,7 +88,7 @@
         outcome,
         parts,
         test: parts.testIn(outcome, written.strokes),
-        ...parts.whatToTell(task, outcome, written.strokes),
+        ...(await parts.whatToTell(task, outcome, written.strokes)),
       };
       // In a low window the text was somewhere below.
       scrollTo(0, 0);
@@ -146,14 +148,14 @@
 <svelte:window {onkeydown} />
 
 {#if end}
-  {@const { parts, scenes, task, outcome, advice, test } = end}
+  {@const { parts, scenes, task, outcome, advice, reach, test } = end}
   {@const scene = scenes[seen - 1]}
   {#key seen}
     {#if scene}<parts.Scene {scene} onpress={onnext} />
     {:else if seen === 0 && test}
       <!-- A challenge is made of the last text that was typed: the page of the rivals knows which. -->
       <parts.TestEnd {...test} {outcome} onagain={another} onleave={leave} onchallenge={app.info?.me ? () => go("/rivals/duels") : undefined} />
-    {:else if seen === 0}<parts.Arrival {task} {outcome} {advice} {onnext} {onjump} onhome={leave} />{/if}
+    {:else if seen === 0}<parts.Arrival {task} {outcome} {advice} {reach} {onnext} {onjump} onhome={leave} />{/if}
   {/key}
 {:else if app.course && app.layout}
   <!-- What is typed changes the path, and must not change the text under the hands. -->

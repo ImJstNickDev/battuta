@@ -52,8 +52,10 @@
     const points = m.app_points({ count: wallet.balance, points: inFigures(wallet.balance) });
     const days = m.app_streak({ count: streak.days, days: inFigures(streak.days) });
     return {
-      level: level.number > 0 ? m.app_level({ name: title, level: level.number }) : title,
-      share: level.share,
+      ...(settings.level && {
+        level: level.number > 0 ? m.app_level({ name: title, level: level.number }) : title,
+        share: level.share,
+      }),
       // With a wrong clock nobody knows how many they are.
       more: streak.days > 0 && !app.ahead ? `${points}, ${days}` : points,
     };
@@ -76,8 +78,9 @@
     {#if me && me.role !== "user"}{@render link("admin", "/admin", m.admin_name(), "side wide")}{/if}
     {@render link("settings", "/settings", m.settings_name(), "side")}
     <a class="person" class:full={facts} href="/me" aria-current={here === "me" ? "page" : undefined}>
-      <span><b>{name}</b>{#if facts}, {facts.level}{/if}</span>
-      {#if facts}<Way share={facts.share} /><span class="more">
+      <span><b>{name}</b>{#if facts?.level}, {facts.level}{/if}</span>
+      {#if facts?.share !== undefined}<Way share={facts.share} />{/if}
+      {#if facts}<span class="more">
           <!-- Its drawing comes on its own: nobody has a rank on the first day. -->
           {#if app.rank.standing}{#await import("./Rank.svelte") then { default: Rank }}<Rank standing={app.rank.standing} />{/await}{/if}
           {facts.more}

@@ -66,6 +66,7 @@ What somebody typed in one go. `web/src/model.ts` has the exact type.
 | `book:it.pinocchio.3.120` | a page of a book, from that paragraph and that character |
 | `exam:<id>` | an official test |
 | `test:60s`, `test:50w.sentences` | a speed test |
+| `test:60s.sentences.covered` | without looking at the keys: shown beside the usual speed, and never a part of it |
 | `test:60s.again` | the same text once more: it says nothing about the usual speed |
 | `text:<id>.3.120` | a page of a text of one's own, from that paragraph and that character |
 | `game:rain.7` | a game on its own, at that level |
@@ -414,6 +415,7 @@ The icons come from `node tools/icons.ts`.
 - **The language of the interface** is the setting `locale`. Paraglide remembers it in the browser; on another device it is taken over at the next start, never in the middle of a page.
 - **A text** comes from `exerciseAt(place)`, in `web/src/state/exercise.ts`: all that a lesson needs, for each place that the browser can resolve. A review is made of the pairs that went wrong in the run that asked for it.
 - **The slow pairs** of the person come from `web/src/state/numbers.ts`, which reads each key log once and keeps its numbers only in the memory of the page. `recentNumbers` gives those that advice wants, `numbersIn` those of any runs. A text waits a fifth of a second for them, then does without: so the page of a unit works them out as soon as it opens. The words and the sentences of the unit about them begin with a line that names the four slowest.
+- **Half of the slow pairs has no exercises**, for two weeks at a time, unless the setting `compare` is off. `web/src/learn/turns.ts` draws the halves from the pair and the turn alone, so every device has the same. `web/src/metrics/compare.ts` follows each slow pair from one turn into the next, and the page about slow pairs says whether those with exercises gained more. Whoever chooses a pair by hand gets it all the same.
 
 Tests of `.svelte.ts` files begin with `// @vitest-environment client`: otherwise Svelte prepares them for a server, where nothing is remembered.
 

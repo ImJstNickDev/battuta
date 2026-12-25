@@ -111,12 +111,34 @@ export function titleOf(
 
 const LEVELS = { rain: m.free_level_rain, echo: m.free_level_echo, beat: m.free_level_beat };
 
+/** Of the most used words, how many somebody can type with the keys of this unit, and without. */
+export interface Reach {
+  readonly before: number;
+  readonly now: number;
+  readonly all: number;
+}
+
 /** One sentence: the one that matters most. */
 export function leadOf(
-  { first, place, needed = 0, unit, stop, game, page }: Task,
-  { run, passed, opened, over, streak }: Outcome,
+  {
+    first,
+    place,
+    needed = 0,
+    unit,
+    stop,
+    game,
+    page,
+  }: Pick<Task, "first" | "place" | "needed" | "unit" | "stop" | "game" | "page">,
+  {
+    run,
+    passed,
+    opened,
+    over,
+    streak,
+  }: Pick<Outcome, "run" | "passed" | "opened" | "over" | "streak">,
   advice: Advice | undefined,
-  { left, again, needed: now = needed }: Next,
+  { left, again, needed: now = needed }: Pick<Next, "left" | "again" | "needed">,
+  reach?: Reach,
 ): string {
   const accuracy = accuracyOf(run.score);
   if (first) return m.lesson_lead_first();
@@ -127,6 +149,12 @@ export function leadOf(
       : m.lesson_lead_missed({ accuracy, needed });
   }
   if (over) return m.lesson_lead_over();
+  if (reach)
+    return m.lesson_lead_reach({
+      now: inFigures(reach.now),
+      all: inFigures(reach.all),
+      before: inFigures(reach.before),
+    });
   if (opened) return m.lesson_lead_opened({ name: named(opened.names) });
   if (page && page.after.share >= 1) return isFree(place) ? "" : m.lesson_lead_book_over();
   if (repairedBy(run)) return m.lesson_lead_repair({ days: streak.days });

@@ -113,6 +113,7 @@
     "doubt": 4,
     "typicalFrom": 3
   },
+  "compare": { "days": 14, "turns": 13, "pairs": 10, "sure": 0.95 },
   "advice": {
     "seconds": 0.25,
     "runs": 5,

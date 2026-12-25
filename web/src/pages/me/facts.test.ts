@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { addDays } from "../../game/calendar";
 import type { Run } from "../../model";
 import { numbersOf } from "../../metrics/run";
-import { rawOf, speedsOf } from "./facts";
+import { oldWayOf, rawOf, speedsOf } from "./facts";
 import { run as make, typed } from "./fixtures";
 
 /** 300 letters. */
@@ -79,4 +79,23 @@ test("the speed with the wrong keys too counts every letter pressed, and needs t
   expect(numbers[0]?.pressed).toBe(11);
   expect(rawOf(some, numbers)).toBeCloseTo(600);
   expect(rawOf(some, numbers.slice(1))).toBeUndefined();
+});
+
+test("the first test is not one of the latest exercises", () => {
+  const today = "2026-12-25";
+  const later = [90, 100, 110].map((speed) => run(today, speed, "stop:it.common-100.1"));
+  const { usual, latest } = speeds([run(today, 210, "start:it"), ...later], today);
+  expect(Math.round(usual?.speed ?? 0)).toBe(100);
+  expect(latest).toHaveLength(3);
+});
+
+test("the old speed is known only when somebody looked at the keys", () => {
+  const before = run("2026-12-25", 210, "start:it");
+  const covered = (speed: number) => run("2026-12-25", speed, "start:it.covered");
+  expect(Math.round(oldWayOf([before, covered(60)], "it") ?? 0)).toBe(210);
+  expect(oldWayOf([before, covered(205)], "it")).toBeUndefined();
+  // Whoever cannot finish the line without looking says so by leaving it.
+  expect(oldWayOf([before], "it")).toBeDefined();
+  expect(oldWayOf([run("2026-12-25", 60, "start:it")], "it")).toBeUndefined();
+  expect(oldWayOf([before, covered(60)], "en")).toBeUndefined();
 });
