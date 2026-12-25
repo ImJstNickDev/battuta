@@ -50,7 +50,8 @@
   }
 
   /* Only the words are to press, not the whole line. */
-  .answer :global(:is(.answer, form) > .link) {
+  .answer > :global(.link),
+  .answer :global(form > .link) {
     justify-self: start;
   }
 </style>

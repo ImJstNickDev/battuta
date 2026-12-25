@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use uuid::Builder;
 
 use super::{
-    store::{bounds, tick},
+    store::{MARGIN, ROOM, bounds, tick},
     *,
 };
 use crate::{
@@ -488,7 +488,7 @@ async fn nothing_lost(app: &App, fresh: &Browser, made: &[Value], seed: u64) {
     assert_eq!(count(app, orphans).await, 0, "story {seed}");
 }
 
-/// The count and the digest that are kept are the ones of the runs that are there.
+/// The count, the digest and the bytes that are kept are the ones of the facts that are there.
 async fn drifted(app: &App, seed: u64) {
     let (kept, real) = app
         .db
@@ -506,6 +506,14 @@ async fn drifted(app: &App, seed: u64) {
         .await
         .expect("both numbers");
     assert_eq!(kept, real, "story {seed}");
+    let bytes = "SELECT bytes
+         - (SELECT coalesce(sum(300 + length(CAST(body AS BLOB)) + coalesce(length(keys), 0)), 0)
+            FROM run)
+         - (SELECT coalesce(sum(200 + length(CAST(data AS BLOB))), 0) FROM event)
+         - (SELECT coalesce(sum(300 + length(CAST(lines AS BLOB))), 0) FROM exam)
+         - (SELECT 30 * count(*) FROM moved)
+         FROM user";
+    assert_eq!(count(app, bytes).await, 0, "story {seed}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -859,7 +867,7 @@ async fn one_request_of_a_person_at_a_time() {
             .header(header::CONTENT_TYPE, "application/json");
         send(&app, request.body(Body::new(text)).expect("valid request"))
     };
-    let turn = app.turns.of(1).acquire_owned().await;
+    let turn = app.turns.sync(1).acquire_owned().await;
     let (status, _, reply) = ask_first().await;
     assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
     assert_eq!(reply["wait"], 2);
@@ -869,6 +877,112 @@ async fn one_request_of_a_person_at_a_time() {
     drop(turn);
     assert_eq!(ask_first().await.0, StatusCode::OK);
     assert!(read.load(Ordering::Relaxed));
+}
+
+/// A phone that has lost its network in the middle of a sync.
+#[tokio::test]
+async fn a_sync_on_its_way_does_not_hold_an_official_test() {
+    let (app, _folder) = app();
+    let cookie = person(&app, "Ada", Role::User).await;
+    let body = Body::from_stream(futures_util::stream::pending::<Result<Bytes, fmt::Error>>());
+    let stalled = Request::post("/api/sync")
+        .header(header::COOKIE, &cookie)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(body);
+    let wanted = json!({"language": "it", "layout": "it-linux", "passage": false});
+    let exam = async {
+        while app.turns.sync(1).available_permits() > 0 {
+            tokio::task::yield_now().await;
+        }
+        ask(&app, Method::POST, "/api/exams", &cookie, Some(wanted)).await
+    };
+    tokio::select! {
+        _ = send(&app, stalled.expect("a request")) => panic!("the body never arrives"),
+        (status, ..) = exam => assert_eq!(status, StatusCode::OK),
+    }
+}
+
+#[tokio::test]
+async fn nobody_fills_the_disk() {
+    let (app, _folder) = app();
+    let cookie = person(&app, "Ada", Role::User).await;
+    let mut dice = Dice(1);
+    let then = now() - DAY;
+    let (known, new) = (run_at(&mut dice, then), run_at(&mut dice, then));
+    let note = event_at(&mut dice, then, "note", &json!({}));
+    let setting = json!({"key": "ball", "value": "plain", "at": 1});
+    synced(&app, &cookie, request(&json!(0), &[&known], &[], &[])).await;
+    let fill = |bytes: i64| {
+        app.db
+            .write(move |change| change.execute("UPDATE user SET bytes = bytes + ?1", [bytes]))
+    };
+    fill(ROOM).await.expect("a change");
+    let facts = request(&json!(0), &[&known, &new], &[&note], &[&setting]);
+    let reply = synced(&app, &cookie, facts.clone()).await;
+    assert_eq!(reply["refused"], json!([note["id"], new["id"], "ball"]));
+    assert_eq!(reply["runs"].as_array().map(Vec::len), Some(1));
+
+    // Erasing makes room, up to a point.
+    let erase = |dice: &mut Dice| event_at(dice, now(), "erase", &json!({"before": then}));
+    let one = erase(&mut dice);
+    let reply = synced(&app, &cookie, request(&json!(0), &[], &[&one], &[])).await;
+    assert_eq!(reply["refused"], json!([]));
+    fill(MARGIN).await.expect("a change");
+    let another = erase(&mut dice);
+    let both = request(&json!(0), &[], &[&one, &another], &[]);
+    let reply = synced(&app, &cookie, both).await;
+    assert_eq!(reply["refused"], json!([another["id"]]));
+    fill(-ROOM - MARGIN).await.expect("a change");
+    let reply = synced(&app, &cookie, facts).await;
+    assert_eq!(reply["refused"], json!([]));
+}
+
+/// Nobody else can write until a request is done: it must not read everything for each event.
+#[tokio::test]
+async fn many_events_cost_little_after_a_long_life() {
+    let (app, _folder) = app();
+    let cookie = person(&app, "Ada", Role::User).await;
+    let mut dice = Dice(1);
+    let run = run_at(&mut dice, now() - DAY);
+    synced(&app, &cookie, request(&json!(0), &[&run], &[], &[])).await;
+    let name = json!({"id": dice.id(0), "title": "Diario", "author": ""});
+    let gone = json!({"id": dice.id(0)});
+    let mut took = async |kind: &str, data: Value| {
+        let events: Vec<_> = (0..300)
+            .map(|_| event_at(&mut dice, now(), kind, &data))
+            .collect();
+        let events: Vec<_> = events.iter().collect();
+        let start = Instant::now();
+        synced(&app, &cookie, request(&json!(0), &[], &events, &[])).await;
+        start.elapsed()
+    };
+    app.db
+        .write(|change| {
+            change.execute_batch(
+                "WITH many(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM many WHERE n < 10000)
+                 INSERT INTO run (user, id, seq, at, day, place, language, layout, body, keys)
+                 SELECT user, 'run ' || n, n, at, day, place, language, layout, body, keys
+                 FROM run, many;
+                 WITH many(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM many WHERE n < 10000)
+                 INSERT INTO event (user, id, seq, at, day, kind, data)
+                 SELECT 1, 'event ' || n, n, 1, '1970-01-01', 'drop', '{\"id\": \"' || n || '\"}'
+                 FROM many;",
+            )
+        })
+        .await
+        .expect("a long life");
+    for (kind, data) in [
+        ("erase", json!({"before": 1})),
+        ("reset", json!({"before": 1})),
+        ("drop", gone),
+        ("text", name),
+    ] {
+        // Only kept: nothing has to be looked for.
+        let least = took("note", json!({})).await;
+        let long = took(kind, data).await;
+        // Without the index, or with every limit applied, it was a hundred times and more.
+        assert!(long < least * 25, "{kind}: {long:?} instead of {least:?}");
+    }
 }
 
 /// Eight megabytes of zeros in a list would take two hundred, once opened.

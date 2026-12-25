@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { changePassword } from "../../api/client";
+  import { changePassword, getPasskeys } from "../../api/client";
   import Field from "../../look/Field.svelte";
   import SpaceBar from "../../look/SpaceBar.svelte";
   import TextButton from "../../look/TextButton.svelte";
@@ -31,6 +31,8 @@
   });
   let open = $state(false);
   let done = $state(false);
+  /** Whoever got in could have left one behind, and a new password does not close it. */
+  let keys = $state(false);
   let current = $state("");
   let password = $state("");
   let short = $state(false);
@@ -70,6 +72,7 @@
     event.preventDefault();
     short = !isLong(password, shortest);
     if (short || !(await attempt.run(() => changePassword({ current, password })))) return;
+    keys = await getPasskeys().then((rows) => rows.length > 0, () => false);
     done = true;
     onchanged();
     await turn(false);
@@ -111,6 +114,6 @@
     {:else}
       <TextButton label={m.account_yours_change()} onpress={() => void turn(true)} />
     {/if}
-    <p role="status">{done ? m.account_yours_done() : ""}</p>
+    <p role="status">{done ? (keys ? m.account_yours_done_keys() : m.account_yours_done()) : ""}</p>
   </Part>
 </div>

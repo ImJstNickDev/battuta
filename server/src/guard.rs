@@ -1,18 +1,21 @@
 //! Who is asking, and whether they may.
 
+use std::sync::Arc;
+
 use axum::{
     extract::{FromRequestParts, Request, State},
     http::{HeaderMap, Method, header, request::Parts},
     middleware::Next,
     response::Response,
 };
-use rusqlite::{Connection, OptionalExtension as _};
+use rusqlite::{Connection, OptionalExtension as _, Transaction};
+use tokio::sync::OwnedSemaphorePermit;
 
 use crate::{
     accounts::{browsers::Mark, sessions},
     app::{App, DAY_OF, now, sha256},
     db::DbError,
-    error::ApiError,
+    error::{Answer, ApiError},
     wire::{ErrorCode, Role},
 };
 
@@ -26,6 +29,8 @@ pub struct Signed {
     pub session: [u8; 32],
     /// This is the first request of the session today.
     pub first_today: bool,
+    /// Its place among the requests of this person, until all the copies are gone.
+    pub place: Option<Arc<OwnedSemaphorePermit>>,
 }
 
 /// Whoever is signed in, if they administer this installation.
@@ -94,6 +99,7 @@ pub async fn signed(app: &App, headers: &HeaderMap) -> Result<Option<Signed>, Ap
                             role: row.get(2)?,
                             session: hash,
                             first_today: row.get(3)?,
+                            place: None,
                         })
                     },
                 )
@@ -142,9 +148,10 @@ impl FromRequestParts<App> for Signed {
     type Rejection = ApiError;
 
     async fn from_request_parts(parts: &mut Parts, app: &App) -> Result<Self, ApiError> {
-        signed(app, &parts.headers)
-            .await?
-            .ok_or_else(|| ErrorCode::Unauthorized.into())
+        let signed = signed(app, &parts.headers).await?;
+        let mut signed = signed.ok_or(ErrorCode::Unauthorized)?;
+        signed.place = Some(Arc::new(app.turns.place(signed.id).await?));
+        Ok(signed)
     }
 }
 
@@ -161,6 +168,20 @@ impl FromRequestParts<App> for Admin {
 }
 
 impl Signed {
+    /// Every change to one's own things passes here, or through something that asks the same.
+    pub async fn write<T: Send + 'static>(
+        &self,
+        app: &App,
+        change: impl FnOnce(&Transaction<'_>) -> rusqlite::Result<T> + Send + 'static,
+    ) -> Answer<T> {
+        let signed = self.clone();
+        let done = app.db.write(move |transaction| {
+            let role = signed.still(transaction)?;
+            role.map(|_| change(transaction)).transpose()
+        });
+        done.await?.ok_or_else(|| ErrorCode::Unauthorized.into())
+    }
+
     /// Asks again, inside the transaction that changes something. A request can take its time to
     /// send its body, or wait for others to write, and meanwhile somebody may have closed the door.
     /// What comes back is the role of now.

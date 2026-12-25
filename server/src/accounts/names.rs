@@ -1,9 +1,9 @@
 //! Names of people: which ones are allowed, and when two of them are the same.
 
-use icu_normalizer::ComposingNormalizerBorrowed;
+use icu_normalizer::{ComposingNormalizerBorrowed, DecomposingNormalizerBorrowed};
 use icu_properties::{
     CodePointMapData, CodePointSetData,
-    props::{DefaultIgnorableCodePoint, GeneralCategory, GeneralCategoryGroup},
+    props::{DefaultIgnorableCodePoint, GeneralCategory, GeneralCategoryGroup, Script},
 };
 
 const SHORTEST: usize = 2;
@@ -18,6 +18,7 @@ const MARKS: usize = 2;
 pub struct Name {
     pub shown: String,
     pub folded: String,
+    pub outline: String,
 }
 
 /// Letters of any script, digits, spaces inside, and `-_.'`.
@@ -54,7 +55,50 @@ pub fn read(text: &str) -> Option<Name> {
         }
     }
     let folded = fold(&shown);
-    anything.then_some(Name { shown, folded })
+    let outline = outline(&shown);
+    (anything && is_one_script(&shown)).then_some(Name {
+        shown,
+        folded,
+        outline,
+    })
+}
+
+/// Letters of two scripts together are a disguise, such as "Nic" and an Armenian "o". Those of East
+/// Asia go together, and with the Latin ones.
+fn is_one_script(text: &str) -> bool {
+    let scripts = CodePointMapData::<Script>::new();
+    let mut found: Vec<_> = text
+        .chars()
+        .filter_map(|letter| match scripts.get(letter) {
+            Script::Common | Script::Inherited => None,
+            Script::Hiragana | Script::Katakana | Script::Hangul | Script::Bopomofo => {
+                Some(Script::Han)
+            }
+            script => Some(script),
+        })
+        .collect();
+    found.sort_unstable();
+    found.dedup();
+    found.len() < 2
+        || found
+            .iter()
+            .all(|one| [Script::Latin, Script::Han].contains(one))
+}
+
+/// What is left of a name at a glance: "0lga" is "Olga", `AIdo` is "Aldo". Only to refuse a new
+/// name: whoever signs in writes their own. A small "i" has its dot: Gaia is not Gala.
+pub fn outline(shown: &str) -> String {
+    let apart = DecomposingNormalizerBorrowed::new_nfkd().normalize(shown);
+    let plain: String = apart
+        .chars()
+        .filter(|letter| !matches!(letter, '-' | '_' | '.' | '\''))
+        .map(|letter| match letter {
+            'I' | 'Ι' | 'І' | 'ꓲ' | '1' => 'l',
+            '0' => 'o',
+            other => other,
+        })
+        .collect();
+    fold(&plain).replace("rn", "m").replace("vv", "w")
 }
 
 /// The name as it is compared: without case, and with one letter in place of all those that
@@ -65,7 +109,7 @@ pub fn fold(text: &str) -> String {
     let plain = ComposingNormalizerBorrowed::new_nfkc();
     let mut folded = String::with_capacity(text.len());
     // Taken apart first, so that a letter with an accent is compared by both.
-    let apart = icu_normalizer::DecomposingNormalizerBorrowed::new_nfkd().normalize(text);
+    let apart = DecomposingNormalizerBorrowed::new_nfkd().normalize(text);
     // Down, up and down, because some letters only meet their pair there, as "ß" meets "SS".
     for letter in apart.to_lowercase().to_uppercase().to_lowercase().chars() {
         // The dot that a Turkish capital İ leaves behind.
@@ -78,36 +122,36 @@ pub fn fold(text: &str) -> String {
     plain.normalize(&words.join(" ")).into_owned()
 }
 
-/// Greek and Cyrillic letters that look like Latin ones, small or capital, and the small capitals
-/// that pages of "fancy letters" give. Not every pair there is.
+/// Greek, Cyrillic and Lisu letters that look like Latin ones, small or capital, and the small
+/// capitals that pages of "fancy letters" give. Not every pair there is.
 fn latin(letter: char) -> char {
     match letter {
-        'а' | 'α' | 'ɑ' | 'ᴀ' => 'a',
-        'в' | 'β' | 'ʙ' => 'b',
-        'с' | 'ϲ' | 'ᴄ' => 'c',
-        'ԁ' | 'ᴅ' => 'd',
-        'е' | 'ε' | 'ᴇ' => 'e',
-        'ꜰ' => 'f',
-        'ɡ' | 'ɢ' => 'g',
-        'н' | 'һ' | 'η' | 'ʜ' => 'h',
-        'і' | 'ι' | 'ı' | 'ɪ' => 'i',
-        'ј' | 'ᴊ' => 'j',
-        'к' | 'κ' | 'ᴋ' => 'k',
-        'ӏ' | 'ʟ' => 'l',
-        'м' | 'μ' | 'ᴍ' => 'm',
-        'ν' | 'ɴ' => 'n',
-        'о' | 'ο' | 'ᴏ' => 'o',
-        'р' | 'ρ' | 'ᴘ' => 'p',
+        'а' | 'α' | 'ɑ' | 'ᴀ' | 'ꓮ' => 'a',
+        'в' | 'β' | 'ʙ' | 'ꓐ' => 'b',
+        'с' | 'ϲ' | 'ᴄ' | 'ꓚ' => 'c',
+        'ԁ' | 'ᴅ' | 'ꓓ' => 'd',
+        'е' | 'ε' | 'ᴇ' | 'ꓰ' => 'e',
+        'ꜰ' | 'ꓝ' => 'f',
+        'ɡ' | 'ɢ' | 'ꓖ' => 'g',
+        'н' | 'һ' | 'η' | 'ʜ' | 'ꓧ' => 'h',
+        'і' | 'ι' | 'ı' | 'ɪ' | 'ꓲ' => 'i',
+        'ј' | 'ᴊ' | 'ꓙ' => 'j',
+        'к' | 'κ' | 'ᴋ' | 'ꓗ' => 'k',
+        'ӏ' | 'ʟ' | 'ǀ' | 'ꓡ' => 'l',
+        'м' | 'μ' | 'ᴍ' | 'ꓟ' => 'm',
+        'ν' | 'ɴ' | 'ꓠ' => 'n',
+        'о' | 'ο' | 'ᴏ' | 'ꓳ' => 'o',
+        'р' | 'ρ' | 'ᴘ' | 'ꓑ' => 'p',
         'ԛ' => 'q',
-        'ʀ' => 'r',
-        'ѕ' | 'ꜱ' => 's',
-        'т' | 'τ' | 'ᴛ' => 't',
-        'ᴜ' => 'u',
-        'ѵ' | 'ᴠ' => 'v',
-        'ԝ' | 'ᴡ' => 'w',
-        'х' | 'χ' => 'x',
-        'у' | 'υ' | 'ʏ' => 'y',
-        'ζ' | 'ᴢ' => 'z',
+        'ʀ' | 'ꓣ' => 'r',
+        'ѕ' | 'ꜱ' | 'ꓢ' => 's',
+        'т' | 'τ' | 'ᴛ' | 'ꓔ' => 't',
+        'ᴜ' | 'ꓴ' => 'u',
+        'ѵ' | 'ᴠ' | 'ꓦ' => 'v',
+        'ԝ' | 'ᴡ' | 'ꓪ' => 'w',
+        'х' | 'χ' | 'ꓫ' => 'x',
+        'у' | 'υ' | 'ʏ' | 'ꓬ' => 'y',
+        'ζ' | 'ᴢ' | 'ꓜ' => 'z',
         'ς' => 'σ',
         '’' | '‘' | 'ʼ' => '\'',
         other => other,
@@ -131,6 +175,8 @@ mod tests {
             ("美咲", "美咲"),
             ("j.r_r-7", "j.r_r-7"),
             ("42", "42"),
+            ("サトウ美咲", "サトウ美咲"),
+            ("Ken 健", "Ken 健"),
         ] {
             assert_eq!(read(text).map(|name| name.shown).as_deref(), Some(shown));
         }
@@ -156,6 +202,9 @@ mod tests {
             "\u{3164}\u{3164}",
             "\u{301}ab",
             "a\u{316}\u{317}\u{318}b",
+            // An Armenian letter among the Latin ones, and two alphabets in one word.
+            "Nic\u{585}",
+            "Меn",
         ] {
             assert_eq!(read(text), None, "{text:?}");
         }
@@ -172,6 +221,7 @@ mod tests {
             ("Zoë", "zоё"),
             ("KATIA", "ΚΑΤΙΑ"),
             ("NICO", "ɴɪᴄᴏ"),
+            ("NICO", "ꓠꓲꓚꓳ"),
             ("İpek", "ipek"),
             ("Strauß", "STRAUSS"),
             ("ΟΔΥΣΣΕΥΣ", "Οδυσσευς"),
@@ -181,6 +231,33 @@ mod tests {
         }
         assert_ne!(fold("Nicolo"), fold("Nicolò"));
         assert_ne!(fold("Anna Maria"), fold("Annamaria"));
+    }
+
+    #[test]
+    fn nobody_passes_for_somebody_else_at_a_glance() {
+        let outline = |name| read(name).expect("a name").outline;
+        for (one, other) in [
+            ("Aldo", "AIdo"),
+            ("Carla", "Car1a"),
+            ("Olga", "0lga"),
+            ("Marco", "rnarco"),
+            ("Ben", "Ben."),
+            // A click of the tongue, which looks like a small L.
+            ("Bell", "Be\u{1c0}\u{1c0}"),
+        ] {
+            assert_eq!(outline(one), outline(other), "{one} and {other}");
+        }
+        for (one, other) in [
+            ("Nicolo", "Nicolò"),
+            ("Anna Maria", "Annamaria"),
+            ("Ada", "Ida"),
+            // Two people of the same class.
+            ("Gaia", "Gala"),
+            ("Elia", "Ella"),
+            ("Maria", "Marla"),
+        ] {
+            assert_ne!(outline(one), outline(other), "{one} and {other}");
+        }
     }
 
     #[test]

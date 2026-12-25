@@ -1,5 +1,5 @@
-import type { Browser, Page, WebSocketRoute } from "@playwright/test";
-import { expect, type Installation, PASSWORD, test } from "./installation.ts";
+import type { Page, WebSocketRoute } from "@playwright/test";
+import { enter, expect, test } from "./installation.ts";
 
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const field = (page: Page) => page.getByLabel("Type the text here");
@@ -18,16 +18,6 @@ async function byHand(page: Page, text: string): Promise<void> {
 /** All of it, as who listens finds it. */
 const textOf = async (page: Page): Promise<string> =>
   (await page.locator("#text").textContent()) ?? "";
-
-/** A browser of their own, where somebody has just signed in. */
-async function enter(browser: Browser, place: Installation, name: string): Promise<Page> {
-  const { address } = place;
-  const context = await browser.newContext({ baseURL: address, locale: "en-US" });
-  const answer = await place.ask("/login", { name, password: PASSWORD });
-  const [cookie = "", value = ""] = answer.headers.get("set-cookie")?.split(/[=;]/u) ?? [];
-  await context.addCookies([{ name: cookie, value, url: address }]);
-  return context.newPage();
-}
 
 test("a guest has the challenge of the week, and hears what needs an account", async ({
   page,

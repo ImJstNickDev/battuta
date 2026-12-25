@@ -249,7 +249,7 @@ async fn names_are_compared_as_people_see_them() {
         );
     }
     let token = invite(&app, 1, 60_000).await;
-    for name in ["olga", "Оlga"] {
+    for name in ["olga", "0lga", "OIga"] {
         let body = json!({ "token": token, "name": name, "password": PASSWORD });
         refused(&post(&app, "/join", "", body).await, 409, "name_taken");
     }
@@ -748,6 +748,7 @@ async fn what_was_proved_before_a_reset_does_not_count_after() {
         role: Role::User,
         session,
         first_today: false,
+        place: None,
     };
     let secret = cookie(&login(&app, "Ada", PASSWORD).await);
     let session = sha256(secret.split('=').nth(1).expect("a secret"));
@@ -1459,6 +1460,26 @@ async fn a_passkey_signs_in_without_a_name() {
     refused(&use_passkey(&app, &mut key).await, 401, "wrong_credentials");
     // The password still works.
     assert_eq!(login(&app, "Ada", PASSWORD).await.0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn a_person_has_twenty_passkeys_at_most() {
+    let (app, _folder) = app();
+    let olga = owner(&app).await;
+    let mut key = Authenticator::new();
+    // The question was asked while there was still room.
+    let (id, asked) = question(&app, "/passkeys", &olga).await;
+    change(
+        &app,
+        "WITH RECURSIVE many (one) AS (SELECT 1 UNION ALL SELECT one + 1 FROM many WHERE one < 20)
+         INSERT INTO passkey (id, user, name, credential, created_at)
+         SELECT CAST(one AS BLOB), (SELECT id FROM user), '', '{}', 1 FROM many",
+    )
+    .await;
+    let body = json!({ "name": null, "credential": key.create(&asked) });
+    let reply = post(&app, &format!("/passkeys/{id}"), &olga, body).await;
+    refused(&reply, 400, "bad_request");
+    assert_eq!(count(&app, "SELECT count(*) FROM passkey").await, 20);
 }
 
 /// The page asks as soon as it opens, and people need a while to touch the sensor.

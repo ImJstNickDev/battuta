@@ -7,14 +7,14 @@ use axum::{
 use rusqlite::{Connection, OptionalExtension as _, Row};
 
 use super::{
-    judge::{Judged, judge, judge_on},
+    judge::{judge, judge_on},
     letters,
 };
 use crate::{
     accounts::names,
-    app::{App, Body, now},
+    app::{App, Body, in_turn, now},
     content,
-    db::{Db, DbError, blocking},
+    db::{Db, DbError},
     error::Answer,
     guard::Signed,
     person::person,
@@ -28,6 +28,8 @@ const TEXT: std::ops::RangeInclusive<usize> = 40..=5000;
 /// Challenges of one person that wait for an answer, and those that wait for the same person.
 const OPEN: u32 = 50;
 const OPEN_FOR_ONE: u32 = 5;
+/// Challenges of one person that have not gone away yet, answered ones too: each has a text.
+const MOST: u32 = 500;
 const LIST: u32 = 200;
 
 const COLUMNS: &str = "code, at, language, maker, rival, speed, answer";
@@ -61,7 +63,7 @@ pub async fn make(
     let language = run.language.clone();
     // The page of the other would look for its keyboard and its words.
     content::sentences(&language).ok_or(ErrorCode::BadRequest)?;
-    let judged = in_turn(&app, signed.id, move || judge(&run, now())).await?;
+    let judged = in_turn(&app, signed.id, move || judge(&run, now())).await??;
     if !TEXT.contains(&judged.ghost.len()) {
         return Err(ErrorCode::BadRequest.into());
     }
@@ -69,9 +71,8 @@ pub async fn make(
     let lines = serde_json::to_string(&judged.lines).expect("text is JSON");
     let ghost: Vec<_> = judged.ghost.iter().map(|at| at / 10).collect();
     let ghost = serde_json::to_string(&ghost).expect("numbers are JSON");
-    let row = app
-        .db
-        .write(move |change| {
+    let row = signed
+        .write(&app, move |change| {
             let at = now();
             let open = |rival: Option<i64>| -> rusqlite::Result<u32> {
                 change.query_row(
@@ -81,8 +82,13 @@ pub async fn make(
                     |row| row.get(0),
                 )
             };
+            let all: u32 = change.query_row(
+                "SELECT count(*) FROM duel WHERE maker = ?1",
+                [me],
+                |row| row.get(0),
+            )?;
             // Before the name: or whoever has no challenges left could go on asking who is here.
-            if open(None)? >= OPEN {
+            if all >= MOST || open(None)? >= OPEN {
                 return Ok(Err(ErrorCode::Full));
             }
             let rival = match to {
@@ -170,10 +176,9 @@ pub async fn answer(
             text(connection, &asked).map(|(lines, _)| Ok(lines))
         })
         .await??;
-    let judged = in_turn(&app, me, move || judge_on(&lines, &run, now())).await?;
-    let row = app
-        .db
-        .write(move |change| {
+    let judged = in_turn(&app, me, move || judge_on(&lines, &run, now())).await??;
+    let row = signed
+        .write(&app, move |change| {
             // Somebody else may have been faster, meanwhile.
             let Some(mut known) = Known::find(change, &code, me)? else {
                 return Ok(Err(ErrorCode::NotFound));
@@ -199,21 +204,6 @@ pub async fn forget_old(db: &Db) -> Result<(), DbError> {
     db.write(|change| change.execute("DELETE FROM duel WHERE at <= ?1", [now() - LASTS]))
         .await
         .map(drop)
-}
-
-/// Types a run again when the one before of the same person is done.
-async fn in_turn(
-    app: &App,
-    user: i64,
-    judge: impl FnOnce() -> Result<Judged, ErrorCode> + Send + 'static,
-) -> Answer<Judged> {
-    let turn = app.turns.of(user).acquire_owned().await;
-    Ok(blocking(move || {
-        // Kept here: whoever hangs up does not stop the work, and must not start another.
-        let _turn = turn;
-        Ok(judge())
-    })
-    .await??)
 }
 
 /// Who has this name and can be challenged.

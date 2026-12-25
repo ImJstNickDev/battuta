@@ -13,7 +13,7 @@ use rusqlite::Connection;
 use url::form_urlencoded;
 
 use crate::{
-    app::{App, DAY_OF, now},
+    app::{App, DAY_OF, now, read_in_turn},
     engine::{
         Practice,
         calendar::Day,
@@ -63,39 +63,36 @@ pub async fn read(
     let language = asked("language").ok_or(ErrorCode::BadRequest)?;
     let day = asked("day");
     let (at, known) = (now(), Arc::clone(&app.streaks));
-    let boards = app
-        .db
-        .read(move |connection| {
-            // One moment for all the answer: somebody may leave in the middle of it.
-            let connection = &*connection.unchecked_transaction()?;
-            let joined = joined(connection)?;
-            if joined.iter().all(|(user, _)| *user != signed.id) {
-                return Ok(None);
-            }
-            let today = match day.filter(|day| check::is_day_of(day, at)) {
-                Some(day) => day,
-                None => {
-                    connection.query_row(&format!("SELECT {DAY_OF}"), [at], |row| row.get(0))?
-                }
-            };
-            let today = day_of(&today);
-            let rows = |list: Vec<Entry>| rows(connection, signed.id, list);
-            let (rank, ranked) = rows(ranked(connection, &joined, &language, today)?)?;
-            let (week, active) = rows(week(connection, &joined, today)?)?;
-            let (streak, steady) = rows(streaks(connection, &joined, today, &known)?)?;
-            Ok(Some(Boards {
-                season: today.season().to_string(),
-                people: BoardSizes {
-                    rank: ranked,
-                    week: active,
-                    streak: steady,
-                },
-                rank,
-                week,
-                streak,
-            }))
-        })
-        .await?;
+    // It reads the week of everybody.
+    let boards = read_in_turn(&app, signed.id, move |connection| {
+        // One moment for all the answer: somebody may leave in the middle of it.
+        let connection = &*connection.unchecked_transaction()?;
+        let joined = joined(connection)?;
+        if joined.iter().all(|(user, _)| *user != signed.id) {
+            return Ok(None);
+        }
+        let today = match day.filter(|day| check::is_day_of(day, at)) {
+            Some(day) => day,
+            None => connection.query_row(&format!("SELECT {DAY_OF}"), [at], |row| row.get(0))?,
+        };
+        let today = day_of(&today);
+        let rows = |list: Vec<Entry>| rows(connection, signed.id, list);
+        let (rank, ranked) = rows(ranked(connection, &joined, &language, today)?)?;
+        let (week, active) = rows(week(connection, &joined, today)?)?;
+        let (streak, steady) = rows(streaks(connection, &joined, today, &known)?)?;
+        Ok(Some(Boards {
+            season: today.season().to_string(),
+            people: BoardSizes {
+                rank: ranked,
+                week: active,
+                streak: steady,
+            },
+            rank,
+            week,
+            streak,
+        }))
+    })
+    .await?;
     Ok(Json(boards.ok_or(ErrorCode::Forbidden)?))
 }
 

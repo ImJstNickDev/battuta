@@ -91,8 +91,9 @@ async fn remind(
         return Err(ErrorCode::BadRequest.into());
     }
     let next = serde_json::json!(reminder.next).to_string();
-    app.db
-        .write(move |change| {
+    let person = signed.clone();
+    person
+        .write(&app, move |change| {
             let Some(endpoint) = endpoint else {
                 return change.execute(
                     "UPDATE reminder SET time = ?2, next = ?3 WHERE user = ?1 AND next <> '[]'",
@@ -125,8 +126,9 @@ async fn stop(
     signed: Signed,
     Body(ReminderStop { all }): Body<ReminderStop>,
 ) -> Answer<StatusCode> {
-    app.db
-        .write(move |change| {
+    let person = signed.clone();
+    person
+        .write(&app, move |change| {
             change.execute(
                 "DELETE FROM reminder_browser WHERE session = ?1
                  OR ?2 AND session IN (SELECT hash FROM session WHERE user = ?3)",

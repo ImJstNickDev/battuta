@@ -284,7 +284,7 @@ async fn join(
         .db
         .write(move |change| {
             // Again, now that nobody else can write: two people may want the same name.
-            if is_taken(change, &name)? {
+            if is_taken(change, &name, None)? {
                 return Ok(Err(ErrorCode::NameTaken));
             }
             let Some(invite) = tokens::redeem(change, Kind::Invite, &request.token)? else {
@@ -360,7 +360,7 @@ async fn rename(
                 return Ok(Ok(()));
             }
             // One's own name, only written in another way, is not taken.
-            if name.folded != names::fold(&signed.name) && is_taken(change, &name)? {
+            if is_taken(change, &name, Some(signed.id))? {
                 return Ok(Err(ErrorCode::NameTaken));
             }
             change.execute(
@@ -503,7 +503,7 @@ async fn free_name(app: &App, name: &str) -> Answer<Name> {
     let wanted = name.clone();
     if app
         .db
-        .read(move |connection| is_taken(connection, &wanted))
+        .read(move |connection| is_taken(connection, &wanted, None))
         .await?
     {
         return Err(ErrorCode::NameTaken.into());
@@ -563,12 +563,19 @@ fn still(change: &Transaction<'_>, signed: &Signed, changed_at: i64) -> rusqlite
     )
 }
 
-fn is_taken(connection: &Connection, name: &Name) -> rusqlite::Result<bool> {
-    connection.query_row(
-        "SELECT EXISTS (SELECT 1 FROM user WHERE folded = ?1)",
-        [&name.folded],
-        |row| row.get(0),
-    )
+/// Whether somebody else has this name, or one that looks like it.
+fn is_taken(connection: &Connection, name: &Name, me: Option<i64>) -> rusqlite::Result<bool> {
+    let mut others =
+        connection.prepare_cached("SELECT folded, name FROM user WHERE id IS NOT ?1")?;
+    let mut others = others.query([me])?;
+    while let Some(other) = others.next()? {
+        if other.get_ref(0)?.as_str()? == name.folded
+            || names::outline(other.get_ref(1)?.as_str()?) == name.outline
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// The number is chosen at random, and never the one of somebody who has left: browsers, and pages

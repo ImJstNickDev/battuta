@@ -582,8 +582,13 @@ fn text() -> Vec<String> {
         .to_vec()
 }
 
+/// A run that can be a challenge.
+pub fn a_run() -> RunRecord {
+    good(&text(), 200.0)
+}
+
 async fn duel(app: &App, cookie: &str, to: Option<&str>) -> (StatusCode, Value) {
-    let body = json!({ "run": good(&text(), 200.0), "to": to });
+    let body = json!({ "run": a_run(), "to": to });
     let (status, _, body) = ask(app, Method::POST, "/api/duels", cookie, Some(body)).await;
     (status, body)
 }
@@ -713,24 +718,28 @@ async fn whoever_wants_no_challenges_is_as_unknown_as_a_wrong_name() {
 
 #[tokio::test]
 async fn whoever_has_no_challenges_left_cannot_ask_who_is_here() {
-    let (app, _folder) = crate::testing::app();
-    let ada = person(&app, "Ada", Role::User).await;
-    person(&app, "Bea", Role::User).await;
-    app.db
-        .write(|change| {
-            change.execute(
-                "WITH RECURSIVE number (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM number LIMIT 50)
-                 INSERT INTO duel (code, at, language, maker, lines, ghost, speed)
-                 SELECT 'code' || n, ?1, 'it', (SELECT id FROM user WHERE name = 'Ada'), '[]', '[]', 1
-                 FROM number",
-                [now()],
-            )
-        })
-        .await
-        .expect("fifty challenges");
-    let full = (StatusCode::CONFLICT, json!({ "error": "full" }));
-    for name in ["Bea", "Nobody"] {
-        assert_eq!(duel(&app, &ada, Some(name)).await, full, "{name}");
+    // Open ones, and answered ones.
+    for (count, answer) in [(50, None), (500, Some(1.0))] {
+        let (app, _folder) = crate::testing::app();
+        let ada = person(&app, "Ada", Role::User).await;
+        person(&app, "Bea", Role::User).await;
+        app.db
+            .write(move |change| {
+                change.execute(
+                    "WITH RECURSIVE number (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM number LIMIT ?2)
+                     INSERT INTO duel (code, at, language, maker, lines, ghost, speed, answer)
+                     SELECT 'code' || n, ?1, 'it', (SELECT id FROM user WHERE name = 'Ada'), '[]', '[]',
+                         1, ?3
+                     FROM number",
+                    (now(), count, answer),
+                )
+            })
+            .await
+            .expect("many challenges");
+        let full = (StatusCode::CONFLICT, json!({ "error": "full" }));
+        for name in ["Bea", "Nobody"] {
+            assert_eq!(duel(&app, &ada, Some(name)).await, full, "{name}, {count}");
+        }
     }
 }
 

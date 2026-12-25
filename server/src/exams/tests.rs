@@ -843,3 +843,40 @@ async fn a_thousand_people() {
         println!("{:?} {}", start.elapsed(), boards["people"]);
     }
 }
+
+/// A log of a few kilobytes opens into tens of megabytes: two hundred at once were gigabytes.
+#[tokio::test]
+async fn the_tests_of_one_person_are_typed_again_one_at_a_time() {
+    let (app, _folder) = app();
+    let ada = person(&app, "Ada", Role::User).await;
+    let paper = paper(&app, &ada).await;
+    let run = run(&paper, &typed(&paper, 600, 0));
+    // The first person has the number 1.
+    let turn = app.turns.of(1).acquire_owned().await.expect("a turn");
+    let handed = hand_in(&app, &ada, &paper, run.clone());
+    let waits = tokio::time::timeout(std::time::Duration::from_millis(300), handed);
+    assert!(waits.await.is_err());
+    drop(turn);
+    let (status, record) = hand_in(&app, &ada, &paper, run).await;
+    assert_eq!((status, &record["counts"]), (StatusCode::OK, &json!(true)));
+}
+
+#[tokio::test]
+async fn a_test_without_room_for_it_stays_open() {
+    let (app, _folder) = app();
+    let ada = person(&app, "Ada", Role::User).await;
+    let paper = paper(&app, &ada).await;
+    let run = run(&paper, &typed(&paper, 600, 0));
+    let fill = |bytes: i64| {
+        app.db
+            .write(move |change| change.execute("UPDATE user SET bytes = bytes + ?1", [bytes]))
+    };
+    fill(1 << 40).await.expect("a change");
+    let (status, answer) = hand_in(&app, &ada, &paper, run.clone()).await;
+    assert_eq!(
+        (status, &answer["error"]),
+        (StatusCode::CONFLICT, &json!("full"))
+    );
+    fill(-(1 << 40)).await.expect("a change");
+    assert_eq!(hand_in(&app, &ada, &paper, run).await.0, StatusCode::OK);
+}

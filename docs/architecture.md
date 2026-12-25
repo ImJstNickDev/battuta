@@ -193,6 +193,7 @@ In the browser the two minutes never stand still, not even when the window loses
 | `inconsistent` | another text, place, language, keyboard or manner; a score that the key log does not give; a rhythm that no hand has; longer than the time since the text was given; a day that it cannot be anywhere; the id of another run. The text stays open |
 | `expired` | after ten minutes, after another text was asked for, or after another run |
 | `not_found` | the text of somebody else, or of nobody |
+| `full` | the person has no room left, see the limits of the [sync](#sync). The text stays open |
 
 A test that is too short or not precise enough is not refused: `counts` is false. It has no `seq`, so it never comes with a sync, and whoever works out a rank from the exams that they have does not need to know the rule. Its run is practice like any other.
 
@@ -208,7 +209,7 @@ Points and days count only when the key log was typed again and believed. That h
 
 ## API
 
-Everything is below `/api`, JSON in and out, never cached. A wrong answer is `{"error": "<code>"}`: the page translates the code. Requests that change something must come from the same origin with `Content-Type: application/json`. Those that only read are refused too when a browser says that another site has asked. `too_many_requests` comes with `wait`, in seconds. A body has at most 64 KB for the account, 8 MB for a sync and 256 KB for everything else.
+Everything is below `/api`, JSON in and out, never cached. A wrong answer is `{"error": "<code>"}`: the page translates the code. Requests that change something must come from the same origin with `Content-Type: application/json`. Those that only read are refused too when a browser says that another site has asked. `too_many_requests` comes with `wait`, in seconds. A person can have sixteen requests open at a time, an export until its last byte: one more waits three seconds, then gets that answer. A body has at most 64 KB for the account, 8 MB for a sync, 512 KB for a challenge and 256 KB for everything else.
 
 | Request | What it does |
 | --- | --- |
@@ -240,6 +241,8 @@ Everything is below `/api`, JSON in and out, never cached. A wrong answer is `{"
 - **Two cookies.** One is the session, for 90 days after the last visit; a person has fifty at most, the ones used last. The other, `…-known`, stays after signing out and opens nothing. It has a seal made with the hash of the password, and says that whoever has this browser knew it.
 - **Guessing.** Failures are counted for each address and for each name, and the waits grow. With a true `-known` cookie only the failures of that browser count: strangers make nobody wait in their own browser. Links and passkeys cannot be guessed, so nothing is counted there. A right password does not empty the count of the name, or the waits would say who signs in.
 - **Links for a new password.** An administrator makes them, and could use one. So the person is told, a reset leaves nothing of what was there before, and whoever got their password from another administrator can become one only after a link of the owner.
+- **A right taken away in the middle.** A request can take minutes to send its body. So whatever changes something asks again who is there, inside its transaction (`Signed::write`): somebody signed out, suspended or erased in the meantime gets `unauthorized`, and nothing is stored. Two answers do not ask again, because nothing is left of them: the question for a new passkey, and a room for a race, which nobody can enter without a session.
+- **Names.** They are the same without case, accents put together in another way, and letters of other alphabets that look alike (`fold`). A new one is also refused when it looks like that of somebody else at a glance, such as `AIdo` and `Aldo` (`outline`), or when it mixes alphabets. `Gaia` and `Gala` are two names.
 
 ### Administration
 
@@ -304,7 +307,7 @@ The answer carries `runs` (without `keys`), `events`, `settings` and `exams` tha
 
 Key logs that a backup lost come back only from the browser that has them, if it is told `again`.
 
-**Limits.** What stands in front of the server should let 2 MB through. If it takes less and answers 413, the browser sends less at once; after a failure it does so as well, for a slow network. The body is at most 8 MB, also after decompression, and may come with `Content-Encoding: deflate` (`CompressionStream("deflate")`). A request with more than 1000 facts is answered `too_large`. The server reads one request of a person at a time, and eight of all: whoever waits longer than three seconds is answered `too_many_requests`. A body has a minute to arrive. If the session is closed while a request is on its way, the answer is `unauthorized` and nothing is stored. A fact is refused by itself, and the others are stored, when
+**Limits.** What stands in front of the server should let 2 MB through. If it takes less and answers 413, the browser sends less at once; after a failure it does so as well, for a slow network. The body is at most 8 MB, also after decompression, and may come with `Content-Encoding: deflate` (`CompressionStream("deflate")`). A request with more than 1000 facts is answered `too_large`. The server reads one sync of a person at a time, and opens eight of all: whoever waits longer than three seconds is answered `too_many_requests`. A body has a minute to arrive. If the session is closed while a request is on its way, the answer is `unauthorized` and nothing is stored. A fact is refused by itself, and the others are stored, when
 
 - its text in the request is longer than 3 MB for a run, 512 KB for a setting and 32 KB for an event, without the body of a text, which can take 3 MB: it is not even opened;
 - its `id` is not a lower-case UUID of version 7, or its `at` is not a whole number, or is more than a day ahead;
@@ -313,6 +316,7 @@ Key logs that a backup lost come back only from the browser that has them, if it
 - the text of a run is longer than 256 KB, or `score` has numbers that cannot be: `right` and `kept` are at most `typed`, `time` is a day at most;
 - `keys` is not Base64 with padding, does not decompress to at most 2 MB, has something after its end, or is not `{k, t, h}` with three lists of the same length, keys of 1 to 64 bytes and times from 0 to 366 days: a lesson can stay open over a holiday;
 - the `data` of an event is longer than 4 KB, without the body of a text, or not what its kind asks for; a setting is longer than 64 KB, or is the 501st;
+- the facts of the person take more than 500 MB already, about twelve years at an hour a day: then only `erase`, `reset` and `drop` are stored, up to 50 MB more. The database counts the bytes itself (`user.bytes`);
 - the title or the author of a text is longer than 480 bytes; its body is longer than 2 MB packed or 16 MB unpacked, or is not UTF-8; or the person has 20 texts already, or the request brings more than that.
 
 An answer holds at most 500 facts, or about 1 MB. `GET /runs/{id}/keys` gives the key log of one run: `{"keys": "<Base64>"}`, or `{}` if there is none.
@@ -341,8 +345,8 @@ A run that somebody has just typed becomes a text for somebody else. The server 
 - Only the two people of a challenge see it, or anybody signed in while it waits for whoever has the link. For everybody else it is `not_found`.
 - Only prose in a language of `content/`, and the answer is the whole text typed in `flow`: `inconsistent` if it is not.
 - The first answer counts. The same person who sends one again gets the row as it is, so a page can repeat a request that was lost.
-- Somebody can have fifty challenges open, five of them for the same person: then `full`, whether the name exists or not. After 60 days they go away.
-- The runs of one person are typed again one at a time: a second request waits.
+- Somebody can have fifty challenges open, five of them for the same person, and five hundred with the answered ones: then `full`, whether the name exists or not. After 60 days they go away.
+- The runs of one person are typed again one at a time, those of a sync and of an official test too, and the leaderboards wait for the same turn.
 
 ### Live races
 
@@ -360,7 +364,7 @@ Browsers do not tell a page why a WebSocket was refused, so the server opens it 
 | Code | Why | What the page does |
 | --- | --- | --- |
 | 4000 | a message that nobody understands | an error of the app |
-| 4001 | signed out, or suspended | asks who is there |
+| 4001 | signed out, or suspended: at most twenty seconds later | asks who is there |
 | 4004 | there is no such room | says so |
 | 4009 | the room is full | says so |
 | 4010 | the same person came in from another window | says so, and does not come back by itself, or the two would push each other out for ever |

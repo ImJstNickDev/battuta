@@ -298,6 +298,11 @@ fn security_headers(mut response: Response) -> impl Future<Output = Response> + 
         HeaderName::from_static("cross-origin-resource-policy"),
         HeaderValue::from_static("same-origin"),
     );
+    // A site that opens this one in a window holds nothing of it.
+    headers.insert(
+        HeaderName::from_static("cross-origin-opener-policy"),
+        HeaderValue::from_static("same-origin"),
+    );
     std::future::ready(response)
 }
 
@@ -318,6 +323,8 @@ fn stop_signal() -> std::io::Result<watch::Receiver<bool>> {
     Ok(receiver)
 }
 
+#[cfg(test)]
+mod doors;
 #[cfg(test)]
 mod testing;
 
@@ -355,6 +362,7 @@ mod tests {
         let (status, headers, body) = get("/api/info").await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(headers[header::CACHE_CONTROL], "no-store");
+        assert_eq!(headers["cross-origin-opener-policy"], "same-origin");
         let info: serde_json::Value = serde_json::from_str(&body).expect("JSON");
         assert_eq!(info["version"], env!("CARGO_PKG_VERSION"));
         assert_eq!(info["guests"], false);

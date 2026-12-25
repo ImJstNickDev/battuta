@@ -85,7 +85,7 @@ async fn sync(State(app): State<App>, signed: Signed, request: Request) -> Answe
         let late = |_| ApiError::Wait(2);
         let encoding = request.headers().get(header::CONTENT_ENCODING).cloned();
         // The body is read when its turn comes: until then it takes no room here.
-        let turn = app.turns.of(signed.id).acquire_owned();
+        let turn = app.turns.sync(signed.id).acquire_owned();
         let turn = timeout(LINE, turn).await.map_err(late)?;
         let body = timeout(ARRIVAL, Bytes::from_request(request, &app))
             .await
@@ -94,6 +94,8 @@ async fn sync(State(app): State<App>, signed: Signed, request: Request) -> Answe
                 StatusCode::PAYLOAD_TOO_LARGE => ErrorCode::TooLarge,
                 _ => ErrorCode::BadRequest,
             })?;
+        let heavy = app.turns.of(signed.id).acquire_owned();
+        let heavy = timeout(LINE, heavy).await.map_err(late)?;
         let open = timeout(LINE, app.opening.acquire()).await.map_err(late)?;
         let at = now();
         let mut batch = tokio::task::spawn_blocking(move || match encoding {
@@ -110,18 +112,14 @@ async fn sync(State(app): State<App>, signed: Signed, request: Request) -> Answe
         if batch.request.user != signed.id {
             return Err(ErrorCode::Unauthorized.into());
         }
-        let (reply, erased) = app
-            .db
-            .write(move |change| {
-                if signed.still(change)?.is_none() {
-                    return Ok(None);
-                }
-                let erased = store::store(change, signed.id, &mut batch, at)?;
-                Ok(Some((answer(change, signed.id, batch)?, erased)))
+        let user = signed.id;
+        let (reply, erased) = signed
+            .write(&app, move |change| {
+                let erased = store::store(change, user, &mut batch, at)?;
+                Ok((answer(change, user, batch)?, erased))
             })
-            .await?
-            .ok_or(ErrorCode::Unauthorized)?;
-        drop((open, turn));
+            .await?;
+        drop((open, heavy, turn));
         if erased {
             app.db.forget_deleted().await?;
         }

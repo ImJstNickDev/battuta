@@ -13,8 +13,8 @@ use serde_json::json;
 
 use super::check::{unpack, unpack_text};
 use crate::{
-    app::{App, DAY_OF, now},
-    db::{Db, DbError},
+    app::{App, DAY_OF, now, read_in_turn},
+    db::DbError,
     error::Answer,
     guard::Signed,
 };
@@ -74,12 +74,9 @@ const LISTS: [(&str, &str); 7] = [
 
 pub async fn export(State(app): State<App>, signed: Signed) -> Answer<Response> {
     let user = signed.id;
-    let (day, head) = app
-        .db
-        .read(move |connection| head(connection, user))
-        .await?;
-    let texts = pieces(app.db.clone(), user, texts);
-    let runs = pieces(app.db, user, runs);
+    let (day, head) = read_in_turn(&app, user, move |connection| head(connection, user)).await?;
+    let texts = pieces(app.clone(), &signed, texts);
+    let runs = pieces(app, &signed, runs);
     let disposition = format!("attachment; filename=\"battuta-{day}.json\"");
     Ok((
         [
@@ -94,21 +91,23 @@ pub async fn export(State(app): State<App>, signed: Signed) -> Answer<Response> 
 /// Rows of a list, and the id to go on from, unless they are finished.
 type Piece = (String, Option<String>);
 
-/// A long list, piece after piece. `read` gives the rows after an id.
+/// A long list, piece after piece. `read` gives the rows after an id. It keeps the place of its
+/// request: whoever asks again and again must not have hundreds of files on their way.
 fn pieces(
-    db: Db,
-    user: i64,
+    app: App,
+    signed: &Signed,
     read: fn(&Connection, i64, &str) -> rusqlite::Result<Piece>,
-) -> impl Stream<Item = Result<String, DbError>> {
-    stream::try_unfold(Some(String::new()), move |after| {
-        let db = db.clone();
+) -> impl Stream<Item = Result<String, DbError>> + use<> {
+    let (user, place) = (signed.id, signed.place.clone());
+    stream::try_unfold((Some(String::new()), place), move |(after, place)| {
+        let app = app.clone();
         async move {
             let Some(after) = after else {
                 return Ok(None);
             };
-            db.read(move |connection| read(connection, user, &after))
-                .await
-                .map(Some)
+            let piece = read_in_turn(&app, user, move |connection| read(connection, user, &after));
+            let (text, last) = piece.await?;
+            Ok(Some((text, (last, place))))
         }
     })
 }

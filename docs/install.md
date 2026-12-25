@@ -47,7 +47,7 @@ Add a proxy host with these values:
 
 Proxy and Battuta must share a Docker network: that is `PROXY_NETWORK`.
 
-Battuta limits the password attempts from each IP address. It takes that address from the last entry of `X-Forwarded-For`, and only when the request comes from a private network, such as the one of Docker. If there is another proxy in front of this one, configure this one to restore the real address, or everybody will share one limit. When Battuta limits an address of a private network, its log says so. A browser in which somebody has signed in before has a limit of its own.
+Battuta limits the password attempts from each IP address. It takes that address from the last entry of `X-Forwarded-For`, and only when the request comes from a private network, such as the one of Docker. Do not publish the port of Battuta beside the proxy: whoever reaches it from a private network can write any address in that header. If there is another proxy in front of this one, configure this one to restore the real address, or everybody will share one limit. When Battuta limits an address of a private network, its log says so. A browser in which somebody has signed in before has a limit of its own.
 
 ### Visitors over IPv6
 

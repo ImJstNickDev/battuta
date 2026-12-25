@@ -41,7 +41,7 @@ const LASTS: i64 = 5 * 60_000;
 const OPEN: usize = 3000;
 const LONGEST_NAME: usize = 40;
 /// For one person.
-const MOST: usize = 20;
+const MOST: u8 = 20;
 
 /// Nothing when the installation has a number for an address: passkeys want a name.
 pub fn relying_party(address: &Url) -> Option<Webauthn> {
@@ -246,7 +246,7 @@ pub async fn ask_new(
             Ok((handle, known))
         })
         .await?;
-    if known.len() >= MOST {
+    if known.len() >= usize::from(MOST) {
         return Err(ErrorCode::Full.into());
     }
     let (options, state) = webauthn
@@ -297,14 +297,16 @@ pub async fn add(
         used_at: None,
     };
     let new = row.clone();
-    let added = app
-        .db
-        .write(move |change| {
+    let user = signed.id;
+    let added = signed
+        .write(&app, move |change| {
+            // Counted again: many questions can be open at once.
             change.execute(
                 "INSERT INTO passkey (id, user, name, credential, created_at)
-                 SELECT ?1, user, ?2, ?3, ?4 FROM session WHERE hash = ?5
+                 SELECT ?1, ?2, ?3, ?4, ?5
+                 WHERE (SELECT count(*) FROM passkey WHERE user = ?2) < ?6
                  ON CONFLICT DO NOTHING",
-                (key, new.name, stored, new.created_at, signed.session),
+                (key, user, new.name, stored, new.created_at, MOST),
             )
         })
         .await?;
@@ -322,12 +324,12 @@ pub async fn remove(
     let key = URL_SAFE_NO_PAD
         .decode(id)
         .map_err(|_| ErrorCode::NotFound)?;
-    let removed = app
-        .db
-        .write(move |change| {
+    let user = signed.id;
+    let removed = signed
+        .write(&app, move |change| {
             change.execute(
                 "DELETE FROM passkey WHERE id = ?1 AND user = ?2",
-                (key, signed.id),
+                (key, user),
             )
         })
         .await?;

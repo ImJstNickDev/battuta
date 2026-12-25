@@ -161,9 +161,8 @@ pub async fn close(
     signed: Signed,
     Path(id): Path<String>,
 ) -> Answer<Response> {
-    let closed = app
-        .db
-        .write(move |change| {
+    let closed = signed
+        .write(&app, move |change| {
             let hashes: Vec<[u8; 32]> = change
                 .prepare("SELECT hash FROM session WHERE user = ?1")?
                 .query_map([signed.id], |row| row.get(0))?

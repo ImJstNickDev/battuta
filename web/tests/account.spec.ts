@@ -145,7 +145,7 @@ test("an invite says who sent it, survives a reload, and works once", async ({
   await expect(password(page)).toBeFocused();
   await password(page).fill(PASSWORD);
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("alert")).toContainText("This name is taken");
+  await expect(page.getByRole("alert")).toContainText("is taken");
   await name(page).fill("Ada");
   await page.keyboard.press("Enter");
   await expect(password(page)).toHaveValue(PASSWORD);
@@ -389,6 +389,12 @@ test("a passkey is made in the settings, and opens the door with one press", asy
   await devtools.send("WebAuthn.setUserVerified", { authenticatorId, isUserVerified: true });
   await page.getByRole("button", { name: "Sign in with a passkey" }).click();
   await signedIn(page, "Olga");
+
+  await page.getByRole("button", { name: "Change password" }).click();
+  await page.keyboard.type(PASSWORD);
+  await page.getByLabel("New password").fill("five quick black cats");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Remove any passkey")).toBeVisible();
 
   await page.getByRole("button", { name: "Remove Laptop at home" }).click();
   await page.getByRole("button", { name: "Remove the passkey" }).click();

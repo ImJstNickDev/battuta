@@ -185,7 +185,7 @@ pub async fn make(
 
 pub async fn enter(
     State(app): State<App>,
-    signed: Signed,
+    mut signed: Signed,
     Path(code): Path<String>,
     upgrade: Result<WebSocketUpgrade, WebSocketUpgradeRejection>,
 ) -> Answer<Response> {
@@ -195,6 +195,8 @@ pub async fn enter(
         .db
         .read(move |connection| person(connection, user))
         .await?;
+    // A window that stays open for hours must not take the place of the requests.
+    signed.place = None;
     Ok(upgrade
         // The usual 128 KiB for each direction would be a hundred megabytes with all rooms full.
         .read_buffer_size(256)

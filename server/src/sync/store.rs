@@ -12,6 +12,11 @@ use crate::{
 const SETTINGS: i64 = 500;
 /// Texts of one's own that one person keeps.
 pub(super) const TEXTS: i64 = 20;
+/// Bytes that the facts of one person can take: about twelve years, at an hour a day. More than
+/// that, and one person fills the disk of everybody.
+pub(super) const ROOM: i64 = 500_000_000;
+/// And more, for what erases.
+pub(super) const MARGIN: i64 = ROOM / 10;
 
 /// Stores what is new. True when something has to disappear from the disk too: also when it was
 /// erased before, because the first request may still be waiting for that.
@@ -35,14 +40,38 @@ pub(super) fn store(
         .into_iter()
         .zip(std::mem::take(&mut batch.texts))
         .partition(|(event, _)| matches!(event.kind.as_str(), "erase" | "reset"));
+    let has_margin = room(change, user)? > -MARGIN;
+    let (mut no_keys, mut nothing) = (None, None);
     for (limit, _) in &limits {
-        if writer.event(limit)? {
-            writer.erase(limit)?;
+        if !has_margin {
+            if !writer.has("event", &limit.id)? {
+                batch.refused.push(limit.id.clone());
+            }
+        } else if writer.event(limit)? {
+            let last = match limit.kind.as_str() {
+                "erase" => &mut no_keys,
+                _ => &mut nothing,
+            };
+            *last = limit.data["before"].as_i64().max(*last);
         }
     }
+    // Only the last of each: the others are in it, and each reads every run of the person.
+    if let Some(before) = no_keys {
+        writer.erase_keys(before)?;
+    }
+    if let Some(before) = nothing {
+        writer.reset(before)?;
+    }
     let (no_keys, nothing) = bounds(change, user)?;
+    let left = room(change, user)?;
     for (event, text) in events.iter().filter(|(event, _)| event.at >= nothing) {
         if event.kind == "text" && writer.is_dropped(event)? {
+            continue;
+        }
+        if left <= if event.kind == "drop" { -MARGIN } else { 0 } {
+            if !writer.has("event", &event.id)? {
+                batch.refused.push(event.id.clone());
+            }
             continue;
         }
         if let Some(text) = text
@@ -57,13 +86,18 @@ pub(super) fn store(
     }
     let runs = std::mem::take(&mut batch.request.runs).into_iter();
     for (run, mut log) in runs.zip(std::mem::take(&mut batch.logs)) {
-        if run.at >= nothing {
+        if run.at < nothing {
+            continue;
+        }
+        if left > 0 {
             log.keys = log.keys.filter(|_| run.at >= no_keys);
             writer.run(run, log)?;
+        } else if !writer.has("run", &run.id)? {
+            batch.refused.push(run.id);
         }
     }
     for setting in &batch.request.settings {
-        if !writer.setting(setting, batch.request.cursor)? {
+        if left <= 0 || !writer.setting(setting, batch.request.cursor)? {
             batch.refused.push(setting.key.clone());
         }
     }
@@ -84,11 +118,20 @@ pub(super) fn store(
 pub fn bounds(change: &Transaction<'_>, user: i64) -> rusqlite::Result<(i64, i64)> {
     change
         .prepare_cached(
-            "SELECT coalesce(max(data ->> 'before') FILTER (WHERE kind = 'erase'), 0),
-                 coalesce(max(data ->> 'before') FILTER (WHERE kind = 'reset'), 0)
-             FROM event WHERE user = ?1 AND kind IN ('erase', 'reset')",
+            "SELECT
+                 (SELECT coalesce(max(data ->> 'before'), 0) FROM event
+                  WHERE user = ?1 AND kind = 'erase'),
+                 (SELECT coalesce(max(data ->> 'before'), 0) FROM event
+                  WHERE user = ?1 AND kind = 'reset')",
         )?
         .query_row([user], |row| Ok((row.get(0)?, row.get(1)?)))
+}
+
+/// Bytes that a person can still fill: less than nothing when there are too many.
+pub fn room(change: &Transaction<'_>, user: i64) -> rusqlite::Result<i64> {
+    change
+        .prepare_cached("SELECT ?2 - bytes FROM user WHERE id = ?1")?
+        .query_row([user, ROOM], |row| row.get(0))
 }
 
 /// The next value of the clock of a person, for a fact that is born on the server. It follows the
@@ -173,15 +216,31 @@ impl Writer<'_> {
         Ok(new)
     }
 
-    /// Does what an `erase` or a `reset` asks for.
-    fn erase(&self, event: &EventRecord) -> rusqlite::Result<()> {
-        let changes: &[&str] = if event.kind == "erase" {
+    /// Whether this fact is stored already.
+    fn has(&self, table: &'static str, id: &str) -> rusqlite::Result<bool> {
+        self.change
+            .prepare_cached(&format!(
+                "SELECT EXISTS (SELECT 1 FROM {table} WHERE user = ?1 AND id = ?2)"
+            ))?
+            .query_row((self.user, id), |row| row.get(0))
+    }
+
+    /// Does what an `erase` asks for.
+    fn erase_keys(&self, before: i64) -> rusqlite::Result<()> {
+        self.each(
+            before,
             &[
                 "UPDATE run SET keys = NULL WHERE user = ?1 AND at < ?2 AND keys IS NOT NULL",
                 // A challenge has the times of its maker too. It goes on, with nobody to chase.
                 "UPDATE duel SET ghost = '[]' WHERE maker = ?1 AND at < ?2",
-            ]
-        } else {
+            ],
+        )
+    }
+
+    /// Does what a `reset` asks for.
+    fn reset(&self, before: i64) -> rusqlite::Result<()> {
+        self.each(
+            before,
             &[
                 "DELETE FROM run WHERE user = ?1 AND at < ?2",
                 "DELETE FROM text WHERE user = ?1
@@ -189,11 +248,13 @@ impl Writer<'_> {
                 "DELETE FROM event WHERE user = ?1 AND at < ?2 AND kind NOT IN ('erase', 'reset')",
                 "DELETE FROM exam WHERE user = ?1 AND coalesce(at, given_at) < ?2",
                 "DELETE FROM duel WHERE (maker = ?1 OR rival = ?1) AND at < ?2",
-            ]
-        };
+            ],
+        )
+    }
+
+    fn each(&self, before: i64, changes: &[&str]) -> rusqlite::Result<()> {
         for change in changes {
-            self.change
-                .execute(change, (self.user, event.data["before"].as_i64()))?;
+            self.change.execute(change, [self.user, before])?;
         }
         Ok(())
     }
@@ -225,9 +286,12 @@ impl Writer<'_> {
     /// as there would have to begin again.
     fn drop_text(&self, event: &EventRecord) -> rusqlite::Result<()> {
         for change in [
-            "INSERT OR IGNORE INTO moved (user, seq) SELECT user, seq FROM event
+            // Left to itself, SQLite reads all the events of the person.
+            "INSERT OR IGNORE INTO moved (user, seq)
+             SELECT user, seq FROM event INDEXED BY event_named
              WHERE user = ?1 AND kind = 'text' AND data ->> 'id' = ?2",
-            "DELETE FROM event WHERE user = ?1 AND kind = 'text' AND data ->> 'id' = ?2",
+            "DELETE FROM event INDEXED BY event_named
+             WHERE user = ?1 AND kind = 'text' AND data ->> 'id' = ?2",
             "DELETE FROM text WHERE user = ?1 AND id = ?2",
         ] {
             self.change

@@ -6,6 +6,8 @@ mod live;
 mod room;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+pub use tests::a_run;
 mod text;
 
 use axum::{

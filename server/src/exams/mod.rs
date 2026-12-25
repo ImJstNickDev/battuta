@@ -19,7 +19,7 @@ pub use boards::Streaks;
 
 use self::paper::{FASTEST, Shelf};
 use crate::{
-    app::{App, Body, now, random},
+    app::{App, Body, in_turn, now, random, read_in_turn},
     content,
     engine::{
         check::{Checked, check as retype},
@@ -27,7 +27,7 @@ use crate::{
         replay::replay,
         typing::{Glue, Manner},
     },
-    error::{Answer, ApiError},
+    error::Answer,
     guard::Signed,
     sync::{Log, check, store},
     wire::{ErrorCode, ExamPaper, ExamRecord, ExamRequest, RunRecord},
@@ -62,15 +62,14 @@ async fn give(
         language, layout, ..
     } = wanted;
     let seed = u64::from_le_bytes(random());
-    let (language, layout, lines) = app
-        .db
-        .read(move |connection| {
-            let shelf = shelf(connection, user, &language, &layout)?;
-            let letters = usize::try_from(seconds * FASTEST).unwrap_or(usize::MAX);
-            let lines = shelf.map(|shelf| shelf.text(letters, seed));
-            Ok((language, layout, lines))
-        })
-        .await?;
+    // It reads a year of texts.
+    let (language, layout, lines) = read_in_turn(&app, user, move |connection| {
+        let shelf = shelf(connection, user, &language, &layout)?;
+        let letters = usize::try_from(seconds * FASTEST).unwrap_or(usize::MAX);
+        let lines = shelf.map(|shelf| shelf.text(letters, seed));
+        Ok((language, layout, lines))
+    })
+    .await?;
     let lines = lines.ok_or(ErrorCode::BadRequest)?;
     let id = Uuid::now_v7().to_string();
     let given_at = now();
@@ -81,8 +80,8 @@ async fn give(
         expires_at: given_at + VALID,
     };
     let given = paper.clone();
-    app.db
-        .write(move |change| {
+    signed
+        .write(&app, move |change| {
             // The one before is over, in whatever window it is open.
             change.execute(
                 "UPDATE exam SET expires_at = min(expires_at, ?2) WHERE user = ?1 AND at IS NULL",
@@ -229,13 +228,10 @@ async fn take(
     if let Some(record) = answered(&paper, &run.id, at)? {
         return Ok(Json(record));
     }
-    let judged = tokio::task::spawn_blocking(move || judged(&id, &paper, run, at))
-        .await
-        .map_err(|error| ApiError::Internal(error.to_string()))?;
+    let judged = in_turn(&app, user, move || judged(&id, &paper, run, at)).await?;
     let (record, run, log) = judged.ok_or(ErrorCode::Inconsistent)?;
-    let record = app
-        .db
-        .write(move |change| file(change, user, record, run, log))
+    let record = signed
+        .write(&app, move |change| file(change, user, record, run, log))
         .await??;
     Ok(Json(record))
 }
@@ -334,6 +330,9 @@ fn file(
     )?;
     if taken {
         return Ok(Err(ErrorCode::Inconsistent));
+    }
+    if store::room(change, user)? <= 0 {
+        return Ok(Err(ErrorCode::Full));
     }
     // Somebody has erased everything with a clock that runs ahead: see `bounds`.
     let (_, nothing) = store::bounds(change, user)?;
