@@ -13,9 +13,10 @@ test("the place of some pairs has no accents, and its name has them", () => {
   );
 });
 
-test("names the lines about looking at the keys, also those of version 0.9.0", () => {
+test("names the lines about looking at the keys, and the test that version 0.9.0 had", () => {
   expect(placeName({ place: "start:it" }, undefined)).toBe(m.me_place_start());
-  for (const place of ["start:it.covered", "test:60s.sentences.covered"])
-    expect(placeName({ place }, undefined)).toBe(m.me_place_covered());
+  expect(placeName({ place: "start:it.covered" }, undefined)).toBe(m.me_place_covered());
   expect(placeName({ place: "test:60s.sentences" }, undefined)).toBe(m.me_place_test());
+  const before = placeName({ place: "test:60s.sentences.covered" }, undefined);
+  expect(before).toBe(m.me_place_test_covered());
 });

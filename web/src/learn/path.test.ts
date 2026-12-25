@@ -388,10 +388,15 @@ describe("stars and speed", () => {
     expect(usualOf([...ten, rain, few, english, before, covered, old], "it")).toBeCloseTo(55);
   });
 
-  it("guesses from the line without looking, until something else is typed", () => {
-    const covered = run("start:it.covered", { speed: 210 });
-    expect(usualOf([covered], "it")).toBeCloseTo(210);
-    expect(usualOf([covered, run("stop:it.fj.1", { speed: 60 })], "it")).toBeCloseTo(60);
+  it("begins from the line without looking, and leaves out the later ones", () => {
+    const covered = run("start:it.covered", { speed: 20 });
+    expect(usualOf([covered], "it")).toBeCloseTo(20);
+    const stops = [run("stop:it.fj.1", { speed: 60 }), run("stop:it.fj.2", { speed: 45 })];
+    const later = [run("start:it", { speed: 90 }), run("start:it.covered", { speed: 30 })];
+    expect(usualOf([covered, ...stops, ...later], "it")).toBeCloseTo(45);
+    // Version 0.9.0 has given these stars.
+    const path = pathOf(COURSE, [covered, ...stops], []);
+    expect(statesOf(path, "it.fj").map(({ stars }) => stars)).toEqual([3, 3, 0, 0, 0, 0, 0, 0]);
   });
 
   it("forgets the first line without looking when somebody answers again", () => {

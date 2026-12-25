@@ -21,15 +21,22 @@ const named = namedBy(html).filter((file) => file.startsWith("assets/"));
 // Every language begins, on every keyboard.
 const EVERYBODY =
   /^(src\/(?!pages\/admin)|virtual:content\/(layouts\/|languages\/[^/]+\/(course|early)$))/u;
-const parts = Object.keys(chunksOf(DIST)).filter((name) => EVERYBODY.test(name));
+// The stops ask for these, and a version can have some that the one before did not have.
+const TEXTS = /^virtual:content\/languages\/[^/]+\/(?!branches|sources|sentences\/exam)/u;
+const filesOf = (sources: RegExp) =>
+  filesFor(
+    DIST,
+    Object.keys(chunksOf(DIST)).filter((name) => sources.test(name)),
+  );
 const found = (pattern: string) =>
   globSync(pattern, { cwd: DIST, exclude: ["**/*.{br,gz}"] }).toSorted();
 /** The names of these stay the same when they change. */
 const plain = [ICON, ...found("looks/*")];
-const needed = new Set([...plain, ...named, ...filesFor(DIST, parts)]);
+const needed = new Set([...plain, ...named, ...filesOf(EVERYBODY)]);
+const texts = filesOf(TEXTS);
 const files = [...plain, ...found("assets/*")];
 const list = Object.fromEntries(
-  files.map((file) => [`/${file}`, [sizeOf(file), needed.has(file) ? 1 : 0]]),
+  files.map((file) => [`/${file}`, [sizeOf(file), needed.has(file) ? 2 : texts.has(file) ? 1 : 0]]),
 );
 
 const version = createHash("sha256");

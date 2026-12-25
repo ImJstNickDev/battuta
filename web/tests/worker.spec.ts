@@ -49,6 +49,18 @@ const missing = (page: Page): Promise<number> =>
 const script = (page: Page) => page.locator("script[src]").first().getAttribute("src");
 const news = (page: Page, text: string) => page.getByRole("banner").getByText(text);
 
+/** The browser finds a newer app, and takes its files for as long as they need. */
+async function update(page: Page, versions: Versions): Promise<void> {
+  versions.updated = true;
+  const busy = () =>
+    page.evaluate(async () => {
+      const { installing, waiting } = await navigator.serviceWorker.ready;
+      return Boolean(installing ?? waiting);
+    });
+  await page.evaluate(async () => void (await (await navigator.serviceWorker.ready).update()));
+  await expect.poll(busy).toBe(false);
+}
+
 /** With the space bar. A page that has just come does not listen: a space too many is a habit. */
 const goOn = async (page: Page, to: RegExp): Promise<void> => {
   await expect(async () => {
@@ -163,16 +175,7 @@ test("a new version waits for the end of the stop", async ({ page, versions }) =
   await expect(field(page)).toBeFocused();
   await page.keyboard.type((await page.locator("#text").textContent())?.slice(0, 5) ?? "");
 
-  versions.updated = true;
-  // Its files come first, and take as long as they need.
-  await page.evaluate(async () => {
-    const { serviceWorker } = navigator;
-    const taken = new Promise((resolve) => {
-      serviceWorker.addEventListener("controllerchange", resolve, { once: true });
-    });
-    await (await serviceWorker.ready).update();
-    await taken;
-  });
+  await update(page, versions);
   // The page has asked the new worker before: by now it knows that there is a newer app.
   await missing(page);
   await expect(field(page)).toBeFocused();
@@ -187,6 +190,42 @@ test("a new version waits for the end of the stop", async ({ page, versions }) =
   const versionsHere = () =>
     page.evaluate(async () => (await caches.keys()).filter((name) => name.startsWith("files-")));
   await expect.poll(versionsHere).toEqual(["files-next"]);
+});
+
+test("a new version opens without a network, with the texts that only it has", async ({
+  page,
+  versions,
+}) => {
+  await page.goto(versions.address);
+  await served(page);
+  const old = await script(page);
+  await update(page, versions);
+  versions.down = true;
+  // Its sentences are in one file more.
+  await page.goto(`${versions.address}/type/test:60s.sentences`);
+  await expect(field(page)).toBeFocused();
+  expect(await script(page)).not.toBe(old);
+});
+
+test("a new version that loses a text on its way leaves the old one in its place", async ({
+  page,
+  versions,
+}) => {
+  await page.goto(versions.address);
+  await served(page);
+  const old = await script(page);
+  versions.lost = "/everyday-1-";
+  await update(page, versions);
+  versions.down = true;
+  await page.goto(`${versions.address}/type/test:60s.sentences`);
+  await expect(field(page)).toBeFocused();
+  expect(await script(page)).toBe(old);
+
+  versions.down = false;
+  versions.lost = "";
+  await update(page, versions);
+  await page.goto(versions.address);
+  expect(await script(page)).not.toBe(old);
 });
 
 test("a page left open finds the parts of the new version", async ({ page, versions }) => {

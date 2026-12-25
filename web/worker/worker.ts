@@ -8,12 +8,12 @@
 import { type Held, type Request as Asked, type Words, WORDS, WORDS_CACHE } from "./messages";
 
 declare const self: ServiceWorkerGlobalScope;
-declare const LIST: Readonly<Record<string, readonly [size: number, needed: 0 | 1]>>;
+declare const LIST: Readonly<Record<string, readonly [size: number, needed: 0 | 1 | 2]>>;
 /** The files that this version of the page names. */
 declare const NAMED: readonly string[];
 declare const VERSION: string;
 
-/** By address: the bytes to download, and 1 for the files that everybody needs. */
+/** By address: the bytes to download, and 2 for what everybody needs, 1 for what the stops ask for. */
 const FILES = LIST;
 const PAGE = "/";
 const MINE = `files-${VERSION}`;
@@ -77,14 +77,13 @@ async function install(): Promise<void> {
   const html = await answer.clone().text();
   // The server was updated again in the meantime. The browser tries another time.
   if (!NAMED.every((name) => html.includes(name))) throw new Error("this page is not mine");
-  const needed = Object.keys(FILES).filter((path) => all || FILES[path]?.[1]);
-  await Promise.all([mine.put(PAGE, answer), ...needed.map(take)]);
-  // What was used in the last version is wanted in this one, but nothing breaks without it.
-  await Promise.allSettled(
-    Object.keys(FILES)
-      .filter((path) => before.has(nameOf(path)))
-      .map(take),
+  // This version may be opened without a network: it needs what was used in the last one, and the
+  // texts that the last one did not have. Without any of them the last one stays in its place.
+  const least = before.size > 0 ? 1 : 2;
+  const wanted = Object.entries(FILES).filter(
+    ([path, [, needed]]) => all || needed >= least || before.has(nameOf(path)),
   );
+  await Promise.all([mine.put(PAGE, answer), ...wanted.map(([path]) => take(path))]);
   await self.skipWaiting();
 }
 
@@ -157,8 +156,8 @@ async function keep(all: boolean): Promise<void> {
     return;
   }
   const mine = await caches.open(MINE);
-  const spare = Object.keys(FILES).filter((path) => !FILES[path]?.[1]);
-  await Promise.all([caches.delete(ALL), ...spare.map((path) => mine.delete(path))]);
+  const spare = Object.entries(FILES).filter(([, [, needed]]) => needed < 2);
+  await Promise.all([caches.delete(ALL), ...spare.map(([path]) => mine.delete(path))]);
 }
 
 async function held(): Promise<Held> {

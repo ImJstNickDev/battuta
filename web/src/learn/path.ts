@@ -239,7 +239,7 @@ const sortOf = (place: string): string =>
 
 class Paces {
   readonly #paces = new Map<string, Pace>();
-  /** From the line with the hands covered: a guess, until something else is typed. */
+  /** From the line with the hands covered: all that is known until something else is typed. */
   #guess: number | undefined;
 
   add({ place, score }: Run): void {
@@ -249,7 +249,11 @@ class Paces {
       return;
     }
     let pace = this.#paces.get(sort);
-    if (!pace) this.#paces.set(sort, (pace = new Pace()));
+    if (!pace) {
+      this.#paces.set(sort, (pace = new Pace()));
+      // The stars of the first stops were counted with it, and nobody loses one.
+      if (!sort && this.#guess !== undefined) pace.add(this.#guess);
+    }
     pace.add(speedOf(score));
   }
 

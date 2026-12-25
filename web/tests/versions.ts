@@ -18,13 +18,18 @@ const names = readdirSync(DIST, { recursive: true, encoding: "utf8" }).filter(
   (name) => extname(name) && !/\.vite|\.(br|gz)$/u.test(name),
 );
 const hashes = names.flatMap((name) => HASHED.exec(name)?.[1] ?? []);
+/** Texts that the version before does not have: there they are called in another way. */
+const ADDED = /\b(?:alone|everyday-names)(?=-[\w-]{8}\.js\b)/gu;
 
 /** The same app, as if every file had changed. The name of its cache changes too. */
 function next(text: string): string {
-  const renamed = hashes.reduce((all, hash) => all.replaceAll(hash, nextHash(hash)), text);
-  return renamed.replaceAll(/files-[0-9a-f]{12}/gu, "files-next");
+  const renamed = hashes.reduce(
+    (all, hash) => all.replaceAll(hash, `${hash.slice(0, -2)}zz`),
+    text,
+  );
+  return renamed.replaceAll(ADDED, "added-$&").replaceAll(/files-[0-9a-f]{12}/gu, "files-next");
 }
-const nextHash = (hash: string): string => `${hash.slice(0, -2)}zz`;
+const nextNames = new Map(names.map((name) => [next(name), name]));
 
 export class Versions {
   readonly #server: Server;
@@ -33,7 +38,7 @@ export class Versions {
   updated = false;
   /** Nobody answers, neither the files nor the API. */
   down = false;
-  /** A file that gets lost on its way. */
+  /** A part of the name of what gets lost on its way. */
   lost = "";
 
   private constructor(api: string, policies: ReadonlyMap<string, string>) {
@@ -61,14 +66,12 @@ export class Versions {
         return;
       }
       this.asked.push(path);
-      if (path === this.lost) {
+      if (this.lost && path.includes(this.lost)) {
         incoming.destroy();
         return;
       }
       const file = /^\/((assets|looks)\/|[^/]*\.)/u.test(path) ? path.slice(1) : "index.html";
-      const name = this.updated
-        ? names.find((one) => one.replace(HASHED, (_all, hash) => `-${nextHash(hash)}`) === file)
-        : names.find((one) => one === file);
+      const name = this.updated ? nextNames.get(file) : names.find((one) => one === file);
       if (!name) {
         answer.writeHead(404).end();
         return;
