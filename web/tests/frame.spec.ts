@@ -1,6 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 
-const me = { id: 1, name: "Ada", role: "user", passkeys: 0 };
+const me = { id: 1, name: "Ada", role: "user", passkeys: 0, duels: 0 };
 
 /** What the server says of itself and of who is there. */
 const answer = (page: Page, change: object) =>

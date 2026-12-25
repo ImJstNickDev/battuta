@@ -129,3 +129,17 @@ export function adapted(
   }).join("");
   return { text: result, odd: [...odd].join("") };
 }
+
+/**
+ * For a text that somebody else has chosen: the key to press for each character that a keyboard
+ * lacks. As in `adapted`, `è` is `e`, and `€` is `?`: nobody may get stuck on a sign.
+ */
+export function insteadOf(lines: readonly string[], layout: Layout): ReadonlyMap<string, string> {
+  const keys = typable(layout);
+  const letters = new Map<string, string>();
+  for (const character of new Set(lines.join(""))) {
+    const { text } = adapted(character, keys);
+    if (text !== character) letters.set(character, text);
+  }
+  return letters;
+}

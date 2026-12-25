@@ -24,6 +24,12 @@
       onchoose={keep("boards")}
     />
   {/if}
+  <Toggle
+    label={m.settings_duels()}
+    help={m.settings_duels_help()}
+    value={app.settings.duels}
+    onchoose={keep("duels")}
+  />
   <Reminder />
   <Account />
 {/if}

@@ -9,6 +9,9 @@
   import { MOST, myself } from "./said";
   import Track from "./Track.svelte";
 
+  /** Of a code. */
+  const LETTERS = 5;
+
   let written = $state("");
   const code = $derived(written.replaceAll(/\s/gu, "").toLowerCase());
   // svelte-ignore non_reactive_update
@@ -16,13 +19,13 @@
 
   function onsubmit(event: SubmitEvent): void {
     event.preventDefault();
-    if (code) go(`/race/${code}`);
-    else void room.make();
+    if (!code) void room.make();
+    else if (code.length >= LETTERS) go(`/race/${code}`);
   }
 
-  /** A code has no spaces, so the bar is the button here too. */
+  /** The bar is the button here too. In the middle of a code it is only a space. */
   function onkeydown(event: KeyboardEvent): void {
-    if (event.key !== " " || event.repeat) return;
+    if (event.key !== " " || event.repeat || (code && code.length < LETTERS)) return;
     event.preventDefault();
     form.requestSubmit();
   }

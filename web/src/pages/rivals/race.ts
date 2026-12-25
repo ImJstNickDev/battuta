@@ -54,3 +54,13 @@ export const ranked = (runners: readonly Runner[]): Runner[] =>
 /** The place that somebody has now, while everybody runs. */
 export const placeNow = (runners: readonly Runner[], id: number): number =>
   ranked(runners).findIndex((one) => one.id === id) + 1;
+
+/** The one next to somebody on the text, among those who are still typing. */
+export function nearest(runners: readonly Runner[], id: number): Runner | undefined {
+  const mine = runners.find((one) => one.id === id);
+  if (!mine) return undefined;
+  const far = ({ at }: Runner) => Math.abs(at - mine.at);
+  return runners
+    .filter((one) => one !== mine && one.here && !one.place)
+    .toSorted((a, b) => far(a) - far(b))[0];
+}

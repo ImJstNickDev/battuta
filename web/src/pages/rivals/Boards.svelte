@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { getBoards } from "../../api/client";
+  import { ApiError, getBoards } from "../../api/client";
   import type { BoardRow } from "../../api/generated/BoardRow";
   import type { Boards } from "../../api/generated/Boards";
   import { inFigures } from "../../app/numbers";
@@ -25,6 +25,8 @@
 
   let boards = $state.raw<Boards>();
   let away = $state(false);
+  /** An admin has taken this person out. */
+  let out = $state(false);
   let board = $state<Board>("week");
   /** All of them, as a list. */
   let all = $state(false);
@@ -41,8 +43,9 @@
       if (!known) await app.sync();
       known = true;
       boards = await getBoards(language, app.today);
-    } catch {
-      away = true;
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "unlisted") out = true;
+      else away = true;
     }
   }
 
@@ -154,7 +157,9 @@
 
 <Gate {away} onretry={read}>
   {#if app.info && !app.info.boards}
-    <Out title={m.rivals_boards_none()} lead={m.rivals_boards_none_more()} name={m.rivals_name()} label={m.app_home()} onpress={() => go("/rivals")} />
+    <Out title={m.rivals_boards_none()} lead={m.rivals_boards_none_more()} name={m.rivals_name()} label={m.rivals_back_space()} onpress={() => go("/rivals")} />
+  {:else if out}
+    <Out title={m.rivals_unlisted()} lead={m.rivals_unlisted_more()} name={m.rivals_name()} label={m.rivals_back_space()} onpress={() => go("/rivals")} />
   {:else if !joined}
     <Page ground="pink" here="rivals" title={m.rivals_join()} name={m.rivals_boards()} lead={m.rivals_join_more()} told={join_} over>
       <Flight people={example} label={m.rivals_boards()} empty={5} />

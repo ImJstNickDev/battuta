@@ -8,6 +8,10 @@ export type Me = { id: number, name: string, role: Role,
  */
 passkeys: number, 
 /**
+ * Challenges at a distance that wait for this person.
+ */
+duels: number, 
+/**
  * For a month after a link has given this account a new password: whoever had the link may
  * have seen everything.
  */

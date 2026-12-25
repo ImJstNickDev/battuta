@@ -3,4 +3,4 @@
 /**
  * The page translates the code; people never read a message from the server.
  */
-export type ErrorCode = "not_found" | "method_not_allowed" | "internal" | "bad_request" | "unauthorized" | "forbidden" | "wrong_credentials" | "suspended" | "owner_stays" | "name_taken" | "given_password" | "bad_name" | "weak_password" | "bad_token" | "too_many_requests" | "too_large" | "inconsistent" | "expired" | "full";
+export type ErrorCode = "not_found" | "method_not_allowed" | "internal" | "bad_request" | "unauthorized" | "forbidden" | "unlisted" | "wrong_credentials" | "suspended" | "owner_stays" | "name_taken" | "given_password" | "bad_name" | "weak_password" | "bad_token" | "too_many_requests" | "too_large" | "inconsistent" | "expired" | "full";

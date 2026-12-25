@@ -22,7 +22,7 @@
   import type { Stage } from "../../look/stairs";
   import { titleOf } from "../../look/titles";
   import { m } from "../../paraglide/messages";
-  import { flight, HOLE, roomFor, seen, sizeOf } from "./flight";
+  import { BALLS, flight, HOLE, roomFor, seen, sizeOf, tied } from "./flight";
 
   interface Props {
     /** The first one first. */
@@ -39,46 +39,66 @@
   const { people, label, total = people.length, empty = 0, onall }: Props = $props();
 
   let stage = $state.raw<Stage>();
-  const size = $derived(stage && sizeOf(stage));
+  const steps = $derived(tied(people));
+  const few = $derived(steps.length + empty <= 3);
+  const size = $derived(stage && sizeOf(stage, steps.length + empty));
   const shown = $derived.by(() => {
     if (!stage || !size) return [];
-    const mine = people.findIndex(({ me }) => me);
-    return seen(people.length, mine, roomFor(stage, size));
+    const mine = steps.findIndex((step) => step.some(({ me }) => me));
+    return seen(steps.length, mine, roomFor(stage, size));
   });
   const above = $derived(stage && size ? Math.min(empty, roomFor(stage, size) - shown.length) : 0);
-  const treads = $derived(
-    stage && size ? flight(shown.length + above, stage, size).toReversed() : [],
-  );
+  const treads = $derived.by(() => {
+    if (!stage || !size) return [];
+    const balls = shown.map((at) => Math.min(BALLS, steps[at]?.length ?? 1));
+    return flight([...balls.toReversed(), ...Array<number>(above).fill(1)], stage, size).toReversed();
+  });
+  const others = $derived(total - shown.reduce((sum, at) => sum + (steps[at]?.length ?? 0), 0));
 
   /** Letters that a line has room for. The list of everybody has all the titles. */
   const LINE = 25;
+  /** Where there are two or three steps, both names of one have room. */
+  const FEW = 52;
   const wide = $derived((stage?.width ?? 0) >= 700);
   const plated = ({ plate }: Person): boolean => wide && plate !== "plain";
   const besides = ({ name, title }: Person): boolean =>
     title !== "" && wide && name.length + titleOf(title).length < LINE;
+  /** Both names, or one and how many more. */
+  function named(one: Climber, step: readonly Climber[]): string {
+    const { name } = one.person;
+    const other = step.find((who) => who !== one)?.person.name ?? "";
+    if (step.length === 2 && name.length + other.length < (wide && few ? FEW : LINE))
+      return m.rivals_two({ one: name, other });
+    return m.rivals_tied({ name, count: step.length - 1 });
+  }
 </script>
 
 <!-- The first one stands on the highest step, everybody on their own. -->
 <div class="flight" {@attach staged((room) => (stage = room))}>
   {#if size}
-    <div style:--ball="{size.ball}px" style:--line="{size.line}px">
+    <div class:few style:--ball="{size.ball}px" style:--line="{size.line}px">
       {#each treads.slice(0, above) as { x, width, height } (x)}
         <i class="step" style:left="{x}px" style:width="{width}px" style:height="{height}px"></i>
       {/each}
       <ol aria-label={label}>
         {#each shown as at (at)}
-          {@const one = people[at]}
-          {@const { x, width, height, top } = treads[above + shown.indexOf(at)] ?? { x: 0, width: 0, height: 0, top: [0, 0] }}
+          {@const step = steps[at] ?? []}
+          {@const one = step.find(({ me }) => me) ?? step[0]}
+          {@const { x, width, height, top, apart } = treads[above + shown.indexOf(at)] ?? { x: 0, width: 0, height: 0, top: [0, 0], apart: 0 }}
           {#if at === HOLE}
             <li class="hole" style:left="{top[0]}px" style:bottom="{height}px">
-              <button type="button" class="link" onclick={onall}>{m.rivals_others({ count: total - shown.length + 1 })}</button>
+              <button type="button" class="link" onclick={onall}>{m.rivals_others({ count: others })}</button>
             </li>
           {:else if one}
+            {@const balls = [one, ...step.filter((who) => who !== one)].slice(0, BALLS)}
             <li class:me={one.me} value={one.place}>
               <span class="step" style:left="{x}px" style:width="{width}px" style:height="{height}px">
                 {#if one.place}<b>{one.place}</b>{/if}
               </span>
-              <span class="ball" style:left="{top[0]}px" style:bottom="{height}px"><Disc look={one.person.ball} /></span>
+              <!-- The first ball is in front of the others. -->
+              {#each balls.toReversed() as { person, me }, behind (behind)}
+                <span class="ball" class:mine={me} style:left="{top[0] + (balls.length - 1 - behind) * apart}px" style:bottom="{height}px"><Disc look={person.ball} /></span>
+              {/each}
               <p
                 class:plated={plated(one.person)}
                 style:right="calc(100% - {top[0]}px + {size.ball / 2 + 12}px)"
@@ -86,8 +106,8 @@
               >
                 {#if plated(one.person)}<Plate look={one.person.plate} me={one.me} />{/if}
                 <span>
-                  <strong>{one.person.name}</strong>
-                  {#if besides(one.person)}<small>{titleOf(one.person.title)}</small>{/if}
+                  <strong>{step.length > 1 ? named(one, step) : one.person.name}</strong>
+                  {#if step.length === 1 && besides(one.person)}<small>{titleOf(one.person.title)}</small>{/if}
                 </span>
                 <span class="told">
                   {#if wide && one.standing}<Emblem standing={one.standing} size={28} />{/if}{one.told}
@@ -130,14 +150,14 @@
 
   .ball {
     /* Others are ink, unless they wear something. */
-    --you: var(--done);
+    --you: var(--ink);
 
     position: absolute;
     width: var(--ball);
     margin-left: calc(var(--ball) / -2);
   }
 
-  .me .ball {
+  .mine {
     --you: inherit;
   }
 
@@ -193,6 +213,14 @@
     position: absolute;
     width: max-content;
     transform: translateX(-60%);
+  }
+
+  .few strong {
+    font-size: max(1.3125rem, calc(30 * var(--d)));
+  }
+
+  .few p span {
+    font-size: max(1.0625rem, calc(21 * var(--d)));
   }
 
   @media (max-width: 700px) {

@@ -32,6 +32,8 @@ export interface Session {
   readonly manner?: Manner;
   /** Draws the cells of `new Typing(lines.join(glue), manner, glue)`. No layout on a key press. */
   readonly page: Surface;
+  /** The key that types a character of the text which this keyboard does not have. */
+  readonly instead?: ReadonlyMap<string, string>;
   /** Letters that have just arrived: the hands show them without waiting. */
   readonly fresh: ReadonlySet<string>;
   /** Milliseconds without a key press before the hands help with any other letter: 0 to help
@@ -57,7 +59,7 @@ export function begin(
   field: HTMLTextAreaElement,
   session: Session,
 ): { finish: () => void; stop: () => void; typed: () => Typed } {
-  const { lines, glue = " ", manner = "stop", page, fresh, patience } = session;
+  const { lines, glue = " ", manner = "stop", page, fresh, patience, instead } = session;
   const typing = new Typing(lines.join(glue), manner, glue);
   const { cells } = typing;
   /** Where the ball is when a line is over. Empty ones do not count, nor the single words of the rain. */
@@ -186,7 +188,11 @@ export function begin(
   };
 
   const stop = listen(field, {
-    type: (character, at, press) => pressed(character, at, press, () => typing.type(character)),
+    type(character, at, press) {
+      const next = cells[typing.position];
+      const key = next !== undefined && instead?.get(next) === character ? next : character;
+      pressed(key, at, press, () => typing.type(key));
+    },
     erase: (at, press) => pressed(ERASE, at, press, () => typing.erase()),
     eraseWord: (at, press) => pressed(ERASE_WORD, at, press, () => typing.eraseWord()),
     release(press, hold) {

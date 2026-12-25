@@ -24,7 +24,7 @@ use crate::{
 };
 
 /// Milliseconds after which a challenge goes away, answered or not.
-const LASTS: i64 = 60 * DAY;
+pub const LASTS: i64 = 60 * DAY;
 /// Letters: a shorter text says nothing about speed, a longer one is a book.
 const TEXT: std::ops::RangeInclusive<usize> = 40..=5000;
 /// Challenges of one person that wait for an answer, and those that wait for the same person.

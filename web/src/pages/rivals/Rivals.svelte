@@ -1,12 +1,13 @@
 <script lang="ts">
   import params from "../../../../shared/params.json";
-  import { getBoards, getDuels } from "../../api/client";
+  import { getBoards } from "../../api/client";
   import type { Person } from "../../api/generated/Person";
   import type { DuelRow } from "../../api/generated/DuelRow";
   import Page from "../../app/Page.svelte";
   import { go } from "../../app/router.svelte";
   import { addDays } from "../../game/calendar";
   import { hardOfWeek } from "../../game/hard";
+  import { firstLate } from "../../learn/course";
   import Disc from "../../look/Disc.svelte";
   import SpaceBar from "../../look/SpaceBar.svelte";
   import Stairs from "../../look/Stairs.svelte";
@@ -17,7 +18,7 @@
   import { app } from "../../state/app.svelte";
   import { hands } from "../path/hands.svelte";
   import { placed } from "./boards";
-  import { seenBy } from "./duels";
+  import { endOf, readDuels, seenBy } from "./duels";
   import Pauses from "./Pauses.svelte";
   import { room } from "./room.svelte";
   import { dayName, MOST, problem } from "./said";
@@ -31,6 +32,7 @@
     readonly people: readonly Person[];
   }
 
+  const WEEK = 7 * 24 * 60 * 60 * 1000;
   const { accuracy: needed } = params.hard;
   const me = $derived(app.info?.me);
   const week = $derived(hardOfWeek(app.runs, app.settings.language, app.today));
@@ -40,59 +42,90 @@
   );
 
   // What the others are doing comes when it comes: the page does not wait for it.
-  let duels = $state.raw<readonly DuelRow[]>([]);
+  let duels = $state.raw<readonly DuelRow[]>();
   let podium = $state.raw<readonly Person[]>([]);
   let place = $state("");
-  async function readDuels(): Promise<void> {
-    duels = await getDuels();
-  }
   async function readBoards(language: string, today: string): Promise<void> {
     const { week: rows, people } = await getBoards(language, today);
     podium = rows
       .filter((row) => !row.me)
       .slice(0, 3)
       .map(({ person }) => person);
-    place = placed(rows, people.week);
+    place = placed(rows, people.week) || m.rivals_absent_week();
   }
   $effect(() => {
     if (!me) return;
-    readDuels().catch(problem);
+    void readDuels().then((rows) => (duels = rows), () => (duels = []));
     if (app.info?.boards && app.settings.boards)
       readBoards(app.settings.language, app.today).catch(problem);
   });
-  const waiting = $derived(duels.filter((row) => seenBy(row).state === "answer"));
+  const waiting = $derived((duels ?? []).filter((row) => seenBy(row).state === "answer"));
+  /** The last answer to a challenge of ours, for a week: nothing else tells whoever sent it. */
+  const news = $derived.by(() => {
+    const answered = (duels ?? []).find(({ mine, speeds }) => mine && speeds);
+    return answered && answered.at > Date.now() - WEEK ? seenBy(answered) : undefined;
+  });
 
+  /** There is no room for another pause. */
+  const full = $derived(pauses === params.streak.pauses);
+  /** The text of the week has the whole alphabet, and wins a pause. */
+  const worth = $derived.by(() => {
+    const { course, path } = app;
+    const whole = course?.units.find(({ group }) => group === firstLate(course));
+    return !full && (!whole || path?.stateOf(whole) !== "later");
+  });
+  const prize = $derived(full ? m.rivals_week_most({ most: pauses }) : m.rivals_week_open());
   const steps = $derived.by((): Step[] => {
     const [first] = waiting;
     const duel: Step = {
       id: "duels",
       href: "/rivals/duels",
       name: m.rivals_duels(),
-      hint: first ? m.rivals_duels_waiting({ count: waiting.length, name: first.from.name }) : m.rivals_duels_none(),
-      people: waiting.slice(0, 3).map(({ from }) => from),
+      hint: first
+        ? m.rivals_duels_waiting({ count: waiting.length, name: first.from.name })
+        : news ? endOf(news) : m.rivals_duels_none(),
+      people: first ? waiting.slice(0, 3).map(({ from }) => from) : news?.other ? [news.other] : [],
+    };
+    const ofWeek: Step = {
+      id: "week",
+      href: `/type/${week.place}`,
+      name: m.rivals_week(),
+      hint: week.won ? m.rivals_week_done() : prize,
+      people: [],
     };
     const race: Step = { id: "race", href: "/rivals/race", name: m.rivals_race(), hint: m.rivals_race_people({ most: MOST }), people: [] };
+    /** Only what is done stays behind, and guests have nothing else. */
+    const usual = [ofWeek, duel, race];
+    const order = () => {
+      if (week.won || !me) return usual;
+      if (first) return [duel, ofWeek, race];
+      return worth ? usual : [race, ofWeek, duel];
+    };
     return [
-      { id: "week", href: `/type/${week.place}`, name: m.rivals_week(), hint: m.rivals_week_done(), people: [] },
-      // Only what is done stays behind.
-      ...(week.won && !first ? [race, duel] : [duel, race]),
+      ...order(),
       ...(app.info?.boards
         ? [{ id: "boards", href: "/rivals/boards", name: m.rivals_boards(), hint: place || m.rivals_boards_off(), people: podium } as const]
         : []),
     ];
   });
-  /** The first thing that is still to do: the week, then whoever waits for you, then a race. */
-  const here = $derived(week.won && me ? 1 : 0);
+  /** The first thing that is still to do. */
+  const here = $derived.by(() => {
+    if (!week.won || !me) return 0;
+    return waiting.length > 0 ? 1 : 2;
+  });
+
+  /** Pauses say nothing to whoever has come here for the others. */
+  const weekly = $derived(week.won || steps[here]?.id === "week");
 
   /** A name can go on two lines, and only a very long word makes the letters small. */
   const lettersOf = (name: string) =>
     Math.max(14, Math.min(name.length, 18), ...name.split(" ").map((word) => word.length));
 
-  /** There is no room for another pause. */
-  const full = $derived(pauses === params.streak.pauses);
+  /** Guests have only the week. */
   const title = $derived.by(() => {
+    if (me) return m.rivals_title();
     if (week.won) return m.rivals_week_won();
-    return full ? m.rivals_week_most({ most: pauses }) : m.rivals_week_open();
+    return prize;
   });
   const lead = $derived.by(() => {
     if (week.won) return m.rivals_week_won_more({ day: dayName(addDays(week.until, 1)) });
@@ -101,8 +134,10 @@
 </script>
 
 {#snippet told()}
-  <p class="lead">{lead}</p>
-  <Pauses kept={pauses} prize={week.won ? "won" : "open"} />
+  {#if weekly}
+    <p class="lead">{lead}</p>
+    <Pauses kept={pauses} prize={week.won ? "won" : "open"} />
+  {/if}
   {#if !me}
     <p>{m.rivals_guest()} <TextButton label={m.rivals_guest_login()} href="/login" /></p>
   {:else if room.problem}<p role="alert">{room.problem}</p>{/if}
@@ -117,7 +152,8 @@
       {/each}
     </nav>
   {/if}
-  {#key here}
+  <!-- Who waits is known before their name: the button must not change under the hand. -->
+  {#if duels || !me?.duels}{#key steps[here]?.id}
     <Stairs count={steps.length} {here} tempo={90} behindFirst={false} need={330} tail={200} widest={250}>
       {#snippet step(index, state, seen)}
         {@const one = steps[index]}
@@ -154,7 +190,7 @@
         {/if}
       {/snippet}
     </Stairs>
-  {/key}
+  {/key}{/if}
   </div>
 </Page>
 
@@ -191,7 +227,7 @@
 
   /* They stand on their step, one next to the other. */
   .people {
-    --you: var(--done);
+    --you: var(--ink);
 
     position: absolute;
     bottom: 100%;

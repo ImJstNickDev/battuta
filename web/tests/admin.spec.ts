@@ -15,7 +15,7 @@ async function open(page: Page, path: string): Promise<object[]> {
       password: 12,
       contact: "",
       hidden: {},
-      me: { id: 1, name: "Ada", role: "owner", passkeys: 0 },
+      me: { id: 1, name: "Ada", role: "owner", passkeys: 0, duels: 0 },
     },
     "GET /api/admin/invites": [],
     "POST /api/admin/invites": { url: ADDRESS, expires_at: Date.now() + 86_400_000 },

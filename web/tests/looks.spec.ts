@@ -2,7 +2,7 @@ import { type Page, expect, test } from "@playwright/test";
 
 /** Somebody who has bought this trail and wears it, or who has nothing. */
 async function visit(page: Page, trail?: string): Promise<string[]> {
-  const me = { id: 1, name: "Ada", role: "user", passkeys: 0 };
+  const me = { id: 1, name: "Ada", role: "user", passkeys: 0, duels: 0 };
   await page.route("**/api/info", (route) =>
     route.fulfill({
       json: {

@@ -66,7 +66,7 @@
       return;
     }
     // Nobody loses what they are typing: the question waits for the next page.
-    if (target === "/login" && path === last && path.startsWith("/type/")) return;
+    if (target === "/login" && path === last && /^\/(?:type|duel|race)\//u.test(path)) return;
     let left = false;
     untrack(() => void open(target ?? "", () => left));
     return () => (left = true);

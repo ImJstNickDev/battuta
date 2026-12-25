@@ -100,7 +100,7 @@ export async function personIn(
   const person = PEOPLE[name];
   if (!person) throw new Error(`?as= knows only ${Object.keys(PEOPLE).join(", ")}`);
   const store = await storeOf(person, language, layout, Date.now());
-  const me = { id: 1, name: "Marta", role: "user", passkeys: 0 } as const;
+  const me = { id: 1, name: "Marta", role: "user", passkeys: 0, duels: 0 } as const;
   const info: Info = {
     version: "development",
     setup: false,

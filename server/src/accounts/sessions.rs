@@ -16,6 +16,7 @@ use crate::{
     engine::calendar::{DAY, Day},
     error::Answer,
     guard::{Signed, cookie_name, mark_name},
+    races::DUEL_LASTS,
     wire::{ErrorCode, Me, ResetNote, SessionRow},
 };
 
@@ -75,19 +76,21 @@ pub fn enter(change: &Transaction<'_>, user: i64, client: &Client) -> rusqlite::
 pub fn me(connection: &Connection, user: i64) -> rusqlite::Result<Me> {
     connection.query_row(
         "SELECT id, name, role, (SELECT count(*) FROM passkey WHERE user = ?1), given_at, given_by,
+             (SELECT count(*) FROM duel WHERE rival = ?1 AND answer IS NULL AND at > ?3),
              (SELECT count(*) FROM token
               WHERE user = ?1 AND kind = 'reset' AND uses > 0 AND created_at > ?2)
          FROM user LEFT JOIN password ON password.user = id AND given_at > ?2 WHERE id = ?1",
-        (user, now() - TOLD),
+        (user, now() - TOLD, now() - DUEL_LASTS),
         |row| {
             let at: Option<i64> = row.get(4)?;
             let by = row.get(5)?;
-            let count = row.get(6)?;
+            let count = row.get(7)?;
             Ok(Me {
                 id: row.get(0)?,
                 name: row.get(1)?,
                 role: row.get(2)?,
                 passkeys: row.get(3)?,
+                duels: row.get(6)?,
                 reset: at.map(|at| ResetNote { by, at, count }),
             })
         },

@@ -583,6 +583,38 @@ async fn whoever_has_not_joined_neither_sees_nor_is_seen() {
 }
 
 #[tokio::test]
+async fn an_administrator_takes_somebody_out_of_the_boards_and_back() {
+    let (app, _folder) = app();
+    let ada = person(&app, "Ada", Role::Owner).await;
+    let bob = person(&app, "Bob", Role::User).await;
+    practised(&app, (1..=2).map(|user| (user, today(), 10, 1)).collect()).await;
+    join(&app).await;
+    let turn = async |unlisted: bool| {
+        let (path, body) = ("/api/admin/users/2", json!({ "unlisted": unlisted }));
+        let (status, _, row) = ask(&app, Method::PATCH, path, &ada, Some(body)).await;
+        assert_eq!(
+            (status, &row["unlisted"]),
+            (StatusCode::OK, &json!(unlisted))
+        );
+    };
+    let asked = async || ask(&app, Method::GET, "/api/boards?language=it", &bob, None).await;
+
+    turn(true).await;
+    assert_eq!(told(&boards(&app, &ada).await["week"]), [("Ada", 10.0)]);
+    // Joining again changes nothing.
+    let on = json!([{"key": "boards", "value": true, "at": now()}]);
+    synced(&app, &bob, on).await;
+    let (status, _, answer) = asked().await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert_eq!(answer["error"], "unlisted");
+
+    turn(false).await;
+    assert_eq!(asked().await.0, StatusCode::OK);
+    let both = [("Ada", 10.0), ("Bob", 10.0)];
+    assert_eq!(told(&boards(&app, &ada).await["week"]), both);
+}
+
+#[tokio::test]
 async fn somebody_can_leave_while_others_look() {
     let (app, _folder) = app();
     let ada = person(&app, "Ada", Role::User).await;

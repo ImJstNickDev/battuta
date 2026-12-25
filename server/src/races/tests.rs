@@ -676,6 +676,14 @@ async fn a_challenge_and_its_answer() {
         let (status, _, body) = ask(&app, Method::POST, &path, cookie, Some(json!(run))).await;
         (status, body)
     };
+    let waiting = async |cookie: &str| {
+        let (_, _, info) = ask(&app, Method::GET, "/api/info", cookie, None).await;
+        info["me"]["duels"].clone()
+    };
+    assert_eq!(
+        (waiting(&ada).await, waiting(&bea).await),
+        (json!(0), json!(1))
+    );
     let run = good(&text(), 300.0);
     assert_eq!(answer(&eva, &run).await.0, StatusCode::NOT_FOUND);
     assert_eq!(answer(&ada, &run).await.0, StatusCode::FORBIDDEN);
@@ -690,6 +698,7 @@ async fn a_challenge_and_its_answer() {
     assert_eq!(status, StatusCode::OK, "{row}");
     let speeds: (f64, f64) = serde_json::from_value(row["speeds"].clone()).expect("two speeds");
     assert!((speeds.0 - 46.0 * 60.0 / 9.0).abs() < 5.0 && speeds.1 < speeds.0);
+    assert_eq!(waiting(&bea).await, json!(0));
     // Again, and faster: the first answer stays.
     assert_eq!(answer(&bea, &good(&text(), 100.0)).await.1, row);
     let (_, _, list) = ask(&app, Method::GET, "/api/duels", &ada, None).await;

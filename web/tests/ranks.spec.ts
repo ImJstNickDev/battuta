@@ -14,7 +14,7 @@ const info = {
   hidden: {},
   me: null as object | null,
 };
-const me = { id: 1, name: "Ada", role: "user", passkeys: 0 };
+const me = { id: 1, name: "Ada", role: "user", passkeys: 0, duels: 0 };
 const nothing = { cursor: 0, runs: [], events: [], settings: [], exams: [] };
 
 /**

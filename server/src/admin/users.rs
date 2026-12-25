@@ -16,7 +16,7 @@ use crate::{
     wire::{ErrorCode, Link, Role, UserChange, UserRow},
 };
 
-const ROW: &str = "SELECT id, name, role, suspended, created_at, seen_day FROM user";
+const ROW: &str = "SELECT id, name, role, suspended, unlisted, created_at, seen_day FROM user";
 
 fn row(row: &rusqlite::Row<'_>) -> rusqlite::Result<UserRow> {
     Ok(UserRow {
@@ -24,8 +24,9 @@ fn row(row: &rusqlite::Row<'_>) -> rusqlite::Result<UserRow> {
         name: row.get(1)?,
         role: row.get(2)?,
         suspended: row.get(3)?,
-        created_at: row.get(4)?,
-        seen_day: row.get(5)?,
+        unlisted: row.get(4)?,
+        created_at: row.get(5)?,
+        seen_day: row.get(6)?,
     })
 }
 
@@ -108,6 +109,21 @@ pub async fn change(
             };
             audit(change, &actor.name, action, &user.name)?;
             user.suspended = suspended;
+        }
+        if let Some(unlisted) = wanted.unlisted
+            && unlisted != user.unlisted
+        {
+            change.execute(
+                "UPDATE user SET unlisted = ?2 WHERE id = ?1",
+                (id, unlisted),
+            )?;
+            let action = if unlisted {
+                "user_unlisted"
+            } else {
+                "user_listed"
+            };
+            audit(change, &actor.name, action, &user.name)?;
+            user.unlisted = unlisted;
         }
         Ok(user)
     })

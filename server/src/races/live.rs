@@ -208,7 +208,14 @@ pub async fn enter(
                 code,
                 reason: "".into(),
             };
-            let _ = timeout(PATIENCE, socket.send(Message::Close(Some(frame)))).await;
+            // What is still on its way has to be read: a socket closed with something in it cuts
+            // the line, and the browser never hears why.
+            let goodbye = async {
+                if socket.send(Message::Close(Some(frame))).await.is_ok() {
+                    while let Some(Ok(_)) = socket.recv().await {}
+                }
+            };
+            let _ = timeout(PATIENCE, goodbye).await;
         }))
 }
 

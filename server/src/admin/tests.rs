@@ -105,6 +105,7 @@ Only the owner may take a backup away. There is none with this name.
 
 A user.
 200 200 403 401 PATCH /users/@guest {"suspended": true}
+200 200 403 401 PATCH /users/@guest {"unlisted": true}
 200 200 403 401 PATCH /users/@guest {"role": "user"}
 200 403 403 401 PATCH /users/@guest {"role": "admin"}
 403 403 403 401 PATCH /users/@guest {"role": "owner"}
@@ -639,6 +640,14 @@ async fn no_practice_in_any_answer() {
     fields.sort_unstable();
     assert_eq!(
         fields,
-        ["created_at", "id", "name", "role", "seen_day", "suspended"]
+        [
+            "created_at",
+            "id",
+            "name",
+            "role",
+            "seen_day",
+            "suspended",
+            "unlisted"
+        ]
     );
 }

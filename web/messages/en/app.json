@@ -3,6 +3,7 @@
   "app_level": "{name}, level {level}",
   "app_points": "{count, plural, one {{points} point} other {{points} points}}",
   "app_streak": "{count, plural, one {{days} day in a row} other {{days} days in a row}}",
+  "app_duels": "{count, plural, one {you have a challenge} other {you have # challenges}}",
   "app_yes": "Yes",
   "app_no": "No",
   "app_leave": "Cancel",

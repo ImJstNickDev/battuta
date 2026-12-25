@@ -1,9 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Person } from "../../api/generated/Person";
 import type { Runner } from "../../api/generated/Runner";
-import { reachedAt, seenBy } from "./duels";
-import { flight, HOLE, roomFor, seen, sizeOf } from "./flight";
-import { placeNow, ranked, told } from "./race";
+import type { DuelRow } from "../../api/generated/DuelRow";
+import { app } from "../../state/app.svelte";
+import { reachedAt, readDuels, seenBy } from "./duels";
+import { BALLS, flight, HOLE, roomFor, seen, sizeOf, tied } from "./flight";
+import { nearest, placeNow, ranked, told } from "./race";
+
+const server = vi.hoisted(() => ({ duels: [] as unknown[] }));
+vi.mock("../../api/client", () => ({ getDuels: async () => server.duels }));
+vi.mock("../../state/app.svelte", () => ({ app: { info: { me: { duels: 0 } } } }));
 
 const person = (name: string): Person => ({
   name,
@@ -38,6 +44,10 @@ describe("who is seen on the steps", () => {
 });
 
 describe("the steps of a flight", () => {
+  it("puts who has the same place on one step, and leaves alone who has none", () => {
+    const list = [1, 1, 3, undefined, undefined].map((place) => ({ place }));
+    expect(tied(list).map(({ length }) => length)).toEqual([2, 1, 1, 1]);
+  });
   const stages = [
     { width: 1440, height: 828, margin: 63, d: 1.1 },
     { width: 1280, height: 568, margin: 56, d: 0.79 },
@@ -46,13 +56,16 @@ describe("the steps of a flight", () => {
   ];
   it("keeps every ball and every name in the window", () => {
     for (const stage of stages) {
-      const size = sizeOf(stage);
-      const room = roomFor(stage, size);
-      for (let count = 1; count <= room; count++)
-        for (const { top } of flight(count, stage, size)) {
-          expect(top[0] + size.ball / 2).toBeLessThanOrEqual(stage.width);
-          expect(-top[1] + size.ball).toBeLessThanOrEqual(stage.height);
-          expect(top[0] - size.ball / 2 - 12 - 0.9 * size.label).toBeGreaterThanOrEqual(0);
+      const most = roomFor(stage, sizeOf(stage, 9));
+      for (let count = 1; count <= most; count++)
+        for (const balls of [1, BALLS]) {
+          const size = sizeOf(stage, count);
+          expect(roomFor(stage, size)).toBeGreaterThanOrEqual(count);
+          for (const { top, apart } of flight(Array<number>(count).fill(balls), stage, size)) {
+            expect(top[0] + apart * (balls - 1) + size.ball / 2).toBeLessThanOrEqual(stage.width);
+            expect(-top[1] + size.ball).toBeLessThanOrEqual(stage.height);
+            expect(top[0] - size.ball / 2 - 12 - 0.9 * size.label).toBeGreaterThanOrEqual(0);
+          }
         }
     }
   });
@@ -72,6 +85,12 @@ describe("a challenge at a distance", () => {
       other: { name: "Marta" },
     });
     expect(seenBy({ ...row, mine: false, speeds: null }).state).toBe("answer");
+  });
+  it("tells the header how many wait now, also those that have come since the page was opened", async () => {
+    const waits: DuelRow = { ...row, mine: false, speeds: null };
+    server.duels = [waits, { ...waits, mine: true }, { ...waits, speeds: [200, 180] }];
+    expect(await readDuels()).toHaveLength(3);
+    expect(app.info?.me?.duels).toBe(1);
   });
   it("knows where the ghost is", () => {
     const ghost = [0, 100, 250, 250, 400];
@@ -137,5 +156,17 @@ describe("a live race", () => {
     ];
     expect(ranked(runners).map(({ id }) => id)).toEqual([3, 2, 1]);
     expect(placeNow(runners, 1)).toBe(3);
+  });
+  it("finds who is next to you, ahead or behind, while they are typing", () => {
+    const runners = [
+      runner(1, { at: 50 }),
+      runner(2, { at: 58 }),
+      runner(3, { at: 45 }),
+      runner(4, { at: 51, here: false }),
+      runner(5, { at: 52, place: 1 }),
+    ];
+    expect(nearest(runners, 1)?.id).toBe(3);
+    expect(nearest(runners, 2)?.id).toBe(1);
+    expect(nearest([runner(1)], 1)).toBeUndefined();
   });
 });

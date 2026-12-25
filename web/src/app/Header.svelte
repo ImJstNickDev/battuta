@@ -59,7 +59,9 @@
 </script>
 
 {#snippet link(id: Section, href: string, name: string, room = "")}
-  <a class={room} {href} aria-current={here === id ? "page" : undefined}>{name}</a>
+  <a class={room} {href} aria-current={here === id ? "page" : undefined}>
+    {name}{#if id === "rivals" && me?.duels}<i></i><span class="unseen">, {m.app_duels({ count: me.duels })}</span>{/if}
+  </a>
 {/snippet}
 
 <header>
@@ -120,6 +122,22 @@
     border-radius: 50%;
     background: var(--you);
     content: "";
+  }
+
+  /* Somebody waits for an answer: they stand on the word, as on the step of the challenges. */
+  nav a {
+    position: relative;
+  }
+
+  nav i {
+    position: absolute;
+    bottom: calc(100% - 0.375rem);
+    left: 50%;
+    width: 0.625rem;
+    height: 0.625rem;
+    margin-left: -0.3125rem;
+    border-radius: 50%;
+    background: var(--ink);
   }
 
   /* While somebody waits it beats as it does on a step. */

@@ -25,6 +25,9 @@ export function hardWonBy(run: Run): string | undefined {
   return week === weekOf(run.day) || week === weekOf(addDays(run.day, -1)) ? week : undefined;
 }
 
+/** The one of a week: its page is that of the challenges, not the path. */
+export const isWeekly = (place: string): boolean => /^hard:[^.]+\.\d{4}-W\d\d$/u.test(place);
+
 const isWon = (runs: readonly Run[], subject: string) =>
   runs.some((run) => hardWonBy(run) === subject);
 

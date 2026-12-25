@@ -1,4 +1,5 @@
 /** What comes after a text: the ball lands on it. */
+import { isWeekly } from "../../game/hard";
 import { gamePlace, GAMES, levelOf } from "../../learn/free";
 import { ownPlace } from "../../learn/own";
 import type { Unit } from "../../learn/types";
@@ -80,6 +81,7 @@ export function nextOf(task: Task, { passed, opened, over }: Outcome): Next {
     // Every try asks for a little less. The sentence under the title says how much.
     return { ...HOME, name, place, again: true, needed: same?.stop.needed ?? needed ?? 0 };
   }
+  if (isWeekly(place)) return { ...HOME, name: m.rivals_name(), to: "/rivals" };
   if (opened)
     return {
       ...HOME,

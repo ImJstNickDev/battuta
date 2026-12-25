@@ -223,7 +223,9 @@ export class App {
   async open(): Promise<void> {
     this.#guess = await guess();
     addEventListener("focus", () => this.#wake());
-    document.addEventListener("visibilitychange", () => this.#wake());
+    document.addEventListener("visibilitychange", () =>
+      this.#wake(document.visibilityState === "visible"),
+    );
     this.#wake();
 
     if (import.meta.env.DEV) {
@@ -576,15 +578,18 @@ export class App {
     await this.#prepare();
   }
 
-  /** A computer that sleeps stops its timers too: none of them lasts longer than a minute. */
-  #wake(): void {
+  /**
+   * A computer that sleeps stops its timers too: none of them lasts longer than a minute. `back`:
+   * the page was behind others, and somebody may have sent a challenge.
+   */
+  #wake(back = false): void {
     clearTimeout(this.#clock);
     const now = Date.now();
     const midnight = new Date(now).setHours(24, 0, 0, 0);
     this.#clock = setTimeout(() => this.#wake(), Math.min(midnight - now, 60_000));
     if (this.ready) void this.#prepare();
     const today = dayOf(now);
-    if (today === this.today) return;
+    if (today === this.today && !back) return;
     this.today = today;
     // Whoever never closes the page finds out about a new version of the app.
     if (this.ready) void this.#ask();

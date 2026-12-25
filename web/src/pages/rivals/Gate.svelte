@@ -24,7 +24,7 @@
 {#if !app.info?.me && entering}
   <Login />
 {:else if !app.info?.me && !away}
-  <Out title={m.rivals_guest_title()} lead={m.rivals_guest_more()} name={m.rivals_name()} label={m.app_home()} onpress={() => go("/rivals")}>
+  <Out title={m.rivals_guest_title()} lead={m.rivals_guest_more()} name={m.rivals_name()} label={m.rivals_back_space()} onpress={() => go("/rivals")}>
     {#snippet told()}<p><TextButton label={m.rivals_guest_login()} onpress={() => (entering = true)} /></p>{/snippet}
   </Out>
 {:else if away}

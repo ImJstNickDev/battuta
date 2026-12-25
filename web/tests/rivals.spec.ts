@@ -37,6 +37,8 @@ test("a guest has the challenge of the week, and hears what needs an account", a
   await page.keyboard.press("Space");
   await expect(field(page)).toBeFocused();
   await expect(page).toHaveURL(/\/type\/hard:en\.\d{4}-W\d\d$/u);
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/rivals$/u);
   // Somebody has sent them the address of a race.
   await page.goto(`${installation.address}/race/bcdfg`);
   await expect(title(page)).toHaveText("You need an account");
@@ -50,10 +52,11 @@ test("a challenge goes to somebody with a text, and comes back with who was fast
   await installation.own();
   for (const name of ["Rosa", "Milo"]) await installation.person(name);
   const rosa = await enter(browser, installation, "Rosa");
-  await rosa.goto("/type/test:25w");
-  await byHand(rosa, await textOf(rosa));
-  await expect(rosa.getByRole("button", { name: "Press space" })).toBeVisible();
+  // Whoever has no text yet types one, and is back where they were.
   await rosa.goto("/rivals/duels");
+  await rosa.getByRole("button", { name: "Press space to take the test" }).waitFor();
+  await rosa.keyboard.press("Space");
+  await byHand(rosa, await textOf(rosa));
   await rosa.getByRole("textbox").fill("nobody here");
   await rosa.keyboard.press("Enter");
   await expect(rosa.getByRole("alert")).toBeVisible();
@@ -62,6 +65,15 @@ test("a challenge goes to somebody with a text, and comes back with who was fast
   await expect(rosa.getByText("Challenge sent to Milo")).toBeVisible();
 
   const milo = await enter(browser, installation, "Milo");
+  // The text of the week has the whole alphabet: whoever begins today has something else first.
+  await rosa.goto("/rivals");
+  await expect(rosa.locator(".strike")).toContainText("Live race");
+  // The header and the first step of the challenges say so.
+  await milo.goto("/rivals");
+  await expect(
+    milo.getByRole("link", { name: /^Challenges\s?, you have a challenge$/u }),
+  ).toBeVisible();
+  await expect(milo.locator(".strike")).toContainText("Rosa has challenged you");
   await milo.goto("/rivals/duels");
   await expect(title(milo)).toHaveText("Rosa has challenged you");
   // Whoever would rather send one first does not lose sight of the one that waits.
@@ -76,7 +88,11 @@ test("a challenge goes to somebody with a text, and comes back with who was fast
   await milo.waitForTimeout(3000);
   await byHand(milo, await textOf(milo));
   await expect(title(milo)).toHaveText(/^(?:Rosa won|You won|It’s a draw)/u);
-  await rosa.reload();
+  await expect(milo.getByRole("link", { name: "Challenges", exact: true })).toBeVisible();
+  // Whoever sent it finds the answer on the first page.
+  await rosa.goto("/rivals");
+  await expect(rosa.getByRole("link", { name: /Milo/u })).toBeVisible();
+  await rosa.goto("/rivals/duels");
   await expect(rosa.getByRole("heading", { name: "Finished" })).toBeVisible();
 });
 
@@ -113,10 +129,14 @@ test("two people race in a room, also when the network goes away for a moment", 
       start.call(this, when);
     };
   });
+  let rooms = 0;
+  rosa.on("request", (request) => (rooms += Number(request.url().endsWith("/api/races"))));
   await rosa.goto("/rivals/race");
   await rosa.getByRole("button", { name: "Press space to open a room" }).waitFor();
   await rosa.keyboard.press("Space");
+  await rosa.keyboard.press("Space");
   await expect(title(rosa)).toHaveText("You’re the only one");
+  expect(rooms).toBe(1);
   const { pathname } = new URL(rosa.url());
 
   const milo = await enter(browser, installation, "Milo");
@@ -127,7 +147,8 @@ test("two people race in a room, also when the network goes away for a moment", 
   // The code as somebody reads it aloud.
   await milo.goto("/rivals/race");
   await milo.getByRole("button", { name: "Press space to open a room" }).waitFor();
-  await milo.keyboard.type(pathname.replace("/race/", "").toUpperCase(), { delay: 20 });
+  const said = Array.from(pathname.replace("/race/", "").toUpperCase()).join(" ");
+  await milo.keyboard.type(said, { delay: 20 });
   await expect(milo.getByRole("button", { name: "Press space to join" })).toBeVisible();
   await milo.keyboard.press("Space");
   await expect(title(milo)).toHaveText("There are 2 of you");
@@ -148,13 +169,19 @@ test("two people race in a room, also when the network goes away for a moment", 
       await byHand(milo, text.slice(0, 40));
       // Any number but 1000, which says goodbye.
       for (const line of lines) await line.close({ code: 3000 });
-      await byHand(milo, text.slice(40));
+      await byHand(milo, text.slice(40, 60));
+      // Once the network is back the page asks again who is there. The text stays where it is.
+      await milo.context().setOffline(true);
+      await byHand(milo, text.slice(60, 80));
+      await milo.context().setOffline(false);
+      await byHand(milo, text.slice(80));
     })(),
   ]);
   for (const page of [rosa, milo])
     await expect(title(page)).toHaveText(/^(?:First|Second) place$/u, { timeout: 15_000 });
   await expect(rosa.getByRole("listitem").filter({ hasText: "words a minute" })).toHaveCount(2);
-  await expect(rosa.getByText("100 letters right out of 100")).toBeVisible();
+  for (const page of [rosa, milo])
+    await expect(page.getByText("100 letters right out of 100")).toBeVisible();
   // Whoever wants the sound of an end has it here too.
   await expect(rosa.locator("html")).toHaveAttribute("data-heard", "yes");
 
@@ -172,7 +199,7 @@ test("the leaderboards show nobody who has not joined, and let everybody out", a
 }) => {
   test.slow();
   await installation.own();
-  await installation.person("Rosa");
+  const rosa = await installation.person("Rosa");
   const page = await enter(browser, installation, "Rosa");
   await page.goto("/type/stop:en.fj.1");
   await byHand(page, await textOf(page));
@@ -213,6 +240,12 @@ test("the leaderboards show nobody who has not joined, and let everybody out", a
   await expect(name).toBeVisible();
   expect((await name.boundingBox())?.height).toBeLessThan(30);
   await page.unroute(/\/api\/boards/u);
+  // An administrator takes her out, and lets her back in.
+  await installation.change(rosa, { unlisted: true });
+  await page.reload();
+  await expect(title(page)).toHaveText("You’re not in the leaderboards");
+  await installation.change(rosa, { unlisted: false });
+  await page.reload();
   await page.getByRole("button", { name: "Leave the leaderboards" }).click();
   await expect(title(page)).toHaveText("Join the leaderboards?");
   // The server hears it too, and the others see them no more.

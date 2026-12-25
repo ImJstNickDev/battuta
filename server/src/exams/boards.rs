@@ -69,7 +69,14 @@ pub async fn read(
         let connection = &*connection.unchecked_transaction()?;
         let joined = joined(connection)?;
         if joined.iter().all(|(user, _)| *user != signed.id) {
-            return Ok(None);
+            let unlisted = "SELECT unlisted FROM user WHERE id = ?1";
+            return Ok(Err(
+                if connection.query_row(unlisted, [signed.id], |row| row.get(0))? {
+                    ErrorCode::Unlisted
+                } else {
+                    ErrorCode::Forbidden
+                },
+            ));
         }
         let today = day.filter(|day| check::is_day_of(day, at));
         let today = today.map_or_else(|| Day::of(at), |day| day_of(&day));
@@ -77,7 +84,7 @@ pub async fn read(
         let (rank, ranked) = rows(ranked(connection, &joined, &language, today)?)?;
         let (week, active) = rows(week(connection, &joined, today)?)?;
         let (streak, steady) = rows(streaks(connection, &joined, today, &known)?)?;
-        Ok(Some(Boards {
+        Ok(Ok(Boards {
             season: today.season().to_string(),
             people: BoardSizes {
                 rank: ranked,
@@ -90,7 +97,7 @@ pub async fn read(
         }))
     })
     .await?;
-    Ok(Json(boards.ok_or(ErrorCode::Forbidden)?))
+    Ok(Json(boards?))
 }
 
 /// Who has switched the leaderboards on, if the installation has them, with their clock.
@@ -99,7 +106,7 @@ fn joined(connection: &Connection) -> rusqlite::Result<Vec<(i64, i64)>> {
         .prepare(
             "SELECT user.id, user.clock FROM user
              JOIN setting ON setting.user = user.id AND setting.key = 'boards'
-             WHERE setting.value = 'true' AND user.suspended = 0
+             WHERE setting.value = 'true' AND user.suspended = 0 AND user.unlisted = 0
                  AND (SELECT boards FROM platform)
              ORDER BY user.id",
         )?

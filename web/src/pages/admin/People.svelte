@@ -62,11 +62,12 @@
     users = users?.flatMap((user) => (user.id !== id ? user : (next ?? [])));
   }
 
-  function about({ role, suspended, seen_day }: UserRow): string {
+  function about({ role, suspended, unlisted, seen_day }: UserRow): string {
     return [
       role === "owner" && m.admin_person_owner(),
       role === "admin" && m.admin_person_admin(),
       suspended && m.admin_person_suspended(),
+      unlisted && m.admin_person_unlisted(),
       seen_day ? m.admin_person_seen({ day: dayNamed(seen_day, now) }) : m.admin_person_never(),
     ]
       .filter(Boolean)

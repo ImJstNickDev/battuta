@@ -72,6 +72,8 @@
   "settings_boards": "Do you want to join the leaderboards?",
   "settings_boards_help": "Other people see your name, ball, title, plate, rank, speed, points of the week and days in a row.",
   "settings_boards_off": "An admin has switched them off here.",
+  "settings_duels": "Others can challenge you",
+  "settings_duels_help": "If you choose No, nobody can send you a challenge by your name.",
   "settings_guest_more": "Your progress is only in this browser. If you clear its data, you lose it for good.",
   "settings_guest_login": "Sign in to your account",
   "settings_guest_with": "With an account",

@@ -8,7 +8,7 @@
     /** How much of the text is behind, from 0 to 1. */
     readonly at: number;
     readonly place?: number | null;
-    /** False while their network is gone. */
+    /** False while their network is gone, or once they have left. */
     readonly here?: boolean;
   }
 </script>
@@ -66,6 +66,8 @@
     --shift: calc((var(--lane) + var(--gap)) * 5 / 12);
 
     display: grid;
+    /* A long name does not make the lanes longer than the window. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--gap);
     padding-right: calc(0.7 * var(--lane) + 0.5rem);
   }
@@ -78,7 +80,12 @@
   .large {
     --share: 44%;
     --type: max(1.25rem, calc(26 * var(--d)));
-    --lane: max(2.5rem, calc(64 * var(--d)));
+    /* Eight of them end inside the window too. */
+    --lane: clamp(
+      2.5rem,
+      (var(--height) - 4.5rem - 240 * var(--d)) / var(--count) - var(--gap),
+      64 * var(--d)
+    );
     --gap: 4px;
   }
 
@@ -122,7 +129,7 @@
 
   .lane span {
     /* Others are ink, unless they wear something. */
-    --you: var(--done);
+    --you: var(--ink);
 
     display: block;
     width: var(--lane);

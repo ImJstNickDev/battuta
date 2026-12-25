@@ -18,6 +18,7 @@
   import { widestOfTwo } from "../path/items";
   import type { Advice } from "./advice";
   import Level from "./Level.svelte";
+  import { isWeekly } from "../../game/hard";
   import { isFree, nextOf } from "./next";
   import type { Task } from "./task";
   import { leadOf, marksFor, titleOf } from "./told";
@@ -141,7 +142,12 @@
     {#if lead}<p id="lead">{lead}</p>{/if}
     {#if points > 0}<p id="points" class="points" class:unseen={!small}>+{m.lesson_points({ count: points, points: inFigures(points) })}</p>{/if}
     {#if next.jump}{@const { label, place } = next.jump}<TextButton {label} onpress={() => onjump(place)} />
-    {:else if next.place}<TextButton label={isFree(task.place) ? m.lesson_to_free() : m.lesson_to_path()} onpress={onhome} />{/if}
+    {:else if next.place}
+      <TextButton
+        label={isWeekly(task.place) ? m.rivals_back() : isFree(task.place) ? m.lesson_to_free() : m.lesson_to_path()}
+        onpress={onhome}
+      />
+    {/if}
   </div>
 
   <div class="room" class:small {@attach staged((room) => (stage = room))}>

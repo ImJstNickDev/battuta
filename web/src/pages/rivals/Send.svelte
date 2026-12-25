@@ -17,15 +17,19 @@
     /** Names that somebody may want again. */
     known: readonly string[];
     onsent: () => void;
-    /** What is written in the field. */
-    name: string;
+    /** Who is wanted, if that is known. */
+    to: string;
+    /** Where another text is typed. */
+    test: string;
   }
 
-  let { run, known, onsent, name = $bindable() }: Props = $props();
+  const { run, known, onsent, to: wanted, test }: Props = $props();
 
   const id = $props.id();
   /** Enough to know the text again. */
   const start = $derived(run.lines.join(" ").split(" ").slice(0, 4).join(" "));
+  // svelte-ignore state_referenced_locally
+  let name = $state(wanted);
   let wrong = $state("");
   let failed = $state("");
   let busy = $state(false);
@@ -63,7 +67,10 @@
 
 <!-- A challenge at a distance, with a text that has just been typed: for one person, or a link. -->
 <div class="send">
-  <p>{m.rivals_duels_text({ start, speed: told(speedOf(run.score)) })}</p>
+  <p>
+    {m.rivals_duels_text({ start, speed: told(speedOf(run.score)) })}
+    <TextButton label={m.rivals_duels_other()} href={test} />
+  </p>
   <form {onsubmit}>
     <Field
       label={m.rivals_send_name()}

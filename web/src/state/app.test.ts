@@ -27,7 +27,7 @@ let slow: Promise<unknown> | undefined;
 let me: Info["me"] = null;
 /** Days that the clock of this computer is ahead. */
 let ahead = 0;
-const PERSON = { id: USER, name: "Marta", role: "user", passkeys: 0 } as const;
+const PERSON = { id: USER, name: "Marta", role: "user", passkeys: 0, duels: 0 } as const;
 
 const info = (): Info => ({
   version: "1",
@@ -506,6 +506,9 @@ describe("the rest", () => {
     page.dispatchEvent(new globalThis.Event("visibilitychange"));
     expect(app.today).toBe("2026-12-26");
     await vi.waitFor(() => expect(asked).toBe(2));
+    // Behind other pages it can miss a challenge.
+    page.dispatchEvent(new globalThis.Event("visibilitychange"));
+    await vi.waitFor(() => expect(asked).toBe(3));
   });
 });
 

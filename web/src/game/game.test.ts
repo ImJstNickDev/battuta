@@ -12,7 +12,7 @@ import {
   type Typed,
   typedOn,
 } from "./fixtures";
-import { hardOfSection, hardOfWeek } from "./hard";
+import { hardOfSection, hardOfWeek, isWeekly } from "./hard";
 import { earnedOf, levelOf, walletOf } from "./points";
 import { nameOf, rankOf, ranksOf, STANDINGS } from "./ranks";
 import { ITEMS, obstacleTo, onSale, winsOf } from "./shop";
@@ -144,6 +144,11 @@ test("hard challenges", () => {
     won: true,
   });
   expect(hardOfWeek(runs, "it", "2027-01-25").won).toBe(false);
+  expect(["hard:it.2027-W03", "hard:it.home", "test:25w"].map(isWeekly)).toEqual([
+    true,
+    false,
+    false,
+  ]);
   expect(hardOfSection(runs, "it.home")).toEqual({ place: "hard:it.home", won: false });
   expect(hardOfSection(runs, "it.top").won).toBe(true);
 });

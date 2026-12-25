@@ -5,7 +5,7 @@ import { admitted } from "./gate";
 const signed = (role: Role) => ({
   setup: false,
   guests: false,
-  me: { id: 1, name: "Ada", role, passkeys: 0 },
+  me: { id: 1, name: "Ada", role, passkeys: 0, duels: 0 },
 });
 const nobody = { setup: false, guests: false, me: null };
 

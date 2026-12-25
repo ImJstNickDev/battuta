@@ -203,7 +203,7 @@ A test that is too short or not precise enough is not refused: `counts` is false
 
 ### Leaderboards
 
-Only between the people who have switched on the setting `boards`, are not suspended, and only if the installation wants them. Everybody else gets `forbidden`, and whoever leaves is gone from the next answer on. Each has the first fifty, and whoever is asking with their own place if they come later.
+Only between the people who have switched on the setting `boards`, are not suspended, and only if the installation wants them. Everybody else gets `forbidden`, and whoever leaves is gone from the next answer on. An administrator can take somebody out, because a well imitated way of typing deceives the server: they get `unlisted`, keep everything else, and only an administrator can put them back. Each has the first fifty, and whoever is asking with their own place if they come later.
 
 - **Rank**: the highest one of this season, whatever the keyboard. Among people with the same one, the best speed of the tests that gave it.
 - **Week**: points since Monday, by the rules of the day. No run is counted as shorter than its letters take at 25 a second, or thousands of very short ones would never fill the hour that a day has.
@@ -234,7 +234,7 @@ Everything is below `/api`, JSON in and out, never cached. A wrong answer is `{"
 | `POST /races`, `GET /races/{code}` (WebSocket) | live races: a new room, the way in |
 | `GET /push` | the key to subscribe with, and the hour that the person has chosen |
 | `POST /push`, `DELETE /push` | reminders on this browser; no more of them here, or on all browsers |
-| `GET /admin/users`, `PATCH /admin/users/{id}`, `DELETE /admin/users/{id}`, `POST /admin/users/{id}/reset` | people: role, suspension, the way out, a link for a new password |
+| `GET /admin/users`, `PATCH /admin/users/{id}`, `DELETE /admin/users/{id}`, `POST /admin/users/{id}/reset` | people: role, suspension, leaderboards, the way out, a link for a new password |
 | `GET /admin/invites`, `POST /admin/invites`, `DELETE /admin/invites/{id}` | invites: list, new, revoke |
 | `GET /admin/platform`, `PATCH /admin/platform`, `POST /admin/hidden` | settings of the installation, sentences to hide |
 | `GET /admin/backups`, `POST /admin/backups`, `GET /admin/backups/{name}` | backups: list, make one now, download |
@@ -353,6 +353,8 @@ A run that somebody has just typed becomes a text for somebody else. The server 
 - Only the two people of a challenge see it, or anybody signed in while it waits for whoever has the link. For everybody else it is `not_found`.
 - A text of one's own (`text:`) is never a challenge: it would show it to others. Nor is a run older than an `erase` or a `reset`: its times are gone.
 - Only prose in a language of `content/`, and the answer is the whole text typed in `flow`: `inconsistent` if it is not.
+- `me.duels` of `GET /info` says how many wait for this person: the header shows it on every page.
+- A text with accents goes to a keyboard without them too: there the plain letter types the accented one, `?` any other sign that it lacks, and the key log says what the text has.
 - The first answer counts. The same person who sends one again gets the row as it is, so a page can repeat a request that was lost.
 - Somebody can have fifty challenges open, five of them for the same person, and five hundred with the answered ones: then `full`, whether the name exists or not. After 60 days they go away.
 - The runs of one person are typed again one at a time, those of a sync and of an official test too, and the leaderboards wait for the same turn.
@@ -368,16 +370,16 @@ A room lives in memory only: its code is five letters to say aloud, without vowe
 - A room with nobody inside goes away after a minute. There are a hundred rooms at most, three for the same person.
 - The server asks for a sign of life every 20 seconds, so proxies do not close a quiet room.
 
-Browsers do not tell a page why a WebSocket was refused, so the server opens it and closes it again with a number:
+After any other number, or none, the network is gone: the page goes back in by itself, and the text goes on in the meantime. Browsers do not tell a page why a WebSocket was refused, so the server opens it and closes it again with a number:
 
 | Code | Why | What the page does |
 | --- | --- | --- |
-| 4000 | a message that nobody understands | an error of the app |
+| 4000 | a message that nobody understands: the page is older than the server | says so, and loads itself again when asked |
 | 4001 | signed out, or suspended: at most twenty seconds later | asks who is there |
 | 4004 | there is no such room | says so |
 | 4009 | the room is full | says so |
 | 4010 | the same person came in from another window | says so, and does not come back by itself, or the two would push each other out for ever |
-| 4029 | too many messages, or none read for too long | comes back after a moment |
+| 4029 | too many messages, or none read for too long | says so, and goes back in when asked |
 
 ### Reminders
 

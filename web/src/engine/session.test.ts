@@ -291,6 +291,13 @@ describe("begin", () => {
     expect(told.at(-1)).toBe("destroyed");
   });
 
+  it("takes the plain letter for one that the keyboard does not have, there and nowhere else", () => {
+    start({ lines: ["è e"], instead: new Map([["è", "e"]]) });
+    press("e e");
+    expect(typed?.strokes.map(({ key }) => key)).toEqual(["è", " ", "e"]);
+    expect(slips).toEqual([]);
+  });
+
   it("helps after a hesitation, and goes on helping until the right key", () => {
     start({ fresh: new Set() });
     press("i");

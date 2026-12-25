@@ -55,6 +55,8 @@ wire! {
         pub role: Role,
         /// Number of passkeys.
         pub passkeys: u32,
+        /// Challenges at a distance that wait for this person.
+        pub duels: u32,
         /// For a month after a link has given this account a new password: whoever had the link may
         /// have seen everything.
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -361,12 +363,14 @@ wire! {
         pub name: String,
         pub role: Role,
         pub suspended: bool,
+        /// An administrator has taken them out of the leaderboards.
+        pub unlisted: bool,
         pub created_at: i64,
         /// The last day in which they signed in or synced.
         pub seen_day: Option<String>,
     }
 
-    struct UserChange { pub role: Option<Role>, pub suspended: Option<bool> }
+    struct UserChange { pub role: Option<Role>, pub suspended: Option<bool>, pub unlisted: Option<bool> }
 
     struct InviteRequest {
         pub role: Role,
@@ -453,6 +457,8 @@ wire! {
         Unauthorized,
         /// Somebody is, but this is not for them.
         Forbidden,
+        /// An administrator has taken them out of the leaderboards.
+        Unlisted,
         WrongCredentials,
         Suspended,
         /// The owner cannot leave: somebody has to answer for the installation.

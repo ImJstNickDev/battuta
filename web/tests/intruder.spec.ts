@@ -89,7 +89,7 @@ test("whoever is suspended is outside at the next page", async ({ browser, insta
   const page = await enter(browser, installation, "Ada");
   await page.goto("/settings/account");
   await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
-  expect((await installation.suspend(ada)).status).toBe(200);
+  expect((await installation.change(ada, { suspended: true })).status).toBe(200);
   await page.goto("/rivals/duels");
   await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
 });

@@ -27,6 +27,8 @@
     glue?: Glue;
     manner?: Manner;
     layout: Layout;
+    /** For the characters of a text of others that the keyboard lacks: the key to press. */
+    instead?: ReadonlyMap<string, string>;
     /** Every character met so far: the keys of the others are not drawn. */
     known: ReadonlySet<string>;
     /** Letters that have just arrived: the hands show them at once. */
@@ -45,6 +47,8 @@
     keeps?: boolean;
     /** That time never stands still: the server measures it too. */
     strict?: boolean;
+    /** The time of everybody is over, wherever the text is. */
+    over?: boolean;
     /** Seconds before the keys do anything, for who starts together with others. */
     wait?: number;
     /** Somebody else on the same text: their look, and the letters that they have behind them. */
@@ -105,6 +109,7 @@
     glue = " ",
     manner = "stop",
     layout,
+    instead,
     known,
     fresh = "",
     usual,
@@ -115,6 +120,7 @@
     keeps = false,
     strict = false,
     wait = 0,
+    over = false,
     ghost,
     onfinish,
     onleave,
@@ -252,7 +258,7 @@
         stay.caps ? m.lesson_caps() : slipped,
         told ?? "",
         begun || hidden ? "" : line ? lineOf(line) : word.length > 1 ? `${spelled(word)}.` : "",
-        next === undefined || hidden ? "" : directions(layout, next, onPad),
+        next === undefined || hidden ? "" : directions(layout, instead?.get(next) ?? next, onPad),
       ].join(" ");
       spoken = afresh(text, spoken);
       slipped = "";
@@ -287,6 +293,7 @@
         },
         destroy: () => sheet.destroy(),
       },
+      ...(instead && { instead }),
       fresh: new Set(memory ? "" : fresh),
       patience: memory
         ? HOUR
@@ -294,8 +301,8 @@
             app.settings.hands
           ],
       onneed(character) {
-        wanted = character;
-        const how = character && stay.begun && !pad && oneByOne(layout, character);
+        wanted = (character && instead?.get(character)) || character;
+        const how = wanted && stay.begun && !pad && oneByOne(layout, wanted);
         if (!how || urgent && noted) return;
         about = position;
         say(how);
@@ -388,6 +395,9 @@
   });
 
   let ending: (() => void) | undefined;
+  $effect(() => {
+    if (over) ending?.();
+  });
   /** Milliseconds left. The time stands still while nobody can type, unless it is `strict`. */
   // svelte-ignore state_referenced_locally
   let left = 1000 * seconds;
@@ -724,7 +734,7 @@
 
   /* Behind you, and smaller: the eyes stay on the letters. */
   .ghost {
-    --you: var(--done);
+    --you: var(--ink);
 
     position: absolute;
     top: calc(-0.7 * var(--ball));

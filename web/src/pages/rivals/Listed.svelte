@@ -36,7 +36,7 @@
 
   /* Others are ink, unless they wear something. */
   li:not(.me) {
-    --you: var(--done);
+    --you: var(--ink);
   }
 
   .told {

@@ -10,6 +10,8 @@ export const ACTIONS: Readonly<Record<string, Say>> = {
   made_user: m.admin_log_made_user,
   user_suspended: m.admin_log_user_suspended,
   user_restored: m.admin_log_user_restored,
+  user_unlisted: m.admin_log_user_unlisted,
+  user_listed: m.admin_log_user_listed,
   user_erased: m.admin_log_user_erased,
   reset_link: m.admin_log_reset_link,
   invite_user: m.admin_log_invite_user,

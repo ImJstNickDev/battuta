@@ -17,10 +17,11 @@
   import Listed from "./Listed.svelte";
   import { Live } from "./live.svelte";
   import Out from "./Out.svelte";
-  import { placeNow, ranked, reached } from "./race";
+  import { nearest, placeNow, ranked, reached } from "./race";
   import { recordOf } from "./run";
   import { MOST, told } from "./said";
   import Share from "./Share.svelte";
+  import Spoken from "./Spoken.svelte";
   import Track, { type Lane } from "./Track.svelte";
   import type { Written } from "../lesson/Typing.svelte";
   import Typist from "./Typist.svelte";
@@ -34,11 +35,15 @@
     full: { title: m.rivals_race_full, more: m.rivals_race_full_more },
     elsewhere: { title: m.rivals_race_elsewhere, more: m.rivals_race_elsewhere_more },
     out: { title: m.rivals_guest_title, more: m.rivals_guest_more },
+    old: { title: m.rivals_race_old, more: m.rivals_race_old_more },
+    slow: { title: m.rivals_race_slow, more: m.rivals_race_slow_more },
   };
 
   let live = $state.raw<Live>();
+  /** A number: `info` is a new object every time that the network is back, and the race goes on. */
+  const me = $derived(app.info?.me?.id);
   $effect(() => {
-    if (!app.info?.me) return;
+    if (me === undefined) return;
     const line = new Live(code);
     live = line;
     return () => line.leave();
@@ -60,12 +65,14 @@
   /** The text is over for us, and maybe the server does not know yet. */
   let typed = $state(false);
   $effect(() => {
-    if (race?.state === "counting") [typed, all, at] = [false, false, 0];
+    if (race?.state === "counting") [typed, all, at, spoken] = [false, false, 0, ""];
   });
   /** What this page is about now. */
   const now = $derived.by(() => {
     if (!race) return "nothing";
-    if (race.state === "waiting" || race.state === "over") return race.state;
+    if (race.state === "waiting") return race.state;
+    // Who is slow keeps what they have typed: the text ends first, and then its page.
+    if (race.state === "over") return mine && !mine.place && !typed && at > 0 ? "typing" : "over";
     if (!mine) return "watching";
     return typed || mine.place ? "arrived" : "typing";
   });
@@ -82,6 +89,8 @@
       }),
     ),
   );
+
+  const near = $derived(race?.state === "running" ? nearest(runners, race.me) : undefined);
 
   /** Seconds before the start. */
   let left = $state(0);
@@ -127,6 +136,12 @@
     [m.rivals_race_first, m.rivals_race_second, m.rivals_race_third][place - 1]?.() ?? m.rivals_race_place({ place });
   const resultOf = ({ speed, accuracy }: { speed: number | null; accuracy: number | null }) =>
     speed === null ? "" : m.rivals_race_result({ speed: told(speed), accuracy: accuracy ?? 0 });
+
+  const lead = $derived.by(() => {
+    if (!mine) return "";
+    if (mine.speed !== null || now !== "over") return resultOf(mine);
+    return at < letters ? m.rivals_race_time() : m.rivals_race_refused();
+  });
 
   const people = $derived(
     ranked(runners).map(
@@ -190,7 +205,11 @@
 <Gate>
   {#if live?.refused}
     {@const why = REFUSED[live.refused]}
-    <Out title={why.title()} lead={why.more({ most: MOST })} name={m.rivals_name()} label={m.app_home()} onpress={() => go("/rivals")} />
+    {#if live.refused === "old" || live.refused === "slow"}
+      <Out title={why.title()} lead={why.more({ most: MOST })} name={m.rivals_race()} label={m.rivals_race_return()} onpress={() => location.reload()} />
+    {:else}
+      <Out title={why.title()} lead={why.more({ most: MOST })} name={m.rivals_name()} label={m.rivals_back_space()} onpress={() => go("/rivals")} />
+    {/if}
   {:else if now === "waiting" && race}
     <div class="battuta pink room">
       <Header here="rivals" />
@@ -201,6 +220,7 @@
             {#if runners.length === 1}{m.rivals_room_alone_more()}
             {:else}{m.rivals_room_more({ free: MOST - runners.length })}{/if}
           </p>
+          <Spoken language={race.language} />
           {#if !hands.typing}<p>{m.rivals_touch()}</p>{/if}
         </div>
         {@render track()}
@@ -228,13 +248,15 @@
         language={race.language}
         wait={left}
         above={lanesAbove}
+        over={race.state === "over"}
+        {...near && { ghost: { look: near.person.ball, at: near.at } }}
         {onmove}
         {onfinish}
         onleave={() => go("/rivals/race")}
       />
     {/key}
   {:else if now === "over"}
-    <Page ground="pink" here="rivals" {title} name={m.rivals_race()} lead={mine ? resultOf(mine) : ""} told={again} over={!all}>
+    <Page ground="pink" here="rivals" {title} name={m.rivals_race()} {lead} told={again} over={!all}>
       {#if all}<Listed {people} label={m.rivals_race()} />
       {:else}<Flight {people} label={m.rivals_race()} onall={() => (all = true)} />{/if}
     </Page>
@@ -244,14 +266,14 @@
       here="rivals"
       title={now === "watching" ? m.rivals_race_late() : title}
       name={m.rivals_race()}
-      lead={now === "watching" ? m.rivals_race_late_more() : mine ? resultOf(mine) : ""}
+      lead={now === "watching" ? m.rivals_race_late_more() : lead}
     >
-      {@render track("large")}
       <p role="status">
         {#if live?.lost && !mine?.place && now === "arrived"}{m.rivals_race_kept()}
         {:else if still > 0}{m.rivals_race_still({ count: still })}
         {:else if behind.length > 0}{m.rivals_race_held()}{/if}
       </p>
+      {@render track("large")}
     </Page>
   {:else}
     <div class="battuta pink room" aria-busy="true"><Header here="rivals" /></div>

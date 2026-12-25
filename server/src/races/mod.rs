@@ -16,7 +16,10 @@ use axum::{
     routing::{get, post},
 };
 
-pub use self::{duels::forget_old, live::Races};
+pub use self::{
+    duels::{LASTS as DUEL_LASTS, forget_old},
+    live::Races,
+};
 use crate::app::{App, random};
 
 /// The longest text that can be a challenge, with its key log.

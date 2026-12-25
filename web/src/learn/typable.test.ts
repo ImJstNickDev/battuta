@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import accents from "../../../shared/vectors/accents.json";
 import { LAYOUTS, loadLayout } from "./content";
-import { fitted, madeOf, plain, spelt, typable } from "./typable";
+import { fitted, insteadOf, madeOf, plain, spelt, typable } from "./typable";
 
 const letters = "abcdefghijklmnopqrstuvwxyz'èò,";
 const words = new Set(["che", "il", "I'm"]);
@@ -25,6 +25,15 @@ it("gives up the capital and the end of a sentence, and nothing else", () => {
     "Aspetta...",
   ])
     expect(as("", waits)).toBeUndefined();
+});
+
+it("has a key for each sign of a text that comes from another keyboard", async () => {
+  const lines = ["Il caffè costa 1 €."];
+  expect(insteadOf(lines, await loadLayout("it-windows")).size).toBe(0);
+  expect([...insteadOf(lines, await loadLayout("us"))]).toEqual([
+    ["è", "e"],
+    ["€", "?"],
+  ]);
 });
 
 it("knows what each keyboard can type", async () => {

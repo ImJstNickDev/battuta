@@ -71,8 +71,9 @@ export class Installation {
     return id;
   }
 
-  suspend(person: number): Promise<Response> {
-    return this.ask(`/admin/users/${person}`, { suspended: true }, this.#owner, "PATCH");
+  /** `{ suspended: true }`, for example. */
+  change(person: number, what: object): Promise<Response> {
+    return this.ask(`/admin/users/${person}`, what, this.#owner, "PATCH");
   }
 
   reset(person: number): Promise<string> {

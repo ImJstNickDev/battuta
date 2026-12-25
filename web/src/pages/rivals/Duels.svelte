@@ -1,6 +1,5 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { getDuels } from "../../api/client";
   import type { DuelRow } from "../../api/generated/DuelRow";
   import Page from "../../app/Page.svelte";
   import { go } from "../../app/router.svelte";
@@ -10,7 +9,7 @@
   import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
-  import { seenBy } from "./duels";
+  import { endOf, readDuels, seenBy } from "./duels";
   import Gate from "./Gate.svelte";
   import { dateOf, myself, rounded, told } from "./said";
   import Send from "./Send.svelte";
@@ -23,7 +22,7 @@
   async function read(): Promise<void> {
     away = false;
     try {
-      rows = await getDuels();
+      rows = await readDuels();
     } catch {
       away = true;
     }
@@ -36,7 +35,7 @@
   const all = $derived((rows ?? []).map((row) => Object.assign(seenBy(row), { row })));
   const waiting = $derived(all.filter(({ state }) => state === "answer"));
   /** Whoever has to answer does it first: a new challenge can wait. */
-  let sending = $state(false);
+  let sending = $state(new URLSearchParams(location.search).has("to"));
   const answering = $derived(waiting.length > 0 && !sending);
   /** The first one that waits is the button of the page. */
   const open = $derived([...waiting.slice(answering ? 1 : 0), ...all.filter(({ state }) => state === "wait")]);
@@ -48,7 +47,10 @@
     app.runs.findLast(({ place, at }) => /^(?:test|hard):/u.test(place) && at >= app.erased),
   );
 
-  let to = $state("");
+  /** `?to=Marta`: somebody wants to challenge her, perhaps once more. */
+  const to = new URLSearchParams(location.search).get("to") ?? "";
+  /** The test comes back here. */
+  const test = `/type/test:25w?duel=${encodeURIComponent(to)}`;
 
   const nobody = { ball: "plain", colours: "plain", title: "", plate: "plain" };
   /** You at the end of the lane, and the other still to start. Or the other way round. */
@@ -56,7 +58,7 @@
     const other = waiting[0]?.other;
     const me = { id: 0, person: myself(), me: true };
     if (answering && other) return [{ id: 1, person: other, me: false, at: 1 }, { ...me, at: 0 }];
-    return [{ ...me, at: 1 }, { id: 1, person: { ...nobody, name: to.trim() || m.rivals_nobody() }, me: false, at: 0 }];
+    return [{ ...me, at: 1 }, { id: 1, person: { ...nobody, name: m.rivals_nobody() }, me: false, at: 0 }];
   });
   /** Where each was when the first one came to the end. */
   const picture = ({ mine, theirs, other }: One): Lane[] => {
@@ -79,12 +81,12 @@
   }
 
   type One = (typeof all)[number];
-  const nameOf = ({ state, other, row }: One) => {
+  const nameOf = (one: One) => {
+    const { state, other, row } = one;
     const name = other?.name ?? "";
     if (state === "answer") return m.rivals_row_answer({ name });
     if (state === "wait") return row.to ? m.rivals_row_wait({ name }) : m.rivals_row_link();
-    if (state === "won") return m.rivals_row_won({ name });
-    return state === "lost" ? m.rivals_row_lost({ name }) : m.rivals_row_even({ name });
+    return endOf(one);
   };
   const moreOf = ({ state, row, mine, theirs }: One) => {
     const day = dateOf(row.at);
@@ -105,11 +107,11 @@
           <TextButton label={m.rivals_duels_new()} onpress={send} />
         </div>
       {:else if last}
-        <Send run={last} {known} bind:name={to} onsent={() => void read()} />
+        <Send run={last} {known} {to} {test} onsent={() => void read()} />
       {:else}
         <div>
           <p>{m.rivals_duels_no_text()}</p>
-          <SpaceBar alone label={m.rivals_duels_test()} onpress={() => go("/type/test:25w")} />
+          <SpaceBar alone label={m.rivals_duels_test()} onpress={() => go(test)} />
         </div>
       {/if}
       {#if open.length > 0}

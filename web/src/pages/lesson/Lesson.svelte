@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isWeekly } from "../../game/hard";
   import { untrack } from "svelte";
   import { go } from "../../app/router.svelte";
   import type { PageProps } from "../../app/routes";
@@ -32,8 +33,14 @@
     readonly parts: Awaited<ReturnType<typeof theEnd>>;
   }
 
+  /** `?duel=Marta`: this text is for a challenge, and its page waits for it. */
+  const rival = new URLSearchParams(location.search).get("duel");
   /** Where somebody has come from: the path, or the page where they choose. */
-  const home = $derived(/^(?:test|game|code|pairs|text):/u.test(place) ? "/free" : "/");
+  const home = $derived.by(() => {
+    if (rival !== null) return `/rivals/duels?to=${encodeURIComponent(rival)}`;
+    if (isWeekly(place)) return "/rivals";
+    return /^(?:test|game|code|pairs|text):/u.test(place) ? "/free" : "/";
+  });
   const leave = () => go(home, true);
 
   let end = $state.raw<End>();
@@ -63,6 +70,10 @@
     if (task.seconds && leftAlone(written.strokes, task.seconds)) return leave();
     try {
       const outcome = await app.finish({ place: task.place, language: task.language, ...written });
+      if (rival !== null) {
+        leave();
+        return;
+      }
       const parts = await theEnd();
       end = {
         task,

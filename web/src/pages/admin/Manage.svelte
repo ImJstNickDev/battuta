@@ -9,6 +9,7 @@
   import TextButton from "../../look/TextButton.svelte";
   import Toggle from "../../look/Toggle.svelte";
   import { m } from "../../paraglide/messages";
+  import { app } from "../../state/app.svelte";
   import { Asking } from "./asking.svelte";
   import { isOpen } from "./invites";
   import Wrong from "./Wrong.svelte";
@@ -47,8 +48,9 @@
   }
 
   /** The answer shows at once, and goes back if the server refuses it. */
-  async function change(wanted: UserChange, next: Partial<UserRow>): Promise<void> {
+  async function change(next: Partial<Pick<UserRow, keyof UserChange>>): Promise<void> {
     const before = user;
+    const wanted = { role: null, suspended: null, unlisted: null, ...next };
     onchange({ ...user, ...next });
     if (!(await asking.ask(async () => onchange(await changeUser(user.id, wanted)))))
       onchange(before);
@@ -68,10 +70,7 @@
         help={m.admin_person_administers_help()}
         bind:value={
           () => user.role === "admin",
-          (yes) => {
-            const role = yes ? "admin" : "user";
-            void change({ role, suspended: null }, { role });
-          }
+          (yes) => void change({ role: yes ? "admin" : "user" })
         }
       />
     {/if}
@@ -80,9 +79,17 @@
       help={m.admin_person_enters_help()}
       bind:value={
         () => !user.suspended,
-        (yes) => void change({ role: null, suspended: !yes }, { suspended: !yes })
+        (yes) => void change({ suspended: !yes })
       }
     />
+    {#if app.info?.boards}
+      <p>
+        <TextButton
+          label={user.unlisted ? m.admin_person_list() : m.admin_person_unlist()}
+          onpress={() => void change({ unlisted: !user.unlisted })}
+        />
+      </p>
+    {/if}
     <div role="status">
       {#if user.suspended && invite}
         {@const way = invite}
