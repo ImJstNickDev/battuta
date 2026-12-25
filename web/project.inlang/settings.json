@@ -7,6 +7,19 @@
     "./node_modules/@inlang/plugin-m-function-matcher/dist/index.js"
   ],
   "plugin.inlang.icu-messageformat-1": {
-    "pathPattern": "./messages/{locale}.json"
+    "pathPattern": [
+      "./messages/{locale}/app.json",
+      "./messages/{locale}/path.json",
+      "./messages/{locale}/lesson.json",
+      "./messages/{locale}/start.json",
+      "./messages/{locale}/ranks.json",
+      "./messages/{locale}/rivals.json",
+      "./messages/{locale}/free.json",
+      "./messages/{locale}/shop.json",
+      "./messages/{locale}/me.json",
+      "./messages/{locale}/settings.json",
+      "./messages/{locale}/account.json",
+      "./messages/{locale}/admin.json"
+    ]
   }
 }

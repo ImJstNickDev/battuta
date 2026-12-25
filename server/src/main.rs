@@ -1,12 +1,28 @@
 //! Battuta: the web app, its API and its database in one process.
 
+#![allow(
+    dead_code,
+    reason = "the contract between the parts comes before the parts"
+)]
+
+mod accounts;
+mod admin;
 mod api;
+mod app;
 mod config;
 mod db;
+mod engine;
+mod error;
+mod exams;
+mod guard;
 mod health;
+mod push;
+mod races;
 mod static_files;
+mod sync;
+mod wire;
 
-use std::{error::Error, future::Future, process::ExitCode, time::Duration};
+use std::{error::Error, future::Future, process::ExitCode, sync::Arc, time::Duration};
 
 use axum::{
     Router,
@@ -18,7 +34,7 @@ use axum::{
 use tokio::{net::TcpListener, runtime, signal::unix, sync::watch, time};
 use tracing::level_filters::LevelFilter;
 
-use crate::{config::Config, db::Db, static_files::Site};
+use crate::{app::App, config::Config, db::Db, static_files::Site};
 
 const USAGE: &str = "\
 Usage: battuta [command]
@@ -123,7 +139,7 @@ async fn serve(config: Config, db: Db) -> Result<(), Box<dyn Error>> {
         "ready"
     );
     tokio::select! {
-        result = axum::serve(listener, app(db, site))
+        result = axum::serve(listener, router(App { db, config: Arc::new(config) }, site))
             .with_graceful_shutdown(async move { drop(stop.changed().await); }) => result?,
         () = async {
             drop(stopping.changed().await);
@@ -134,10 +150,10 @@ async fn serve(config: Config, db: Db) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn app(db: Db, site: Site) -> Router {
+fn router(app: App, site: Site) -> Router {
     Router::new()
         // Unlike `nest`, this also takes `/api/` itself.
-        .nest_service("/api", api::router(db))
+        .nest_service("/api", api::router(app))
         .fallback_service(site.router())
         .layer(map_response(security_headers))
 }
@@ -177,6 +193,9 @@ fn stop_signal() -> std::io::Result<watch::Receiver<bool>> {
 }
 
 #[cfg(test)]
+mod testing;
+
+#[cfg(test)]
 mod tests {
     use axum::{
         body::Body,
@@ -188,12 +207,11 @@ mod tests {
     use super::*;
 
     async fn get(path: &str) -> (StatusCode, axum::http::HeaderMap, String) {
-        let folder = tempfile::tempdir().expect("temporary folder");
-        let db = Db::open(folder.path()).expect("new database");
+        let (app, _folder) = testing::app();
         let request = Request::get(path)
             .body(Body::empty())
             .expect("valid request");
-        let response = app(db, Site::embedded())
+        let response = router(app, Site::embedded())
             .oneshot(request)
             .await
             .expect("infallible service");
@@ -214,6 +232,8 @@ mod tests {
         let info: serde_json::Value = serde_json::from_str(&body).expect("JSON");
         assert_eq!(info["version"], env!("CARGO_PKG_VERSION"));
         assert_eq!(info["guests"], false);
+        assert_eq!(info["setup"], true);
+        assert_eq!(info["me"], serde_json::Value::Null);
     }
 
     #[tokio::test]

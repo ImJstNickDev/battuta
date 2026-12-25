@@ -1,0 +1,396 @@
+//! Every JSON shape of the API. `cargo test` writes the TypeScript ones to
+//! `web/src/api/generated`.
+//!
+//! `docs/architecture.md` says what they mean, and `web/src/model.ts` has the
+//! types that the app uses for runs, events and exams.
+
+#![allow(
+    dead_code,
+    reason = "the parts of the API that use them arrive one at a time"
+)]
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+/// Adds what every shape needs: JSON both ways, and the TypeScript type.
+macro_rules! wire {
+    ($($(#[$meta:meta])* $kind:ident $name:ident $body:tt)*) => {
+        $(
+            #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+            #[cfg_attr(test, derive(ts_rs::TS), ts(export))]
+            $(#[$meta])*
+            pub $kind $name $body
+        )*
+    };
+}
+
+wire! {
+    /// What the page needs to know before anything else.
+    struct Info {
+        pub version: String,
+        /// The owner still has to be created: only the first page answers.
+        pub setup: bool,
+        /// People may practise without an account.
+        pub guests: bool,
+        /// There are leaderboards.
+        pub boards: bool,
+        /// Language of the interface for somebody who has not chosen one.
+        pub language: String,
+        /// Shortest password allowed.
+        pub password: u8,
+        /// Codes of the sentences that the administrators have hidden, by language.
+        pub hidden: BTreeMap<String, Vec<String>>,
+        /// Who is signed in.
+        pub me: Option<Me>,
+    }
+
+    #[serde(rename_all = "lowercase")]
+    #[derive(Copy, Eq)]
+    enum Role { Owner, Admin, User }
+
+    struct Me {
+        pub id: i64,
+        pub name: String,
+        pub role: Role,
+        /// Number of passkeys.
+        pub passkeys: u32,
+    }
+
+    struct SetupRequest { pub token: String, pub name: String, pub password: String, pub language: String }
+    struct LoginRequest { pub name: String, pub password: String }
+    struct TokenRequest { pub token: String }
+
+    #[serde(rename_all = "lowercase")]
+    #[derive(Copy, Eq)]
+    enum TokenKind { Invite, Reset }
+
+    /// What a link is for. A reset link says whose password it changes.
+    struct TokenInfo { pub kind: TokenKind, pub name: Option<String> }
+    struct JoinRequest { pub token: String, pub name: String, pub password: String }
+    struct ResetRequest { pub token: String, pub password: String }
+    struct PasswordRequest { pub current: String, pub password: String }
+    struct LeaveRequest { pub password: String }
+
+    /// A browser that is signed in.
+    struct SessionRow {
+        pub id: String,
+        /// Such as "Firefox, Linux".
+        pub device: String,
+        pub seen_at: i64,
+        /// The one that is asking.
+        pub current: bool,
+    }
+
+    struct PasskeyRow {
+        pub id: String,
+        pub name: String,
+        pub created_at: i64,
+        pub used_at: Option<i64>,
+    }
+
+    /// The question of a passkey, to give to `navigator.credentials` as it is.
+    struct PasskeyQuestion {
+        pub id: String,
+        #[cfg_attr(test, ts(type = "unknown"))]
+        pub options: Value,
+    }
+
+    struct PasskeyAnswer {
+        /// Only when it is a new one.
+        pub name: Option<String>,
+        #[cfg_attr(test, ts(type = "unknown"))]
+        pub credential: Value,
+    }
+
+    /// See `Run` in `web/src/model.ts`: only the fields that the server reads have a type here.
+    struct RunRecord {
+        pub id: String,
+        pub at: i64,
+        pub day: String,
+        pub place: String,
+        pub language: String,
+        pub layout: String,
+        pub lines: Vec<String>,
+        pub glue: String,
+        pub manner: String,
+        #[cfg_attr(test, ts(type = "unknown"))]
+        pub score: Value,
+        pub grain: f64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        pub keys: Option<String>,
+    }
+
+    struct EventRecord {
+        pub id: String,
+        pub at: i64,
+        pub day: String,
+        pub kind: String,
+        #[cfg_attr(test, ts(type = "unknown"))]
+        pub data: Value,
+    }
+
+    struct SettingRecord {
+        pub key: String,
+        #[cfg_attr(test, ts(type = "unknown"))]
+        pub value: Value,
+        pub at: i64,
+    }
+
+    struct ExamRecord {
+        pub id: String,
+        pub at: i64,
+        pub day: String,
+        pub language: String,
+        pub layout: String,
+        pub speed: f64,
+        pub accuracy: u32,
+        pub passage: bool,
+    }
+
+    struct SyncRequest {
+        /// Where the last answer ended, or 0.
+        pub cursor: i64,
+        /// The runs that this browser believes the server has.
+        pub count: u32,
+        pub digest: u32,
+        pub runs: Vec<RunRecord>,
+        pub events: Vec<EventRecord>,
+        pub settings: Vec<SettingRecord>,
+    }
+
+    struct SyncReply {
+        pub cursor: i64,
+        pub runs: Vec<RunRecord>,
+        pub events: Vec<EventRecord>,
+        pub settings: Vec<SettingRecord>,
+        pub exams: Vec<ExamRecord>,
+        /// There is more after the cursor: ask again at once.
+        pub more: bool,
+        /// Count or digest do not match: start from cursor 0 and send everything.
+        pub again: bool,
+    }
+
+    struct ExamRequest { pub language: String, pub layout: String, pub passage: bool }
+
+    /// A text for an official test. It has to come back before `expires_at`.
+    struct ExamPaper {
+        pub id: String,
+        pub lines: Vec<String>,
+        pub seconds: u32,
+        pub expires_at: i64,
+    }
+
+    /// Somebody as the others see them.
+    struct Person {
+        pub name: String,
+        pub ball: String,
+        pub colours: String,
+        pub title: String,
+        pub plate: String,
+    }
+
+    struct BoardRow { pub person: Person, pub value: f64, pub me: bool }
+
+    struct Boards {
+        /// Such as `2027-1`.
+        pub season: String,
+        /// Letters a minute of the rank of this season.
+        pub rank: Vec<BoardRow>,
+        /// Points since Monday.
+        pub week: Vec<BoardRow>,
+        /// Days of the streak that is alive.
+        pub streak: Vec<BoardRow>,
+    }
+
+    struct DuelRequest {
+        /// The run to beat: the text and the ghost come from it.
+        pub run: RunRecord,
+        /// Name of the person challenged, or nobody: then whoever has the link.
+        pub to: Option<String>,
+    }
+
+    struct DuelRow {
+        pub code: String,
+        pub at: i64,
+        pub from: Person,
+        pub to: Option<Person>,
+        pub mine: bool,
+        pub language: String,
+        /// Letters a minute of the two, once both have typed.
+        pub speeds: Option<(f64, f64)>,
+    }
+
+    struct Duel {
+        pub row: DuelRow,
+        pub lines: Vec<String>,
+        /// Milliseconds at which the other one reached every letter.
+        pub ghost: Vec<u32>,
+    }
+
+    struct RaceRequest { pub language: String }
+    struct RaceCode { pub code: String }
+
+    /// From the browser to a live race.
+    #[serde(tag = "type", rename_all = "lowercase")]
+    enum RaceSend {
+        /// Whoever made the race starts it.
+        Start,
+        /// Letters reached so far.
+        Move { at: u32 },
+        Done { run: Box<RunRecord> },
+    }
+
+    struct Runner {
+        pub id: u32,
+        pub person: Person,
+        pub at: u32,
+        pub place: Option<u32>,
+        pub speed: Option<f64>,
+        pub accuracy: Option<u32>,
+        pub here: bool,
+    }
+
+    /// From a live race to the browser.
+    #[serde(tag = "type", rename_all = "lowercase")]
+    enum RaceTell {
+        /// Everything, on arrival and whenever somebody comes or leaves.
+        Room { me: u32, host: u32, state: RaceState, lines: Vec<String>, runners: Vec<Runner> },
+        /// The race starts after these milliseconds.
+        Count { wait: u32 },
+        Move { id: u32, at: u32 },
+        Done { runner: Runner },
+        Over { runners: Vec<Runner> },
+    }
+
+    #[serde(rename_all = "lowercase")]
+    #[derive(Copy, Eq)]
+    enum RaceState { Waiting, Counting, Running, Over }
+
+    struct Reminder {
+        /// Hour and minute of the day, such as `19:30`, in `zone`.
+        pub time: String,
+        pub zone: String,
+        #[cfg_attr(test, ts(type = "unknown"))]
+        pub subscription: Value,
+    }
+
+    struct PushInfo { pub key: String, pub time: Option<String> }
+
+    struct UserRow {
+        pub id: i64,
+        pub name: String,
+        pub role: Role,
+        pub suspended: bool,
+        pub created_at: i64,
+        /// The last day in which they signed in or synced.
+        pub seen_day: Option<String>,
+    }
+
+    struct UserChange { pub role: Option<Role>, pub suspended: Option<bool> }
+
+    struct InviteRequest {
+        pub role: Role,
+        pub note: String,
+        pub days: u32,
+        /// How many people can use it, or nothing for as many as they are.
+        pub uses: Option<u32>,
+    }
+
+    /// A link with its secret: the only time that it can be read.
+    struct Link {
+        pub url: String,
+        pub expires_at: i64,
+    }
+
+    struct InviteRow {
+        pub id: i64,
+        pub role: Role,
+        pub note: String,
+        pub uses: u32,
+        pub max_uses: Option<u32>,
+        pub created_at: i64,
+        pub expires_at: i64,
+        pub revoked: bool,
+        /// Names of the people who joined with it.
+        pub joined: Vec<String>,
+    }
+
+    /// Settings of the installation.
+    struct Platform { pub guests: bool, pub boards: bool, pub language: String, pub password: u8 }
+
+    /// Hides a sentence, or shows it again.
+    struct HiddenChange { pub language: String, pub code: String, pub hidden: bool }
+
+    struct BackupRow {
+        pub name: String,
+        pub size: u64,
+        pub at: i64,
+    }
+
+    struct AuditRow {
+        pub at: i64,
+        pub actor: String,
+        pub action: String,
+        pub subject: String,
+    }
+
+    /// The page translates the code; people never read a message from the server.
+    #[serde(rename_all = "snake_case")]
+    #[derive(Copy, Eq)]
+    enum ErrorCode {
+        NotFound,
+        MethodNotAllowed,
+        Internal,
+        BadRequest,
+        /// Nobody is signed in.
+        Unauthorized,
+        /// Somebody is, but this is not for them.
+        Forbidden,
+        WrongCredentials,
+        Suspended,
+        NameTaken,
+        BadName,
+        WeakPassword,
+        /// Wrong, expired, revoked or used up.
+        BadToken,
+        TooManyRequests,
+        TooLarge,
+        /// The run does not match the text, or no hand could have typed it.
+        Inconsistent,
+        Expired,
+        Full,
+    }
+
+    struct ErrorBody {
+        pub error: ErrorCode,
+        /// Seconds to wait before trying again.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        pub wait: Option<u32>,
+    }
+}
+
+impl rusqlite::types::FromSql for Role {
+    fn column_result(value: rusqlite::types::ValueRef<'_>) -> rusqlite::types::FromSqlResult<Self> {
+        match value.as_str()? {
+            "owner" => Ok(Self::Owner),
+            "admin" => Ok(Self::Admin),
+            "user" => Ok(Self::User),
+            _ => Err(rusqlite::types::FromSqlError::InvalidType),
+        }
+    }
+}
+
+impl rusqlite::types::ToSql for Role {
+    fn to_sql(&self, place: rusqlite::types::Assign<'_>) -> rusqlite::Result<()> {
+        match self {
+            Self::Owner => "owner",
+            Self::Admin => "admin",
+            Self::User => "user",
+        }
+        .to_sql(place)
+    }
+}

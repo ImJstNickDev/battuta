@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "typing": {
+    "longestPause": 5000,
+    "strayAfter": 3
+  },
+  "stars": {
+    "accuracy": 95
+  },
+  "review": {
+    "under": 85,
+    "after": 2
+  },
+  "challenge": {
+    "early": 90,
+    "late": 95,
+    "lateFrom": "words"
+  },
+  "points": {
+    "minutesADay": 60
+  },
+  "level": {
+    "base": 100,
+    "last": 100,
+    "names": [
+      [0, "novice"],
+      [11, "apprentice"],
+      [21, "copyist"],
+      [36, "scribe"],
+      [51, "typist"],
+      [66, "stenographer"],
+      [81, "virtuoso"],
+      [100, "master"]
+    ]
+  },
+  "ranks": [
+    { "id": "largo", "name": "Largo", "speeds": [0, 5, 10], "tempo": 50 },
+    { "id": "adagio", "name": "Adagio", "speeds": [15, 19, 23], "tempo": 70 },
+    { "id": "andante", "name": "Andante", "speeds": [27, 31, 35], "tempo": 90 },
+    { "id": "moderato", "name": "Moderato", "speeds": [39, 43, 47], "tempo": 110 },
+    { "id": "allegro", "name": "Allegro", "speeds": [51, 56, 61], "tempo": 132 },
+    { "id": "vivace", "name": "Vivace", "speeds": [66, 72, 78], "tempo": 160 },
+    { "id": "presto", "name": "Presto", "speeds": [84, 91, 98], "tempo": 184 },
+    { "id": "prestissimo", "name": "Prestissimo", "speeds": [105], "tempo": 208 }
+  ],
+  "exam": {
+    "seconds": 120,
+    "letters": 200,
+    "accuracy": 95,
+    "placement": 3,
+    "window": 3,
+    "needed": 2
+  },
+  "streak": {
+    "pauses": 3,
+    "repairDays": 1,
+    "repairMinutes": 10
+  },
+  "speed": {
+    "first": 40,
+    "window": 10
+  }
+}

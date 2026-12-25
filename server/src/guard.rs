@@ -1,0 +1,131 @@
+//! Who is asking, and whether they may.
+
+use axum::{
+    extract::{FromRequestParts, Request, State},
+    http::{HeaderMap, Method, header, request::Parts},
+    middleware::Next,
+    response::Response,
+};
+use rusqlite::OptionalExtension as _;
+
+use crate::{
+    app::{App, now, sha256},
+    error::ApiError,
+    wire::{ErrorCode, Role},
+};
+
+/// Whoever is signed in.
+#[derive(Debug, Clone)]
+pub struct Signed {
+    pub id: i64,
+    pub name: String,
+    pub role: Role,
+    /// Hash of the cookie: names this session in the database.
+    pub session: [u8; 32],
+}
+
+/// Whoever is signed in, if they administer this installation.
+#[derive(Debug, Clone)]
+pub struct Admin(pub Signed);
+
+/// The `__Host-` prefix asks for HTTPS. On `http://localhost` not every browser agrees.
+pub fn cookie_name(app: &App) -> &'static str {
+    if app.config.public_url.scheme() == "https" {
+        "__Host-battuta"
+    } else {
+        "battuta"
+    }
+}
+
+fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
+    headers
+        .get_all(header::COOKIE)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|value| value.split(';'))
+        .filter_map(|pair| pair.trim().split_once('='))
+        .find_map(|(key, value)| (key == name).then_some(value))
+}
+
+/// Who is signed in, or nobody.
+pub async fn signed(app: &App, headers: &HeaderMap) -> Result<Option<Signed>, ApiError> {
+    let Some(secret) = cookie(headers, cookie_name(app)) else {
+        return Ok(None);
+    };
+    let hash = sha256(secret);
+    Ok(app
+        .db
+        .read(move |connection| {
+            connection
+                .query_row(
+                    "SELECT user.id, user.name, user.role FROM session
+                     JOIN user ON user.id = session.user
+                     WHERE session.hash = ?1 AND session.expires_at > ?2 AND user.suspended = 0",
+                    (hash, now()),
+                    |row| {
+                        Ok(Signed {
+                            id: row.get(0)?,
+                            name: row.get(1)?,
+                            role: row.get(2)?,
+                            session: hash,
+                        })
+                    },
+                )
+                .optional()
+        })
+        .await?)
+}
+
+impl FromRequestParts<App> for Signed {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, app: &App) -> Result<Self, ApiError> {
+        signed(app, &parts.headers)
+            .await?
+            .ok_or_else(|| ErrorCode::Unauthorized.into())
+    }
+}
+
+impl FromRequestParts<App> for Admin {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, app: &App) -> Result<Self, ApiError> {
+        let signed = Signed::from_request_parts(parts, app).await?;
+        if signed.role == Role::User {
+            return Err(ErrorCode::Forbidden.into());
+        }
+        Ok(Self(signed))
+    }
+}
+
+/// Another site must not be able to change anything in the name of whoever visits it.
+///
+/// Browsers say where a request comes from. JSON is asked for too, because a form of another
+/// site cannot send it without asking first.
+pub async fn same_origin(
+    State(app): State<App>,
+    request: Request,
+    next: Next,
+) -> Result<Response, ApiError> {
+    let headers = request.headers();
+    let socket = headers.contains_key(header::UPGRADE);
+    if matches!(*request.method(), Method::GET | Method::HEAD) && !socket {
+        return Ok(next.run(request).await);
+    }
+    let text = |name| headers.get(name).and_then(|value| value.to_str().ok());
+    let ours = app.config.public_url.origin().ascii_serialization();
+    let known = match (text("origin"), text("sec-fetch-site")) {
+        (Some(origin), _) => origin == ours,
+        (None, Some(site)) => site == "same-origin",
+        // Not a browser: there are no cookies of a victim to use.
+        (None, None) => true,
+    };
+    let json = text("content-type").is_some_and(|kind| kind.starts_with("application/json"));
+    if !known {
+        return Err(ErrorCode::Forbidden.into());
+    }
+    if !json && !socket {
+        return Err(ErrorCode::BadRequest.into());
+    }
+    Ok(next.run(request).await)
+}

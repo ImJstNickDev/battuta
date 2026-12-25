@@ -1,0 +1,153 @@
+# Architecture
+
+How the parts of Battuta fit together. Read it before you change something that another part uses.
+
+## The idea
+
+- **The browser does the work.** Lessons, metrics, points, streak and path are worked out where you type, offline too. No key press waits for the network.
+- **Facts are kept, everything else is worked out again.** A finished exercise becomes a *run*, which never changes. A purchase becomes an *event*, which never changes either. Path, level, streak, balance and advice are pure functions of runs and events: two devices with the same facts show the same page.
+- **The server keeps the facts, and judges what others can see.** Ranks, points of the week and streaks in the leaderboards come from the raw key log, typed again on the server.
+
+## Folders
+
+| Folder | What it holds | May import |
+| --- | --- | --- |
+| `web/src/model.ts` | the shape of the data that travels between the parts | nothing |
+| `web/src/engine/` | typing: input, marks, key log, replay, score. No framework, no layout for each key | `model` |
+| `web/src/metrics/` | what a key log says: pairs, lost time, progress, advice | `engine`, `model` |
+| `web/src/learn/` | course, texts, path, keyboards, words and sentences | `engine`, `metrics`, `model` |
+| `web/src/game/` | points, levels, streak, ranks, seasons, shop, weekly challenge | `model` |
+| `web/src/store/` | IndexedDB, outbox, sync | `model`, `api` |
+| `web/src/api/` | requests, and the types that Rust writes | nothing |
+| `web/src/state/` | the only bridge between the pure parts and Svelte | all of the above |
+| `web/src/look/` | the look: theme, ball, steps, space bar, stars | nothing of the app |
+| `web/src/pages/<area>/` | pages, one folder for each area, loaded when they are opened | all of the above |
+| `web/messages/<locale>/<area>.json` | the words of the interface, keys start with the area: `path_start` | |
+| `server/src/wire.rs` | every JSON shape of the API; `cargo test` writes the TypeScript ones | |
+| `server/src/engine/` | the same typing, replay and rules as in the browser, checked on the same examples | |
+| `server/src/{accounts,admin,sync,exams,races,push}/` | one folder for each part of the API | `engine`, `wire`, `db` |
+| `shared/` | `params.json`, the thresholds; `vectors/`, examples that both sides must agree on | |
+| `content/` | words, sentences, books, code, keyboards ([rules](../content/README.md)) | |
+
+The pure parts (`engine`, `metrics`, `learn`, `game`) know no clock, no storage, no chance: whoever calls them gives them the time and the seed.
+
+## Data
+
+### Run
+
+What somebody typed in one go. `web/src/model.ts` has the exact type.
+
+| Field | Meaning |
+| --- | --- |
+| `id` | UUID version 7, made by the browser |
+| `at`, `day` | Unix time in milliseconds of the first key, and the local day, `2026-12-25` |
+| `place` | where it was typed, see below |
+| `language`, `layout` | what was typed, on which keyboard |
+| `lines`, `glue` | the text, and what stands between two lines: a space in prose, a line feed in code, nothing in the rain |
+| `manner` | what a mistake does: `stop`, `flow` or `word` |
+| `score` | what came out: letters met, letters right at the first strike, letters right in the end, milliseconds |
+| `grain` | precision of the clock of that browser, in milliseconds |
+| `keys` | the raw key log, packed. Missing once the person has erased it |
+
+`place` is a short text, so that the database can look for it:
+
+| Place | Where |
+| --- | --- |
+| `stop:it.fj.3` | a stop of the path, or of a branch: `stop:it.code.rust.12` |
+| `review:it.fj.3` | the review that a bad stop added |
+| `skip:it.fj`, `skip:it.home` | the challenge that jumps over a unit, or a section |
+| `hard:it.home`, `hard:it.2026-W52` | a hard challenge: of a section, or of a week. Won, it gives a pause |
+| `repair:2026-12-24` | the long exercise that saves the streak of that day |
+| `book:it.pinocchio.3.120` | a page of a book, from that paragraph and that character |
+| `exam:<id>` | an official test |
+| `test:60s`, `test:50w`, `text:<id>`, `game:rain` | speed tests, own texts, games on their own |
+| `duel:<code>`, `race:<code>` | against somebody |
+| `start:it` | the first test |
+
+### Key log
+
+`{"k": ["i", "l", "\b", …], "t": [0, 182, …], "h": [96, 0, …]}`: what each press typed, the milliseconds since the press before, how long the key stayed down (0 when unknown). `\b` is Backspace, `\u007f` erases a word. Packed: this JSON, compressed with raw deflate; in Base64 when it travels.
+
+`replay(text, manner, strokes)` types the log again on an empty text and says what every press did. Every number comes from there, in the browser and on the server, so a better formula also improves the past.
+
+### Event
+
+`{id, at, day, kind, data}`, for the facts that are not typing: `buy` (`{item, price}`), `start` (`{language, unit}`, where the first test put somebody), `erase` (`{before}`, key logs older than that are gone), `reset` (`{before}`, everything older than that is gone).
+
+### Setting
+
+`{key, value, at}`. The latest change wins, on a clock that the server never lets run ahead.
+
+## Mistakes
+
+A letter counts as right only at its first strike, whatever happens afterwards.
+
+- **`stop`**, in lessons: the ball does not move until the right key comes.
+- **`flow`**, in speed tests, official tests, races, and in lessons for whoever wants it: the text goes on. When a letter was skipped or added, the engine notices within a few letters, at the latest at the next space, and puts the place right: one mistake stays one mistake. After three wrong presses in a row that it cannot explain, it waits for the right key.
+- **`word`**: a mistake takes the ball back to the beginning of the word.
+
+## Path
+
+`content/languages/<code>/course.json` holds sections, units and branches. A unit has a kind, and the recipe of that kind gives its stops. A stop has a length in minutes: its text is as long as the person needs that time for, at the usual speed. Texts are made when a stop opens, from its id and a seed, so that the same seed gives the same text.
+
+- Stops open in order. The challenge at the end of a unit opens the next one: 90 letters right out of 100 while the alphabet is still to come, then 95.
+- Whoever already knows a unit, or a section, can take its challenge at once and jump over it.
+- A stop under 85 out of 100 gives one star, and adds a review two stops later.
+- Stars: one for the end, one for precision (95), one for speed (as fast as usual).
+- Every typing language has its own path, from the first keys. Points, streak and shop belong to the person.
+- After the last unit the path forks into branches. Each remembers its place.
+
+## Streak
+
+A day counts when at least one run was finished in it. A missed day is saved by a pause, if there is one, and spends it by itself. Pauses are won with hard challenges, or bought. Without pauses, whoever comes back the next day finds a page that offers to save the streak with a long exercise: about ten minutes, and it is the effort that counts. After two missed days the streak starts again; the longest one stays.
+
+## Points, level, shop
+
+One point for every letter right at the first strike, up to sixty minutes of typing a day. The level counts all the points ever earned: level *n* needs 100 × *n*². Points are also money, and spending them never lowers the level.
+
+## Ranks and seasons
+
+The rank says how fast somebody writes. It comes only from official tests: two minutes on a text that the server chose and that the person has not typed before, at least 200 characters, at least 95 letters right out of 100, on a connection. A season lasts a quarter of the year. In each one, the first three tests decide the rank (the middle one of the three); then two of the last three tests above a threshold give the next division, and three texts in a row, two of them above, open the next rank. It never goes down inside a season. One rank for each pair of language and keyboard.
+
+## API
+
+Everything is below `/api`, JSON in and out, never cached. A wrong answer is `{"error": "<code>"}`: the page translates the code. Requests that change something must come from the same origin with `Content-Type: application/json`.
+
+| Request | What it does |
+| --- | --- |
+| `GET /info` | version, whether the owner still has to be created, settings of the installation, hidden sentences, who is signed in |
+| `POST /setup` | creates the owner, with the token printed in the log of the container |
+| `POST /login`, `POST /logout` | |
+| `POST /token` | what an invite or a reset link is for, before it is used |
+| `POST /join`, `POST /reset` | uses an invite, or a reset link |
+| `POST /password`, `GET /sessions`, `DELETE /sessions/{id}`, `POST /leave` | own account; `leave` erases it |
+| `POST /passkeys/login`, `POST /passkeys/login/{id}` | sign in with a passkey: the question, then the answer |
+| `GET /passkeys`, `POST /passkeys`, `POST /passkeys/{id}`, `DELETE /passkeys/{id}` | own passkeys: list, question, answer, remove |
+| `POST /sync` | sends new facts and brings the missing ones |
+| `GET /export` | everything about the person, in one file |
+| `POST /exams`, `POST /exams/{id}` | asks for an official test, hands it in |
+| `GET /boards?language=it` | the three leaderboards, for whoever has joined |
+| `GET /duels`, `POST /duels`, `GET /duels/{code}`, `POST /duels/{code}` | challenges at a distance |
+| `POST /races`, `GET /races/{code}` (WebSocket) | live races |
+| `GET /push`, `POST /push`, `DELETE /push` | reminders |
+| `/admin/users`, `/admin/invites`, `/admin/platform`, `/admin/hidden`, `/admin/backups`, `/admin/audit` | administration. No practice data ever passes here |
+
+### Sync
+
+The browser sends what the server has not confirmed yet, the cursor of its last answer, and a count and a digest of the runs it believes the server has. The server stores what is new, answers with everything after the cursor, and says `again` when count or digest do not match: a backup was restored, so the browser starts from zero and sends everything it has. A run leaves the outbox only when it comes back in an answer.
+
+The digest is the sum, modulo 2³², of one 32-bit number for each run id: FNV-1a of its lowercase text, then the final mix of MurmurHash3.
+
+## Screens
+
+The address says what is on the screen, without any language in it. `web/src/app/routes.ts` lists all of them; every page is a part of its own, loaded when needed. The first visit to the path has to stay within [the budgets](../tools/budgets.json).
+
+## Work in groups
+
+1. The path: engine, course, texts, lesson, path as steps or as a road.
+2. Accounts: first start, sign in, invites, passkeys, admin, sync, backups.
+3. Streak, points, shop, ranks and seasons.
+4. Branches: typing, code, books, office, numbers, finger twisters, terminal, names and places.
+5. Speed tests, own texts, games, leaderboards, challenges, live races.
+6. Offline, accessibility, reminders, progress on the phone.
+7. Guides, and version 1.0.

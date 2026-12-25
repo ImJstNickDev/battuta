@@ -1,0 +1,74 @@
+/* The typeface, and a clean start. */
+@font-face {
+  font-family: "Atkinson Next";
+  src: url("./fonts/atkinson-next.woff2") format("woff2");
+  font-weight: 300 800;
+  font-display: block;
+}
+
+/* Lengths that the drawings read too: registered, they arrive there in pixels. */
+@property --d {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 1px;
+}
+
+@property --margin {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 64px;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --height: 100svh;
+  /* One design pixel: the drawings grow with the window. */
+  --d: clamp(0.72px, min(calc(var(--height) / 810), calc(100vw / 1180)), 1.6px);
+  --margin: max(1.25rem, 4.4vw);
+
+  color-scheme: light dark;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+}
+
+body,
+h1,
+h2,
+p,
+ol,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+/* Read by screen readers only. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

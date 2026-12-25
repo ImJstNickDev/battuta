@@ -1,7 +1,6 @@
 import { mount } from "svelte";
-import "./app.css";
+import App from "./app/App.svelte";
 import { getLocale } from "./paraglide/runtime";
-import App from "./ui/App.svelte";
 
 document.documentElement.lang = getLocale();
 

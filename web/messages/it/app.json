@@ -1,0 +1,20 @@
+{
+  "app_purpose": "Impara a scrivere senza guardare la tastiera.",
+  "app_sections": "Sezioni",
+  "app_level": "{name} di livello {level}",
+  "app_lost": "Questa pagina non c’è",
+  "app_lost_more": "L’indirizzo è sbagliato, o la pagina non esiste più.",
+  "app_home": "Torna al percorso",
+  "app_failed": "Qualcosa è andato storto",
+  "app_failed_more": "Quello che hai scritto è al sicuro in questo browser. Ricarica la pagina per continuare.",
+  "app_reload": "Ricarica",
+  "app_offline": "Il server non risponde. Puoi continuare: quello che scrivi resta qui e parte appena torna.",
+  "level_novice": "{form, select, feminine {Novizia} neutral {Noviziato} other {Novizio}}",
+  "level_apprentice": "{form, select, feminine {Apprendista} neutral {Apprendistato} other {Apprendista}}",
+  "level_copyist": "{form, select, feminine {Copista} neutral {Copiatura} other {Copista}}",
+  "level_scribe": "{form, select, feminine {Scrivana} neutral {Scrittura} other {Scrivano}}",
+  "level_typist": "{form, select, feminine {Dattilografa} neutral {Dattilografia} other {Dattilografo}}",
+  "level_stenographer": "{form, select, feminine {Stenografa} neutral {Stenografia} other {Stenografo}}",
+  "level_virtuoso": "{form, select, feminine {Virtuosa} neutral {Virtuosismo} other {Virtuoso}}",
+  "level_master": "{form, select, feminine {Maestra} neutral {Maestria} other {Maestro}}"
+}

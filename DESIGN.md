@@ -1,0 +1,98 @@
+# Design
+
+The look of Battuta, for whoever adds a page or changes one. The words are in [PRODUCT.md](PRODUCT.md); the values live in `web/src/look/`.
+
+## The idea
+
+A ball bounces along the words, as in karaoke, and climbs a flight of steps. The steps lean like the columns of a keyboard. That is all there is: flat leaning shapes, one ball, big words. It should feel like a game, and be clear to somebody who has never seen it.
+
+Two questions decide every change: **is it clearer? is it more of a game?** A change that answers only one of them is not finished.
+
+## One meaning for each colour
+
+| Token | Meaning | Where |
+| --- | --- | --- |
+| `--done`, ink | done, decided, already yours | steps behind, letters typed, the choice that is on |
+| `--strike`, white | strike here, now | the step of today, the line to type, every field to write in |
+| `--later`, a darker ground | still to come, not chosen | steps ahead, the choices that are off |
+| `--you`, petrol | you | the ball, your hands, your row, what you have just won |
+| `.sun`, yellow | the end of a stop | that page only |
+| `--wrong`, red | a wrong letter | nothing else, ever |
+
+- The ground is a colour, never white, grey or black: `sky`, `pink`, `mint`, `lilac`, `lime`. On the path each unit has its own. Other pages keep one: velocity takes the unit's, challenges `pink`, free practice `mint`, shop `lime`, own progress `sky`, settings and account `lilac`, administration `sky`.
+- One white thing on a page, with one petrol button in it: the space bar presses it. If a page seems to need two, one of them is not for now.
+- Light and dark are both designed: every token has two values in `theme.css`.
+- Text has a contrast of 4.5 at least, the text to type 7.
+
+## Shapes
+
+- One shape: a parallelogram that leans by 5 parts every 12, as the rows of a keyboard are shifted (`--lean`, 22.62 degrees). It is always flat: no outlines, shadows, gradients, rounded corners, textures.
+- Words inside a leaning box stand up one by one, so that the lines follow the slope: `Upright`.
+- Steps stand on the bottom edge of the window. What leans needs room at its left, for its top corner.
+- The ball is the only circle. A star is the only prize. Nothing decorates.
+- Pictures are drawn by us, in SVG, with the same flat fills. No icon sets, no emoji.
+
+## Type
+
+Atkinson Hyperlegible Next, one file from 300 to 800. Body 500 at 1.25rem or more, titles 800 with tight spacing (`-0.03em`) and a line height of 1. Sizes grow with the window through `--d`, one design pixel, and never go under 1rem. Sentence case everywhere. No capitals for labels, no small grey text, no monospace except for code.
+
+## Layout
+
+- A page fills the window. The header is 4.5rem high; the title stands top left, large, and says something (`31 parole al minuto`, not `Statistiche`); below it at most two sentences. Then the thing itself, as large as it can be.
+- Everything lines up on the left at `--margin`. Nothing is centred, except the one line under the text to type.
+- No cards, no boxes around things, no columns of equal tiles, no lines between rows. Space separates, size orders.
+- Lists are rows with one large thing at the left and at most one action at the right.
+- It works from 320 to 2560 pixels, with a zoom of 400%, and in a low window (1280 by 640).
+
+## Numbers
+
+- A number is large, with its unit in words next to it: `4 giorni di fila`, never an icon and a digit.
+- Only numbers that somebody can act on. Never a legend: if a drawing needs one, draw it differently or write the number.
+- Never put data in the shape or in the weight of letters.
+- When there is too little data, say so: `Ancora due prove e si sa`.
+
+## Motion
+
+- The ball jumps in a parabola (620 ms) when something has moved forward, and beats with the tempo of the rank while it waits, four times. It squashes a little when it lands.
+- Things change colour when the ball touches them. A number that grows gives one pop (180 ms).
+- Nothing else moves by itself: no fades of whole sections, no parallax, no confetti. While somebody types nothing moves but the ball and the line.
+- With reduced motion everything is already where it has to arrive.
+
+## Words
+
+- Short sentences that a child understands, in the second person. Say what to do, then why, if it helps.
+- Praise only what happened: `62 lettere su 64 al primo colpo`. No `Fantastico!`, no guilt, no urgency.
+- Buttons say what happens: `Premi spazio per cominciare`, `Crea l'invito`. The same action has the same name everywhere.
+- An error says what is wrong and what to do. It does not apologise.
+- Italian is written first and has to sound natural; English is not a translation word by word.
+
+## Parts
+
+In `web/src/look/`. Use them before you draw something new, and extend them rather than copying them.
+
+| Part | What it is |
+| --- | --- |
+| `Stairs` | the steps, their jumps and the ball |
+| `Ball` | you: it waits, jumps, grows with the points |
+| `SpaceBar` | the one button of a page, pressed by the space bar too |
+| `Stars` | three stars, won or not |
+| `Upright` | words that stand up in a leaning box |
+| `HighFive` | the hand at the end of a perfect stop |
+| `Way` | how far the text, or the time, has gone |
+| `Field` | a white band to write in, with its label above and its error below |
+| `Choice` | a few leaning blocks, one of them ink: the choice that is on |
+| `Toggle` | yes or no, as two blocks |
+| `Rows` | a list, with one large thing for each row |
+| `TextButton` | an underlined word, for everything that is not the main thing to do |
+| `Ask` | a question before something that cannot be undone, in the page, not in a window over it |
+
+## What we never do
+
+It would look like every other generated page: cards with rounded corners, soft shadows, gradients, glass, pills, outlined buttons, capital labels above titles, dots between words, arrows after links, tiny grey captions, rows of icon plus bold word plus line of text, dashboards of tiles, badges, coloured left borders, toasts, skeletons that shimmer.
+
+## Checks before a page is finished
+
+1. Look at it, as pictures: 1440 by 900 and 390 by 844, light and dark; then 1280 by 640, and forced colours.
+2. Look at the hard cases: nothing yet, one thing, too many things, long names, the longest translation, offline.
+3. Use it with the keyboard alone, and with a screen reader in mind: names, order, what is said when something changes.
+4. Show the picture to somebody who does not know the page and ask what they see and what they would press.

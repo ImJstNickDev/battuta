@@ -12,7 +12,6 @@ interface Chunk {
   file: string;
   isEntry?: boolean;
   imports?: string[];
-  dynamicImports?: string[];
   css?: string[];
   assets?: string[];
 }
@@ -23,9 +22,8 @@ const manifest: Record<string, Chunk> = JSON.parse(
 );
 
 /**
- * The files a first visit needs: what the page names and what those files
- * import. A part loaded with `import()` counts too, because nothing says that
- * it waits for the first key.
+ * The files a first visit needs: what the page names, the pages that somebody meets before the
+ * first key, and everything that those import. Any other part loaded with `import()` waits.
  */
 function firstLoad(): Set<string> {
   const page = readFileSync(join(DIST, "index.html"), "utf8");
@@ -33,11 +31,13 @@ function firstLoad(): Set<string> {
   const files = new Set<string>(["index.html"]);
   const visit = (name: string) => {
     const chunk = manifest[name];
-    if (!chunk || files.has(chunk.file)) return;
+    if (!chunk) throw new Error(`${name} is not in the built app: correct tools/budgets.json`);
+    if (files.has(chunk.file)) return;
     for (const file of [chunk.file, ...(chunk.css ?? []), ...(chunk.assets ?? [])]) files.add(file);
-    [...(chunk.imports ?? []), ...(chunk.dynamicImports ?? [])].forEach(visit);
+    chunk.imports?.forEach(visit);
   };
   for (const [name, chunk] of Object.entries(manifest)) if (chunk.isEntry) visit(name);
+  budgets.firstPages.forEach(visit);
   return new Set([...files, ...named]);
 }
 

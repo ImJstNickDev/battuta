@@ -1,25 +1,39 @@
-//! JSON API below `/api`.
+//! JSON API below `/api`: every part brings its own routes.
+
+use std::collections::BTreeMap;
 
 use axum::{
     Json, Router,
     extract::State,
-    http::{HeaderValue, StatusCode, header},
-    middleware::map_response,
-    response::{IntoResponse, Response},
+    http::{HeaderMap, HeaderValue, StatusCode, header},
+    middleware::{from_fn_with_state, map_response},
+    response::Response,
     routing::get,
 };
-use serde::Serialize;
 
-use crate::db::{Db, DbError};
+use crate::{
+    accounts, admin,
+    app::App,
+    error::{Answer, ApiError},
+    exams, guard, push, races, sync,
+    wire::{ErrorCode, Info, Me},
+};
 
-pub fn router(db: Db) -> Router {
+pub fn router(app: App) -> Router {
     Router::new()
         .route("/health", get(health))
         .route("/info", get(info))
-        .fallback(async || ApiError::NotFound)
-        .method_not_allowed_fallback(async || ApiError::MethodNotAllowed)
+        .merge(accounts::routes())
+        .merge(admin::routes())
+        .merge(sync::routes())
+        .merge(exams::routes())
+        .merge(races::routes())
+        .merge(push::routes())
+        .fallback(async || ApiError::from(ErrorCode::NotFound))
+        .method_not_allowed_fallback(async || ApiError::from(ErrorCode::MethodNotAllowed))
+        .layer(from_fn_with_state(app.clone(), guard::same_origin))
         .layer(map_response(never_store))
-        .with_state(db)
+        .with_state(app)
 }
 
 /// Answers are personal or change at any time: no cache may keep them.
@@ -30,72 +44,54 @@ async fn never_store(mut response: Response) -> Response {
     response
 }
 
-/// What the page needs to know about this installation before anyone signs in.
-#[derive(Debug, Serialize)]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
-struct Info {
-    version: &'static str,
-    /// People may practise without an account.
-    guests: bool,
-}
-
-async fn info(State(db): State<Db>) -> Result<Json<Info>, ApiError> {
-    let guests = db
-        .read(|connection| {
-            connection.query_row("SELECT guests FROM platform", [], |row| row.get(0))
+/// The first request of the app: everything it needs before it can show a page.
+async fn info(State(app): State<App>, headers: HeaderMap) -> Answer<Json<Info>> {
+    let signed = guard::signed(&app, &headers).await?;
+    let user = signed.as_ref().map(|signed| signed.id);
+    let info = app
+        .db
+        .read(move |connection| {
+            let mut hidden = BTreeMap::<String, Vec<String>>::new();
+            let mut rows = connection.prepare("SELECT language, code FROM hidden")?;
+            for row in rows.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))? {
+                let (language, code) = row?;
+                hidden.entry(language).or_default().push(code);
+            }
+            let passkeys = connection.query_row(
+                "SELECT count(*) FROM passkey WHERE user = ?1",
+                [user],
+                |row| row.get(0),
+            )?;
+            connection.query_row(
+                "SELECT guests, boards, language, password,
+                     NOT EXISTS (SELECT 1 FROM user WHERE role = 'owner')
+                 FROM platform",
+                [],
+                |row| {
+                    Ok(Info {
+                        version: env!("CARGO_PKG_VERSION").into(),
+                        guests: row.get(0)?,
+                        boards: row.get(1)?,
+                        language: row.get(2)?,
+                        password: row.get(3)?,
+                        setup: row.get(4)?,
+                        hidden,
+                        me: signed.map(|signed| Me {
+                            id: signed.id,
+                            name: signed.name,
+                            role: signed.role,
+                            passkeys,
+                        }),
+                    })
+                },
+            )
         })
         .await?;
-    Ok(Json(Info {
-        version: env!("CARGO_PKG_VERSION"),
-        guests,
-    }))
+    Ok(Json(info))
 }
 
 /// Healthy means that the database can be read, not only that the process runs.
-async fn health(State(db): State<Db>) -> Result<StatusCode, ApiError> {
-    db.check().await?;
+async fn health(State(app): State<App>) -> Answer<StatusCode> {
+    app.db.check().await?;
     Ok(StatusCode::NO_CONTENT)
-}
-
-/// The page translates the code; people never read a message from the server.
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "snake_case")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
-enum ErrorCode {
-    NotFound,
-    MethodNotAllowed,
-    Internal,
-}
-
-#[derive(Debug, Serialize)]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
-struct ErrorBody {
-    error: ErrorCode,
-}
-
-#[derive(Debug)]
-enum ApiError {
-    NotFound,
-    MethodNotAllowed,
-    Internal(DbError),
-}
-
-impl From<DbError> for ApiError {
-    fn from(error: DbError) -> Self {
-        Self::Internal(error)
-    }
-}
-
-impl IntoResponse for ApiError {
-    fn into_response(self) -> Response {
-        let (status, error) = match self {
-            Self::NotFound => (StatusCode::NOT_FOUND, ErrorCode::NotFound),
-            Self::MethodNotAllowed => (StatusCode::METHOD_NOT_ALLOWED, ErrorCode::MethodNotAllowed),
-            Self::Internal(error) => {
-                tracing::error!(%error, "request failed");
-                (StatusCode::INTERNAL_SERVER_ERROR, ErrorCode::Internal)
-            }
-        };
-        (status, Json(ErrorBody { error })).into_response()
-    }
 }

@@ -32,6 +32,7 @@ const GROUPS: Record<string, Group> = {
       [{ name: "format", command: "oxfmt --check" }],
       [{ name: "types", command: "pnpm --filter @battuta/web types" }],
       [{ name: "tools types", command: "tsc --project tools" }],
+      [{ name: "content", command: "node tools/content.ts check" }],
       [{ name: "lint", command: "oxlint --type-aware --deny-warnings" }],
       [{ name: "unit tests", command: "pnpm --filter @battuta/web test" }],
       [{ name: "translations", command: "pnpm --filter @battuta/web translations" }],

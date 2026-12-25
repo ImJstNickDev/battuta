@@ -1,0 +1,14 @@
+{
+  "code": "it",
+  "name": { "en": "Italian", "it": "italiano" },
+  "letters": "abcdefghijklmnopqrstuvwxyzàèéìòù",
+  "marks": ".,;:!?'\"()-",
+  "stages": [
+    ["home", "asdfghjklò"],
+    ["top", "qwertyuiop"],
+    ["vm", "vm"],
+    ["c", "c"],
+    ["xz", "xz"],
+    ["bn", "bn"]
+  ]
+}

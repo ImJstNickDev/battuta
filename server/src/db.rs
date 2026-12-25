@@ -19,7 +19,12 @@ const READERS: usize = 4;
 const APPLICATION_ID: i32 = 0x4261_7474;
 /// Applied in order, never edited after a release. `user_version` in the file
 /// counts how many have run.
-const MIGRATIONS: &[&str] = &[include_str!("../migrations/0001_platform.sql")];
+const MIGRATIONS: &[&str] = &[
+    include_str!("../migrations/0001_platform.sql"),
+    include_str!("../migrations/0002_accounts.sql"),
+    include_str!("../migrations/0003_practice.sql"),
+    include_str!("../migrations/0004_play.sql"),
+];
 
 #[derive(Clone)]
 pub struct Db {
@@ -190,7 +195,6 @@ impl Db {
     ///
     /// What it deletes stays readable in the write-ahead log until a
     /// `wal_checkpoint(TRUNCATE)`, which cannot run inside a transaction.
-    #[allow(dead_code, reason = "the first writes arrive with accounts")]
     pub async fn write<T, F>(&self, change: F) -> Result<T, DbError>
     where
         T: Send + 'static,

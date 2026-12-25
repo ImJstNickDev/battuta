@@ -1,0 +1,14 @@
+{
+  "code": "en",
+  "name": { "en": "English", "it": "inglese" },
+  "letters": "abcdefghijklmnopqrstuvwxyz",
+  "marks": ".,;:!?'\"()-",
+  "stages": [
+    ["home", "asdfghjkl"],
+    ["top", "qwertyuiop"],
+    ["vm", "vm"],
+    ["c", "c"],
+    ["xz", "xz"],
+    ["bn", "bn"]
+  ]
+}

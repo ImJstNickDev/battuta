@@ -6,6 +6,8 @@
 !package.json
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
+!content
+!shared
 !server
 !tools
 !web

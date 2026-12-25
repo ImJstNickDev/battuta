@@ -1,0 +1,20 @@
+{
+  "app_purpose": "Learn to type without looking at the keyboard.",
+  "app_sections": "Sections",
+  "app_level": "{name}, level {level}",
+  "app_lost": "There is no such page",
+  "app_lost_more": "The address is wrong, or the page is gone.",
+  "app_home": "Back to the path",
+  "app_failed": "Something went wrong",
+  "app_failed_more": "What you typed is safe in this browser. Reload the page to go on.",
+  "app_reload": "Reload",
+  "app_offline": "The server is not answering. Keep going: what you type stays here, and leaves as soon as it is back.",
+  "level_novice": "Novice",
+  "level_apprentice": "Apprentice",
+  "level_copyist": "Copyist",
+  "level_scribe": "Scribe",
+  "level_typist": "Typist",
+  "level_stenographer": "Stenographer",
+  "level_virtuoso": "Virtuoso",
+  "level_master": "Master"
+}

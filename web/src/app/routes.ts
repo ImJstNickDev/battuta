@@ -1,0 +1,33 @@
+/** Every page, by its address. Each is a part of its own, loaded when it is opened. */
+import type { Component } from "svelte";
+
+export interface PageProps {
+  readonly params: Readonly<Record<string, string>>;
+}
+
+export type Load = () => Promise<{ default: Component<PageProps> }>;
+
+export const ROUTES: Readonly<Record<string, Load>> = {
+  "/": () => import("../pages/path/Path.svelte"),
+  // Anything that is typed: `place` is the one of its run.
+  "/type/:place": () => import("../pages/lesson/Lesson.svelte"),
+  "/start": () => import("../pages/start/Start.svelte"),
+  "/ranks": () => import("../pages/ranks/Ranks.svelte"),
+  "/rivals": () => import("../pages/rivals/Rivals.svelte"),
+  "/duel/:code": () => import("../pages/rivals/Duel.svelte"),
+  "/race/:code": () => import("../pages/rivals/Race.svelte"),
+  "/free": () => import("../pages/free/Free.svelte"),
+  "/shop": () => import("../pages/shop/Shop.svelte"),
+  "/me": () => import("../pages/me/Me.svelte"),
+  "/me/:run": () => import("../pages/me/Replay.svelte"),
+  "/settings": () => import("../pages/settings/Settings.svelte"),
+  "/sources": () => import("../pages/settings/Sources.svelte"),
+  "/privacy": () => import("../pages/settings/Privacy.svelte"),
+  "/setup": () => import("../pages/account/Setup.svelte"),
+  "/login": () => import("../pages/account/Login.svelte"),
+  // The secret of the link stands after `#`: it never reaches a server log.
+  "/join": () => import("../pages/account/Join.svelte"),
+  "/reset": () => import("../pages/account/Reset.svelte"),
+  "/admin": () => import("../pages/admin/Admin.svelte"),
+  "/admin/:part": () => import("../pages/admin/Admin.svelte"),
+};

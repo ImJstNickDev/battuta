@@ -26,6 +26,7 @@ Browser tests need the browsers once: `pnpm --filter @battuta/web exec playwrigh
 
 ## Rules worth knowing
 
+- **Know where things go.** [docs/architecture.md](docs/architecture.md) says what each folder holds and what the parts promise each other; [DESIGN.md](DESIGN.md) says how a page looks.
 - **Nothing slow between the key and the screen.** Code that runs on a key press lives in `web/src/engine`, without Svelte, and never causes a layout. `pnpm bench` fails if it does.
 - **Limits are limits.** If a change goes over a budget in `tools/budgets.json`, make it smaller. Raising a budget needs its own discussion.
 - **New dependencies need a reason.** Versions must be at least seven days old; pnpm and Cargo enforce it.
@@ -35,7 +36,7 @@ Browser tests need the browsers once: `pnpm --filter @battuta/web exec playwrigh
 
 ## Translate the interface
 
-1. Copy `web/messages/en.json` to `web/messages/<code>.json` and translate the values. Plurals use the [ICU format](https://unicode-org.github.io/icu/userguide/format_parse/messages/).
+1. Copy the folder `web/messages/en` to `web/messages/<code>` and translate the values. Plurals use the [ICU format](https://unicode-org.github.io/icu/userguide/format_parse/messages/).
 2. Add the code to `locales` in `web/project.inlang/settings.json`.
 3. Run `pnpm check web`: it lists what is missing.
 
