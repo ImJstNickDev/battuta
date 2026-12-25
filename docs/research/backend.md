@@ -37,7 +37,8 @@ Research from December 2026. Status lines say whether an independent review conf
 
 - There is one endpoint, `POST /api/sync`, which can be repeated without creating duplicates. Runs are immutable and get their id in the browser. For settings, the latest change wins. (sync-test, sync-ablation)
 - A run leaves the local queue only when the server returns it. The client detects a restored backup and sends again what is missing. (sync-ablation)
-- The random simulation of the protocol is to be repeated in CI on the real code. (sync-test)
+- The random simulation of the protocol runs in CI on the real code. It found two rules that the model had missed. (sync-test, sync-cursor)
+- Key logs travel in the JSON of the run, compressed and in Base64. Erasing them, or everything, is an event that every device applies by the same rule. (sync-cursor, sync-speed)
 - Data is synced after every run. (safari-eviction, flush)
 - After an upgrade, a tab left open reloads by itself once the current run is over, and the server still accepts data from the previous client version.
 - Official speed tests need a connection, and the server recomputes their result from the raw key log. TypeScript and Rust share test vectors for that calculation.
@@ -522,6 +523,32 @@ Source: local property tests with one rule removed or weakened at a time
 
 Status: Not re-checked (measured).
 
+#### sync-cursor: Count and digest of the runs are not enough to notice a restored backup
+
+They miss a backup that lost only purchases, settings or official tests. Worse, a browser whose cursor was given before the restore skips the facts that others store after it, if they get the same sequence numbers again. Random stories on the real server found both, together with a setting confirmed by one answer and lost by a restore before the next.
+
+So the sequence follows the time in milliseconds, which makes numbers unique across a restore, and the server recognises only cursors that one of its facts has or had. And a setting, like a run, leaves the outbox only when it comes back.
+
+Source: `server/src/sync/tests.rs`, two devices with clocks up to three hours wrong, lost answers, restored backups, erasures and seven facts to a page: 3 of about 1,700 stories failed before the last change, none of 3,000 after it. Without the check of the cursor, or with a sequence that grows by one, they fail within the 60 that run in CI. Then 450 stories with the real store of the browser and the real server over HTTP, which was also killed and restarted: they agreed at the end, once official tests were dated after a `reset` whose clock ran ahead
+
+Status: Confirmed (measured, December 2026).
+
+#### sync-speed: One new run takes 2 ms for a person with 20,000 of them
+
+| Request | Time |
+| --- | --- |
+| one new run | 1.8 ms, 3.4 ms at worst out of 200 |
+| nothing new | 1 ms |
+| everything on a new device: 41 pages, 10 MB | 0.7 s |
+| export, 63 MB with the key logs | 1.2 s, first byte after 23 ms |
+| `erase` of all the key logs, until they are off the disk | 0.4 s |
+
+The process never held more than 21 MB of memory. The file was 97 MB, with 60 words in each run.
+
+Source: local test over HTTP on a desktop computer that was busy with other work, release build without link-time optimisation
+
+Status: Confirmed on one computer. A Raspberry Pi will be slower.
+
 #### safari-eviction: Safari can delete local data that was never synced after 7 days of Safari use without interaction on the site
 
 This covers IndexedDB and service workers. Web apps added to the home screen are exempt. The client should push after every run and suggest installation on iOS. The first version said "7 days without a visit"; the reviewer made the condition precise.
@@ -575,9 +602,10 @@ Status: Confirmed for the keepalive limit. The review does not mention Backgroun
 | Token prefix kept for display | 4 | characters | token-table | Provisional |
 | Rate limit grouping for IPv6 | /64 | prefix | reset-and-limits | Decided |
 | Sync batch, runs | 200 | runs | recommendation only | Provisional |
+| Sync answer, facts | 500 | facts | sync-speed | Decided |
 | Sync batch, size | 1 | MiB | flush | Provisional |
 | Keepalive bodies in flight | 64 | KiB | flush | Fixed by the fetch specification |
-| Hash in the sync digest | 64, non-linear | bits | sync-ablation | Provisional |
+| Hash in the sync digest | 32, non-linear | bits | sync-ablation, sync-cursor | Decided |
 | Hashes of deleted accounts' login sessions | 30 | days | recommendation only | Provisional |
 
 ## Options discarded
@@ -610,13 +638,10 @@ Status: Confirmed for the keepalive limit. The review does not mention Backgroun
 - The time of an argon2id hash on a Raspberry Pi is unknown. The research suggests reviewing the parameters if a login takes more than 1 s there.
 - Release builds with link-time optimisation and one codegen unit have no measured duration. Building on a Raspberry Pi or a 1 GB server may be slow or run out of memory, so self-hosters should pull the published image.
 - Dependency counts should be confirmed with `cargo tree` once a `Cargo.toml` exists.
-- The sync protocol has been tested only as a model that the reviewer could not run again. The Rust and TypeScript code needs the same property test in CI.
 
 **To decide**
 
-- How the binary key log travels in the sync request. The plan accepts only JSON bodies on every write, while the research sent logs as separate binary blobs. The encoding is not specified.
 - Where the key log is stored. The plan puts runs and their log in one `run` table, and the row-layout test covers bodies only up to 1,500 bytes.
-- How deletion of a key log reaches the other devices. The protocol tested covers deleting whole runs, not removing the log and keeping the run.
 - How many backups are kept, and for how long. Backups contain deleted accounts until they are rotated out, and the privacy notice has to state that time.
 - How long the audit log is kept. The research suggested 180 days.
 - Whether password users can have a second factor.

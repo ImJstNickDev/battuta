@@ -11,7 +11,8 @@ use crate::{
 /// Different settings of one person.
 const SETTINGS: i64 = 500;
 
-/// Stores what is new. True when something was erased, and has to disappear from the disk too.
+/// Stores what is new. True when something has to disappear from the disk too: also when it was
+/// erased before, because the first request may still be waiting for that.
 pub(super) fn store(
     change: &Transaction<'_>,
     user: i64,
@@ -31,14 +32,12 @@ pub(super) fn store(
     let (limits, events): (Vec<_>, Vec<_>) = std::mem::take(&mut batch.request.events)
         .into_iter()
         .partition(|event| matches!(event.kind.as_str(), "erase" | "reset"));
-    let mut erased = false;
     for limit in &limits {
         if writer.event(limit)? {
             writer.erase(limit)?;
-            erased = true;
         }
     }
-    let (no_keys, nothing) = writer.limits()?;
+    let (no_keys, nothing) = bounds(change, user)?;
     for event in events.iter().filter(|event| event.at >= nothing) {
         writer.event(event)?;
     }
@@ -61,7 +60,21 @@ pub(super) fn store(
         ),
         (now, writer.clock, user),
     )?;
-    Ok(erased)
+    Ok(!limits.is_empty())
+}
+
+/// The times before which a person has no key logs, and nothing at all.
+///
+/// They can be hours ahead, if the clock of a browser is. A fact that is born on the server has to
+/// be at least as late as the second one, or the browsers drop it when they see it.
+pub fn bounds(change: &Transaction<'_>, user: i64) -> rusqlite::Result<(i64, i64)> {
+    change
+        .prepare_cached(
+            "SELECT coalesce(max(data ->> 'before') FILTER (WHERE kind = 'erase'), 0),
+                 coalesce(max(data ->> 'before') FILTER (WHERE kind = 'reset'), 0)
+             FROM event WHERE user = ?1 AND kind IN ('erase', 'reset')",
+        )?
+        .query_row([user], |row| Ok((row.get(0)?, row.get(1)?)))
 }
 
 /// The next value of the clock of a person, for a fact that is born on the server. It follows the
@@ -134,17 +147,6 @@ impl Writer<'_> {
                 .execute(change, (self.user, event.data["before"].as_i64()))?;
         }
         Ok(())
-    }
-
-    /// The times before which there are no key logs, and nothing at all.
-    fn limits(&self) -> rusqlite::Result<(i64, i64)> {
-        self.change
-            .prepare_cached(
-                "SELECT coalesce(max(data ->> 'before') FILTER (WHERE kind = 'erase'), 0),
-                     coalesce(max(data ->> 'before') FILTER (WHERE kind = 'reset'), 0)
-                 FROM event WHERE user = ?1 AND kind IN ('erase', 'reset')",
-            )?
-            .query_row([self.user], |row| Ok((row.get(0)?, row.get(1)?)))
     }
 
     fn run(&mut self, run: RunRecord, log: Option<Vec<u8>>) -> rusqlite::Result<()> {

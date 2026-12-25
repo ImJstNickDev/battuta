@@ -2,7 +2,10 @@
 //! `docs/architecture.md` has the same limits.
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use miniz_oxide::inflate::decompress_to_vec_with_limit;
+use miniz_oxide::inflate::{
+    TINFLStatus,
+    core::{decompress, inflate_flags::TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF},
+};
 use serde::Deserialize;
 use uuid::{Uuid, Variant};
 
@@ -10,6 +13,9 @@ use crate::wire::{EventRecord, RunRecord, SettingRecord};
 
 const HOUR: i64 = 3_600_000;
 const DAY: i64 = 24 * HOUR;
+/// Longest time in a key log. Whoever leaves a lesson open and comes back after a holiday goes on
+/// from there.
+const PAUSE: f64 = 366.0 * 86_400_000.0;
 /// Longest key log, once unpacked.
 const LOG: usize = 2 << 20;
 const PLACES: [&str; 13] = [
@@ -66,9 +72,12 @@ pub fn run(run: &RunRecord, now: i64) -> Option<Option<Vec<u8>>> {
         None => Some(None),
         Some(keys) => {
             let packed = STANDARD.decode(keys).ok()?;
-            let log: KeyLog = serde_json::from_slice(&unpack(&packed)?).ok()?;
-            let time = |time: &f64| (0.0..=86_400_000.0).contains(time);
-            let sound = log.t.len() == log.k.len()
+            let json = unpack(&packed)?;
+            let log: KeyLog = serde_json::from_slice(&json).ok()?;
+            let time = |time: &f64| (0.0..=PAUSE).contains(time);
+            // Serde takes a list too, with the fields in order.
+            let sound = json.trim_ascii_start().starts_with(b"{")
+                && log.t.len() == log.k.len()
                 && log.h.len() == log.k.len()
                 && log.k.iter().all(|key| (1..=64).contains(&key.len()))
                 && log.t.iter().chain(&log.h).all(time);
@@ -79,7 +88,12 @@ pub fn run(run: &RunRecord, now: i64) -> Option<Option<Vec<u8>>> {
 
 /// The JSON of a key log, or nothing if it is broken or too long.
 pub fn unpack(packed: &[u8]) -> Option<Vec<u8>> {
-    decompress_to_vec_with_limit(packed, LOG).ok()
+    let mut json = vec![0; LOG];
+    let flags = TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF;
+    let (status, read, written) = decompress(&mut Box::default(), packed, &mut json, 0, flags);
+    json.truncate(written);
+    // A browser does not open a log with something after its end.
+    (status == TINFLStatus::Done && read == packed.len()).then_some(json)
 }
 
 pub fn event(event: &EventRecord, now: i64) -> bool {
@@ -152,7 +166,8 @@ fn noon(day: &str) -> Option<i64> {
 }
 
 fn score(score: &serde_json::Value) -> bool {
-    score.to_string().len() <= 1 << 10
+    score.is_object()
+        && score.to_string().len() <= 1 << 10
         && Score::deserialize(score).is_ok_and(|score| {
             score.version >= 1
                 && score.right <= score.typed

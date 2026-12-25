@@ -158,14 +158,18 @@ fn sift<T: DeserializeOwned, U>(
 ) -> Vec<U> {
     #[derive(Deserialize)]
     struct Named {
-        #[serde(alias = "key")]
-        id: String,
+        id: Option<String>,
+        key: Option<String>,
     }
+    let name = |fact: &RawValue| {
+        let Named { id, key } = serde_json::from_str(fact.get()).ok()?;
+        id.or(key)
+    };
     let mut kept = Vec::with_capacity(closed.len());
     for fact in closed {
         match serde_json::from_str(fact.get()).ok().and_then(&fit) {
             Some(fact) => kept.push(fact),
-            None => refused.extend(serde_json::from_str(fact.get()).map(|named: Named| named.id)),
+            None => refused.extend(name(fact)),
         }
     }
     kept

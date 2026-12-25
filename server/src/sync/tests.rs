@@ -7,17 +7,17 @@ use axum::{
     body::Body,
     http::{Method, Request, StatusCode, header},
 };
-use http_body_util::BodyExt as _;
 use miniz_oxide::deflate::{compress_to_vec, compress_to_vec_zlib};
 use serde_json::{Value, json};
-use tower::ServiceExt as _;
 use uuid::Builder;
 
-use super::{store::tick, *};
+use super::{
+    store::{bounds, tick},
+    *,
+};
 use crate::{
     app::DAY_OF,
-    static_files::Site,
-    testing::{app, app_in, ask, person},
+    testing::{app, app_in, ask, person, send},
     wire::Role,
 };
 
@@ -170,7 +170,8 @@ impl Browser {
             }
             kind => {
                 let kind = if kind == 18 { "erase" } else { "reset" };
-                let before = now - dice.below(20 * HOUR);
+                // Usually everything until now, and "now" can be hours ahead.
+                let before = now - dice.below(2) * dice.below(20 * HOUR);
                 event_at(dice, now, kind, &json!({"before": before}))
             }
         };
@@ -312,6 +313,23 @@ async fn backup(folder: &tempfile::TempDir, app: &App) -> Vec<u8> {
     fs::read(folder.path().join("battuta.db")).expect("the file")
 }
 
+/// An official test that the server has judged.
+async fn examined(app: &App, id: String, at: i64) {
+    app.db
+        .write(move |change| {
+            let at = bounds(change, 1)?.1.max(at);
+            let day = day(at);
+            let seq = tick(change, 1)?;
+            change.execute(
+                "INSERT INTO exam VALUES (?1, 1, 'it', 'us', 0, '[]', ?2, ?2, ?4,
+                     ?2, ?3, '2026-4', 201.5, 97, NULL)",
+                (id, at, day, seq),
+            )
+        })
+        .await
+        .expect("an exam");
+}
+
 async fn story(seed: u64) {
     let mut dice = Dice(seed);
     let (mut app, mut folder) = app();
@@ -329,21 +347,7 @@ async fn story(seed: u64) {
         match dice.below(40) {
             0 => saved = backup(&folder, &app).await,
             1 => (app, folder) = restore(&saved),
-            2..4 => {
-                let (id, at) = (dice.id(time), time);
-                let day = day(at);
-                app.db
-                    .write(move |change| {
-                        let seq = tick(change, 1)?;
-                        change.execute(
-                            "INSERT INTO exam VALUES (?1, 1, 'it', 'us', 0, '[]', ?2, ?2, ?4,
-                                 ?2, ?3, '2026-4', 201.5, 97, NULL)",
-                            (id, at, day, seq),
-                        )
-                    })
-                    .await
-                    .expect("an exam");
-            }
+            2..4 => examined(&app, dice.id(time), time).await,
             4..18 => {
                 browser
                     .sync(&app, &cookie, Some((&mut dice, time, &mut made)))
@@ -369,6 +373,10 @@ async fn story(seed: u64) {
         browsers.iter().all(|browser| browser.outbox.is_empty()),
         "story {seed}"
     );
+
+    // Official tests are born on the server: the browsers have those and no others.
+    let exams = count(&app, "SELECT count(*) FROM exam").await;
+    assert_eq!(i64::try_from(fresh.exams.len()), Ok(exams), "story {seed}");
 
     // Nothing was lost, and nothing came back from the dead.
     let latest = |kind: &str| {
@@ -474,6 +482,15 @@ async fn a_request_can_be_repeated() {
         );
     }
 
+    // Not the last digit of a number changes on its way.
+    for time in [465_794.205_405_865_56, 0.1 + 0.2, 28_417.600_000_000_002] {
+        let mut run = run_at(&mut dice, now());
+        run["score"]["time"] = json!(time);
+        let reply = synced(&app, &cookie, request(&json!(0), &[&run], &[], &[])).await;
+        let last = reply["runs"].as_array().and_then(|runs| runs.last());
+        assert_eq!(last.expect("a run")["score"], run["score"]);
+    }
+
     // The same run without its key log takes nothing away.
     let mut bare = run.clone();
     bare.as_object_mut().expect("a run").remove("keys");
@@ -503,7 +520,11 @@ async fn a_request_can_be_repeated() {
 async fn a_key_log_can_arrive_after_its_run() {
     let (app, _folder) = app();
     let cookie = person(&app, "Ada", Role::User).await;
-    let run = run_at(&mut Dice(1), now());
+    let mut run = run_at(&mut Dice(1), now());
+    // The computer slept from Friday to Monday, in the middle of a word.
+    run["keys"] = json!(packed(
+        &json!({"k": ["f", "a"], "t": [0, 3 * DAY], "h": [0, 0]})
+    ));
     let mut bare = run.clone();
     bare.as_object_mut().expect("a run").remove("keys");
     let path = format!("/api/runs/{}/keys", run["id"].as_str().expect("an id"));
@@ -521,6 +542,9 @@ async fn what_is_not_valid_is_refused_alone() {
     let cookie = person(&app, "Ada", Role::User).await;
     let mut dice = Dice(1);
     let huge = format!("[\"{}\"]", "a".repeat(2 << 20));
+    let mut trailing = compress_to_vec(br#"{"k":["a"],"t":[0],"h":[0]}"#, 6);
+    trailing.push(0);
+    let trailing = STANDARD.encode(trailing);
     let changes = [
         json!({"id": "019B5B7E-6A3C-7F1D-9A55-0C2F8E4B7D61"}),
         json!({"id": "019b5b7e-6a3c-4f1d-9a55-0c2f8e4b7d61"}),
@@ -540,13 +564,17 @@ async fn what_is_not_valid_is_refused_alone() {
         json!({"score": {"version": 1, "typed": 2, "right": 3, "kept": 2, "time": 1}}),
         json!({"score": {"version": 1, "typed": 2, "right": 1, "kept": 2, "time": -1}}),
         json!({"score": null}),
+        json!({"score": [1, 2, 1, 2, 300.5, null]}),
+        json!({"key": "a name too many", "glue": "-"}),
         json!({"keys": "not base64!"}),
         json!({"keys": STANDARD.encode("not deflate")}),
         json!({"keys": STANDARD.encode(compress_to_vec(huge.as_bytes(), 6))}),
         json!({"keys": packed(&json!({"k": ["a"], "t": [0, 1], "h": [0]}))}),
         json!({"keys": packed(&json!({"k": [""], "t": [0], "h": [0]}))}),
         json!({"keys": packed(&json!({"k": ["a"], "t": [-1], "h": [0]}))}),
-        json!({"keys": packed(&json!(["a"]))}),
+        json!({"keys": packed(&json!([["a"], [0], [0]]))}),
+        json!({"keys": ""}),
+        json!({"keys": trailing}),
     ];
     let good = run_at(&mut dice, now());
     let mut runs = vec![good.clone()];
@@ -596,32 +624,6 @@ async fn what_is_not_valid_is_refused_alone() {
     assert_eq!(reply["settings"], json!([settings[2]]));
 }
 
-async fn send(
-    app: &App,
-    cookie: &str,
-    encoding: Option<&str>,
-    body: Vec<u8>,
-) -> (StatusCode, Value) {
-    let mut request = Request::post("/api/sync")
-        .header(header::CONTENT_TYPE, "application/json")
-        .header(header::COOKIE, cookie);
-    if let Some(encoding) = encoding {
-        request = request.header(header::CONTENT_ENCODING, encoding);
-    }
-    let response = crate::router(app.clone(), Site::embedded())
-        .oneshot(request.body(Body::from(body)).expect("valid request"))
-        .await
-        .expect("infallible service");
-    let status = response.status();
-    let body = response
-        .into_body()
-        .collect()
-        .await
-        .expect("whole body")
-        .to_bytes();
-    (status, serde_json::from_slice(&body).expect("JSON"))
-}
-
 #[tokio::test]
 async fn bodies_of_every_kind() {
     let (app, _folder) = app();
@@ -635,13 +637,18 @@ async fn bodies_of_every_kind() {
     let body = format!(
         r#"{{"user":1,"cursor":0,"count":0,"digest":0,"runs":[{broken},{run}],"events":[],"settings":[]}}"#
     );
-    let (status, reply) = send(
-        &app,
-        &cookie,
-        Some("deflate"),
-        compress_to_vec_zlib(body.as_bytes(), 6),
-    )
-    .await;
+    let send = async |encoding: Option<&str>, body: Vec<u8>| {
+        let mut request = Request::post("/api/sync")
+            .header(header::CONTENT_TYPE, "application/json")
+            .header(header::COOKIE, &cookie);
+        if let Some(encoding) = encoding {
+            request = request.header(header::CONTENT_ENCODING, encoding);
+        }
+        let (status, _, reply) =
+            send(&app, request.body(Body::from(body)).expect("valid request")).await;
+        (status, reply)
+    };
+    let (status, reply) = send(Some("deflate"), compress_to_vec_zlib(body.as_bytes(), 6)).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(reply["runs"][0]["id"], run["id"]);
     assert_eq!(reply["refused"].as_array().map(Vec::len), Some(1));
@@ -656,7 +663,7 @@ async fn bodies_of_every_kind() {
         (Some("br"), Vec::new(), StatusCode::BAD_REQUEST),
         (None, b"{}".to_vec(), StatusCode::BAD_REQUEST),
     ] {
-        assert_eq!(send(&app, &cookie, encoding, body).await.0, wanted);
+        assert_eq!(send(encoding, body).await.0, wanted);
     }
 }
 

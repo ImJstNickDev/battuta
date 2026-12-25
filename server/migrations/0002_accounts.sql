@@ -17,7 +17,7 @@ CREATE TABLE user (
     suspended  INTEGER NOT NULL DEFAULT 0 CHECK (suspended IN (0, 1)),
     created_at INTEGER NOT NULL, -- Unix time in milliseconds, like every "at"
     seen_day   TEXT,             -- a day is all that administrators see
-    -- Grows by one at every fact stored: the cursor of the sync.
+    -- Moves forward at every fact stored, with the time: the cursor of the sync.
     clock      INTEGER NOT NULL DEFAULT 0
 ) STRICT;
 CREATE UNIQUE INDEX one_owner ON user (role) WHERE role = 'owner';

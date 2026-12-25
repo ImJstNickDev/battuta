@@ -181,7 +181,7 @@ No answer below `/admin` holds anything that comes from practice, except the las
 
 The answer carries `runs` (without `keys`), `events`, `settings` and `exams` that came after the cursor, the new `cursor`, and three things to look at: `refused`, `more` and `again`.
 
-**Order of the facts.** Every person has a clock on the server that moves forward at each fact stored: to the time in milliseconds, or by one if it is already there. The fact keeps that value, and the cursor is one of them. A fact never moves; a setting that changes takes a new place at the end.
+**Order of the facts.** Every person has a clock on the server that moves forward at each fact stored: to the time in milliseconds, or by one if it is already there. The fact keeps that value, and the cursor is one of them. A fact never moves; a setting that changes takes a new place at the end. A fact born on the server, such as an official test, takes its value from `sync::store::tick`, and its `at` is never before the `before` of the last `reset` (`sync::store::bounds`): the clock of a browser that asked for it can be hours ahead, and an older fact would disappear from every browser and still count on the server.
 
 **Digest.** The sum, modulo 2³², of one 32-bit number for each run id: FNV-1a of its lower-case text, then the final mix of MurmurHash3. `shared/vectors/digest.json` has examples. Events, settings and exams are not in it.
 
@@ -208,7 +208,7 @@ The answer carries `runs` (without `keys`), `events`, `settings` and `exams` tha
 - `reset {before}` removes every run and exam with `at < before`, every event with `at < before` that is not itself an `erase` or a `reset`, and on the server also the duels. Settings stay. A fact with an older `at` that arrives later is dropped without a word, even if it is still in the outbox of a device that was off: that device empties its outbox when the `reset` reaches it.
 - The browser applies its own `erase` or `reset` when it makes it, and one from another device when it arrives. To erase everything, `before` is the time of the device or one millisecond after the latest `at` that it has, whichever is later.
 - `before` can be one day ahead of the clock of the server at most, like the `at` of runs and events. An `erase` or a `reset` that was refused is forgotten by the browser, or it would go on applying it alone; the runs come back by themselves, because count and digest no longer match.
-- The server answers when the data is gone from the pages of its file and from the write-ahead log too. Backups made earlier still have it. If one is restored, the browsers that know the `erase` or the `reset` send it again after an `again`.
+- The server answers, to a repeated request too, when the data is gone from the pages of its file and from the write-ahead log too. Backups made earlier still have it. If one is restored, the browsers that know the `erase` or the `reset` send it again after an `again`.
 
 **When `again` is true.** The server looks at two things:
 
@@ -223,7 +223,7 @@ Key logs that a backup lost come back only from the browser that has them, if it
 - its `day` does not match its `at`: no more than 26 hours from noon UTC of that day;
 - the kind of its `place` is not in the table above, or a name (`place`, `language`, `layout`, key of a setting) is empty, longer than 120 characters or has something else than visible ASCII in it;
 - the text of a run is longer than 256 KB, or `score` has numbers that cannot be: `right` and `kept` are at most `typed`, `time` is a day at most;
-- `keys` is not Base64 with padding, does not decompress to at most 2 MB, or is not `{k, t, h}` with three lists of the same length, keys of 1 to 64 bytes and times from 0 to a day;
+- `keys` is not Base64 with padding, does not decompress to at most 2 MB, has something after its end, or is not `{k, t, h}` with three lists of the same length, keys of 1 to 64 bytes and times from 0 to 366 days: a lesson can stay open over a holiday;
 - the `data` of an event is longer than 4 KB, or not what its kind asks for; a setting is longer than 64 KB, or is the 501st.
 
 An answer holds at most 500 facts, or about 1 MB. `GET /runs/{id}/keys` gives the key log of one run: `{"keys": "<Base64>"}`, or `{}` if there is none.
