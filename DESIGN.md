@@ -22,6 +22,7 @@ Two questions decide every change: **is it clearer? is it more of a game?** A ch
 - The ground is a colour, never white, grey or black: `sky`, `pink`, `mint`, `lilac`, `lime`. On the path each unit has its own. Other pages keep one: velocity takes the unit's, challenges `pink`, free practice `mint`, shop `lime`, own progress `sky`, settings and account `lilac`, administration `sky`.
 - One white thing on a page, with one petrol button in it: the space bar presses it. If a page seems to need two, one of them is not for now.
 - Light and dark are both designed: every token has two values in `theme.css`.
+- The emblems of the ranks are the only thing with colours of its own, whatever set of colours somebody wears. Those colours appear nowhere else, and none of them is red.
 - Text has a contrast of 4.5 at least, the text to type 7.
 
 ### Sets of colours
@@ -40,6 +41,18 @@ The shop sells other values for the same tokens, one file for each set in `web/s
 - Steps stand on the bottom edge of the window. What leans needs room at its left, for its top corner.
 - The ball is the only circle. A star is the only prize. Nothing decorates.
 - Pictures are drawn by us, in SVG, with the same flat fills. No icon sets, no emoji.
+
+## Ranks
+
+The emblem of a rank is a metronome, drawn with the slope of the steps. Three things say where somebody is, and none of them needs a legend:
+
+- **the outline is the rank**: a low wedge, then taller, on a base, then with one, two, three, four pairs of blades that become a crown. It is enough by itself, in one colour and 28 pixels wide;
+- **the colour is the rank too**, from cold to hot: slate, green, blue, indigo, violet, pink, orange. From Vivace on, some blades keep the colour of the rank before;
+- **the white blocks on the arm are the division**: one, two, three.
+
+Prestissimo has no divisions. It is white, wears the colours of the climb, and the ball stands at its top: you have arrived. The name of the rank stands next to its emblem.
+
+The gaps between its parts have the ground of the page, and go on around it: on a step, or on a petrol row, nothing of it is lost. So it needs nothing from who uses it. A new division falls down the arm onto the others; a new rank is built from the ground up, and its arm swings once.
 
 ## Type
 
@@ -91,6 +104,7 @@ In `web/src/look/`. Use them before you draw something new, and extend them rath
 | `HighFive` | the hand at the end of a perfect stop |
 | `Way` | how far the text, or the time, has gone |
 | `Hands` | two hands on the keyboard of the person, with the keys met so far. `/look/hands` shows every keyboard, while developing |
+| `Emblem` | a rank and its division. With `from`, what is new is built before the eyes. `/look/emblems` shows all of them, while developing |
 | `Field` | a white band to write in, with its label above and its error below |
 | `Choice` | a few leaning blocks: the one that is on is ink and stands taller, and the ball hops there while somebody chooses |
 | `Toggle` | yes or no, as two blocks before their words |
