@@ -206,7 +206,7 @@ Everything is below `/api`, JSON in and out, never cached. A wrong answer is `{"
 | `POST /login`, `POST /logout` | signing in, here and with `setup`, `join` and a passkey, sets the cookies and answers with the person: `me` has `reset`, for a month, if a link gave them a new password |
 | `POST /token` | what an invite, a reset link or the token of the first start is for, before it is used |
 | `POST /join`, `POST /reset` | uses an invite, or a reset link. A reset closes every session and removes the passkeys: sign in afterwards |
-| `POST /password`, `GET /sessions`, `DELETE /sessions/{id}`, `POST /leave` | own account. A new password closes the other sessions and gives this one another cookie; `leave` erases everything |
+| `POST /name`, `POST /password`, `GET /sessions`, `DELETE /sessions/{id}`, `POST /leave` | own account. Another name asks for the password, and the old one is free again at once. A new password closes the other sessions and gives this one another cookie; `leave` erases everything |
 | `POST /passkeys/login`, `POST /passkeys/login/{id}` | sign in with a passkey: the question, then the answer, within five minutes. Their bytes travel as Base64 for addresses, and `not_found` means that this address cannot have passkeys |
 | `GET /passkeys`, `POST /passkeys`, `POST /passkeys/{id}`, `DELETE /passkeys/{id}` | own passkeys: list, question, answer, remove. The question asks for the password: a passkey outlives a new one |
 | `POST /sync` | sends new facts and brings the missing ones |

@@ -80,6 +80,8 @@ wire! {
     struct TokenInfo { pub kind: TokenKind, pub name: Option<String> }
     struct JoinRequest { pub token: String, pub name: String, pub password: String }
     struct ResetRequest { pub token: String, pub password: String }
+    /// Another name for whoever asks, with the password that they have.
+    struct NameRequest { pub name: String, pub password: String }
     struct PasswordRequest { pub current: String, pub password: String }
     struct LeaveRequest { pub password: String }
 

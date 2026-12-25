@@ -38,8 +38,8 @@ use crate::{
     error::{Answer, ApiError},
     guard::Signed,
     wire::{
-        ErrorCode, JoinRequest, LeaveRequest, LoginRequest, PasswordRequest, ResetRequest, Role,
-        SetupRequest, TokenInfo, TokenKind, TokenRequest,
+        ErrorCode, JoinRequest, LeaveRequest, LoginRequest, NameRequest, PasswordRequest,
+        ResetRequest, Role, SetupRequest, TokenInfo, TokenKind, TokenRequest,
     },
 };
 
@@ -69,6 +69,7 @@ pub fn routes() -> Router<App> {
         .route("/token", post(token))
         .route("/join", post(join))
         .route("/reset", post(reset))
+        .route("/name", post(rename))
         .route("/password", post(password))
         .route("/leave", post(leave))
         .route("/sessions", get(sessions::list))
@@ -334,6 +335,42 @@ async fn reset(
     let mut response = StatusCode::NO_CONTENT.into_response();
     sessions::remember(&app, &mark, &mut response);
     Ok(response)
+}
+
+/// The old name is free again at once. The answer is the new one, as it was kept.
+async fn rename(
+    State(app): State<App>,
+    signed: Signed,
+    client: Client,
+    Body(request): Body<NameRequest>,
+) -> Answer<Json<String>> {
+    let name = names::read(&request.name).ok_or(ErrorCode::BadName)?;
+    let changed_at = prove_again(&app, &signed, &client, &request.password).await?;
+    // Counted also when it works: it must not say who is here, name by name, nor fill the audit.
+    let whose = format!("\nname {}", signed.id);
+    let counted = app.accounts.names.count(&whose, now());
+    counted.map_err(ApiError::Wait)?;
+    let shown = name.shown.clone();
+    app.db
+        .write(move |change| {
+            if !still(change, &signed, changed_at)? {
+                return Ok(Err(ErrorCode::WrongCredentials));
+            }
+            if name.shown == signed.name {
+                return Ok(Ok(()));
+            }
+            // One's own name, only written in another way, is not taken.
+            if name.folded != names::fold(&signed.name) && is_taken(change, &name)? {
+                return Ok(Err(ErrorCode::NameTaken));
+            }
+            change.execute(
+                "UPDATE user SET name = ?2, folded = ?3 WHERE id = ?1",
+                (signed.id, &name.shown, &name.folded),
+            )?;
+            audit(change, &signed.name, "renamed", &name.shown).map(Ok)
+        })
+        .await??;
+    Ok(Json(shown))
 }
 
 async fn password(

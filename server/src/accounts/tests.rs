@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 
 use super::{
-    Kind, erase, reset_link, sessions, setup,
+    FREE_FOR_NAME, Kind, erase, reset_link, sessions, setup,
     tokens::{self, New},
 };
 use crate::{
@@ -644,6 +644,63 @@ async fn a_new_password_closes_the_other_sessions() {
         "wrong_credentials",
     );
     assert_eq!(login(&app, "Olga", OTHER).await.0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn somebody_takes_another_name() {
+    let (app, _folder) = app();
+    owner(&app).await;
+    let ada = join(&app, "Ada").await;
+    let body = |name: &str, password: &str| json!({ "name": name, "password": password });
+    let answers = [
+        (body("Ada L.", OTHER), 401, "wrong_credentials"),
+        (body("A", PASSWORD), 400, "bad_name"),
+        (body("OLGA", PASSWORD), 409, "name_taken"),
+    ];
+    for (body, status, code) in answers {
+        refused(&post(&app, "/name", &ada, body).await, status, code);
+    }
+    // The same one written in another way is not taken, and then a new one.
+    for name in ["ADA", "Ada  Lovelace"] {
+        let (status, _, kept) = post(&app, "/name", &ada, body(name, PASSWORD)).await;
+        assert_eq!(
+            (status, kept),
+            (StatusCode::OK, json!(name.replace("  ", " ")))
+        );
+    }
+    assert_eq!(
+        login(&app, "ada lovelace", PASSWORD).await.0,
+        StatusCode::OK
+    );
+    let (_, _, info) = get(&app, "/info", &ada).await;
+    assert_eq!(info["me"]["name"], "Ada Lovelace");
+    // The old one is free again.
+    join(&app, "Ada").await;
+    let lines = "SELECT count(*) FROM audit WHERE action = 'renamed' AND actor = 'ADA'
+                 AND subject = 'Ada Lovelace'";
+    assert_eq!(count(&app, lines).await, 1);
+}
+
+#[tokio::test]
+async fn whoever_tries_names_has_to_wait() {
+    let (app, _folder) = app();
+    let olga = owner(&app).await;
+    let ada = join(&app, "Ada").await;
+    let body = json!({ "name": "Olga", "password": PASSWORD });
+    for _ in 0..FREE_FOR_NAME {
+        refused(
+            &post(&app, "/name", &ada, body.clone()).await,
+            409,
+            "name_taken",
+        );
+    }
+    refused(
+        &post(&app, "/name", &ada, body).await,
+        429,
+        "too_many_requests",
+    );
+    let body = json!({ "name": "Olga B.", "password": PASSWORD });
+    assert_eq!(post(&app, "/name", &olga, body).await.0, StatusCode::OK);
 }
 
 #[tokio::test]

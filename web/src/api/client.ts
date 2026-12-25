@@ -19,6 +19,7 @@ import type { LeaveRequest } from "./generated/LeaveRequest";
 import type { Link } from "./generated/Link";
 import type { LoginRequest } from "./generated/LoginRequest";
 import type { Me } from "./generated/Me";
+import type { NameRequest } from "./generated/NameRequest";
 import type { PasskeyAnswer } from "./generated/PasskeyAnswer";
 import type { PasskeyQuestion } from "./generated/PasskeyQuestion";
 import type { PasskeyRequest } from "./generated/PasskeyRequest";
@@ -137,6 +138,8 @@ export const answerPasskeyLogin = (id: string, body: PasskeyAnswer) =>
   ask<Me>("POST", `/passkeys/login/${at(id)}`, body);
 
 // One's own account.
+/** Answers with the name as the server keeps it. */
+export const rename = (body: NameRequest) => ask<string>("POST", "/name", body);
 export const changePassword = (body: PasswordRequest) => ask("POST", "/password", body);
 export const getSessions = () => ask<SessionRow[]>("GET", "/sessions");
 export const endSession = (id: string) => ask("DELETE", `/sessions/${at(id)}`);

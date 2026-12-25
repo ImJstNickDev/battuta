@@ -16,7 +16,6 @@
   "admin_wrong_gone": "It is gone: somebody has already removed it. Reload the page.",
   "admin_wrong_given": "Another administrator made the last link for their password, and may know it. Make them a new link first.",
   "admin_wrong_wait": "Too many requests at once. Wait a minute and try again.",
-
   "admin_invites_title": "Who do you want to invite?",
   "admin_invites_lead": "An invite is a link: whoever opens it picks a name and a password, and is in.",
   "admin_invite_uses": "For how many people?",
@@ -48,7 +47,6 @@
   "admin_invite_revoke_ask": "Revoke this invite?",
   "admin_invite_revoke_more": "The link stops working. Whoever has joined already stays.",
   "admin_invite_revoke_yes": "Revoke the invite",
-
   "admin_link_invite": "Here is the invite",
   "admin_link_invite_lead": "Copy it now: you will not see it again. {uses}, until {day}.",
   "admin_link_reset": "A new password for {name}",
@@ -59,7 +57,6 @@
   "admin_link_by_hand": "The browser will not copy it: it is selected, so copy it yourself.",
   "admin_link_back_invites": "Back to the invites",
   "admin_link_back_people": "Back to the people",
-
   "admin_people_title": "{people} people",
   "admin_people_alone": "Only you, so far",
   "admin_people_invite": "Invite somebody",
@@ -86,7 +83,6 @@
   "admin_person_erase_ask": "Erase {name}?",
   "admin_person_erase_more": "Everything they have typed and won goes too. It stays in the backups for about four more weeks.",
   "admin_person_erase_yes": "Erase {name}",
-
   "admin_sentences_title": "{count, plural, one {One sentence} other {{sentences} sentences}}",
   "admin_sentences_title_hidden": "{count, plural, one {One sentence} other {{sentences} sentences}}, {hidden} {hiddenCount, plural, one {hidden} other {hidden}}",
   "admin_sentences_lead": "Press a sentence that you do not like: nobody will meet it any more. Press it again and it is back.",
@@ -111,7 +107,6 @@
   "admin_sentence_is_hidden": "Hidden",
   "admin_sentence_is_shown": "Back in the game",
   "admin_sentence_source": "Source:",
-
   "admin_installation_title": "How it works here",
   "admin_installation_lead": "Every answer counts at once, for everybody.",
   "admin_guests": "People can play without an account",
@@ -128,7 +123,6 @@
   "admin_contact_save": "Press space to save",
   "admin_contact_saved": "Saved.",
   "admin_version": "Battuta {version}, at {address}",
-
   "admin_backups_title": "Last backup: {day} at {time}",
   "admin_backups_title_none": "There is no backup yet",
   "admin_backups_title_failed": "The last backup failed",
@@ -153,7 +147,6 @@
   "admin_restore_start": "Start Battuta again.",
   "admin_restore_safe": "The data of today is not lost: it becomes a backup too. What people typed afterwards comes back from their browsers, when they next open Battuta.",
   "admin_restore_look": "Then look at people and invites again: whoever was erased or suspended after that backup is back in.",
-
   "admin_log_title": "Who did what",
   "admin_log_lead": "Everything that happens on these pages, the latest first.",
   "admin_log_list": "Actions of {day}",
@@ -183,6 +176,7 @@
   "admin_log_backup_restored": "{actor} restored a backup",
   "admin_log_setup": "{actor} created this installation",
   "admin_log_join": "{actor} created their account",
+  "admin_log_renamed": "{actor} is now called {subject}",
   "admin_log_reset": "{actor} chose a new password",
   "admin_log_leave": "{actor} erased their account"
 }

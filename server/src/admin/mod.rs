@@ -29,7 +29,7 @@ const PAGE: i64 = 50;
 
 /// What the audit can say: the pages translate each of them. The last four come from `accounts`,
 /// where people do them to their own account.
-pub const ACTIONS: [&str; 25] = [
+pub const ACTIONS: [&str; 26] = [
     "made_admin",
     "made_user",
     "user_suspended",
@@ -53,6 +53,7 @@ pub const ACTIONS: [&str; 25] = [
     "backup_restored",
     "setup",
     "join",
+    "renamed",
     "reset",
     "leave",
 ];

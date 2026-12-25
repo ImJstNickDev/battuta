@@ -29,6 +29,7 @@ export const ACTIONS: Readonly<Record<string, Say>> = {
   backup_restored: m.admin_log_backup_restored,
   setup: m.admin_log_setup,
   join: m.admin_log_join,
+  renamed: m.admin_log_renamed,
   reset: m.admin_log_reset,
   leave: m.admin_log_leave,
 };

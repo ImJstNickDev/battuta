@@ -16,7 +16,6 @@
   "admin_wrong_gone": "Non c’è più: qualcuno l’ha già tolto. Ricarica la pagina.",
   "admin_wrong_given": "L’ultimo link per la sua password l’ha creato un altro amministratore, che potrebbe conoscerla. Prima creane uno nuovo tu.",
   "admin_wrong_wait": "Troppe richieste insieme. Aspetta un minuto e riprova.",
-
   "admin_invites_title": "Chi vuoi invitare?",
   "admin_invites_lead": "Un invito è un link: chi lo apre sceglie un nome e una password, ed è dentro.",
   "admin_invite_uses": "Per quante persone?",
@@ -48,7 +47,6 @@
   "admin_invite_revoke_ask": "Revocare questo invito?",
   "admin_invite_revoke_more": "Il link smette di funzionare. Chi è già entrato resta.",
   "admin_invite_revoke_yes": "Revoca l’invito",
-
   "admin_link_invite": "Ecco l’invito",
   "admin_link_invite_lead": "Copialo adesso: non lo vedrai più. {uses}, fino al {day}.",
   "admin_link_reset": "Una nuova password per {name}",
@@ -59,7 +57,6 @@
   "admin_link_by_hand": "Il browser non lo copia da solo: è selezionato, copialo tu.",
   "admin_link_back_invites": "Torna agli inviti",
   "admin_link_back_people": "Torna alle persone",
-
   "admin_people_title": "{people} persone",
   "admin_people_alone": "Per ora ci sei solo tu",
   "admin_people_invite": "Invita qualcuno",
@@ -86,7 +83,6 @@
   "admin_person_erase_ask": "Cancellare {name}?",
   "admin_person_erase_more": "Sparisce tutto quello che ha scritto e vinto. Nelle copie di sicurezza resta ancora per circa quattro settimane.",
   "admin_person_erase_yes": "Cancella {name}",
-
   "admin_sentences_title": "{count, plural, one {Una frase} other {{sentences} frasi}}",
   "admin_sentences_title_hidden": "{count, plural, one {Una frase} other {{sentences} frasi}}, {hidden} {hiddenCount, plural, one {nascosta} other {nascoste}}",
   "admin_sentences_lead": "Premi una frase che non ti piace: non uscirà più per nessuno. Premila ancora e torna in gioco.",
@@ -111,7 +107,6 @@
   "admin_sentence_is_hidden": "Nascosta",
   "admin_sentence_is_shown": "Di nuovo in gioco",
   "admin_sentence_source": "Fonte:",
-
   "admin_installation_title": "Come funziona qui",
   "admin_installation_lead": "Ogni risposta vale subito, per tutti.",
   "admin_guests": "Si può giocare senza account",
@@ -128,7 +123,6 @@
   "admin_contact_save": "Premi spazio per salvare",
   "admin_contact_saved": "Salvato.",
   "admin_version": "Battuta {version}, all’indirizzo {address}",
-
   "admin_backups_title": "Ultima copia: {day} alle {time}",
   "admin_backups_title_none": "Non c’è ancora una copia",
   "admin_backups_title_failed": "L’ultima copia non è riuscita",
@@ -153,7 +147,6 @@
   "admin_restore_start": "Riaccendi Battuta.",
   "admin_restore_safe": "I dati di adesso non si perdono: diventano una copia anche loro. Quello che le persone hanno scritto dopo torna dai loro browser, quando riaprono Battuta.",
   "admin_restore_look": "Poi riguarda persone e inviti: chi era stato cancellato o sospeso dopo quella copia è di nuovo dentro.",
-
   "admin_log_title": "Chi ha fatto cosa",
   "admin_log_lead": "Tutto quello che succede in queste pagine, dal più recente.",
   "admin_log_list": "Azioni di {day}",
@@ -183,6 +176,7 @@
   "admin_log_backup_restored": "{actor} ha ripristinato una copia di sicurezza",
   "admin_log_setup": "{actor} ha creato questa installazione",
   "admin_log_join": "{actor} ha creato il suo account",
+  "admin_log_renamed": "{actor} ora si chiama {subject}",
   "admin_log_reset": "{actor} ha scelto una nuova password",
   "admin_log_leave": "{actor} ha cancellato il suo account"
 }

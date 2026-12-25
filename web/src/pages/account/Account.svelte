@@ -9,6 +9,7 @@
   import Browsers from "./Browsers.svelte";
   import Part from "./Part.svelte";
   import Passkeys from "./Passkeys.svelte";
+  import YourName from "./YourName.svelte";
   import YourPassword from "./YourPassword.svelte";
 
   const me = $derived(app.info?.me);
@@ -52,6 +53,7 @@
   <Part title={m.account_you({ name: me.name })} help={ROLES[me.role]()}>
     <TextButton label={m.account_out()} onpress={() => void out()} />
     <p role="alert">{leaving.said}</p>
+    <YourName name={me.name} />
   </Part>
   <YourPassword name={me.name} onchanged={() => (changes += 1)} />
   <Passkeys name={me.name} />

@@ -285,6 +285,14 @@ test("the account: the others are signed out, the password changes, and all of i
   await page.getByRole("button", { name: "Sign out all the others" }).click();
   await expect(browsers.getByRole("listitem")).toHaveCount(1);
 
+  await page.getByRole("button", { name: "Change your name" }).click();
+  await expect(page.getByLabel("The new name")).toBeFocused();
+  await page.keyboard.type("Ada Lovelace");
+  await page.getByLabel("Your password", { exact: true }).fill(PASSWORD);
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("From now on you sign in as Ada Lovelace.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Change your name" })).toBeFocused();
+
   await page.getByRole("button", { name: "Change the password" }).click();
   await expect(page.getByLabel("The one you have now")).toBeFocused();
   await page.keyboard.type(PASSWORD);
@@ -301,7 +309,7 @@ test("the account: the others are signed out, the password changes, and all of i
   await page.keyboard.press("Enter");
   await expect(title(page)).toHaveText("Pick up where you left off");
   const again = await installation.ask("/login", {
-    name: "Ada",
+    name: "Ada Lovelace",
     password: "five quick black cats",
   });
   expect(again.status).toBe(401);
