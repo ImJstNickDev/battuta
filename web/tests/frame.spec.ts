@@ -93,6 +93,41 @@ test("a part that does not arrive is asked for once more, then the page says so"
   expect(asked).toBe(2);
 });
 
+test("a page that was missing without a network comes when that is back", async ({
+  context,
+  page,
+}) => {
+  await answer(page);
+  await page.goto("/");
+  await expect(title(page)).toBeVisible();
+  await context.setOffline(true);
+  await page.getByRole("link", { name: "Shop" }).click();
+  await expect(page.getByText("This page isn’t downloaded")).toBeVisible();
+  await context.setOffline(false);
+  await expect(title(page)).toHaveText(/^You have/u);
+  await expect(page.getByRole("link", { name: "Shop" })).toHaveAttribute("aria-current", "page");
+});
+
+test("a part that was missing without a network comes when that is back", async ({
+  context,
+  page,
+}) => {
+  await answer(page);
+  await page.route("**/assets/alice-*.js", (route) => route.abort());
+  await page.goto("/branches");
+  await expect(title(page)).toBeVisible();
+  await page.evaluate(() => dispatchEvent(new Event("offline")));
+  await page.evaluate(() => {
+    history.pushState(null, "", "/book/en.alice");
+    dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await expect(page.getByText("This page isn’t downloaded")).toBeVisible();
+  await page.unroute("**/assets/alice-*.js");
+  await context.setOffline(true);
+  await context.setOffline(false);
+  await expect(title(page)).toHaveText("Alice’s Adventures in Wonderland");
+});
+
 test("before the first page is here there is nothing to press", async ({ page }) => {
   await answer(page);
   const held = Promise.withResolvers<void>();

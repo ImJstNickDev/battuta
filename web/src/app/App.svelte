@@ -124,6 +124,17 @@
     return () => (left = true);
   });
 
+  // What was missing only because there was no network comes by itself when that is back.
+  $effect(() => {
+    if (!app.ready || !app.online) return;
+    untrack(() => shown && "wrong" in shown && shown.wrong === "failed" && again());
+  });
+
+  function again(): void {
+    const path = target;
+    void open(path ?? "", () => path !== target);
+  }
+
   /** Pages have parts of their own, which can be gone too. */
   function onbroken(error: unknown): void {
     console.error(error);
@@ -135,7 +146,7 @@
     // With neither a server nor a worker, reading the page again would leave nothing on the screen.
     const kept = navigator.serviceWorker?.controller;
     if (app.online || kept) location.reload();
-    else void open(target ?? "", () => false);
+    else again();
   }
 
   async function open(path: string, left: () => boolean): Promise<void> {
