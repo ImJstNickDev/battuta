@@ -45,7 +45,7 @@ To build it yourself, clone this repository and run `docker compose -f compose.d
 
 ## Install it
 
-You need a small server with Docker, a domain, and a reverse proxy with HTTPS, such as Nginx Proxy Manager. Battuta is one container of less than 30 MB, with one volume for its data.
+You need a small server with Docker, a domain, and a reverse proxy with HTTPS, such as Nginx Proxy Manager. Battuta is one container, 10 MB to download, with one volume for its data.
 
 [The guide](docs/install.md) goes from an empty folder to the first invite. Then it explains backups, upgrades and how to change the address.
 

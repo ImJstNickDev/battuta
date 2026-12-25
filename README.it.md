@@ -45,7 +45,7 @@ Per costruirla da te, clona questa repository e lancia `docker compose -f compos
 
 ## Installarla
 
-Servono un piccolo server con Docker, un dominio e un reverse proxy con HTTPS, come Nginx Proxy Manager. Battuta è un solo container da meno di 30 MB, con un volume per i dati.
+Servono un piccolo server con Docker, un dominio e un reverse proxy con HTTPS, come Nginx Proxy Manager. Battuta è un solo container, 10 MB da scaricare, con un volume per i dati.
 
 [La guida](docs/install.md) (in inglese) va da una cartella vuota al primo invito. Poi spiega backup, aggiornamenti e cambio di indirizzo.
 
