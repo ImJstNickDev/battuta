@@ -70,6 +70,14 @@ export function renew(): void {
   stale = true;
 }
 
+/** Milliseconds after which whoever wanted to leave the app has changed their mind. */
+export const STAYS = 3000;
+let leaving = false;
+
+/** Firefox and Safari then give up at once what is on its way: a part that fails is not wrong, and
+ * reading the page again would hold back whoever is leaving. */
+export const isLeaving = (): boolean => leaving;
+
 /** The address, read again from the server: after an update the parts of the old app are gone, and it
  * brings the new ones. Once: the history remembers that it has been tried. */
 export function readAgain(): boolean {
@@ -114,6 +122,14 @@ export function follow(): () => void {
   const listening = new AbortController();
   const { signal } = listening;
   addEventListener("popstate", arrive, { signal });
+  addEventListener(
+    "beforeunload",
+    () => {
+      leaving = true;
+      setTimeout(() => (leaving = false), STAYS);
+    },
+    { signal },
+  );
   document.addEventListener(
     "click",
     (event) => {

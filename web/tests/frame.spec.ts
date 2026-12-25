@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { ADA, expect, lookAround, says, test, title } from "./app.ts";
 
 /** Somebody is signed in. */
@@ -122,6 +122,31 @@ test("whoever leaves while a page is on its way gets where they want", async ({ 
   await page.goto("/free");
   await expect(page).toHaveURL("/free");
   await expect(title(page)).toBeVisible();
+});
+
+test("whoever leaves while a part of a page is on its way gets where they want", async ({
+  page,
+}) => {
+  await answer(page);
+  await page.route("**/assets/alice-*.js", () => {});
+  const asked = page.waitForRequest("**/assets/alice-*.js");
+  await page.goto("/book/en.alice", { waitUntil: "commit" });
+  await asked;
+  await page.goto("/free", { waitUntil: "commit" });
+  await expect(page).toHaveURL("/free");
+  await expect(title(page)).toBeVisible();
+});
+
+test("whoever wanted to leave and stays gets the page all the same", async ({ page }) => {
+  await answer(page);
+  await page.goto("/");
+  const asked = Promise.withResolvers<Route>();
+  await page.route("**/assets/Shop-*.js", (route) => asked.resolve(route), { times: 1 });
+  await page.getByRole("link", { name: "Shop" }).click();
+  const route = await asked.promise;
+  await page.evaluate(() => dispatchEvent(new Event("beforeunload")));
+  await route.abort();
+  await expect(page.getByRole("link", { name: "Shop" })).toHaveAttribute("aria-current", "page");
 });
 
 test("in the smallest window everything is in sight without going sideways", async ({ page }) => {

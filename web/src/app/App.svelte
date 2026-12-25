@@ -17,7 +17,19 @@
   import { inFigures } from "./numbers";
   import Page from "./Page.svelte";
   import { theNews, watch } from "./network.svelte";
-  import { follow, go, here, hold, isComing, placeOf, readAgain, renew, startAt } from "./router.svelte";
+  import {
+    follow,
+    go,
+    here,
+    hold,
+    isComing,
+    isLeaving,
+    placeOf,
+    readAgain,
+    renew,
+    startAt,
+    STAYS,
+  } from "./router.svelte";
   import type { PageProps } from "./routes";
   import Wait from "./Wait.svelte";
   import { paint } from "./theme";
@@ -115,7 +127,8 @@
   /** Pages have parts of their own, which can be gone too. */
   function onbroken(error: unknown): void {
     console.error(error);
-    if (!app.online || !readAgain()) shown = { wrong: "failed" };
+    if (isLeaving()) setTimeout(onbroken, STAYS, error);
+    else if (!app.online || !readAgain()) shown = { wrong: "failed" };
   }
 
   function retry(): void {
@@ -130,11 +143,6 @@
     // Letters are measured and titles are read as soon as a page is here: they come with it.
     const dressed = wear(app.settings.typeface);
     let next: Shown = { wrong: "lost" };
-    // Firefox gives up the parts that are on their way as soon as somebody leaves the app: that is
-    // no failure, and reading the page again would hold them back.
-    let leaving = false;
-    const leave = () => (leaving = true);
-    addEventListener("beforeunload", leave);
     try {
       if (load) {
         const page = await load();
@@ -147,8 +155,11 @@
       next = { wrong: "failed" };
     }
     await dressed;
-    removeEventListener("beforeunload", leave);
-    if (left() || (leaving && "wrong" in next)) return;
+    if (left()) return;
+    if (isLeaving() && "wrong" in next) {
+      setTimeout(() => left() || void open(path, left), STAYS);
+      return;
+    }
     if ("wrong" in next && next.wrong === "failed" && app.online && readAgain()) return;
     const first = !shown;
     // Every page has its own, and nobody should read the one of the page before.
