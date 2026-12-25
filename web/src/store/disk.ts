@@ -8,6 +8,7 @@ export interface Tables {
   /** Many runs that the server has confirmed, as JSON: a browser reads one long text many times
    * faster than hundreds of rows. */
   packs: string;
+  /** The key logs of the runs, and the bodies of the texts: what is large, and seldom read. */
   keys: string;
   events: Event;
   exams: Exam;

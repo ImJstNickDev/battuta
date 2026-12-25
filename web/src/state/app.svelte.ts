@@ -9,7 +9,7 @@ import params from "../../../shared/params.json" with { type: "json" };
 import { ApiError, getInfo, rememberInfo } from "../api/client";
 import type { Info } from "../api/generated/Info";
 import { clockGrain } from "../engine/clock";
-import { pack } from "../engine/log";
+import { deflated, pack } from "../engine/log";
 import { scoreOf } from "../engine/replay";
 import { dayOf } from "../game/calendar";
 import { earnedOf, levelOf, walletOf } from "../game/points";
@@ -20,6 +20,15 @@ import type { Item, Level, RankState, Streak, Wallet } from "../game/types";
 import { keepIn, LANGUAGES, loadCourse, loadLayout } from "../learn/content";
 import { courseFor } from "../learn/keyboard";
 import { guessLayout } from "../learn/layouts";
+import {
+  type Kept,
+  LARGEST_TEXT,
+  LONGEST_NAME,
+  MOST_TEXTS,
+  type OwnText,
+  TextError,
+  textsIn,
+} from "../learn/own";
 import { branchPathOf, findStop, type Marks, marksOf, pathOf, usualOf } from "../learn/path";
 import type { Course, Layout, PathState, Unit } from "../learn/types";
 import {
@@ -58,7 +67,7 @@ export interface Typed {
   readonly at: number;
   /** Only when its place does not say it: a challenge from somebody who types another language. */
   readonly language?: string;
-  /** Only in the rain. */
+  /** Only in the games. */
   readonly words?: { readonly taken: number; readonly all: number };
 }
 
@@ -125,6 +134,9 @@ function speak(locale: string): Promise<void> {
   return new Promise(() => {});
 }
 
+/** Names can be as long as a page: a file says what it wants. */
+const short = (name: string): string => Array.from(name.trim()).slice(0, LONGEST_NAME).join("");
+
 /** The things of the shop that a person wears, by the names of their settings. */
 const LOOKS = [
   "ball",
@@ -169,6 +181,7 @@ export class App {
   readonly #wallet = $derived(
     walletOf(this.runs, this.events, winsOf(this.#level, this.#streak, this.#ranks)),
   );
+  readonly #texts = $derived(textsIn(this.events));
   readonly #language = $derived(this.settings.language);
   readonly #keyboard = $derived(this.settings.layout);
   readonly #rank = $derived(rankOf(this.exams, this.#language, this.#keyboard, this.today));
@@ -236,6 +249,11 @@ export class App {
   /** For the language and the keyboard chosen. */
   get rank(): RankState {
     return this.#rank;
+  }
+
+  /** The texts that the person brought, the latest first. */
+  get texts(): readonly Kept[] {
+    return this.#texts;
   }
 
   /** After another `locale` the page is read again: its texts are in the language that it had. */
@@ -337,6 +355,32 @@ export class App {
   /** Puts the beginning of the path of the chosen language at a unit. */
   startAt(unit: string): Promise<void> {
     return this.#record({ kind: "start", data: { language: this.settings.language, unit } });
+  }
+
+  /** Keeps a text and gives its id. It fails with a `TextError` when there is no room for it. */
+  async addText({ title, author, text }: OwnText): Promise<string> {
+    if (this.texts.length >= MOST_TEXTS) throw new TextError("full");
+    const body = await deflated(text);
+    // Four characters of Base64 are three bytes.
+    if ((body.length / 4) * 3 > LARGEST_TEXT) throw new TextError("large");
+    const id = newId();
+    const data = { id, title: short(title), author: short(author) };
+    await this.#record({ kind: "text", data }, id, body);
+    return id;
+  }
+
+  async renameText({ id, title, author }: Kept): Promise<void> {
+    await this.#record({ kind: "text", data: { id, title: short(title), author: short(author) } });
+  }
+
+  /** From every device, and from the server. The runs typed on it stay. */
+  dropText(id: string): Promise<void> {
+    return this.#record({ kind: "drop", data: { id } });
+  }
+
+  /** The whole text, or nothing when it is gone. */
+  textOf(id: string): Promise<string | undefined> {
+    return this.#kept.text(id);
   }
 
   /** Erases the key logs of the runs before a time, or everything that there is now. */
@@ -516,12 +560,17 @@ export class App {
     return course === this.course ? this.path : course && pathOf(course, this.runs, this.events);
   }
 
-  async #record(fact: Bare<Event>): Promise<void> {
+  /** `body`: that of a text, which only the store has. */
+  async #record(fact: Bare<Event>, id = newId(), body?: string): Promise<void> {
     const at = Date.now();
-    const event: Event = { id: newId(at), at, day: dayOf(at), ...fact };
+    const event: Event = { id, at, day: dayOf(at), ...fact };
     this.events = [...this.events, event];
     this.#changes++;
-    await this.#kept.addEvent(event);
+    await this.#kept.addEvent(
+      event.kind === "text" && body !== undefined
+        ? { ...event, data: { ...event.data, body } }
+        : event,
+    );
   }
 }
 

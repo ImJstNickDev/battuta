@@ -11,6 +11,10 @@ export const STANDINGS: readonly Standing[] = ranks.flatMap(({ speeds }, rank) =
   speeds.map((_, division) => ({ rank, division })),
 );
 
+/** Its index among them. */
+export const placeOf = ({ rank, division }: Standing): number =>
+  STANDINGS.findIndex((one) => one.rank === rank && one.division === division);
+
 /** Words a minute that a place asks for. */
 export const speedOf = ({ rank, division }: Standing): number => ranks[rank]?.speeds[division] ?? 0;
 

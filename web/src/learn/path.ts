@@ -195,9 +195,15 @@ export function usualOf(runs: readonly Run[], language: string): number {
   return pace.middle;
 }
 
-/** In the rain it is the words that set the pace, and a few letters say little. */
-const saysSpeed = ({ language, score }: Run, wanted: string): boolean =>
-  language === wanted && !score.words && score.typed >= params.speed.shortest;
+/**
+ * In the rain it is the words that set the pace, and a few letters say little. The very first line
+ * was typed in the way of before: it says nothing about ten fingers that start from the F and the J.
+ */
+const saysSpeed = ({ language, place, score }: Run, wanted: string): boolean =>
+  language === wanted &&
+  place !== `start:${language}` &&
+  !score.words &&
+  score.typed >= params.speed.shortest;
 
 /** The middle one of the latest speeds. Every run asks for it, and there can be thousands. */
 class Pace {

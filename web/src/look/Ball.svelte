@@ -39,7 +39,7 @@
   style:transform="translate({x}px, {y}px)"
   style:--beat="{60 / Math.max(1, tempo)}s"
   aria-hidden="true"
-  ><i><Disc {look} /></i>{#if points > 0}<b>+{points}<small>{unit}</small></b>{/if}</span
+  ><i><Disc {look} /></i>{#if points > 0}<b style:--letters={String(points).length + 1}>+{points}<small>{unit}</small></b>{/if}</span
 >
 
 <style>
@@ -105,7 +105,8 @@
     width: calc(1.78 * var(--size));
     height: calc(1.78 * var(--size));
     padding: 0;
-    font-size: calc(0.6 * var(--size));
+    /* From 1000 on they would touch the edge. */
+    font-size: calc(min(0.6, 2.4 / var(--letters)) * var(--size));
   }
 
   .plain b::before {

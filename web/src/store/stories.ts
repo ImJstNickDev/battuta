@@ -81,10 +81,16 @@ interface Shelf {
 
 const erases = ({ kind }: EventRecord) => kind === "erase" || kind === "reset";
 const before = ({ data }: EventRecord): number => Object(data).before;
+const textOfEvent = ({ data }: EventRecord): string => Object(data).id;
 
 function withoutKeys(run: RunRecord): RunRecord {
   const { keys: _, ...rest } = run;
   return rest;
+}
+
+function withoutBody(event: EventRecord): EventRecord {
+  const { body: _, ...data } = Object(event.data);
+  return { ...event, data };
 }
 
 export class Server {
@@ -115,6 +121,18 @@ export class Server {
     for (const { row } of shelf.runs) if (row.at < keys) delete row.keys;
   }
 
+  /** Texts that are gone, with their names. */
+  #drop(): void {
+    const { shelf } = this;
+    const drops = shelf.events.filter(({ row }) => row.kind === "drop");
+    const dropped = new Set(drops.map(({ row }) => textOfEvent(row)));
+    const gone = shelf.events.filter(
+      ({ row }) => row.kind === "text" && dropped.has(textOfEvent(row)),
+    );
+    shelf.left.push(...gone.map(({ place }) => place));
+    shelf.events = shelf.events.filter((one) => !gone.includes(one));
+  }
+
   #store(request: SyncRequest): string[] {
     const { shelf } = this;
     const latest = this.now + DAY;
@@ -126,6 +144,7 @@ export class Server {
         shelf.events.push({ place: this.#place(), row });
       }
     }
+    this.#drop();
     for (const row of request.settings) {
       const known = shelf.settings.find((one) => one.row.key === row.key);
       const lost = known !== undefined && row.at <= known.row.at;
@@ -325,6 +344,8 @@ export async function tellStory({ seed, steps }: Options): Promise<void> {
 
   /** What was surely on a disk, by id. */
   const kept = new Map<string, { fact: Run | Event; device: Device }>();
+  /** Texts of one's own that somebody has dropped. */
+  const dropped = new Set<string>();
   /** Every `before` that somebody asked for, obeyed or not. */
   const asked = { reset: 0, erase: 0 };
   /** Not in every story: an erasure hides whatever was lost before it. */
@@ -405,6 +426,22 @@ export async function tellStory({ seed, steps }: Options): Promise<void> {
       );
     } else if (dice < 0.75) {
       void ledger.set(chance.of(["ball", "theme", "size"]), id);
+    } else if (dice < 0.8) {
+      const data = { id, title: id, author: "", body: `body of ${id}` };
+      void keep(ledger.addEvent({ ...fact, kind: "text", data }));
+    } else if (dice < 0.86) {
+      // A person sees a text before they change it.
+      const { events } = await contentsOf(device.disk);
+      const texts = [...events.keys()].filter((known) => events.get(known)?.kind === "text");
+      if (texts.length === 0) return;
+      const text = textOfEvent(events.get(chance.of(texts)) ?? wrong("no text"));
+      if (chance.is(0.5)) {
+        const data = { id: text, title: id, author: "" };
+        void keep(ledger.addEvent({ ...fact, kind: "text", data }));
+      } else {
+        dropped.add(text);
+        void keep(ledger.addEvent({ ...fact, kind: "drop", data: { id: text } }));
+      }
     } else if (dice < 0.9 || !erasing) {
       void keep(ledger.addEvent({ ...fact, kind: "buy", data: { item: id, price: 1 } }));
     } else {
@@ -466,7 +503,7 @@ export async function tellStory({ seed, steps }: Options): Promise<void> {
   const { shelf } = server;
   const facts = {
     runs: textOf(shelf.runs.map(({ row }) => withoutKeys(row))),
-    events: textOf(shelf.events.map(({ row }) => row)),
+    events: textOf(shelf.events.map(({ row }) => withoutBody(row))),
     exams: textOf(shelf.exams.map(({ row }) => ({ id: row.id }))),
     settings: textOf(shelf.settings.map(({ row }) => row)),
   };
@@ -483,7 +520,11 @@ export async function tellStory({ seed, steps }: Options): Promise<void> {
     if (outbox.length > 0) wrong(`${who} never sent ${outbox.join(", ")}`);
     if (textOf(exams.map((id) => ({ id }))) !== facts.exams) wrong(`${who} has other exams`);
     if (refused.length > 0) wrong(`${who} was refused ${refused.join(", ")}`);
+    for (const { row } of shelf.events) {
+      if (Object(row.data).body !== undefined && !keys.has(row.id)) wrong(`${who} lost ${row.id}`);
+    }
     for (const id of keys) {
+      if (events.has(id)) continue;
       const run = runs.get(id);
       if (!run || run.at < keyLimit) wrong(`${who} still has the key log of ${id}`);
     }
@@ -494,6 +535,7 @@ export async function tellStory({ seed, steps }: Options): Promise<void> {
   );
   for (const [id, { fact, device }] of kept) {
     if (fact.at < asked.reset) continue;
+    if ("kind" in fact && fact.kind === "text" && dropped.has(fact.data.id)) continue;
     if (!stored.has(id)) wrong(`${id} is lost`);
     if (!("place" in fact) || fact.at < asked.erase) continue;
     if (!(await contentsOf(device.disk)).keys.has(id)) wrong(`the key log of ${id} is lost`);

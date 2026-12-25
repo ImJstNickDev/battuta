@@ -84,6 +84,17 @@ it("keeps what it cannot send, and sends it when the network is back", async () 
   await vi.waitFor(() => expect(last()).toMatchObject({ online: true, waiting: 0 }));
 });
 
+it("does not say that the server is there after the network has gone", async () => {
+  const { store, told, last } = await open();
+  await vi.waitFor(() => expect(last()).toMatchObject({ online: true }));
+  network = false;
+  page.dispatchEvent(new Event("offline"));
+  told.length = 0;
+  await store.addRun(run("late"));
+  await vi.waitFor(() => expect(last()).toMatchObject({ waiting: 1 }));
+  expect(told.filter(({ status }) => status.online)).toEqual([]);
+});
+
 it("says goodbye with what fits, and leaves the rest for the next visit", async () => {
   network = false;
   const { store } = await open();

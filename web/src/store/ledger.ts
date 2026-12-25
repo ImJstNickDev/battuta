@@ -5,6 +5,7 @@
  * browser, so that the tests can break all three. docs/architecture.md has the rules, "Sync".
  */
 import { ApiError } from "../api/client";
+import type { EventRecord } from "../api/generated/EventRecord";
 import type { SettingRecord } from "../api/generated/SettingRecord";
 import type { SyncReply } from "../api/generated/SyncReply";
 import type { SyncRequest } from "../api/generated/SyncRequest";
@@ -61,6 +62,26 @@ function dropFact(page: Page, table: "runs" | "events" | "exams", id: string): v
   page.drop("outbox", id);
   page.drop("refused", id);
 }
+
+/** An event as it stays among the others, and the body of a text: that has a place of its own. */
+function split(event: Event): { bare: Event; body?: string | undefined } {
+  if (event.kind !== "text") return { bare: event };
+  const { body, ...data } = event.data;
+  return { bare: { ...event, data }, body };
+}
+
+function putEvent(page: Page, event: Event): void {
+  const { bare, body } = split(event);
+  page.put("events", event.id, bare);
+  if (body !== undefined) page.put("keys", event.id, body);
+}
+
+const droppedIn = (events: Iterable<Event>): ReadonlySet<string> =>
+  new Set([...events].flatMap(({ kind, data }) => (kind === "drop" ? [data.id] : [])));
+
+/** It brought one of these texts, or gave it a name. */
+const isAbout = ({ kind, data }: Event, texts: ReadonlySet<string>): boolean =>
+  kind === "text" && texts.has(data.id);
 
 /** What the pages give may be a proxy of Svelte, which no database takes, or change later. */
 function plain<Value>(value: Value): Value {
@@ -172,8 +193,9 @@ export class Ledger {
     });
   }
 
-  keysOf(run: string): Promise<string | undefined> {
-    return this.#disk.look((page) => page.get("keys", run));
+  /** The key log of a run, or the body of a text. */
+  keysOf(id: string): Promise<string | undefined> {
+    return this.#disk.look((page) => page.get("keys", id));
   }
 
   /** Ids and names of what the server has not given back yet. */
@@ -200,8 +222,17 @@ export class Ledger {
       const known = await page.all("events");
       const twin = known.find(({ id }) => id === event.id);
       if (twin) return twin;
-      const fact = afterReset(plain(event), limitsOf(known));
-      page.put("events", fact.id, fact);
+      let fact = afterReset(plain(event), limitsOf(known));
+      if (fact.kind === "text" || fact.kind === "drop") {
+        const text = new Set([fact.data.id]);
+        const others = known.filter((one) => isAbout(one, text));
+        if (fact.kind === "drop") for (const { id } of others) dropFact(page, "events", id);
+        // Whoever changes a text has seen it, whatever the clock says. And a reset between the two
+        // must not take the drop alone.
+        const latest = Math.max(fact.at, ...others.map(({ at }) => at + 1));
+        if (latest > fact.at) fact = { ...fact, at: latest, day: dayOf(latest) };
+      }
+      putEvent(page, fact);
       page.put("outbox", fact.id, 1);
       if (erases(fact)) await sweep(page, limitsOf([...known, fact]));
       return fact;
@@ -328,9 +359,13 @@ export class Ledger {
         (waiting.has(id) || (this.#first && apart.has(id))) && sent.get(id) !== at;
       // An erasure goes first: until the server knows it, it would count runs that are gone here.
       for (const event of [...events.filter(erases), ...events.filter((one) => !erases(one))]) {
-        if (isDue(event.id) && !take(request.events, event, event.id, 0)) {
-          return { request, carried, more: true };
+        if (!isDue(event.id)) continue;
+        let whole: EventRecord = event;
+        if (event.kind === "text") {
+          const body = await page.get("keys", event.id);
+          if (body !== undefined) whole = { ...event, data: { ...event.data, body } };
         }
+        if (!take(request.events, whole, event.id, 0)) return { request, carried, more: true };
       }
       for (const setting of settings) {
         const { key, at } = setting;
@@ -395,12 +430,14 @@ export class Ledger {
       const told = reply.events as Event[];
       for (const event of told) events.set(event.id, event);
       const limits = limitsOf(events.values());
+      const dropped = droppedIn(events.values());
       for (const event of told) {
         news ||= !waiting.has(event.id);
         page.drop("outbox", event.id);
         page.drop("refused", event.id);
-        if (!isGone(event, limits)) page.put("events", event.id, event);
+        if (!isGone(event, limits) && !isAbout(event, dropped)) putEvent(page, event);
       }
+      for (const event of known) if (isAbout(event, dropped)) dropFact(page, "events", event.id);
 
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion
       for (const run of reply.runs as Run[]) {
@@ -512,6 +549,8 @@ export async function handOver(
       if (erases(event) || isGone(event, limits)) continue;
       if (events.some(({ id }) => id === event.id)) continue;
       page.put("events", event.id, event);
+      const body = left.keys.get(event.id);
+      if (body !== undefined) page.put("keys", event.id, body);
       page.put("outbox", event.id, 1);
     }
     for (const { key, value } of left.settings) {

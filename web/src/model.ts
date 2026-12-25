@@ -29,7 +29,10 @@ export interface Score {
   readonly kept: number;
   /** Milliseconds from the first press to the last. A pause counts five seconds at most. */
   readonly time: number;
-  /** Only in the rain: the words that did not touch the ground. */
+  /**
+   * Only in the games: the words of the rain that did not touch the ground, those of the echo that
+   * were remembered, the letters of the beat that were on time.
+   */
   readonly words?: { readonly taken: number; readonly all: number };
 }
 
@@ -70,6 +73,21 @@ export type Event = {
   | { readonly kind: "buy"; readonly data: { readonly item: string; readonly price: number } }
   /** Where the first test, or the person, put the beginning of a path. */
   | { readonly kind: "start"; readonly data: { readonly language: string; readonly unit: string } }
+  /**
+   * A text of one's own. `body` is packed like a key log, and only the store has it. The same `id`
+   * again, without a body, is a new name.
+   */
+  | {
+      readonly kind: "text";
+      readonly data: {
+        readonly id: string;
+        readonly title: string;
+        readonly author: string;
+        readonly body?: string;
+      };
+    }
+  /** That text is gone, from every device. */
+  | { readonly kind: "drop"; readonly data: { readonly id: string } }
   /** Key logs older than `before` are gone. */
   | { readonly kind: "erase"; readonly data: { readonly before: number } }
   /** Everything older than `before` is gone. */
@@ -124,6 +142,8 @@ export interface Settings {
   typeface: string;
   title: string;
   plate: string;
+  /** What was won and the shop has already shown. */
+  shown: readonly string[];
   /** Takes part in the leaderboards. */
   boards: boolean;
   /** Can be challenged by name. */
@@ -160,6 +180,7 @@ export const DEFAULTS: Settings = {
   typeface: "plain",
   title: "",
   plate: "plain",
+  shown: [],
   boards: false,
   duels: true,
   branch: {},

@@ -175,6 +175,9 @@ export function canType(layout: Layout, text: string): boolean {
   return Array.from(text).every((character) => chordsFor(layout, character).length > 0);
 }
 
+const MAC = /mac|iphone|ipad/iu;
+const WINDOWS = /win/iu;
+
 /**
  * The keyboard that a browser seems to have. `keys` is what it says about each key without
  * modifiers, where it says it: the right language, but maybe not the keyboard in use.
@@ -184,8 +187,8 @@ export function layoutLike(
   languages: readonly string[],
   keys?: { get(code: string): string | undefined },
 ): string {
-  const mac = /mac|iphone|ipad/iu.test(platform);
-  const windows = /win/iu.test(platform);
+  const mac = MAC.test(platform);
+  const windows = WINDOWS.test(platform);
   const italian = mac ? "it-mac" : windows ? "it-windows" : "it-linux";
   // The other British keyboards differ only in what AltGr gives.
   const british = mac ? "uk-mac" : "uk-windows";
@@ -207,11 +210,20 @@ export function layoutLike(
   return american;
 }
 
+const platformOf = ({ userAgentData, platform }: Hints) => userAgentData?.platform || platform;
+
 /** The keyboard of this browser, if it says it, or a guess from its language and system. */
 export async function guessLayout(): Promise<string> {
-  const { keyboard, userAgentData, platform, languages }: Hints = navigator;
-  const keys = await keyboard?.getLayoutMap?.().catch(() => undefined);
-  return layoutLike(userAgentData?.platform || platform, languages, keys);
+  const hints: Hints = navigator;
+  const keys = await hints.keyboard?.getLayoutMap?.().catch(() => undefined);
+  return layoutLike(platformOf(hints), hints.languages, keys);
+}
+
+/** The system of this browser. */
+export function systemOf(): "windows" | "linux" | "mac" {
+  const platform = platformOf(navigator);
+  if (MAC.test(platform)) return "mac";
+  return WINDOWS.test(platform) ? "windows" : "linux";
 }
 
 /** What only some browsers have. */

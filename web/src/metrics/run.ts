@@ -184,21 +184,13 @@ export function numbersOf(
   const clean: { cell: number; kind: Kind; ms: number; alone: boolean }[] = [];
   let [troubled, trouble, lettersInTrouble] = [0, 0, 0];
   const struck = new Set<number>();
-  /** The press that met each letter first. */
-  const firstPress = new Map<number, number>();
-  /** The same for wrong ones: a letter erased by the way can be right first, and wrong later. */
-  const firstWrong = new Map<number, number>();
   /** When every press came, without the part of each pause that is too long to count. */
   const times: number[] = [];
   let now = 0;
   presses.forEach(({ cell, did, stroke }, index) => {
     const before = presses[index - 1];
     const fresh = did !== "erased" && cell >= 0 && !struck.has(cell);
-    if (fresh) {
-      struck.add(cell);
-      firstPress.set(cell, index);
-    }
-    if ((did === "wrong" || did === "held") && !firstWrong.has(cell)) firstWrong.set(cell, index);
+    if (fresh) struck.add(cell);
     const pause = stroke.at - (before ?? { stroke }).stroke.at;
     const ms = Math.min(Math.max(pause, 0), params.typing.longestPause);
     times.push((now += ms));
@@ -246,38 +238,21 @@ export function numbersOf(
   const wrong = new Map<string, WrongRow>();
   const noticed: [number, number, number] = [0, 0, 0];
   let looked = 0;
-  const met = [...struck].toSorted((a, b) => a - b);
-  /** Two letters were swapped, and the ball stopped at both: this press is the same mistake. */
-  let echo = -1;
   slipped.forEach((slip, cell) => {
-    if (!slip && !struck.has(cell)) return;
-    addLetter(letters, cells[cell] ?? "", 1, slip ? 1 : 0, 0, 0);
-    if (!slip) return;
-    const index = firstWrong.get(cell) ?? firstPress.get(cell);
-    // Never struck, or struck after a later one: the fingers went over it.
-    const later = met.find((other) => other > cell);
-    const after = later === undefined ? undefined : firstPress.get(later);
-    const jumped = index === undefined || (after !== undefined && after < index);
-    const from = jumped ? after : index;
-    if (from === undefined || from === echo) return;
-    const kind = jumped ? "skipped" : mistakeOf(presses, cells, cell, from, flow);
+    if (slip || struck.has(cell)) addLetter(letters, cells[cell] ?? "", 1, slip ? 1 : 0, 0, 0);
+  });
+  for (const { cell, kind, from, key } of slipsOf(presses, cells, slipped, flow)) {
     mistakes[kind] += 1;
-    if (kind === "swapped" && !flow) {
-      echo = from + 2;
-      // A doubled letter hides it until the next one.
-      for (let next = cell + 1; cells[next] === cells[next + 1]; next++) echo += 1;
-    }
-    const key = presses[from]?.stroke.key ?? "";
     if (kind === "key") addWrong(wrong, cells[cell] ?? "", key, 1);
     // More than one letter goes wrong before somebody looks up: they notice once.
-    if (from < looked) return;
+    if (from < looked) continue;
     const reaction = reactionTo(presses, cell, from, flow);
-    if (reaction === undefined) return;
+    if (reaction === undefined) continue;
     looked = reaction;
     noticed[0] += 1;
     noticed[1] += reaction - from - 1;
     noticed[2] += (times[reaction] ?? 0) - (times[from] ?? 0);
-  });
+  }
 
   const { id, at, day, layout, score } = run;
   return {
@@ -315,6 +290,51 @@ export function numbersOf(
 }
 
 type Presses = ReturnType<typeof replay>["presses"];
+
+/** One mistake: where, which, and the press that made it. */
+export interface Slip {
+  readonly cell: number;
+  readonly kind: Mistake;
+  readonly from: number;
+  readonly key: string;
+}
+
+/** The mistakes of a run, one by one, in the order of the text. */
+export function slipsOf(
+  presses: Presses,
+  cells: readonly string[],
+  slipped: readonly boolean[],
+  flow: boolean,
+): Slip[] {
+  /** The press that met each letter first. */
+  const firstPress = new Map<number, number>();
+  /** The same for wrong ones: a letter erased by the way can be right first, and wrong later. */
+  const firstWrong = new Map<number, number>();
+  presses.forEach(({ cell, did }, index) => {
+    if (did !== "erased" && cell >= 0 && !firstPress.has(cell)) firstPress.set(cell, index);
+    if ((did === "wrong" || did === "held") && !firstWrong.has(cell)) firstWrong.set(cell, index);
+  });
+  const met = [...firstPress.keys()].toSorted((a, b) => a - b);
+  /** Two letters were swapped, and the ball stopped at both: this press is the same mistake. */
+  let echo = -1;
+  return slipped.flatMap((slip, cell) => {
+    if (!slip) return [];
+    const index = firstWrong.get(cell) ?? firstPress.get(cell);
+    // Never struck, or struck after a later one: the fingers went over it.
+    const later = met.find((other) => other > cell);
+    const after = later === undefined ? undefined : firstPress.get(later);
+    const jumped = index === undefined || (after !== undefined && after < index);
+    const from = jumped ? after : index;
+    if (from === undefined || from === echo) return [];
+    const kind = jumped ? "skipped" : mistakeOf(presses, cells, cell, from, flow);
+    if (kind === "swapped" && !flow) {
+      echo = from + 2;
+      // A doubled letter hides it until the next one.
+      for (let next = cell + 1; cells[next] === cells[next + 1]; next++) echo += 1;
+    }
+    return [{ cell, kind, from, key: presses[from]?.stroke.key ?? "" }];
+  });
+}
 
 /** What went wrong at a letter that was struck, from the keys around its first strike. */
 function mistakeOf(

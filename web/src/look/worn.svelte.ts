@@ -24,3 +24,7 @@ export const looksOf = (settings: Settings): Looks => ({
 
 /** Ids of the shop, such as `ball.lemon`, or `plain` for what everybody has. */
 export const worn: Looks = $state(looksOf(DEFAULTS));
+
+/** What somebody tries on, over what they wear. The settings know nothing of it: only the shop
+ * fills it, and empties it when it closes. */
+export const tried: Partial<Looks> = $state({});

@@ -88,7 +88,10 @@ export function mistakesOf(numbers: readonly Numbers[], hand: Hand): Mistakes {
 }
 
 /** Two keys that touch: in the row above, a key stands between its own column and the next. */
-function touching([a, ...more]: readonly Reach[], [b, ...others]: readonly Reach[]): boolean {
+export function touching(
+  [a, ...more]: readonly Reach[],
+  [b, ...others]: readonly Reach[],
+): boolean {
   if (!a || !b || more.length > 0 || others.length > 0) return false;
   const [up, across] = [a.row - b.row, b.lane - a.lane];
   if (up === 0) return Math.abs(across) === 1;

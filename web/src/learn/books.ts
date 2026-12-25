@@ -18,7 +18,7 @@ export interface Chapter {
 }
 
 export interface Book {
-  /** Such as `it/pinocchio`. */
+  /** Such as `it/pinocchio`, or the place of a text of one's own, `text:<id>`. */
   readonly id: string;
   readonly title: string;
   readonly author: string;
@@ -33,12 +33,15 @@ export interface Bookmark {
 
 const START: Bookmark = { paragraph: 0, character: 0 };
 
+const placeOf = (book: string) =>
+  book.startsWith("text:") ? book : `book:${book.replace("/", ".")}`;
+
 /**
  * Where the last page of this book ended. The character can lie beyond the end of its paragraph,
  * because a page goes over several: everything here that takes a bookmark finds its place.
  */
 export function bookmarkOf(book: string, runs: readonly Run[]): Bookmark {
-  const place = `book:${book.replace("/", ".")}.`;
+  const place = `${placeOf(book)}.`;
   let last: Run | undefined;
   for (const run of runs)
     if (run.place.startsWith(place) && (!last || run.at >= last.at)) last = run;

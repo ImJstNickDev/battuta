@@ -3,10 +3,11 @@
  * recipes of the texts.
  */
 import params from "../../../shared/params.json" with { type: "json" };
-import type { Bookmark } from "../learn/books";
+import type { Book, Bookmark } from "../learn/books";
 import { hasPart, LANGUAGES, loadLayout } from "../learn/content";
 import { AGAIN, GAMES, testAt, tempoOf } from "../learn/free";
 import { pairsMissed } from "../learn/missed";
+import { ownPlace } from "../learn/own";
 import { branchPathOf, findStop, pathOf, usualOf } from "../learn/path";
 import { Seen } from "../learn/seen";
 import { textFor, textForRepair, textForTest, textForWeek, type TextRequest } from "../learn/texts";
@@ -79,6 +80,7 @@ const MAKERS: Readonly<Record<string, Maker>> = {
     return { text: await textForRepair(request), minutes: params.streak.repairMinutes, unit };
   },
   book,
+  text: ownText,
   test,
   game,
   async pairs(place, language) {
@@ -220,21 +222,44 @@ async function book(place: string): Promise<Made | undefined> {
   const id = `${folder}/${name}`;
   if (!hasPart(`books/${id}`)) return undefined;
   // Nobody meets a book before the end of the path.
-  const { bookmarkOf, loadBook, pageOf } = await import("../learn/books");
-  const mark: Bookmark =
-    paragraph === undefined
-      ? bookmarkOf(id, app.runs)
-      : { paragraph: Number(paragraph), character: Number(character) };
-  const [opened, layout] = await Promise.all([loadBook(id, mark), loadLayout(app.settings.layout)]);
-  const { from, next, odd, ...text } = pageOf(
-    opened,
-    mark,
-    usualOf(app.runs, folder) * PAGE,
-    layout,
-  );
+  const { bookmarkOf, loadBook } = await import("../learn/books");
+  const mark = pointOf(paragraph, character) ?? bookmarkOf(id, app.runs);
+  return pageAt(`book:${folder}.${name}`, await loadBook(id, mark), mark, folder);
+}
+
+/** `text:<id>.3.120`, or `text:<id>` for the page where the person is. */
+async function ownText(place: string, language: string): Promise<Made | undefined> {
+  const [, id = "", paragraph, character] = partsOf(place);
+  const kept = app.texts.find((one) => one.id === id);
+  if (!kept) return undefined;
+  const text = await app.textOf(id);
+  if (text === undefined) return undefined;
+  const { bookmarkOf, progressOf, readBook } = await import("../learn/books");
+  const own = readBook(ownPlace(id), kept.author, text, kept.title);
+  const mark = pointOf(paragraph, character) ?? bookmarkOf(own.id, app.runs);
+  // Whoever comes back after the last page begins again.
+  const over = progressOf(own, mark).share === 1;
+  return pageAt(own.id, own, over ? { paragraph: 0, character: 0 } : mark, language);
+}
+
+const pointOf = (paragraph?: string, character?: string): Bookmark | undefined =>
+  paragraph === undefined
+    ? undefined
+    : { paragraph: Number(paragraph), character: Number(character) };
+
+async function pageAt(
+  place: string,
+  opened: Book,
+  mark: Bookmark,
+  language: string,
+): Promise<Made> {
+  const { pageOf } = await import("../learn/books");
+  const layout = await loadLayout(app.settings.layout);
+  const letters = usualOf(app.runs, language) * PAGE;
+  const { from, next, odd, ...text } = pageOf(opened, mark, letters, layout);
   const count = opened.chapters.reduce((sum, chapter) => sum + chapter.count, 0);
   return {
-    place: `book:${folder}.${name}.${from.paragraph}.${from.character}`,
+    place: `${place}.${from.paragraph}.${from.character}`,
     text,
     minutes: PAGE,
     page: { odd, last: next.paragraph >= count },

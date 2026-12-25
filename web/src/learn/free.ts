@@ -86,12 +86,14 @@ export function usualIn(run: Run, runs: readonly Run[]): Usual {
 export const tempoOf = (level: number): number => 8 + 2 * level;
 
 /** Out of 100: the words that did not touch the ground, or the letters right. */
-const PASSED = 90;
+export const PASSED = 90;
 
 export const passed = ({ score }: Run): boolean =>
   score.words ? 100 * score.words.taken >= PASSED * score.words.all : accuracyOf(score) >= PASSED;
 
-const levelIn = ({ place }: Run) => Number(partsOf(place)[2]) || 1;
+export const gamePlace = (game: Game, level: number): string => `game:${game}.${level}`;
+
+export const levelIn = ({ place }: Run): number => Number(partsOf(place)[2]) || 1;
 
 /**
  * The level to play now. The first one is a little slower than somebody types as a rule. Until a

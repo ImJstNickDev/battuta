@@ -26,6 +26,8 @@ export interface Stage {
 const NEED = 240;
 /** How much of the last step has to be in the window, in design pixels: at its foot, at its top. */
 const [TAIL, HEAD] = [100, 190];
+/** No step but the wide one is larger than this, in design pixels. */
+const WIDEST = 150;
 
 const GAP = 6;
 /** Heights are shares of the stage. */
@@ -34,7 +36,7 @@ const [LOW, HIGH, FALL] = [0.42, 0.857, 0.082];
 /**
  * Steps that go up. The ones behind are lower, the last one is always as high and leaves the
  * window. `here` is the wide one, which holds the button, or -1 before the first. `aside` is out of
- * the way, and lower than its place: the ball jumps over it.
+ * the way, and lower than its place: the ball jumps over it. `widest` is how wide the others can be.
  */
 export function stairs(
   count: number,
@@ -43,6 +45,7 @@ export function stairs(
   need = NEED,
   tail = TAIL,
   aside = -1,
+  widest = WIDEST,
 ): Step[] {
   const { width, margin, d } = stage;
   // A tall window has air above the steps, not steps as tall as a building.
@@ -67,7 +70,7 @@ export function stairs(
   );
   const others = here < 0 ? last : last - 1;
   const room = width - start - (here < 0 ? 0 : wide + GAP) - tail * d;
-  const narrow = Math.min(Math.max(96, room / others - GAP), 150 * d);
+  const narrow = Math.min(Math.max(96, room / others - GAP), widest * d);
   let x = start;
   return Array.from({ length: count }, (_, index) => {
     const step = {

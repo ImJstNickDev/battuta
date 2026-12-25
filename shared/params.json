@@ -20,6 +20,12 @@
     "easier": 2,
     "minutes": 3
   },
+  "start": {
+    "speed": 20,
+    "sense": 70,
+    "kept": 0.7,
+    "accuracy": 90
+  },
   "points": {
     "minutesADay": 60
   },

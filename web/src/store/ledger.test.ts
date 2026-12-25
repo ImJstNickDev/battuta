@@ -83,6 +83,39 @@ describe("Ledger", () => {
     expect(server.shelf.settings.map(({ row }) => row.value)).toEqual(["light"]);
   });
 
+  it("carries the body of a text apart from its event, until it is dropped", async () => {
+    const { ledger, post, server, disk } = setUp();
+    const other = setUp();
+    const text: Event = {
+      ...fact,
+      id: "text",
+      kind: "text",
+      data: { id: "text", title: "Diario", author: "", body: "packed" },
+    };
+    await ledger.addEvent(text);
+    await ledger.sync(post);
+    await other.ledger.sync(post);
+    for (const one of [ledger, other.ledger]) {
+      expect((await one.read()).events).toEqual([
+        { ...text, data: { id: "text", title: "Diario", author: "" } },
+      ]);
+      expect(await one.keysOf("text")).toBe("packed");
+    }
+
+    // The clock of whoever drops it is behind.
+    const drop: Event = { ...fact, id: "drop", at: at - DAY, kind: "drop", data: { id: "text" } };
+    const dropped = { ...drop, at: at + 1 };
+    expect(await other.ledger.addEvent(drop)).toEqual(dropped);
+    await other.ledger.sync(post);
+    expect(await ledger.sync(post)).toBe(true);
+    for (const one of [ledger, other.ledger]) {
+      expect((await one.read()).events).toEqual([dropped]);
+      expect(await one.keysOf("text")).toBeUndefined();
+    }
+    expect(server.shelf.events.map(({ row }) => row)).toEqual([dropped]);
+    expect(await disk.look((page) => page.ids("outbox"))).toEqual([]);
+  });
+
   it("dates a new run after the last reset, even when the clock is behind", async () => {
     const { ledger, post, server } = setUp();
     await ledger.addEvent({ ...fact, id: "reset", kind: "reset", data: { before: at } });
@@ -192,6 +225,16 @@ describe("what a guest did", () => {
     expect((await ledger.read()).runs).toHaveLength(7);
     expect(server.shelf.runs).toHaveLength(7);
     expect((await new Ledger(guest, GUEST, Date.now).read()).runs).toEqual([]);
+  });
+
+  it("takes the texts along with their bodies", async () => {
+    const { ledger, disk } = setUp();
+    const guest = await guestWith();
+    const data = { id: "text", title: "Diario", author: "", body: "packed" };
+    await new Ledger(guest, GUEST, Date.now).addEvent({ ...fact, id: "text", kind: "text", data });
+    await handOver(guest, USER, () => Promise.resolve(disk));
+    expect(await ledger.keysOf("text")).toBe("packed");
+    expect(await guest.look((page) => page.ids("keys"))).toEqual([]);
   });
 
   it("does not change what the account had chosen, nor erase its key logs", async () => {

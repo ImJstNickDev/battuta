@@ -440,3 +440,50 @@ describe("the rest", () => {
     await vi.waitFor(() => expect(asked).toBe(2));
   });
 });
+
+const own = (title: string) => ({ title, author: "", text: "# Uno\nPerché no?\nGià." });
+
+/** Too random to be compressed. */
+const chance = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(49_152))));
+
+describe("texts of one's own", () => {
+  it("reach another browser, with their names, until they are dropped", async () => {
+    me = PERSON;
+    const app = await open();
+    const id = await app.addText({ ...own("Diario"), author: `${"a".repeat(130)} ` });
+    expect(app.texts).toEqual([{ id, title: "Diario", author: "a".repeat(120) }]);
+    // The pages keep all the events in memory: the text is not among them.
+    expect(JSON.stringify(app.events)).not.toContain("body");
+    await app.renameText({ id, title: "Lettere", author: "" });
+    await app.sync();
+
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    const other = await open();
+    await other.sync();
+    expect(other.texts).toEqual([{ id, title: "Lettere", author: "" }]);
+    expect(await other.textOf(id)).toBe(own("").text);
+    await other.dropText(id);
+    expect(other.texts).toEqual([]);
+    expect(await other.textOf(id)).toBeUndefined();
+    await other.sync();
+    await app.sync();
+    expect(app.texts).toEqual([]);
+  });
+
+  it("have a limit", async () => {
+    const app = await open();
+    for (let number = 0; number < 20; number++) {
+      vi.setSystemTime(NOON + number);
+      await app.addText(own(`${number}`));
+    }
+    vi.setSystemTime(NOON + DAY);
+    await expect(app.addText(own("One more"))).rejects.toMatchObject({ trouble: "full" });
+    await app.dropText(app.texts[0]?.id ?? "");
+    const large = Array.from({ length: 45 }, chance).join("\n");
+    await expect(app.addText({ ...own("Too much"), text: large })).rejects.toMatchObject({
+      trouble: "large",
+    });
+    await app.addText(own("One more"));
+    expect(app.texts.map(({ title }) => title).slice(0, 2)).toEqual(["One more", "18"]);
+  });
+});

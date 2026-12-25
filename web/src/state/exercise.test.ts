@@ -137,6 +137,28 @@ it("opens a book where it is told, or where the person is", async () => {
   expect(await exerciseAt("book:it.pinocchio.99999.0")).toBeUndefined();
 });
 
+const textEvent = (id: string, title: string) =>
+  ({ id, at: 1, day: "2026-01-01", kind: "text", data: { id, title, author: "" } }) as const;
+
+it("opens a text of one's own like a book", async () => {
+  app.events = [textEvent("0a-1b", "Diario"), textEvent("0c", "Vuoto")];
+  const line = "Oggi il cielo è chiaro e il vento muove piano le foglie del grande noce.";
+  const body = Array.from({ length: 40 }, () => line).join("\n");
+  const read = vi
+    .spyOn(app, "textOf")
+    .mockImplementation((id) => Promise.resolve(id === "0a-1b" ? body : undefined));
+  const first = await exerciseAt("text:0a-1b");
+  expect(first).toMatchObject({ place: "text:0a-1b.0.0", language: "it", page: { last: false } });
+  app.runs = [run("text:0a-1b.0.0", { lines: first?.text.lines ?? [] })];
+  const next = await exerciseAt("text:0a-1b");
+  expect(next?.place).not.toBe(first?.place);
+  expect(await exerciseAt(next?.place ?? "")).toEqual(next);
+  // One that is gone, and one that this browser does not have yet.
+  expect(await exerciseAt("text:0d")).toBeUndefined();
+  expect(await exerciseAt("text:0c")).toBeUndefined();
+  read.mockRestore();
+});
+
 it("gives tests their time or their words, and the same text again", async () => {
   const timed = await exerciseAt("test:60s");
   expect(timed).toMatchObject({ seconds: 60, manner: "flow" });

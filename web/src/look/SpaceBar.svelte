@@ -24,7 +24,8 @@
     busy = false,
   }: Props = $props();
 
-  const BUSY = "button, input, textarea, select, summary";
+  /** A choice that is on already has no use for it. */
+  const BUSY = "button, input:not([type=radio]:checked), textarea, select, summary";
   const born = performance.now();
   let button: HTMLButtonElement;
   let down = $state(false);

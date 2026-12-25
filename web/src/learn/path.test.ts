@@ -374,7 +374,8 @@ describe("stars and speed", () => {
     const rain = run("game:rain", { speed: 900, words: { taken: 1, all: 1 } });
     const few = run("test:60s", { speed: 900, typed: 39 });
     const english = { ...run("test:60s", { speed: 900 }), language: "en" };
-    expect(usualOf([...ten, rain, few, english], "it")).toBeCloseTo(55);
+    const before = run("start:it", { speed: 900 });
+    expect(usualOf([...ten, rain, few, english, before], "it")).toBeCloseTo(55);
   });
 });
 

@@ -87,6 +87,8 @@ describe("books", () => {
     ];
     expect(bookmarkOf("it/pinocchio", runs)).toEqual({ paragraph: 3, character: 8 });
     expect(bookmarkOf("en/alice", runs)).toEqual(START);
+    const own = { ...runOf("", START, ["uno due"], 4), place: "text:0a-1b.2.5" };
+    expect(bookmarkOf("text:0a-1b", [...runs, own])).toEqual({ paragraph: 2, character: 13 });
   });
 });
 

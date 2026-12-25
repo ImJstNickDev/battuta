@@ -1,7 +1,7 @@
 /** What this browser keeps: facts, settings, and what the server has not confirmed yet. */
 import { ApiError, getRunKeys, sync } from "../api/client";
 import type { SyncRequest } from "../api/generated/SyncRequest";
-import { unpack } from "../engine/log";
+import { inflated, unpack } from "../engine/log";
 import type { Event, Exam, Run, Stroke } from "../model";
 import { type Disk, eraseDisk, openDisk } from "./disk";
 import { GUEST, Ledger, handOver } from "./ledger";
@@ -41,6 +41,8 @@ export interface Store {
   set(key: string, value: unknown): Promise<void>;
   /** The key log of a run, from here or from the server. Empty when it was erased. */
   strokes(run: string): Promise<readonly Stroke[]>;
+  /** The body of a text of one's own, unpacked. Nothing when it is gone. */
+  text(id: string): Promise<string | undefined>;
   /**
    * Sends what is new and takes what is missing. True when something has arrived.
    * It never fails: `Status` says how it went. The store calls it by itself at the start, after
@@ -120,6 +122,8 @@ class Keeper implements Store {
       return;
     }
     addEventListener("online", () => void this.sync(), { signal });
+    // Or a change made before the next request would say that the server is there.
+    addEventListener("offline", () => (this.#online = false), { signal });
     document.addEventListener(
       "visibilitychange",
       () => {
@@ -154,6 +158,11 @@ class Keeper implements Store {
   async strokes(run: string): Promise<readonly Stroke[]> {
     const keys = (await this.#ledger.keysOf(run)) ?? (await this.#remoteKeys(run));
     return keys === undefined ? [] : unpack(keys);
+  }
+
+  async text(id: string): Promise<string | undefined> {
+    const body = await this.#ledger.keysOf(id);
+    return body === undefined ? undefined : inflated(body);
   }
 
   async #remoteKeys(run: string): Promise<string | undefined> {

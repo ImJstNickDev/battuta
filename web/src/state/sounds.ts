@@ -48,6 +48,11 @@ export async function soundSample(voice: string): Promise<void> {
   await (await load())?.playSample(voice);
 }
 
+/** A key goes down in the shop, with a voice that may not be the one of the settings. */
+export async function soundTrial(voice: string, character: string, ends: boolean): Promise<void> {
+  (await load())?.playKey(voice, character, ends);
+}
+
 /** What somebody has just switched on. */
 export async function soundTry(what: Heard): Promise<void> {
   if (what === "keys") return soundSample(app.settings.voice);

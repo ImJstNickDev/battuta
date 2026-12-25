@@ -3,7 +3,7 @@
  * they have typed is made by the same functions as everybody's. A build has nothing of this.
  */
 import type { Info } from "../api/generated/Info";
-import { unpack } from "../engine/log";
+import { inflated, unpack } from "../engine/log";
 import { scoreOf } from "../engine/replay";
 import { below, type Random, randomFrom } from "../engine/typist";
 import { Typing } from "../engine/typing";
@@ -150,6 +150,10 @@ export async function storeOf(
     async strokes(run) {
       const keys = await ledger.keysOf(run);
       return keys ? unpack(keys) : (life.strokes.get(run) ?? []);
+    },
+    async text(id) {
+      const body = await ledger.keysOf(id);
+      return body === undefined ? undefined : inflated(body);
     },
     sync: () => Promise.resolve(false),
     close: () => undefined,

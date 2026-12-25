@@ -1,4 +1,5 @@
 <script lang="ts" generics="Value extends string | number | boolean">
+  import type { Snippet } from "svelte";
   import Disc from "./Disc.svelte";
   import { calm, during, LEAN, type Point } from "./stairs";
   import Upright from "./Upright.svelte";
@@ -12,9 +13,25 @@
     help?: string;
     /** The blocks before the words, on one line: for short answers, many of them in a column. */
     beside?: boolean;
+    /** Every answer is a word or a number: as many in a row as there is room for. */
+    short?: boolean;
+    /** The label is only for who listens: the answers alone say what they are about. */
+    unseen?: boolean;
+    /** What each answer looks like. The blocks stand one below the other, and this beside them. */
+    shown?: Snippet<[value: Value, on: boolean]>;
   }
 
-  let { label, options, value = $bindable(), onchoose, help = "", beside = false }: Props = $props();
+  let {
+    label,
+    options,
+    value = $bindable(),
+    onchoose,
+    help = "",
+    beside = false,
+    short = false,
+    unseen = false,
+    shown,
+  }: Props = $props();
 
   const id = $props.id();
   let blocks: HTMLElement;
@@ -36,6 +53,12 @@
     onchoose?.(next);
   }
 
+  /** Its block is the one before it. */
+  function press({ currentTarget }: MouseEvent): void {
+    const block = (currentTarget as HTMLElement).previousElementSibling;
+    if (block instanceof HTMLElement) block.click();
+  }
+
   function hop(ball: HTMLElement): void {
     const to = topOf(ball.parentElement);
     if (!from || !to || calm()) return;
@@ -52,6 +75,21 @@
 
 <!-- Leaning blocks side by side: the one that is on is ink, and stands taller. Many options make
      columns, so that they can be read as a list. -->
+{#snippet block({ value: own, label: words, disabled }: Props["options"][number])}
+  {@const on = own === value}
+  <label class="block" class:on class:off={disabled}>
+    <input
+      type="radio"
+      name={id}
+      checked={on}
+      {disabled}
+      onchange={() => choose(own)}
+    />
+    <span><Upright text={words} /></span>
+    {#if on && held}<i {@attach hop}><Disc /></i>{/if}
+  </label>
+{/snippet}
+
 <div
   class="choice"
   class:beside
@@ -59,37 +97,37 @@
   aria-labelledby="{id}-label"
   aria-describedby={help ? `${id}-help` : undefined}
 >
-  <div>
+  <div class:unseen>
     <p class="label" id="{id}-label">{label}</p>
     {#if help}<p id="{id}-help">{help}</p>{/if}
   </div>
   <div
     class="blocks"
-    class:many={options.length > 6}
+    class:many={options.length > 6 && !short && !shown}
+    class:short
+    class:column={shown}
     bind:this={blocks}
     onfocusin={() => (held = true)}
     onfocusout={() => (held = false)}
   >
-    {#each options as option (option.value)}
-      {@const on = option.value === value}
-      <label class:on class:off={option.disabled}>
-        <input
-          type="radio"
-          name={id}
-          checked={on}
-          disabled={option.disabled}
-          onchange={() => choose(option.value)}
-        />
-        <span><Upright text={option.label} /></span>
-        {#if on && held}<i {@attach hop}><Disc /></i>{/if}
-      </label>
+    {#each options as option, index (option.value)}
+      {#if shown}
+        <div class="pair" style:--place={index}>
+          {@render block(option)}
+          <!-- Part of the answer for a pointer. As a label, it would be read as part of its name. -->
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+          <div class="shown" aria-hidden="true" onclick={press}>
+            {@render shown(option.value, option.value === value)}
+          </div>
+        </div>
+      {:else}{@render block(option)}{/if}
     {/each}
   </div>
 </div>
 
 <style>
   .label {
-    font-size: 1.5rem;
+    font-size: var(--label, 1.5rem);
     font-weight: 800;
     letter-spacing: -0.01em;
     line-height: 1.2;
@@ -105,13 +143,17 @@
     margin: 1.75rem 0 0 1.25rem;
   }
 
+  .unseen + .blocks {
+    margin-top: 0.5rem;
+  }
+
   .many {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--widest, 14rem)), 1fr));
     max-width: 64rem;
   }
 
-  label {
+  .block {
     position: relative;
     display: grid;
     align-content: center;
@@ -126,7 +168,7 @@
     transform-origin: 0 100%;
   }
 
-  label:hover {
+  .block:hover {
     background: color-mix(in oklab, var(--later), var(--ink) 14%);
   }
 
@@ -146,15 +188,43 @@
     cursor: auto;
   }
 
-  label:has(:focus-visible) {
+  .block:has(:focus-visible) {
     z-index: 1;
     outline: 4px solid var(--ink);
     outline-offset: 4px;
   }
 
+  /* The blocks of a column follow each other along the slope, like the keys of a finger. */
+  .column {
+    --tall: var(--answer, 4.5rem);
+
+    display: grid;
+    gap: 4px;
+    margin-left: calc(var(--tall) * 5 / 12);
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+    gap: 2.5rem;
+    align-items: center;
+    margin-left: calc(var(--place) * (var(--tall) + 4px) * 5 / 12);
+  }
+
+  .shown {
+    cursor: pointer;
+  }
+
+  .pair .block {
+    min-height: var(--tall);
+    margin-top: 0;
+    padding-block: 0.375rem;
+  }
+
   /* The real button lies over its whole block. */
   input {
     position: absolute;
+    z-index: 1;
     inset: 0;
     width: 100%;
     height: 100%;
@@ -175,6 +245,12 @@
     transform-origin: 50% 100%;
   }
 
+  .short label {
+    justify-items: center;
+    min-width: 3.5rem;
+    padding-inline: 0.75rem;
+  }
+
   .beside {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -192,9 +268,26 @@
     margin-top: 0.5rem;
   }
 
-  .beside label {
+  .beside .block {
     justify-items: center;
     padding-inline: 1rem;
+  }
+
+  @media (max-width: 640px) {
+    .column {
+      gap: 1.25rem;
+      margin-left: 1.25rem;
+    }
+
+    .pair {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.75rem;
+      margin-left: 0;
+    }
+
+    .pair .block {
+      min-height: 3rem;
+    }
   }
 
   @media (max-width: 480px) {
@@ -206,7 +299,7 @@
       font-size: 1.25rem;
     }
 
-    .beside label {
+    .beside .block {
       min-width: 3.5rem;
       padding-inline: 0.75rem;
     }
