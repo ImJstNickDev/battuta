@@ -55,6 +55,10 @@ export interface Unit {
   /** Every character met so far, the new ones too. */
   readonly known: ReadonlySet<string>;
   readonly stops: readonly Stop[];
+  /** Which texts it wants: `content/README.md` has the list. */
+  readonly source?: string;
+  /** The groups of letters of a unit about a movement. */
+  readonly drill?: readonly string[];
   /** Id of its section, or of its branch. */
   readonly group: string;
 }
@@ -69,6 +73,10 @@ export interface Section {
 /** Where the path goes after its last unit. */
 export interface Branch extends Section {
   readonly reason: Names;
+  /** Branches that belong together, such as the programming languages. */
+  readonly family?: { readonly id: string; readonly names: Names };
+  /** It is a whole book, and it has no units: `it/pinocchio`. */
+  readonly book?: string;
 }
 
 export interface Course {

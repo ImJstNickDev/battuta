@@ -8,7 +8,13 @@ export interface CourseFile {
   /** The stops of each kind of unit: what to do, and for how many minutes. */
   readonly recipes: Readonly<Record<UnitKind, readonly (readonly [StopKind, number])[]>>;
   readonly sections: readonly GroupFile[];
-  readonly branches: readonly (GroupFile & { readonly reason: Names })[];
+  readonly branches: readonly BranchFile[];
+}
+
+export interface BranchFile extends GroupFile {
+  readonly reason: Names;
+  readonly family?: { readonly id: string; readonly names: Names };
+  readonly book?: string;
 }
 
 export interface GroupFile {
@@ -27,7 +33,7 @@ export interface UnitFile {
   readonly keys?: readonly string[];
   /** The groups of letters to train, for a unit about a movement. */
   readonly drill?: readonly string[];
-  /** Which texts it wants: `common:100`, `doubles`, `pack:office`, `file:code/rust.txt#1-15`. */
+  /** Which texts it wants: `content/README.md` has the list. */
   readonly source?: string;
   /** Other stops than the ones of its kind. */
   readonly stops?: readonly (readonly [StopKind, number])[];

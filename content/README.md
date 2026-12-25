@@ -58,6 +58,48 @@ Everything a person types or presses: words, sentences, code, books and keyboard
 
 Keys have the names of [`KeyboardEvent.code`](https://developer.mozilla.org/en-US/docs/Web/API/UI_Events/Keyboard_event_code_values). Each gives four characters: alone, with Shift, with AltGr (Option on a Mac), with both; `null` where nothing comes out. The space bar is left out. `shape` is `iso` or `ansi`.
 
+**`languages/<code>/course.json`** is the path. `web/src/learn/course.ts` has its exact type.
+
+```json
+{
+  "language": "it",
+  "version": 1,
+  "recipes": { "keys": [["keys", 1], ["mix", 2], ["challenge", 2]] },
+  "sections": [
+    {
+      "id": "it.home",
+      "names": { "en": "Home row", "it": "Riga di casa" },
+      "hard": true,
+      "units": [
+        { "id": "it.fj", "kind": "keys", "names": { "en": "F and J", "it": "F e J" }, "keys": ["f", "j"] },
+        { "id": "it.hands", "kind": "drill", "names": { "en": "One hand at a time", "it": "Una mano alla volta" }, "drill": ["asdf", "jklò"] },
+        { "id": "it.first", "kind": "words", "names": { "en": "First words", "it": "Prime parole" }, "source": "words:early" }
+      ]
+    }
+  ],
+  "branches": []
+}
+```
+
+A recipe is a list of stops: what to do, and for how many minutes. A unit can have stops of its own instead. Ids never change once released: they are written in what people have already typed.
+
+`source` says which texts a unit wants:
+
+| Source | What it gives |
+| --- | --- |
+| `words:early` | real words made only of the letters met so far, the ones of the unit first |
+| `words:1-100` | the most frequent words, from the first to the hundredth |
+| `words:doubles`, `words:same-finger`, `words:one-hand`, `words:long`, `words:accented`, `words:apostrophe`, `words:capitals`, `words:names` | frequent words that have that thing |
+| `words:with:ch,gh` | frequent words with one of those groups |
+| `sentences:early` | sentences made only of the letters met so far |
+| `sentences:everyday,absurd` | sentences of those kinds, `sentences:all` for every kind |
+| `marks:.,` | sentences rich in those marks |
+| `digits:47`, `digits:dates`, `digits:prices` | numbers in short everyday phrases |
+| `file:code/rust.txt#1-15` | those records of a file of this folder |
+| `own` | words and sentences dense with the pairs that slow this person down |
+
+A branch is a section with a `reason`. Branches that belong together share a `family`, such as all the programming languages. A branch that is a whole book has `book` instead of units: it is read page after page, from where the person stopped.
+
 **A sentence is known by its text**: the app hides one, or counts it, by a short code made from the text itself. Changing a sentence makes a new one.
 
 ## Licences
