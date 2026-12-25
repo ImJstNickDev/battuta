@@ -222,10 +222,12 @@ export class TextPage implements Surface {
     const end =
       this.#endOf(this.#places.findLastIndex((place) => place.row === row)) + this.#band / 5;
     const strip = lit.parentElement;
-    if (strip)
+    if (strip) {
       strip.style.clipPath = `polygon(-100vw 0, ${end}px 0, ${end + LEAN * this.#band}px 100%, -100vw 100%)`;
-    // On a small window, or a magnified one, the page has to follow the hand.
-    this.#lit[this.#position]?.scrollIntoView({ block: "nearest" });
+      // On a small window, or a magnified one, the page has to follow the hand. The letter
+      // itself is still on its way to the strip.
+      strip.scrollIntoView({ block: "nearest" });
+    }
     this.#online?.(order);
   }
 

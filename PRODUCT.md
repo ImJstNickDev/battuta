@@ -52,7 +52,7 @@ A long path in the classic order, from F and J to whole pages, cut into stops of
 - Reminders only for whoever switches them on, at the hour they choose. Sounds are off until somebody wants them.
 - Leaderboards only for people who join them. Guests only if the administrator allows them.
 - Key timings are kept until the person deletes them, and are never shown to administrators.
-- Limits checked at every change: 35 KB of JavaScript before the first key, 110 KB for a first visit, 40 KB of fonts, no layout per key press.
+- Light, without counting bytes: no heavy libraries, less than 180 KB for a first visit. No layout per key press: that one is measured at every change.
 - Oldest browsers: Chrome 123, Firefox 128, Safari 18.
 
 The look is decided and written down in [DESIGN.md](DESIGN.md).

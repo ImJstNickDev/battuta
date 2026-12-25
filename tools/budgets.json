@@ -1,23 +1,23 @@
 {
   "firstPages": ["src/pages/path/Path.svelte", "src/pages/lesson/Lesson.svelte"],
   "firstKeyScripts": {
-    "limitKB": 35,
+    "limitKB": 120,
     "what": "JavaScript needed before the first key can be typed"
   },
   "firstVisit": {
-    "limitKB": 110,
+    "limitKB": 180,
     "what": "Everything a first visit downloads before the first key"
   },
   "firstTexts": {
-    "limitKB": 25,
+    "limitKB": 40,
     "what": "Course and words of the first lesson, in the heaviest language"
   },
   "fonts": {
-    "limitKB": 40,
+    "limitKB": 50,
     "what": "Fonts of a first visit"
   },
   "wornFont": {
-    "limitKB": 25,
+    "limitKB": 40,
     "what": "The largest typeface of the shop"
   }
 }

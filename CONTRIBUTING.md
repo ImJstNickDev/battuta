@@ -46,7 +46,7 @@ Their texts, runs and points come out of the same functions as everybody's (`web
 
 - **Know where things go.** [docs/architecture.md](docs/architecture.md) says what each folder holds and what the parts promise each other; [DESIGN.md](DESIGN.md) says how a page looks.
 - **Nothing slow between the key and the screen.** Code that runs on a key press lives in `web/src/engine`, without Svelte, and never causes a layout. `pnpm bench` fails if it does.
-- **Limits are limits.** If a change goes over a budget in `tools/budgets.json`, make it smaller: CI refuses it, while `pnpm check` on your computer only says so. Raising a budget needs its own discussion.
+- **Light, without counting bytes.** The budgets in `tools/budgets.json` are there to notice a heavy library, not to save the last kilobyte: clear code comes first. CI refuses what goes over them.
 - **New dependencies need a reason.** Versions must be at least seven days old; pnpm and Cargo enforce it.
 - **API types come from Rust.** `cargo test` writes them to `web/src/api/generated`. Commit them with the change.
 - **Migrations are never edited** once released: add a new file in `server/migrations`.

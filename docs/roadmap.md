@@ -18,10 +18,10 @@ Release [0.1.0](https://github.com/ImJstNickDev/battuta/releases/tag/v0.1.0) hol
 
 | What | Limit |
 | --- | --- |
-| JavaScript before the first key can be typed, compressed | 35 KB |
-| Everything a first visit downloads, compressed | 110 KB |
-| Fonts | 40 KB in two files, plus 12 KB in the code section |
+| JavaScript before the first key can be typed, compressed | 120 KB |
+| Everything a first visit downloads, compressed | 180 KB |
+| Fonts of a first visit | 50 KB |
 | Our own work per key press (p95) | 1 ms |
 | Layouts per key press | 0 |
-| Docker image | 12 MB |
+| Docker image | 30 MB |
 | Memory when idle | 20 MB |

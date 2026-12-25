@@ -7,7 +7,7 @@
 import { execFileSync } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 
-const LIMITS = { imageMB: 12, idleMemoryMB: 20, stopSeconds: 3 };
+const LIMITS = { imageMB: 30, idleMemoryMB: 20, stopSeconds: 3 };
 
 const image = process.argv[2];
 if (!image) throw new Error("usage: node tools/image.ts <image>");

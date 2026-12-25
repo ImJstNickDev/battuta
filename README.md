@@ -11,7 +11,7 @@ A self-hosted web app that teaches you to type without looking at the keyboard.
 - **Guided.** A twelve-minute session is ready every day. It picks what to practise from your own typing.
 - **Honest.** Progress is announced only when it is larger than the noise. Two scales stay separate: how much you practised and how well you type.
 - **Fast.** No network and no framework between the key and the screen. Everything is worked out in the browser; the server only keeps your data.
-- **Light.** At most 35 KB of JavaScript before the first key, checked at every change.
+- **Light.** A first visit downloads less than 180 KB, fonts included, and the whole server fits in 30 MB.
 - **Private.** Your key timings are yours: download or delete them at any time. Administrators never see them. No telemetry.
 - **Italian and English**, for the interface and for the words you type, as two separate settings. New languages need no code.
 
