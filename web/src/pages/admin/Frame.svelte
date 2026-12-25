@@ -11,17 +11,17 @@
     /** The part that is open. */
     part: PartName;
     title: string;
-    lead: string;
+    lead?: string;
     /** What the page has to read before it can show anything. */
     reading?: Asking;
     onagain?: () => void;
     children?: Snippet;
   }
 
-  const { part, title, lead, reading, onagain, children }: Props = $props();
+  const { part, title, lead = "", reading, onagain, children }: Props = $props();
 </script>
 
-{#snippet told()}<Parts label={m.admin_parts()} parts={PARTS} {part} />{/snippet}
+{#snippet told()}<Parts label={m.admin_name()} parts={PARTS} {part} />{/snippet}
 
 <Page ground="sky" here="admin" {title} name="{PARTS[part].name()}, {m.admin_name()}" {lead} {told}>
   {#if reading?.wrong}<Wrong text={reading.wrong} {...onagain && { onagain }} />{/if}

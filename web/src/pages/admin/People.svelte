@@ -16,7 +16,7 @@
   import Frame from "./Frame.svelte";
   import Manage from "./Manage.svelte";
   import Once from "./Once.svelte";
-  import { dayNamed, timeOf } from "./say";
+  import { dayNamed } from "./say";
 
   /** More people than this are not read at a glance. */
   const FEW = 10;
@@ -95,10 +95,7 @@
   <Frame
     part="people"
     title={m.admin_link_reset({ name: made.name })}
-    lead={m.admin_link_reset_lead({
-      name: made.name,
-      time: timeOf(made.link.expires_at),
-    })}
+    lead={m.admin_link_reset_lead({ name: made.name })}
   >
     <Once
       url={made.link.url}

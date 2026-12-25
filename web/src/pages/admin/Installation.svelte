@@ -59,7 +59,6 @@
 <Frame
   part="installation"
   title={m.admin_installation_title()}
-  lead={m.admin_installation_lead()}
   {reading}
   onagain={read}
 >
@@ -105,7 +104,7 @@
       <p role="status">{saved && contact.trim() === platform.contact ? m.admin_contact_saved() : ""}</p>
     </form>
   {/if}
-  <p>{m.admin_version({ version: app.info?.version ?? "", address: location.origin })}</p>
+  <p>{m.admin_version({ version: app.info?.version ?? "" })}</p>
 </Frame>
 
 <style>

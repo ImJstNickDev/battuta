@@ -40,12 +40,12 @@ const title = (page: Page) => page.getByRole("heading", { level: 1 });
 
 test("the space bar makes an invite, and its link is gone afterwards", async ({ page }) => {
   const sent = await open(page, "/admin");
-  await expect(title(page)).toHaveText("Who do you want to invite?");
+  await expect(title(page)).toHaveText("Invite somebody");
   await page.keyboard.press("Space");
-  await expect(title(page)).toHaveText("Here is the invite");
+  await expect(title(page)).toHaveText("Invite made");
   expect(sent).toContainEqual({ role: "user", note: "", days: 7, uses: 1 });
   await expect(page.getByText(ADDRESS)).toBeVisible();
-  await page.getByRole("button", { name: "Back to the invites" }).click();
+  await page.getByRole("button", { name: "Back to invites" }).click();
   await expect(title(page)).toBeFocused();
   await expect(page.getByText(ADDRESS)).toHaveCount(0);
 });
@@ -53,7 +53,7 @@ test("the space bar makes an invite, and its link is gone afterwards", async ({ 
 test("one press hides a sentence, one press brings it back", async ({ page }) => {
   const sent = await open(page, "/admin/sentences");
   await page.getByLabel("Search the sentences").fill("toaster");
-  const sentence = page.getByRole("button", { name: /toaster.*(Hide|Bring back)/iu }).first();
+  const sentence = page.getByRole("button", { name: /toaster.*(Hide|Show)/iu }).first();
   await sentence.focus();
   await page.keyboard.press("Space");
   await expect(title(page)).toContainText("1 hidden");

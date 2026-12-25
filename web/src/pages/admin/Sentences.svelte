@@ -186,7 +186,6 @@
     {#each chapters as chapter (chapter.kind)}
       <section>
         <h2>{kindName(chapter.kind)}</h2>
-        {#if chapter.kind === "exam"}<p>{m.admin_sentences_kind_exam_more()}</p>{/if}
         <ul role="list">
           {#each chapter.lines as line (line.code)}
             {@const off = hidden.has(line.code)}

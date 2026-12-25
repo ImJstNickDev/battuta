@@ -87,7 +87,7 @@
     {#if last}
       <Part
         title={m.admin_backups_list()}
-        help="{m.admin_backups_away()} {owner ? m.admin_backups_away_owner() : m.admin_backups_away_admin()}"
+        help={owner ? m.admin_backups_away_owner() : m.admin_backups_away_admin()}
       >
         <Rows label={m.admin_backups_list()} items={backups.rows} key={({ name }) => name} {row} {action} />
       </Part>

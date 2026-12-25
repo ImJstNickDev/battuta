@@ -80,10 +80,9 @@
   function stateOf(row: InviteRow): string {
     if (row.revoked) return m.admin_invite_revoked();
     if (row.max_uses !== null && row.uses >= row.max_uses) return m.admin_invite_full();
-    const day = dateOf(row.expires_at, now);
     return row.expires_at > now.getTime()
-      ? m.admin_invite_until({ day })
-      : m.admin_invite_expired({ day });
+      ? m.admin_invite_until({ day: dateOf(row.expires_at, now) })
+      : m.admin_invite_expired();
   }
 
   /** What stands below the name of an invite. */
@@ -129,10 +128,7 @@
   <Frame
     part="invites"
     title={m.admin_link_invite()}
-    lead={m.admin_link_invite_lead({
-      uses: forWhom(uses === ANY ? null : uses),
-      day: dateOf(made.expires_at, now),
-    })}
+    lead={m.admin_link_invite_lead()}
   >
     <Once url={made.url} back={m.admin_link_back_invites()} onback={back} />
   </Frame>

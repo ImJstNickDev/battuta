@@ -80,7 +80,7 @@
       label={m.admin_person_erase()}
       question={m.admin_person_erase_ask({ name: user.name })}
       more={m.admin_person_erase_more()}
-      yes={m.admin_person_erase_yes({ name: user.name })}
+      yes={m.admin_person_erase()}
       onyes={erase}
     />
     <p><TextButton label={m.admin_close()} about={user.name} onpress={() => void turn(false)} /></p>

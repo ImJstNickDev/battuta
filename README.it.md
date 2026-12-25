@@ -12,7 +12,7 @@ Una webapp da installare sul proprio server che insegna a scrivere senza guardar
 - **Onesta.** Un progresso si annuncia solo quando supera il rumore. Due scale restano separate: quanto ti sei allenato e quanto sei capace.
 - **Veloce.** Tra il tasto e lo schermo non ci sono né rete né framework. I calcoli si fanno nel browser; il server conserva soltanto i dati.
 - **Leggera.** Al massimo 35 KB di JavaScript prima del primo tasto, controllati a ogni modifica.
-- **Privata.** I tempi dei tuoi tasti sono tuoi: puoi scaricarli o cancellarli quando vuoi. L'amministrazione non li mostra mai. Nessuna telemetria.
+- **Privata.** I tempi dei tuoi tasti sono tuoi: puoi scaricarli o cancellarli quando vuoi. Nell'app gli admin non li vedono mai. Nessuna telemetria.
 - **In italiano e in inglese**, per l'interfaccia e per le parole da scrivere, con due impostazioni separate. Per aggiungere una lingua non serve scrivere codice.
 
 Ogni scelta ha le sue ragioni e le sue fonti in [docs/research](docs/research/README.md) (in inglese).
