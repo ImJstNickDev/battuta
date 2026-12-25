@@ -94,6 +94,42 @@ test("two computers and an old backup lose nothing, and count nothing twice", as
   await Promise.all([home.close(), away.close(), office.close()]);
 });
 
+test("a new computer says that it waits only to whoever has to wait", async ({
+  browser,
+  installation,
+}) => {
+  const { address } = installation;
+  await installation.own();
+  const home = await computer(browser, address);
+  const here = await home.newPage();
+  await here.goto("/");
+  await type(here);
+  const kept = async (): Promise<Facts> => (await home.request.get(`${address}/api/export`)).json();
+  await expect.poll(async () => (await kept()).runs.length).toBe(1);
+
+  const away = await computer(browser, address);
+  const there = await away.newPage();
+  // The first answer says that there is something: the second one is late.
+  const late = Promise.withResolvers<void>();
+  let asked = 0;
+  await there.route("**/api/sync", async (route) => {
+    asked += 1;
+    if (asked === 2) await late.promise;
+    await route.continue();
+  });
+  await there.clock.install();
+  await there.clock.pauseAt(Date.now() + 1000);
+  await there.goto("/");
+  await expect.poll(() => asked).toBe(2);
+  await expect(there.getByRole("heading", { level: 1 })).toHaveCount(0);
+  await there.clock.runFor(1000);
+  await expect(there.getByRole("heading", { level: 1 })).toHaveText("Downloading your exercises");
+  await there.clock.resume();
+  late.resolve();
+  await expect(there.getByRole("button", { name: "Press space to start" })).toBeVisible();
+  await Promise.all([home.close(), away.close()]);
+});
+
 test("an update in the middle of a stop, where no worker keeps the old parts", async ({
   browser,
   installation,

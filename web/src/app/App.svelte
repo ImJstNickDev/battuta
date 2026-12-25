@@ -29,6 +29,8 @@
 
   /** Milliseconds after which nobody is waiting for the page any more. */
   const QUIET = 3000;
+  /** Milliseconds that anybody waits without asking why. */
+  const SOON = 1000;
 
   /** The page on the screen: it stays until the next one is here. */
   let shown = $state.raw<Shown>();
@@ -56,8 +58,12 @@
     });
   });
 
+  // A short past is here at once: a page for it would only flash.
+  const arriving = $derived(app.arriving !== undefined);
   $effect(() => {
-    if (app.arriving) shown = { arriving: true };
+    if (!arriving) return undefined;
+    const timer = setTimeout(() => (shown = { arriving: true }), SOON);
+    return () => clearTimeout(timer);
   });
 
   /** What has to be here when the network is not depends on these. */
