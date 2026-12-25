@@ -88,6 +88,27 @@ test("without a network a test waits, and goes when the page is opened again", a
   await expect(page.getByText("Your last test hasn’t reached the server yet.")).toBeHidden();
 });
 
+test("a session that ends elsewhere takes no test away", async ({ page }) => {
+  const handed = await serve(page);
+  await take(page);
+  const comesBack = async (who: object = {}) => {
+    await says(page, who);
+    const heard = page.waitForResponse("**/api/info");
+    await page.evaluate(() => void dispatchEvent(new Event("online")));
+    await (await heard).finished();
+  };
+  const refused = { status: 401, json: { error: "unauthorized" } };
+  await page.route("**/api/exams/*", (route) => route.fulfill(refused), { times: 1 });
+  await comesBack();
+  await over(page);
+  await expect(title(page)).toHaveText("The test is over");
+  await page.keyboard.press("Escape");
+  await expect(title(page)).toHaveText("Sign in again");
+  expect(handed).toHaveLength(0);
+  await comesBack({ me: ADA });
+  await expect.poll(() => handed.length).toBe(1);
+});
+
 test("what the end of a test has said is not said again on the page of the ranks", async ({
   page,
 }) => {
