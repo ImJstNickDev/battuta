@@ -35,15 +35,18 @@ CREATE TABLE duel (
 CREATE INDEX duel_maker ON duel (maker);
 CREATE INDEX duel_rival ON duel (rival);
 
--- One browser of a person who wants to be reminded.
+-- Somebody who wants to be reminded, on every browser of theirs that asked for it.
 CREATE TABLE reminder (
-    user         INTEGER NOT NULL REFERENCES user ON DELETE CASCADE,
-    endpoint     TEXT NOT NULL,
-    subscription TEXT NOT NULL, -- JSON
-    time         TEXT NOT NULL, -- 19:30
-    zone         TEXT NOT NULL, -- Europe/Rome
-    sent_day     TEXT,
-    PRIMARY KEY (user, endpoint)
+    user     INTEGER PRIMARY KEY REFERENCES user ON DELETE CASCADE,
+    time     TEXT NOT NULL, -- 19:30, only to show it again
+    next     TEXT NOT NULL, -- JSON: [{"day": "2026-12-25", "at": 1766687400000}, …]
+    sent_day TEXT
+) STRICT;
+
+-- Belongs to a session, so that a browser hears nothing more once it is signed out.
+CREATE TABLE reminder_browser (
+    session  BLOB PRIMARY KEY REFERENCES session ON DELETE CASCADE,
+    endpoint TEXT NOT NULL UNIQUE -- whoever has it can write to the browser: never logged
 ) STRICT, WITHOUT ROWID;
 
 -- The key that signs the reminders of this installation.

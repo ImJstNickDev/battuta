@@ -28,6 +28,14 @@ strip = "symbols"
 # A panic in one request must not take the whole server down.
 panic = "unwind"
 
+# The client of the notification services sends a few small requests a day.
+[profile.release.package]
+rustls.opt-level = "s"
+rustls-pki-types.opt-level = "s"
+rustls-webpki.opt-level = "s"
+ureq.opt-level = "s"
+ureq-proto.opt-level = "s"
+
 # The tests hash real passwords: without this each one takes a second.
 [profile.dev.package]
 argon2 = { opt-level = 3 }

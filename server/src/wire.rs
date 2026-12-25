@@ -275,14 +275,27 @@ wire! {
     #[derive(Copy, Eq)]
     enum RaceState { Waiting, Counting, Running, Over }
 
+    /// The browser sends it again at every visit. The server knows no time zones, and stops
+    /// when the moments are over: after a month for whoever does not come back.
     struct Reminder {
-        /// Hour and minute of the day, such as `19:30`, in `zone`.
+        /// Hour and minute of the day, such as `19:30`: only to show it again.
         pub time: String,
-        pub zone: String,
+        /// What `PushManager.subscribe` gave. Nothing on a browser without reminders, which
+        /// only renews the hours for the other ones.
         #[cfg_attr(test, ts(type = "unknown"))]
         pub subscription: Value,
+        /// At most 30, one for each of the coming days.
+        pub next: Vec<Moment>,
     }
 
+    /// When a reminder is due, and the local day it belongs to: whoever has typed on that
+    /// day gets none.
+    struct Moment { pub day: String, pub at: i64 }
+
+    /// Stops the reminders of this browser, or of all browsers of the person.
+    struct ReminderStop { pub all: bool }
+
+    /// The key to subscribe with, and the time that the person has chosen, on any browser.
     struct PushInfo { pub key: String, pub time: Option<String> }
 
     struct UserRow {

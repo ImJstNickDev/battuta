@@ -130,7 +130,8 @@ Everything is below `/api`, JSON in and out, never cached. A wrong answer is `{"
 | `GET /boards?language=it` | the three leaderboards, for whoever has joined |
 | `GET /duels`, `POST /duels`, `GET /duels/{code}`, `POST /duels/{code}` | challenges at a distance |
 | `POST /races`, `GET /races/{code}` (WebSocket) | live races |
-| `GET /push`, `POST /push`, `DELETE /push` | reminders |
+| `GET /push` | the key to subscribe with, and the hour that the person has chosen |
+| `POST /push`, `DELETE /push` | reminders on this browser; no more of them here, or on all browsers |
 | `GET /admin/users`, `PATCH /admin/users/{id}`, `DELETE /admin/users/{id}`, `POST /admin/users/{id}/reset` | people: role, suspension, the way out, a link for a new password |
 | `GET /admin/invites`, `POST /admin/invites`, `DELETE /admin/invites/{id}` | invites: list, new, revoke |
 | `GET /admin/platform`, `PATCH /admin/platform`, `POST /admin/hidden` | settings of the installation, sentences to hide |
@@ -155,6 +156,10 @@ No answer below `/admin` holds anything that comes from practice, except the las
 The browser sends what the server has not confirmed yet, the cursor of its last answer, and a count and a digest of the runs it believes the server has. The server stores what is new, answers with everything after the cursor, and says `again` when count or digest do not match: a backup was restored, so the browser starts from zero and sends everything it has. A run leaves the outbox only when it comes back in an answer.
 
 The digest is the sum, modulo 2³², of one 32-bit number for each run id: FNV-1a of its lowercase text, then the final mix of MurmurHash3.
+
+### Reminders
+
+The server knows no time zones: the browser works out the moments of the next 30 days, each with its local day, and sends them again at every visit, also from a browser without reminders of its own, with `null` as subscription. A person has one hour, on every browser that asked for reminders and is still signed in. At most one reminder a day goes out, none on a day that already has a run, and none more than an hour late or after midnight. It is an empty message, so the notification service learns nothing: the service worker writes the text. Until somebody asks for a reminder there is no key, and no request to anybody.
 
 ## Screens
 

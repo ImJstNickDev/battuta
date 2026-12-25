@@ -78,6 +78,10 @@ docker compose exec battuta /battuta reset-link Ada
 
 The link works once, for 24 hours, and closes every session of that person. It also works for the owner.
 
+## Reminders
+
+People can ask for a reminder at the hour they like. Then, and only then, the server calls the notification service of their browser: `fcm.googleapis.com` (`jmt17.google.com` for test versions of Chrome), `*.push.services.mozilla.com`, `*.push.apple.com` or `*.notify.windows.com`, on port 443. If a firewall stops outgoing requests, let these through. The message is empty: those services learn that a browser has a reminder from your address, and nothing else. Apple only accepts them from an address with HTTPS.
+
 ## Data
 
 Everything is in one Docker volume, called `battuta-data` in `compose.yml`. To use a folder of the host instead:

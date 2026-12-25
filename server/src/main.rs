@@ -239,6 +239,7 @@ async fn serve(config: Config, db: Db) -> Result<(), Box<dyn Error>> {
     let mut stop = stop_signal()?;
     let mut stopping = stop.clone();
     tokio::spawn(admin::every_night(db));
+    tokio::spawn(push::run(app.clone()));
     tracing::info!(
         version = env!("CARGO_PKG_VERSION"),
         %listen,
