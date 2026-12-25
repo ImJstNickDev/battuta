@@ -6,6 +6,7 @@
   import { m } from "../../paraglide/messages";
   import { app, type Outcome } from "../../state/app.svelte";
   import type { Advice } from "./advice";
+  import { leftAlone, RAIN } from "./alone";
   import type { Scene } from "./scenes";
   import { taskAt, type Task } from "./task";
   import Typing, { type Written } from "./Typing.svelte";
@@ -59,6 +60,8 @@
   }
 
   async function finish(task: Task, written: Written): Promise<void> {
+    const seconds = task.game === "rain" ? RAIN : task.seconds;
+    if (seconds && leftAlone(written.strokes, seconds)) return leave();
     try {
       const outcome = await app.finish({ place: task.place, language: task.language, ...written });
       const parts = await theEnd();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Course, StopState, Unit } from "../../learn/types";
 import { overwriteGetLocale } from "../../paraglide/runtime";
-import { fitted, lasting, named, rowOf, spotOf, weekday, widestOfTwo } from "./items";
+import { fitted, lasting, named, repairOf, rowOf, spotOf, weekday, widestOfTwo } from "./items";
 
 overwriteGetLocale(() => "it");
 
@@ -93,6 +93,14 @@ describe("the name at the end of a row", () => {
 
 it("curves the apostrophes of the names", () => {
   expect(named({ it: "Una mano, poi l'altra" })).toBe("Una mano, poi l’altra");
+});
+
+it("offers the long exercise for two days in a row, not for one", () => {
+  const streak = { days: 0, longest: 9, today: false, pauses: 0, week: [] };
+  const lost = (days: number) => ({ ...streak, repair: { day: "2026-12-24", days } });
+  expect(repairOf(streak)).toBeUndefined();
+  expect(repairOf(lost(1))).toBeUndefined();
+  expect(repairOf(lost(2))).toEqual({ day: "2026-12-24", days: 2 });
 });
 
 it("breaks a long name in two lines, where they are most alike", () => {

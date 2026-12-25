@@ -5,7 +5,7 @@
   import Sign from "./Sign.svelte";
   import Strike from "./Strike.svelte";
 
-  const { row, from, tempo, entered }: ViewProps = $props();
+  const { row, from, tempo, entered, told = 0 }: ViewProps = $props();
 
   const { items, here, prize } = $derived(row);
   const aside = $derived(items.findIndex(({ extra }) => extra));
@@ -21,6 +21,7 @@
   {aside}
   behindFirst={entered}
   need={330}
+  {told}
 >
   {#snippet step(index, state, seen)}
     {@const item = items[index]}

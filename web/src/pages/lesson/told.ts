@@ -1,6 +1,7 @@
 /** The words of the end of a text: a title, one sentence, and what each star was for. */
 import params from "../../../../shared/params.json";
 import { inFigures } from "../../app/numbers";
+import { repairedBy } from "../../game/streak";
 import { levelIn, passed as wonGame, PASSED } from "../../learn/free";
 import { isQuick, marksOf, wordsNeeded } from "../../learn/path";
 import { accuracyOf, figureOf, type Run, type Settings, speedOf } from "../../model";
@@ -98,7 +99,7 @@ export function titleOf(
     return accuracyOf(run.score) + NEARLY >= (task.needed ?? 0)
       ? m.lesson_end_missed()
       : m.lesson_end_missed_far();
-  if (task.place.startsWith("repair:")) return m.lesson_end_repair();
+  if (repairedBy(run)) return m.lesson_end_repair();
   if (passed) return m.lesson_end_challenge();
   const { now, after } = task.page ?? {};
   if (after && after.share >= 1) return m.lesson_end_book();
@@ -130,7 +131,7 @@ export function leadOf(
   if (over) return m.lesson_lead_over();
   if (opened) return m.lesson_lead_opened({ name: named(opened.names) });
   if (page && page.after.share >= 1) return isFree(place) ? "" : m.lesson_lead_book_over();
-  if (place.startsWith("repair:")) return m.lesson_lead_repair({ days: streak.days });
+  if (repairedBy(run)) return m.lesson_lead_repair({ days: streak.days });
   if (place.startsWith("stop:") && !needed && left > 0 && accuracy < params.review.under)
     return m.lesson_lead_review();
   if (place.startsWith("game:") && game !== "text") {

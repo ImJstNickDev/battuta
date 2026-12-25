@@ -53,6 +53,8 @@ self.addEventListener("message", (event) => {
       const newer = !((asked.files[0] ?? "") in FILES);
       event.ports[0]?.postMessage(newer);
       if (!newer) await settle(asked.files);
+      // Whoever has come needs no reminder any more.
+      for (const reminder of await self.registration.getNotifications()) reminder.close();
       return;
     }
     event.ports[0]?.postMessage(await held());
@@ -175,14 +177,16 @@ async function remind(): Promise<void> {
   const kept = await caches.match(WORDS, { cacheName: WORDS_CACHE });
   // Browsers show something of their own when a worker says nothing.
   const words: Words = kept ? await kept.json() : { title: "Battuta", body: "", lang: "" };
-  await self.registration.showNotification(words.title, {
+  const options: NotificationOptions & { renotify: boolean } = {
     body: words.body,
     lang: words.lang,
     icon: "/icon-192.png",
     badge: "/badge.png",
-    // One at a time, even if yesterday's is still there.
+    // One at a time, even if yesterday's is still there: but it has to be noticed again.
     tag: "reminder",
-  });
+    renotify: true,
+  };
+  await self.registration.showNotification(words.title, options);
 }
 
 async function openPath(): Promise<void> {

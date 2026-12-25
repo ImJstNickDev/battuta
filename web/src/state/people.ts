@@ -109,6 +109,7 @@ export async function personIn(
     language: "en",
     password: 10,
     contact: "",
+    now: Date.now(),
     hidden: {},
     me: person.days > 0 ? me : null,
   };

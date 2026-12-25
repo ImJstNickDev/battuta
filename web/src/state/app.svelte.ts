@@ -170,6 +170,8 @@ export class App {
   gone = $state.raw<Info>();
   /** The server answered the last time that it was asked. */
   online = $state(true);
+  /** Days that the clock of this computer is ahead of the one of the server. Behind is negative. */
+  ahead = $state(0);
   /** Facts and settings have been read: pages can be shown. */
   ready = $state(false);
   /** Facts still to be sent. */
@@ -295,9 +297,7 @@ export class App {
 
   /** Keeps a run, sends it, and says what it has changed. */
   async finish(typed: Typed): Promise<Outcome> {
-    const { place, lines, glue, manner, strokes, words } = typed;
-    // Whoever has let the rain fall has no first press.
-    const at = strokes.length > 0 ? typed.at : Date.now();
+    const { place, lines, glue, manner, strokes, at, words } = typed;
     const named = partsOf(place)[1];
     const language = typed.language ?? (isLanguage(named) ? named : undefined);
     const { language: chosen, layout } = this.settings;
@@ -566,6 +566,7 @@ export class App {
       return;
     }
     this.online = true;
+    this.ahead = Math.round((Date.now() - info.now) / 86_400_000) || 0;
     // Somebody has come or gone in the meantime, and this answer may not know it.
     if (visits !== this.#visits) return this.#ask();
     this.gone = !info.me && this.#user !== "guest" ? info : undefined;

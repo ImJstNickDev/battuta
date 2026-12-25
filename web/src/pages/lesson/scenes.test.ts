@@ -8,6 +8,8 @@ import type { Run } from "../../model";
 import { overwriteGetLocale } from "../../paraglide/runtime";
 import type { Outcome } from "../../state/app.svelte";
 import { FIRST, PRIZES, scenesOf } from "./scenes";
+import type { Task } from "./task";
+import { titleOf } from "./told";
 
 const course = readCourse(
   JSON.parse(
@@ -51,7 +53,9 @@ const PLAIN: Outcome = {
   unrested: 0,
 };
 const titles = (outcome: Partial<Outcome>, from = unit("it.fj"), earned = 40_000) =>
-  scenesOf({ ...PLAIN, ...outcome }, from, course, "neutral", earned).map(({ title }) => title);
+  scenesOf({ ...PLAIN, ...outcome }, from, course, "neutral", run.day, earned).map(
+    ({ title }) => title,
+  );
 
 beforeAll(() => overwriteGetLocale(() => "it"));
 
@@ -84,7 +88,8 @@ describe("the scenes after a stop", () => {
   });
 
   it("tell the end of the path, and which branches begin there", () => {
-    const [scene] = scenesOf({ ...PLAIN, over: true }, unit("it.page"), course, "neutral", 0);
+    const over = { ...PLAIN, over: true };
+    const [scene] = scenesOf(over, unit("it.page"), course, "neutral", run.day, 0);
     expect(scene?.title).toBe("Hai finito il percorso!");
     expect(scene?.name).toBe("Scegli un ramo");
     expect(scene?.ahead).toContain("Codice");
@@ -108,4 +113,31 @@ describe("the scenes after a stop", () => {
     const won = ITEMS.filter((item) => item.won).map(({ id }) => id);
     expect(Object.keys(PRIZES).toSorted()).toEqual(won.toSorted());
   });
+});
+
+const done = (today: string) =>
+  scenesOf({ ...PLAIN, firstToday: true }, unit("it.fj"), course, "neutral", today, 0)[0];
+
+describe("the days in a row at the end of a stop", () => {
+  it("count from tomorrow when today is done", () => {
+    expect(done("2026-12-25")?.lead).toMatch(/^Se domani/u);
+    expect(done("2026-12-25")?.ahead).toEqual(["domani", "dom", "lun"]);
+  });
+
+  it("know that midnight has passed in the middle of it", () => {
+    expect(done("2026-12-26")?.lead).toMatch(/^Se finisci una tappa anche oggi, arrivi a 6/u);
+    expect(done("2026-12-26")?.ahead).toEqual(["oggi", "domani", "lun"]);
+  });
+});
+
+const titleOn = (day: string) => {
+  const place = "repair:2026-12-23";
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the title reads nothing else
+  const task = { place, first: false } as Task;
+  return titleOf(task, { ...PLAIN, run: { ...run, place, day } }, false);
+};
+
+it("a long exercise says that it has saved the days only when it has", () => {
+  expect(titleOn("2026-12-24")).toBe("Giorni salvati!");
+  expect(titleOn("2026-12-25")).not.toBe("Giorni salvati!");
 });

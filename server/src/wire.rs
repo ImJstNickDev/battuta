@@ -46,6 +46,8 @@ wire! {
         pub hidden: BTreeMap<String, Vec<String>>,
         /// Who is signed in.
         pub me: Option<Me>,
+        /// The time of the server: the page says so when its own is days away.
+        pub now: i64,
     }
 
     #[serde(rename_all = "lowercase")]

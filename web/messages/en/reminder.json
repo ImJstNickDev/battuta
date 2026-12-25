@@ -14,6 +14,7 @@
   "reminder_name": "One reminder a day",
   "reminder_today": "Next one: today at {hour}.",
   "reminder_tomorrow": "Next one: tomorrow at {hour}.",
+  "reminder_elsewhere": "Another browser already gets it at {hour}. The hour is the same for all of them.",
   "reminder_unanswered": "The browser hasn’t given permission. Choose a time again and press Allow.",
   "reminder_insecure": "Reminders only work from an https address. Ask whoever runs the server."
 }

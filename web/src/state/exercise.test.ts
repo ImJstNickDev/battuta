@@ -192,6 +192,8 @@ it("has something for games, code and the week", async () => {
     place: "hard:it.2026-W52",
     minutes: 4,
   });
+  expect(await exerciseAt("hard:it.2026-W51")).toBeUndefined();
+  expect(await exerciseAt("hard:it.2027-W01")).toBeUndefined();
 });
 
 const trained = async (pairs: string) =>

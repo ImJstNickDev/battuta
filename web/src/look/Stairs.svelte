@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { onMount, type Snippet } from "svelte";
+  import { type Snippet, untrack } from "svelte";
   import Ball from "./Ball.svelte";
   import { staged } from "./stage";
-  import { endOf, LEAN, mix, play, shiftOf, type Stage, stairs, topOf, trace } from "./stairs";
+  import { endOf, LEAN, mix, shiftOf, type Stage, stairs, topOf, trace } from "./stairs";
   import { flight } from "./trail.svelte";
+  import { Walk } from "./walk.svelte";
 
   interface Props {
     count: number;
@@ -25,6 +26,8 @@
     /** Height that the wide step needs, and how much of the last one is in sight, in design pixels. */
     need?: number;
     tail?: number;
+    /** Height of the words that lie over the steps. */
+    told?: number;
     /** How wide the others can be: a few steps fill the window too. */
     widest?: number;
     /** `seen` is how much of the step is in the window, at its top. */
@@ -43,27 +46,16 @@
     aside = -1,
     need,
     tail,
+    told = 0,
     widest,
     step,
   }: Props = $props();
 
-  let stage = $state.raw<Stage>();
+  let room = $state.raw<Stage>();
+  const stage = $derived(room && { ...room, told });
   let list = $state<HTMLElement>();
-  // svelte-ignore state_referenced_locally
-  const start = from ?? here;
-  let place = $state(start);
-  /** Where the ball touches, one step after the other. */
-  const way = $derived.by(() => {
-    const hop = climb ? Math.sign(here - start) : here - start;
-    if (hop === 0) return [here];
-    return Array.from({ length: (here - start) / hop + 1 }, (_, jump) => start + jump * hop);
-  });
-  /** Jumps done: from 1 to 2 the ball has landed, and its trail goes away. */
-  let clock = $state(0);
-  /** How much of this jump is done. */
-  const share = $derived(place === here ? 0 : clock % 1);
-  /** Where it ends. */
-  const next = $derived(way[way.indexOf(place) + 1] ?? here);
+  const walk = new Walk(() => here, untrack(() => from), untrack(() => climb));
+  const { place, start, clock, share, way, next } = $derived(walk);
 
   const smooth = $derived(share * share * (3 - 2 * share));
   const steps = $derived.by(() => {
@@ -81,8 +73,8 @@
   /** How far somebody has moved the steps by hand, when the window is too narrow for all of them. */
   let pan = $state(0);
   const most = $derived.by(() => {
-    const [last, room] = [steps.at(-1), stage];
-    return last && room ? Math.max(shift, endOf(last, room)) : 0;
+    const last = steps.at(-1);
+    return last && stage ? Math.max(shift, endOf(last, stage)) : 0;
   });
   const moved = $derived(Math.max(0, Math.min(most, shift + pan)));
   const rise = $derived(96 * (stage?.d ?? 1));
@@ -128,27 +120,9 @@
     const least = Math.min(left, held.x + held.width - stage.width);
     pan = Math.max(least, Math.min(left, moved)) - shift;
   }
-
-  onMount(() => {
-    if (place === here) return;
-    let stop: (() => void) | undefined;
-    const { length } = jumps;
-    const beat = length > 1 ? 400 : 620;
-    const waiting = setTimeout(() => {
-      // To the end of the trail in any case: on a slow network it comes when the jump has begun.
-      stop = play(beat * (length + 1), (done) => {
-        clock = (length + 1) * done;
-        place = way[Math.min(length, Math.floor(clock))] ?? here;
-      });
-    }, 320);
-    return () => {
-      clearTimeout(waiting);
-      stop?.();
-    };
-  });
 </script>
 
-<div class="stairs" role="presentation" {onwheel} onpointerdown={({ clientX }) => (finger = clientX)} {onpointermove} {onfocusin} {@attach staged((room) => (stage = room))}>
+<div class="stairs" role="presentation" {onwheel} onpointerdown={({ clientX }) => (finger = clientX)} {onpointermove} {onfocusin} {@attach staged((found) => (room = found))}>
   {#if stage}
     <div class="strip" style:transform="translateX({-moved}px)" style:--narrow="{Math.min(...steps.map(({ width }) => width))}px" style:--wide="{goal?.width ?? 0}px" style:--tall="{goal?.height ?? 0}px">
       <svg class="jumps" aria-hidden="true">

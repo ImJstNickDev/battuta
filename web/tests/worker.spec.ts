@@ -125,10 +125,15 @@ test("a new version waits for the end of the stop", async ({ page, versions }) =
   await page.keyboard.type((await page.locator("#text").textContent())?.slice(0, 5) ?? "");
 
   versions.updated = true;
-  await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
-  await expect
-    .poll(() => page.evaluate(() => caches.keys()), { timeout: 15_000 })
-    .toContain("files-next");
+  // Its files come first, and take as long as they need.
+  await page.evaluate(async () => {
+    const { serviceWorker } = navigator;
+    const taken = new Promise((resolve) => {
+      serviceWorker.addEventListener("controllerchange", resolve, { once: true });
+    });
+    await (await serviceWorker.ready).update();
+    await taken;
+  });
   // Long enough for a page that wants to change by itself.
   await page.waitForTimeout(1000);
   await expect(field(page)).toBeFocused();
@@ -189,6 +194,9 @@ test("a reminder arrives with the words of the page", async ({
       return all.map((one) => `${one.title}: ${one.body}`);
     });
   await expect.poll(shown).toEqual(["One stop: One minute"]);
+  // Whoever comes back has no use for it.
+  await page.reload();
+  await expect.poll(shown, { timeout: 15_000 }).toEqual([]);
 });
 
 test("a reminder comes only at the hour that somebody chooses", async ({

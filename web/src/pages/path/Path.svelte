@@ -5,12 +5,13 @@
   import { toTitle } from "../../look/focus";
   import { app } from "../../state/app.svelte";
   import { branchPathOf } from "../../learn/path";
+  import { repairOf } from "./items";
   import { findUnit } from "./place";
   import Unit from "./Unit.svelte";
 
   const { params }: PageProps = $props();
 
-  /** The day on which somebody let a streak go: until midnight, the page does not ask again. */
+  /** Who has chosen to start again, and when: until midnight, the page does not ask them again. */
   const DROPPED = "battuta:dropped";
   const mine = $derived(`${app.today} ${app.info?.me?.id ?? "guest"}`);
   let dropped = $state(localStorage.getItem(DROPPED));
@@ -22,8 +23,13 @@
     void tick().then(toTitle);
   }
 
+  /** Yesterday may have been typed on another computer: the server knows, if it answers. */
+  const heard = () =>
+    Promise.race([app.sync(), new Promise((resolve) => setTimeout(resolve, 4000))]);
+
   const path = $derived(app.path);
-  const repair = $derived(params["unit"] || dropped === mine ? undefined : app.streak.repair);
+  // With a wrong clock nobody knows which day was yesterday.
+  const repair = $derived(params["unit"] || dropped === mine || app.ahead ? undefined : repairOf(app.streak));
   /** The way that is on the page: the common path, or the branch that is open after it. */
   const found = $derived.by(() => {
     if (!path) return undefined;
@@ -41,7 +47,11 @@
 {#if !path}
   <main class="battuta sky wait"><Header here="path" /></main>
 {:else if repair}
-  {#await import("./Rescue.svelte") then { default: Rescue }}<Rescue {repair} ondrop={drop} />{/await}
+  {#await heard()}
+    <main class="battuta sky wait"><Header here="path" /></main>
+  {:then}
+    {#await import("./Rescue.svelte") then { default: Rescue }}<Rescue {repair} ondrop={drop} />{/await}
+  {/await}
 {:else if !found}
   {#await import("./Fork.svelte") then { default: Fork }}<Fork />{/await}
 {:else if found.book}

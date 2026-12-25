@@ -20,6 +20,7 @@
   "app_failed_more": "What you typed is saved in this browser.",
   "app_failed_offline": "This page isn’t downloaded and the server isn’t answering. Try again later.",
   "app_reload": "Press space to reload",
+  "app_clock": "The clock of this device is {days, plural, one {a day} other {# days}} {way, select, ahead {ahead} other {behind}}. Set it right to count your days in a row.",
   "app_offline": "The server isn’t answering. Your exercises are saved in this browser.",
   "app_back": "The server is back. Your exercises are saved.",
   "level_novice": "Novice",

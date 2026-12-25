@@ -1,4 +1,5 @@
 /** What the steps and the keys of the road say. Both views show the same things. */
+import type { Streak } from "../../game/types";
 import type { Course, Names, PathState, Stop, StopKind, StopState, Unit } from "../../learn/types";
 import { m } from "../../paraglide/messages";
 import { getLocale } from "../../paraglide/runtime";
@@ -34,6 +35,10 @@ export interface Row {
   readonly here: number;
   readonly prize: Prize;
 }
+
+/** What a long exercise can save. A single day is not worth it: one stop today gives as many. */
+export const repairOf = ({ repair }: Streak): Streak["repair"] =>
+  repair && repair.days > 1 ? repair : undefined;
 
 const KINDS: Readonly<Record<StopKind, readonly [name: () => string, task?: () => string]>> = {
   keys: [m.path_keys, m.path_keys_task],
@@ -164,4 +169,6 @@ export interface ViewProps {
   readonly entered: boolean;
   /** The colour of what comes next. */
   readonly next: string;
+  /** Height of the words that lie over the drawing. */
+  readonly told?: number;
 }

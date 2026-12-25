@@ -52,8 +52,11 @@
   let kept = $state<string>(NEVER);
   let working = false;
 
+  /** The hour of the other browsers, while this one has none. */
+  let elsewhere = $state<string | null>();
+
   const coming = $derived.by(() => {
-    if (kept === NEVER) return "";
+    if (kept === NEVER) return elsewhere ? m.reminder_elsewhere({ hour: named(Number.parseInt(elsewhere, 10)) }) : "";
     const at = named(Number.parseInt(kept, 10));
     const typed = app.runs.some(({ day }) => day === app.today);
     const [first] = momentsFrom(new Date(), kept);
@@ -80,6 +83,7 @@
   async function read(person: number): Promise<PushInfo> {
     info = await getPush();
     kept = hourOf(info, person) ?? NEVER;
+    elsewhere = info.time;
     return info;
   }
 
@@ -91,8 +95,10 @@
     try {
       const known = info ?? (await read(me));
       for (let next = hour; next && next !== kept; next = hour) {
-        if (next === NEVER) await stopReminding();
-        else can = await remindAt(next, known, me);
+        if (next === NEVER) {
+          await stopReminding();
+          await read(me);
+        } else can = await remindAt(next, known, me);
         // Closed without an answer, or refused.
         if (next !== NEVER && Notification.permission !== "granted") {
           failed = m.reminder_unanswered();

@@ -48,7 +48,7 @@
   <h2 tabindex="-1" style:--letters={good.name.length}><Upright text={good.name} /></h2>
   <p>{#each facts as fact, index (index)}{#if index > 0}<br />{/if}<Upright text={fact} />{/each}</p>
   <div class="end">
-    {#if sample}{@render sample()}{:else}<div class="line"><Line loud={slot === "voice"} bind:begun={typing} /></div>{/if}
+    {#if sample}{@render sample()}{:else if slot !== "pause"}<div class="line"><Line loud={slot === "voice"} bind:begun={typing} /></div>{/if}
     {#if onagain}
       <span class="again"><TextButton label={slot === "voice" ? m.shop_hear() : m.shop_see()} onpress={onagain} /></span>
     {/if}

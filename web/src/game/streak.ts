@@ -7,6 +7,12 @@ import type { DayState, Streak } from "./types";
 
 const MOST = params.streak.pauses;
 
+/** The missed day that a long exercise saves: only the one before it. */
+export function repairedBy({ place, day }: Pick<Run, "place" | "day">): string | undefined {
+  const before = addDays(day, -1);
+  return place === `repair:${before}` ? before : undefined;
+}
+
 interface Walk {
   days: number;
   longest: number;
@@ -31,10 +37,7 @@ function walk(runs: readonly Run[], events: readonly Event[], today: string): Wa
     // A clock that ran ahead, or somebody who flew west: that day will come.
     if (run.day > today) continue;
     typed.add(run.day);
-    if (run.place.startsWith("repair:")) {
-      const before = addDays(run.day, -1);
-      if (run.place === `repair:${before}`) repaired.add(before);
-    }
+    if (run.place.startsWith("repair:")) repaired.add(repairedBy(run) ?? "");
     const subject = hardWonBy(run);
     if (subject && run.day < (wins.get(subject) ?? "9")) wins.set(subject, run.day);
   }
@@ -101,6 +104,13 @@ export function streakOf(runs: readonly Run[], events: readonly Event[], today: 
     }),
     ...(lost?.day === addDays(today, -1) && { repair: lost }),
   };
+}
+
+/** Yesterday was saved by a pause. On Mondays the week does not show it any more. */
+export function pausedYesterday(runs: readonly Run[], streak: Streak, today: string): boolean {
+  const yesterday = addDays(today, -1);
+  const before = streak.days - Number(streak.today);
+  return before > 0 && !runs.some((run) => run.day === yesterday || repairedBy(run) === yesterday);
 }
 
 /** Points spent for pauses. One that arrived when there were already three was not taken. */

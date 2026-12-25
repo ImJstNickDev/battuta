@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { untrack } from "svelte";
   import Metronome from "../../look/Metronome.svelte";
   import { staged } from "../../look/stage";
-  import { LEAN, play, type Point, type Stage } from "../../look/stairs";
+  import { LEAN, type Point, type Stage } from "../../look/stairs";
   import { flight } from "../../look/trail.svelte";
+  import { Walk } from "../../look/walk.svelte";
   import { behind, type ViewProps } from "./items";
   import PrizeName from "./Prize.svelte";
   import { along, bendTo, type Key, keysOf, mixed, scrollOf, topOf } from "./road";
@@ -18,13 +19,8 @@
 
   let map: HTMLElement;
   let stage = $state.raw<Stage>();
-  // svelte-ignore state_referenced_locally
-  const start = from ?? here;
-  let place = $state(start);
-  /** Jumps done: from 1 to 2 the metronome has arrived, and its trail goes away. */
-  let clock = $state(0);
-  /** How much of the way to the next key is done. */
-  const share = $derived(place === here ? 0 : clock);
+  const walk = new Walk(() => here, untrack(() => from), false, 800);
+  const { place, start, clock, share } = $derived(walk);
   /** How far the road has been moved to the left. */
   let left = $state(0);
 
@@ -92,22 +88,6 @@
     if (!stage) return;
     const before = scrolled(place, keys, stage);
     map.scrollLeft = before + (scrolled(here, keys, stage) - before) * smooth;
-  });
-
-  onMount(() => {
-    if (place === here) return;
-    let stop: (() => void) | undefined;
-    const waiting = setTimeout(() => {
-      // To the end of the trail in any case: on a slow network it comes when the jump has begun.
-      stop = play(1600, (done) => {
-        clock = 2 * done;
-        if (clock >= 1) place = here;
-      });
-    }, 320);
-    return () => {
-      clearTimeout(waiting);
-      stop?.();
-    };
   });
 
   /** A wheel goes up and down, the road goes across. */

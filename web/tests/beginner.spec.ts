@@ -13,7 +13,13 @@ test("whoever installs it climbs from the first question to the second day of ty
   page,
   installation,
 }) => {
-  await page.clock.install({ time: new Date("2026-12-23T19:00:00") });
+  let now = new Date("2026-12-23T19:00:00");
+  await page.clock.install({ time: now });
+  // The server lives on the same days: otherwise the clock of the page would be wrong.
+  await page.route("**/api/info", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), now: now.getTime() } });
+  });
   await page.goto(`${installation.address}/setup#${installation.token}`);
   await expect(page.getByRole("textbox", { name: "Nome" })).toBeFocused();
   await page.keyboard.type("Rosa");
@@ -64,7 +70,8 @@ test("whoever installs it climbs from the first question to the second day of ty
   await expect(week.first()).toContainText("oggi");
   await expect(week.first()).toContainText("fatto");
 
-  await page.clock.setSystemTime(new Date("2026-12-24T19:00:00"));
+  now = new Date("2026-12-24T19:00:00");
+  await page.clock.setSystemTime(now);
   await page.reload();
   await expect(week.nth(0)).toContainText("fatto");
   await expect(week.nth(1)).toContainText("oggi");

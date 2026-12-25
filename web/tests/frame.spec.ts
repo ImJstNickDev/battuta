@@ -79,6 +79,19 @@ test("a part that does not arrive is asked for once more, then the page says so"
   expect(asked).toBe(2);
 });
 
+test("whoever leaves while a page is on its way gets where they want", async ({ page }) => {
+  await answer(page, {});
+  await page.goto("/");
+  // Firefox gives up what is on its way as soon as somebody leaves: nothing is wrong then.
+  await page.route("**/assets/Shop-*.js", () => {});
+  const asked = page.waitForRequest("**/assets/Shop-*.js");
+  await page.getByRole("link", { name: "Shop" }).click();
+  await asked;
+  await page.goto("/free");
+  await expect(page).toHaveURL("/free");
+  await expect(title(page)).toBeVisible();
+});
+
 test("in the smallest window everything is in sight without going sideways", async ({ page }) => {
   await answer(page, {});
   // A window of 1280 by 1024 at 400% zoom.

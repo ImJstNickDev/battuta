@@ -6,6 +6,7 @@
   import Way from "../../look/Way.svelte";
   import { m } from "../../paraglide/messages";
   import { prepareSounds, soundKey } from "../../state/sounds";
+  import { RAIN as SECONDS } from "./alone";
   import Count from "./Count.svelte";
   import Lost from "./Lost.svelte";
   import { type Lane, laneFor, Rainfall } from "./rainfall";
@@ -15,7 +16,6 @@
 
   const { name, language, ground, lines, layout, usual, intro, onfinish, onleave }: TypingProps = $props();
 
-  const SECONDS = 60;
   /** Where the words start, in hundredths of the free width. The order keeps apart those that follow each other. */
   const COLUMNS = [18, 70, 42, 92, 4, 56, 30, 82];
 

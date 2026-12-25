@@ -3,6 +3,7 @@
  * recipes of the texts.
  */
 import params from "../../../shared/params.json" with { type: "json" };
+import { weekOf } from "../game/calendar";
 import type { Book, Bookmark, Progress } from "../learn/books";
 import { hasPart, LANGUAGES, loadLayout } from "../learn/content";
 import { AGAIN, GAMES, testAt, tempoOf } from "../learn/free";
@@ -70,7 +71,8 @@ const MAKERS: Readonly<Record<string, Maker>> = {
   skip: onPath,
   hard: async (place, language) =>
     (await onPath(place, language)) ??
-    (/\.\d{4}-W\d\d$/u.test(place)
+    // One of another week would give nothing to whoever types it.
+    (place.endsWith(`.${weekOf(app.today)}`)
       ? {
           text: await textForWeek(
             language,

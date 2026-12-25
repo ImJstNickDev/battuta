@@ -36,4 +36,8 @@ hidden: { [key in string]: Array<string> },
 /**
  * Who is signed in.
  */
-me: Me | null, };
+me: Me | null, 
+/**
+ * The time of the server: the page says so when its own is days away.
+ */
+now: number, };

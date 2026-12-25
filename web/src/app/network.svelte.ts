@@ -1,5 +1,6 @@
 /** The news about the network. Each is told once, on the first page that has room for it. */
 import { m } from "../paraglide/messages";
+import { app } from "../state/app.svelte";
 
 type News = "" | "gone" | "back";
 
@@ -12,7 +13,12 @@ let away = false;
 /** Something was typed in the meantime. */
 let owed = false;
 
-export const theNews = (): string => ({ "": "", gone: m.app_offline(), back: m.app_back() })[news];
+export function theNews(): string {
+  // Told for as long as it is so: without the right day nothing else is true.
+  const days = Math.abs(app.ahead);
+  if (days > 0) return m.app_clock({ way: app.ahead > 0 ? "ahead" : "behind", days });
+  return { "": "", gone: m.app_offline(), back: m.app_back() }[news];
+}
 
 /** A page with room for the news has opened. What comes back is for when it is closed. */
 export function show(): () => void {

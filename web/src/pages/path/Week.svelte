@@ -1,8 +1,11 @@
 <script lang="ts">
+  import { pausedYesterday } from "../../game/streak";
   import type { DayState, Streak } from "../../game/types";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
-  import { weekday } from "./items";
+  import TextButton from "../../look/TextButton.svelte";
+  import { hands } from "./hands.svelte";
+  import { repairOf, weekday } from "./items";
 
   const { streak }: { streak: Streak } = $props();
 
@@ -19,11 +22,16 @@
     later: m.path_day_later,
   };
 
+  const repair = $derived(hands.typing ? repairOf(streak) : undefined);
   const now = $derived(week.findLastIndex(({ state }) => state !== "later"));
 </script>
 
+<!-- With a wrong clock nobody knows which day is today. -->
+{#if !app.ahead}
 <p class="days">
-  <span>{m.path_streak({ days: streak.days })}</span>
+  <!-- After some days away nobody has to read a zero. -->
+  {#if streak.days > 0}<span>{m.path_streak({ days: streak.days })}</span>
+  {:else if streak.longest > 1}<span>{m.path_streak_longest({ days: streak.longest })}</span>{/if}
   <!-- The days are steps too. One that was missed is not there. -->
   <span class="week" role="list">
     {#each week as { day, state }, index (day)}
@@ -33,9 +41,12 @@
       </span>
     {/each}
   </span>
-  {#if streak.pauses > 0}<span>{m.path_pauses({ pauses: streak.pauses })}</span>
-  {:else if streak.days === 0 && streak.longest > 1}<span>{m.path_streak_longest({ days: streak.longest })}</span>{/if}
+  <!-- Whoever let them go can think again, until midnight. -->
+  {#if repair}<TextButton label={m.path_repair_still({ days: repair.days })} href="/type/repair:{repair.day}" />
+  {:else if pausedYesterday(app.runs, streak, app.today)}<span>{m.path_paused_yesterday({ pauses: streak.pauses })}</span>
+  {:else if streak.pauses > 0}<span>{m.path_pauses({ pauses: streak.pauses })}</span>{/if}
 </p>
+{/if}
 
 <style>
   .days {
@@ -55,10 +66,15 @@
     line-height: 1;
   }
 
+  /* Below, where the steps are low. */
+  .days > :global(:last-child):not(.week) {
+    flex-basis: 100%;
+  }
+
   .day {
     display: grid;
     place-content: center;
-    width: 3.4em;
+    width: 3.6em;
     height: 1.625em;
     background: var(--done);
     color: var(--on-done);
@@ -67,6 +83,11 @@
 
   b {
     transform: skewX(calc(-1 * var(--lean)));
+  }
+
+  /* The longest word, in every language. */
+  .paused {
+    letter-spacing: -0.03em;
   }
 
   .later {

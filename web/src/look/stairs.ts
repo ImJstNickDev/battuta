@@ -20,6 +20,8 @@ export interface Stage {
   readonly margin: number;
   /** One design pixel. */
   readonly d: number;
+  /** Height of the words that lie over it, from the top: the ball stays below them. */
+  readonly told?: number;
 }
 
 /** What is written on the wide step of a page needs this height, in design pixels. */
@@ -28,6 +30,9 @@ const NEED = 240;
 const [TAIL, HEAD] = [100, 190];
 /** No step but the wide one is larger than this, in design pixels. */
 const WIDEST = 150;
+
+/** The ball, and some air above it, in design pixels. */
+const BALL = 130;
 
 const GAP = 6;
 /** Heights are shares of the stage. */
@@ -54,7 +59,9 @@ export function stairs(
   // Letters stop shrinking before the drawings do, and on a phone the button takes two lines.
   const lines = width < 480 ? 40 : 0;
   const least = Math.min(0.75, (need * Math.max(d, 0.72 * d + 0.28) + lines) / height);
-  const low = here < 0 ? 0.24 : Math.max(least, LOW + LOW * Math.max(0, here / last - 1 / 3));
+  const free = (stage.height - (stage.told ?? 0) - BALL * d) / height;
+  const rising = Math.min(free, LOW + LOW * Math.max(0, here / last - 1 / 3));
+  const low = here < 0 ? 0.24 : Math.max(least, rising);
   const fall = Math.min(FALL, (low - 0.18) / Math.max(1, here));
   const heightOf = (index: number) =>
     height *

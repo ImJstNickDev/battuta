@@ -16,7 +16,7 @@ use rusqlite::OptionalExtension as _;
 use crate::{
     accounts::{self, sessions},
     admin,
-    app::App,
+    app::{App, now},
     error::{Answer, ApiError},
     exams, guard, push, races, sync,
     wire::{ErrorCode, Info},
@@ -97,6 +97,7 @@ async fn info(State(app): State<App>, headers: HeaderMap) -> Answer<Response> {
                         setup: row.get(5)?,
                         hidden,
                         me,
+                        now: now(),
                     })
                 },
             )

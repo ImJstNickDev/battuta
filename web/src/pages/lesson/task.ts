@@ -1,6 +1,7 @@
 /** What there is to type at a place, with everything that its page has to say. */
 import params from "../../../../shared/params.json";
 import { characters } from "../../engine/typing";
+import { hardOfSection, hardOfWeek } from "../../game/hard";
 import { loadLayout } from "../../learn/content";
 import { kindAt } from "../../learn/free";
 import { usualOf } from "../../learn/path";
@@ -103,6 +104,17 @@ export async function taskAt(asked: string): Promise<Task | undefined> {
   };
 }
 
+/** A pause is promised only when there is one to win. */
+function hardWords(place: string, stop: Stop | undefined): string {
+  const { won } = stop
+    ? hardOfSection(app.runs, stop.id)
+    : hardOfWeek(app.runs, partsOf(place)[1] ?? "", app.today);
+  if (won) return m.lesson_intro_hard_won();
+  const most = params.streak.pauses;
+  if (app.streak.pauses >= most) return m.lesson_intro_hard_full({ most });
+  return m.lesson_intro_hard({ needed: HARD });
+}
+
 /** Its name, and what there is to do. */
 async function wordsOf(
   { place, text, stop, page, seconds }: Exercise,
@@ -119,6 +131,8 @@ async function wordsOf(
         : m.lesson_intro_book({ where: pagesFrom(page.book, page.now, page.letters) }),
     };
   }
+  if (kind === "hard")
+    return { name: stop ? m.path_hard() : m.path_challenge(), intro: hardWords(place, stop) };
   if (kind === "repair") return { name: m.path_review(), intro: m.lesson_intro_repair() };
   if (kind === "pairs") return { name: m.lesson_name_pairs(), intro: m.lesson_intro_pairs() };
   if (kind === "words") return { name: m.me_words(), intro: m.lesson_intro_slow_words() };

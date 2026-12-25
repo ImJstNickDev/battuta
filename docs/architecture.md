@@ -170,7 +170,7 @@ A text comes out of `textFor` with the same words every time that course, stop, 
 
 ## Streak
 
-A day counts when at least one run was finished in it. A missed day is saved by a pause, if there was one before that day ended, and spends it by itself. A saved day keeps the streak together, but it does not add to its days. Pauses are won with hard challenges, one for each section of a path and one for each week, at 95 letters right out of 100; or they are bought. Three can be put aside: more are neither taken nor paid. Without pauses, whoever comes back the next day finds a page that offers to save the streak with a long exercise: about ten minutes, and it is the effort that counts. After two missed days the streak starts again; the longest one stays. Only the day of a fact matters, not when it arrived: a run typed offline can bring a streak back.
+A day counts when at least one run was finished in it. A text that the clock ends, such as the rain, is no run when nobody was there to type it. A missed day is saved by a pause, if there was one before that day ended, and spends it by itself. A saved day keeps the streak together, but it does not add to its days. Pauses are won with hard challenges, one for each section of a path and one for each week, at 95 letters right out of 100; or they are bought. Three can be put aside: more are neither taken nor paid. Without pauses, whoever comes back the next day finds a page that offers to save the streak with a long exercise: about ten minutes, and it is the effort that counts. It is offered from two days in a row on, once a day, and whoever says no finds it again below the week until midnight. After two missed days the streak starts again; the longest one stays. Only the day of a fact matters, not when it arrived: a run typed offline can bring a streak back.
 
 ## Points, level, shop
 
@@ -214,7 +214,7 @@ Everything is below `/api`, JSON in and out, never cached. A wrong answer is `{"
 
 | Request | What it does |
 | --- | --- |
-| `GET /info` | version, whether the owner still has to be created, settings of the installation, hidden sentences, who is signed in |
+| `GET /info` | version, whether the owner still has to be created, settings of the installation, hidden sentences, who is signed in, its own time |
 | `POST /setup` | creates the owner, with the token printed in the log of the container |
 | `POST /login`, `POST /logout` | signing in, here and with `setup`, `join` and a passkey, sets the cookies and answers with the person: `me` has `reset`, for a month, if a link gave them a new password: when the last one was used, who made it, and how many in that month |
 | `POST /token` | what an invite, a reset link or the token of the first start is for, before it is used |
@@ -391,7 +391,7 @@ The server knows no time zones: the browser works out the moments of the next 30
 - When the server no longer has a file, the page loads itself again, from the server.
 - Answers of `/api` are never kept: the facts are in IndexedDB.
 
-A reminder reaches the worker without any text. The page leaves the words for it in the cache, in the language of the interface.
+A reminder reaches the worker without any text. The page leaves the words for it in the cache, in the language of the interface. A visit takes away the reminder that is still on the screen.
 
 The icons come from `node tools/icons.ts`.
 
@@ -400,6 +400,7 @@ The icons come from `node tools/icons.ts`.
 `web/src/state/app.svelte.ts` holds the facts in the memory of the page, and pages read everything from there. What follows from the facts is worked out when somebody reads it, and again only after one of its inputs has changed.
 
 - **At the start** the last answer of the server says who is here, their facts are read from the disk, and the page is shown. Then the server is asked. Only a browser that has never had an answer waits for it, four seconds at most, because it decides which page comes first. `change` remembers the new answer at once: after signing out, a start without a network must not show the pages of whoever has gone away.
+- **A clock that is wrong** gives wrong days. Every answer of `GET /info` has the time of the server: when the two are half a day or more apart, the header says so, and until then nothing there or on the path speaks of days in a row. They are right again once the clock is.
 - **A session that ends elsewhere**, because it is old or somebody has closed it, takes nobody by surprise: the person stays in the memory of the page until they sign in again or choose to play as a guest. What they are typing is kept for them, and every other page is the question to sign in (`app.gone`). If they sign in from another tab, this one goes on.
 - **After a run** `finish` gives back what it has changed. Its day is the one of its first press: whoever began before midnight has saved that day. The runs in memory have no key logs; `strokes` and `withKeys` fetch them.
 - **Settings** that this version does not know, or that make no sense, count as not chosen, and stay as they are where they are kept. `web/src/state/settings.ts` has a check for each. Until somebody chooses them, language and keyboard are a guess.

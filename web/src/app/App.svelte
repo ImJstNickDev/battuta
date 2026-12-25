@@ -77,6 +77,11 @@
     // Letters are measured and titles are read as soon as a page is here: they come with it.
     const dressed = wear(app.settings.typeface);
     let next: Shown = { wrong: "lost" };
+    // Firefox gives up the parts that are on their way as soon as somebody leaves the app: that is
+    // no failure, and reading the page again would hold them back.
+    let leaving = false;
+    const leave = () => (leaving = true);
+    addEventListener("beforeunload", leave);
     try {
       if (load) next = { Page: (await load()).default as Component<PageProps>, params };
     } catch (error) {
@@ -84,7 +89,8 @@
       next = { wrong: "failed" };
     }
     await dressed;
-    if (left()) return;
+    removeEventListener("beforeunload", leave);
+    if (left() || (leaving && "wrong" in next)) return;
     // After an update the parts of the old app are gone: the address, read again, brings the new
     // ones. Once: the history remembers that it has been tried.
     if ("wrong" in next && next.wrong === "failed" && app.online && !history.state?.again) {

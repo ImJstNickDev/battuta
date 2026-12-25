@@ -3,6 +3,7 @@ import params from "../../../../shared/params.json";
 import { inFigures } from "../../app/numbers";
 import { levelName } from "../../app/levels";
 import type { Ground } from "../../app/Page.svelte";
+import { daysBetween } from "../../game/calendar";
 import { groundOf } from "../../look/stairs";
 import type { Settings } from "../../model";
 import { m } from "../../paraglide/messages";
@@ -77,6 +78,7 @@ export function scenesOf(
   unit: Unit | undefined,
   course: Course,
   form: Settings["form"],
+  today: string,
   earned: number,
 ): readonly Scene[] {
   const scenes: Scene[] = [];
@@ -117,18 +119,28 @@ export function scenesOf(
     });
   }
 
-  if (firstToday && streak.days > 0) {
+  // Midnight has passed while somebody was typing: the day that is done is the one before.
+  const late = daysBetween(run.day, today);
+  if (firstToday && streak.days > 0 && late <= 1) {
     const { days, longest } = streak;
     const past = Math.min(3, days - 1);
     const best = days > 3 && days === longest;
     scenes.push({
       ground: "sky",
       title: m.lesson_scene_streak({ days }),
-      lead: best ? m.lesson_scene_streak_best() : m.lesson_scene_streak_more({ next: days + 1 }),
+      lead: late
+        ? m.lesson_scene_streak_late({ next: days + 1 })
+        : best
+          ? m.lesson_scene_streak_best()
+          : m.lesson_scene_streak_more({ next: days + 1 }),
       behind: Array.from({ length: past }, (_, index) => weekday(run.day, index - past)),
       name: inFigures(days),
       detail: m.lesson_scene_done({ count: days }),
-      ahead: [m.path_tomorrow(), weekday(run.day, 2), weekday(run.day, 3)],
+      ahead: [
+        late ? m.lesson_today() : m.path_tomorrow(),
+        late ? m.path_tomorrow() : weekday(run.day, 2),
+        weekday(run.day, 3),
+      ],
     });
   }
 

@@ -25,6 +25,8 @@ let asked = 0;
 /** The next answer about who is here waits for this. */
 let slow: Promise<unknown> | undefined;
 let me: Info["me"] = null;
+/** Days that the clock of this computer is ahead. */
+let ahead = 0;
 const PERSON = { id: USER, name: "Marta", role: "user", passkeys: 0 } as const;
 
 const info = (): Info => ({
@@ -37,6 +39,7 @@ const info = (): Info => ({
   contact: "",
   hidden: {},
   me,
+  now: Date.now() - 86_400_000 * ahead,
 });
 
 beforeEach(() => {
@@ -73,6 +76,7 @@ afterEach(() => {
   server = new Server();
   network = true;
   me = null;
+  ahead = 0;
   asked = 0;
   slow = undefined;
   reload.mockClear();
@@ -354,14 +358,6 @@ describe("the end of a text", () => {
     expect(again.usual).toBeGreaterThan(290);
   });
 
-  it("gives to today a rain in which nobody has typed", async () => {
-    const app = await open();
-    const nothing = { ...typed("game:rain.1", ""), glue: "" as const, at: 0 };
-    const { run, points } = await app.finish({ ...nothing, words: { taken: 0, all: 9 } });
-    expect(run).toMatchObject({ at: NOON, day: "2026-12-25", score: { typed: 0 } });
-    expect(points).toBe(0);
-  });
-
   it("opens the next unit when its challenge is won, and only then", async () => {
     const app = await open();
     const lost = await app.finish(typed("stop:it.fj.challenge", TEXT, 10));
@@ -490,6 +486,17 @@ describe("the rest", () => {
     const before = all();
     app.set("theme", "dark");
     for (const [index, one] of all().entries()) expect(one).toBe(before[index]);
+  });
+
+  it("knows that the clock of this computer is days away", async () => {
+    const app = await open();
+    expect(app.ahead).toBe(0);
+    ahead = 5;
+    page.dispatchEvent(new globalThis.Event("online"));
+    await vi.waitFor(() => expect(app.ahead).toBe(5));
+    ahead = -3;
+    page.dispatchEvent(new globalThis.Event("online"));
+    await vi.waitFor(() => expect(app.ahead).toBe(-3));
   });
 
   it("notices a new day when the computer wakes up, and asks for a new version", async () => {

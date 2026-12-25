@@ -16,7 +16,7 @@ import { hardOfSection, hardOfWeek } from "./hard";
 import { earnedOf, levelOf, walletOf } from "./points";
 import { nameOf, rankOf, ranksOf, STANDINGS } from "./ranks";
 import { ITEMS, obstacleTo, onSale, winsOf } from "./shop";
-import { streakOf } from "./streak";
+import { pausedYesterday, streakOf } from "./streak";
 
 const TODAY = "2027-01-20";
 const NONE = new Set<string>();
@@ -113,6 +113,22 @@ describe("the wallet", () => {
     ];
     expect(walletOf(rich, events.map(eventOf), NONE).balance).toBe(0);
   });
+});
+
+const paused = (days: string[], today: string) => {
+  const runs = days.map((day) => runOf(typedOn(day)));
+  const events = [eventOf(boughtOn("2027-01-02"))];
+  return pausedYesterday(runs, streakOf(runs, events, today), today);
+};
+
+test("a pause that saved yesterday is known on Monday too", () => {
+  const days = ["2027-01-01", "2027-01-02"];
+  expect(paused(days, "2027-01-04")).toBe(true);
+  expect(paused([...days, "2027-01-04"], "2027-01-04")).toBe(true);
+  expect(paused([...days, "2027-01-03"], "2027-01-04")).toBe(false);
+  // Two days without typing, one pause: the days begin again.
+  expect(paused([...days, "2027-01-05"], "2027-01-05")).toBe(false);
+  expect(paused(["2027-01-04"], "2027-01-04")).toBe(false);
 });
 
 test("hard challenges", () => {

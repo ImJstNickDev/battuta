@@ -20,6 +20,7 @@
   "app_failed_more": "Quello che hai scritto è salvato in questo browser.",
   "app_failed_offline": "Questa pagina non è stata scaricata e il server non risponde. Riprova più tardi.",
   "app_reload": "Premi spazio per ricaricare",
+  "app_clock": "L’orologio di questo dispositivo è {way, select, ahead {avanti} other {indietro}} di {days, plural, one {un giorno} other {# giorni}}. Sistemalo per contare bene i giorni di fila.",
   "app_offline": "Il server non risponde. I tuoi esercizi si salvano in questo browser.",
   "app_back": "Il server risponde di nuovo e ha salvato i tuoi esercizi.",
   "level_novice": "{form, select, feminine {Novizia} neutral {Noviziato} other {Novizio}}",

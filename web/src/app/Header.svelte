@@ -52,7 +52,8 @@
     return {
       level: level.number > 0 ? m.app_level({ name: title, level: level.number }) : title,
       share: level.share,
-      more: streak.days > 0 ? `${points}, ${days}` : points,
+      // With a wrong clock nobody knows how many they are.
+      more: streak.days > 0 && !app.ahead ? `${points}, ${days}` : points,
     };
   });
 </script>

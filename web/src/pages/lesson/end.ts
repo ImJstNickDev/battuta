@@ -43,6 +43,8 @@ export function whatToTell(
   });
   return {
     advice: adviceFor(outcome.run, strokes, outcome.usual, !stop || READING.has(stop.kind)),
-    scenes: course ? scenesOf(outcome, unit, course, settings.form, app.wallet.earned) : [],
+    scenes: course
+      ? scenesOf(outcome, unit, course, settings.form, app.today, app.wallet.earned)
+      : [],
   };
 }

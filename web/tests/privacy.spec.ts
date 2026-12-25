@@ -64,6 +64,8 @@ test("nobody reads what somebody has typed, and what they erase is gone", async 
   await press(page, "Add this text");
   await expect(title(page)).toHaveText("<b>Diary</b>");
   const own = page.url();
+  // The title is there before the text has been read.
+  await expect(page.getByRole("button", { name: /^Press space/u })).toBeVisible();
   await page.keyboard.press("Space");
   await page.locator(".light .now").waitFor();
   await page.keyboard.type((await page.locator(".light .sheet").textContent()) ?? "");
