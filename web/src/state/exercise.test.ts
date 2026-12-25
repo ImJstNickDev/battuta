@@ -205,6 +205,17 @@ it("trains the pairs that were asked for, wherever the person is on the path", a
   }
 });
 
+it("trains the words that were asked for, in sentences", async () => {
+  app.events = [FAR];
+  // Quick enough for a text of some sentences.
+  app.runs = ["test:30s", "test:60s", "test:120s"].map((place) => run(place));
+  const found = await exerciseAt("words:it.sempre-perché");
+  expect(found?.place).toBe("words:it.sempre-perch%C3%A9");
+  const text = found?.text.lines.join(" ").toLowerCase() ?? "";
+  for (const word of ["sempre", "perché"]) expect(text.split(/[^\p{L}]+/u)).toContain(word);
+  expect(await exerciseAt("words:it.")).toBeUndefined();
+});
+
 it("reads pairs with accents, and writes them without", async () => {
   app.events = [FAR];
   const pairs = ["hé", "-p", ".u"].map(encodeURIComponent).join("-");

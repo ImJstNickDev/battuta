@@ -67,6 +67,17 @@ it("gives a usual speed with its range, and no record", () => {
   expect(typical?.high).toBeLessThan(300);
 });
 
+it("says what was usual then, whatever one bad day was like", () => {
+  const then = [0, 1, 2].map((day) => run(day, day === 1 ? 100 : 200, 600));
+  const { state, before } = progressOf(
+    [...then, ...[30, 31, 32, 33].map((day) => run(day, 300, 600))],
+    dayAt(33),
+  );
+  expect(state).toBe("faster");
+  expect(before?.speed).toBeLessThan(170);
+  expect(before?.usual).toBeCloseTo(200, 6);
+});
+
 it("says what is still needed before there is anything to compare", () => {
   const random = randomFrom(1);
   expect(progressOf([], dayAt(0))).toEqual({

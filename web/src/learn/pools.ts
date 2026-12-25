@@ -290,6 +290,11 @@ export async function wordPool(reader: Reader, dice: Dice): Promise<Pool> {
       ? newWords(reader, dice)
       : remember(allowed, `${reader.language} ${detail}`, () => wordsOf(reader, detail));
   if (kind === "own") return split((await vocabulary(reader)).slice(0, 2000), slowIn(slow));
+  if (kind === "given")
+    return {
+      main: detail.split("-").filter((word) => madeOf(word, allowed)),
+      rest: (await vocabulary(reader)).slice(0, MANY),
+    };
   if (kind === "digits") {
     const numbers = (await phrases(reader, detail, dice)).flatMap((phrase) => phrase.split(" "));
     const main = new Set(numbers.filter((word) => /\d/u.test(word)).map((word) => trimmed(word)));
@@ -400,6 +405,18 @@ export async function sentencePool(reader: Reader, dice: Dice): Promise<Pool> {
     if (slow.length === 0) return { main: all, rest: [] };
     const dense = ranked(all, densityOf(slow));
     return { main: dense.slice(0, 120), rest: dense.slice(120) };
+  }
+  if (kind === "given") {
+    // A sentence for each word in turn, so that a short text has all of them.
+    const all = await everySentence(reader);
+    const each = detail
+      .split("-")
+      .map((word) => all.filter((text) => wordsIn(text.toLowerCase()).includes(word)));
+    const longest = Math.max(...each.map(({ length }) => length));
+    const turns = Array.from({ length: longest }, (_, at) =>
+      each.flatMap((some) => some[at] ?? []),
+    );
+    return { main: [...new Set(turns.flat())], rest: [] };
   }
   if (kind === "words" && detail !== "early") {
     const { main } = await wordPool(reader, dice);

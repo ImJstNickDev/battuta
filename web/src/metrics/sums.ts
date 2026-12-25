@@ -2,6 +2,7 @@
 import {
   addLetter,
   addPair,
+  addWord,
   addWrong,
   CAUSES,
   type LetterRow,
@@ -10,6 +11,7 @@ import {
   noMistakes,
   type Numbers,
   type PairRow,
+  type WordRow,
   type WrongRow,
 } from "./run";
 
@@ -33,9 +35,11 @@ function sumOf(id: string, first: Numbers, group: readonly Numbers[]): Numbers {
   const pairs = new Map<string, PairRow>();
   const letters = new Map<string, LetterRow>();
   const wrong = new Map<string, WrongRow>();
+  const words = new Map<string, WordRow>();
+  const quarters: [number, number][] = [];
   const lost = noLost();
   const mistakes = noMistakes();
-  let [typed, right, kept, time, paces] = [0, 0, 0, 0, 0];
+  let [typed, right, kept, pressed, time, paces] = [0, 0, 0, 0, 0, 0];
   let [noticed, unseen, before] = [0, 0, 0];
   let [presses, logs, squares] = [0, 0, 0];
   let [touched, overlapping, down] = [0, 0, 0];
@@ -43,6 +47,7 @@ function sumOf(id: string, first: Numbers, group: readonly Numbers[]): Numbers {
     typed += one.typed;
     right += one.right;
     kept += one.kept;
+    pressed += one.pressed;
     time += one.time;
     noticed += one.noticed[0];
     unseen += one.noticed[1];
@@ -62,6 +67,12 @@ function sumOf(id: string, first: Numbers, group: readonly Numbers[]): Numbers {
     for (const row of one.pairs) addPair(pairs, ...row);
     for (const row of one.letters) addLetter(letters, ...row);
     for (const row of one.wrong) addWrong(wrong, ...row);
+    for (const row of one.words) addWord(words, ...row);
+    one.quarters.forEach(([gone, ms], index) => {
+      const quarter = (quarters[index] ??= [0, 0]);
+      quarter[0] += gone;
+      quarter[1] += ms;
+    });
   }
   return {
     ...first,
@@ -69,7 +80,9 @@ function sumOf(id: string, first: Numbers, group: readonly Numbers[]): Numbers {
     typed,
     right,
     kept,
+    pressed,
     time,
+    quarters,
     pace: presses > 0 ? Math.exp(paces / presses) : first.pace,
     ...(first.lost && { lost }),
     mistakes,
@@ -77,6 +90,7 @@ function sumOf(id: string, first: Numbers, group: readonly Numbers[]): Numbers {
     noticed: [noticed, unseen, before],
     pairs: [...pairs.values()],
     letters: [...letters.values()],
+    words: [...words.values()],
     spread: [presses, logs, squares],
     ...(first.touch && { touch: [touched, overlapping, down] }),
   };

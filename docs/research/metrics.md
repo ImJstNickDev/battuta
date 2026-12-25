@@ -765,6 +765,20 @@ All the pairs of the latest 12,000 letters are read together, with an additive m
 
 A letter is called slow when it stays slow without the worst of its pairs. Otherwise the pair is.
 
+### How slow words are found
+
+Only words of real language count, in small letters, of three letters or more, typed without a mistake. What the model of the pairs expects is taken away from the time of each word, so a word is not slow because it is long, or because it has a slow pair. What is left is drawn towards zero with *n*/(*n* + 15), where *n* counts the letters. The first letter is compared with the first letters of the other words.
+
+Dozens of words are looked at together, so chance alone makes some of them slow. For this reason a word has to be more than a tenth slower with a probability of .95, and not of .8 as a pair.
+
+### What the other pages work out
+
+- **What a mistake costs** is the time of the cause **mistakes**, divided by the mistakes. In letters, it is divided by the pace of the same runs.
+- **From the beginning to the end** of a text there are four parts with as many letters each. The page says that somebody slows down only if the last part differs from the first by more than 5%, and if the runs agree.
+- **A key** has the time of what it types without Shift and AltGr. Its strikes and its mistakes are those of everything that it types.
+- **The speed with the wrong keys** is the usual speed, where every press of a letter counts. Backspace does not.
+- **Two weeks ago it was** the middle run of the earlier period, as the usual speed next to it is. Whether that is a change is decided on the days, as M24 asks.
+
 ### How advice is chosen
 
 Every cause has a part that is normal. Only what goes beyond it counts as time that could come back, and the largest amount wins. A cause is taken into account only if it happened at least 20 times, in at least 5 runs on 2 different days, and if the runs agree: their sum has to be 2.33 standard errors above the limit, where each run counts as one observation. Below a quarter of a second for each minute there is no advice.
@@ -788,6 +802,9 @@ All in `shared/params.json`. "Ours" means a choice made here, without a measure 
 | `metrics.spread` | .15 | variance of a pair before there are enough presses | F26 |
 | `metrics.pair` | 20, 5, 1.1, .8 | presses needed, shrinkage, and what is slow enough for the texts: more than a tenth, with that probability | L02, F34 |
 | `metrics.letter` | 60, 15, 345 | presses needed, shrinkage, strikes before a share of mistakes means something | L02 |
+| `metrics.word` | 4, 15, .95 | times that a word was typed, shrinkage, and how sure it has to be | ours, chosen with the simulation |
+| `metrics.along` | 100, 5, 5%, 2.33 | letters of a text and texts needed, and the smallest change that is said, with its standard errors | ours, chosen with the simulation |
+| `metrics.cost` | 20 | mistakes before saying what one costs | ours |
 | `metrics.noticed`, `metrics.swaps` | 10, 3 | mistakes before saying how soon they are noticed, and before showing one key instead of another | ours; L07 has no measure |
 | `metrics.overlapFrom` | 40 WPM | overlap is shown from here on | L05 |
 | `metrics.rhythmFrom` | 200 | presses before saying anything about rhythm | ours |
@@ -826,6 +843,18 @@ The slow pairs that it missed all cost less than a quarter of a second for each 
 
 A pair 1.4 times slower is among those of the texts in more than 85% of cases after about 30 presses, and under 2% of the pairs of somebody without slow pairs are there by mistake.
 
+Slow words, with the people of `web/src/state/people.ts`, who now and then stop for no reason: 30 people on each of four sets of texts, two for each language. The words of each set are the same for its 30 people:
+
+| How much slower the word is | Found with .8 | Found with .95 | Wrong words with .8 | Wrong words with .95 |
+|---|---|---|---|---|
+| nobody has a slow word | | | 21 of 6,203 | 4 of 6,203 |
+| 1.3 times | 140 of 183 | 83 of 183 | 20 of 6,020 | 4 of 6,020 |
+| 1.5 times | 183 of 183 | 181 of 183 | 20 of 6,020 | 4 of 6,020 |
+
+With .8, 120 people without slow words were told about 21 of them, and with .95 about 4. The price of .95 is that a word a little slow is often missed.
+
+Somebody who gets tired, 20 weeks for each line and each manner: a tenth slower at the end was found in 35 weeks out of 40, a fifth slower in all of them, and nobody was called tired who was not.
+
 Progress, 3,000 pairs of periods for each line, with days that differ by about 5% and runs by 7%. The interval held the true change in 95 to 96% of cases:
 
 | True change | Days in each period | Answer |
@@ -838,7 +867,7 @@ Progress, 3,000 pairs of periods for each line, with days that differ by about 5
 
 ### What it costs
 
-One run of 660 letters takes about 2 ms to read and leaves 3.7 KB of JSON, 1 KB compressed. The latest 20 runs, unpacked and read, take 50 ms; pairs and advice take about 10 ms more. A year of 2,000 runs, 106 hours, is added up in 5 to 20 ms for time lost and mistakes, and in 200 to 400 ms for the pairs; from 11 sums by month the pairs take about 10. Measured in Node on a computer that was busy with other work. A worker would save nothing that anybody can notice, so there is none.
+One run of 660 letters takes about 2 ms to read and leaves 3.7 KB of JSON, 1 KB compressed. The latest 20 runs, unpacked and read, take 50 ms; pairs and advice take about 10 ms more. A year of 2,000 runs, 106 hours, is added up in 5 to 20 ms for time lost and mistakes, and in 200 to 400 ms for the pairs; from 11 sums by month the pairs take about 10. Measured in Node on a computer that was busy with other work. A worker would save nothing that anybody can notice, so there is none. For the simulated person with the most runs, 1,090 of them and 472,000 letters, reading every log takes 1.8 seconds. The pages read the latest 12,000 letters only, and work everything out from them in about .15 seconds.
 
 ### Table L14 again, on our own words
 

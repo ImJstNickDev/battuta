@@ -121,6 +121,7 @@ async function wordsOf(
   }
   if (kind === "repair") return { name: m.path_review(), intro: m.lesson_intro_repair() };
   if (kind === "pairs") return { name: m.lesson_name_pairs(), intro: m.lesson_intro_pairs() };
+  if (kind === "words") return { name: m.me_words(), intro: m.lesson_intro_slow_words() };
   if (kind === "test")
     return {
       name: m.lesson_name_test(),

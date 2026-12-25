@@ -272,19 +272,25 @@ const speedOn = (day: number): number => 45 + 210 * (1 - Math.exp(-day / 30));
 
 /** Movements that this person has not learnt well, in both languages. */
 const HARD = new Set(["ch", "gl", "sc", "br", "th", "wh", "my", "ce", "ec", "un"]);
+/** Words that they have to think about, in both languages. */
+const LONG = new Set(["quando", "sempre", "questo", "there", "every", "about"]);
 /** The row of the key that is struck instead: one of its neighbours. */
-const ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+const ROWS = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm,."];
 
 function besides(random: Random, letter: string): string {
-  const row = ROWS.find((one) => one.includes(letter)) ?? "jk";
-  const at = Math.max(0, row.indexOf(letter));
-  return row[at + (random() < 0.5 ? 1 : -1)] ?? row[at === 0 ? 1 : at - 1] ?? "j";
+  const key = letter.toLowerCase();
+  const row = ROWS.find((one) => one.includes(key)) ?? "vbn";
+  const at = Math.max(0, row.indexOf(key));
+  return row[at + (random() < 0.5 ? 1 : -1)] ?? row[at === 0 ? 1 : at - 1] ?? "b";
 }
 
 function typedBy(random: Random, text: string, glue: Glue, speed: number, slips: number): Stroke[] {
   const typing = new Typing(text, "stop", glue);
   const strokes: Stroke[] = [];
   const pause = 60_000 / speed;
+  const inWord = typing.cells.map(() => 1);
+  for (const { 0: word, index } of text.matchAll(/\p{L}+/gu))
+    if (LONG.has(word)) inWord.fill(1.5, index, index + word.length);
   let at = 0;
   const press = (key: string, time: number) => {
     if (strokes.length > 0) at += Math.round(time);
@@ -296,9 +302,15 @@ function typedBy(random: Random, text: string, glue: Glue, speed: number, slips:
     const pair = `${typing.cells[typing.position - 1] ?? ""}${letter}`;
     const hard = HARD.has(pair) ? 1.8 : 1;
     // Most pauses are alike, and a few are long.
-    const time = pause * hard * (0.6 + 0.5 * random() + (random() < 0.04 ? 2 : 0));
-    if (random() < slips * hard) press(besides(random, letter), time);
-    press(letter, time);
+    const time =
+      pause *
+      hard *
+      (inWord[typing.position] ?? 1) *
+      (0.6 + 0.5 * random() + (random() < 0.04 ? 2 : 0));
+    const slip = random() < slips * hard;
+    if (slip) press(besides(random, letter), time);
+    // Whoever hits the wrong key stops for a moment before the right one.
+    press(letter, time + (slip ? 150 + 150 * random() : 0));
   }
   return strokes;
 }

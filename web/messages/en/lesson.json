@@ -121,6 +121,7 @@
   "lesson_lead_missed_review": "You got {accuracy} letters right out of 100, and you need {needed}. Do a review before you try again.",
   "lesson_intro_test": "The time starts with the first letter.",
   "lesson_intro_pairs": "Type the pairs of letters that slow you down.",
+  "lesson_intro_slow_words": "Sentences with the words that slow you down.",
   "lesson_name_test": "Speed test",
   "lesson_name_pairs": "Pairs",
   "lesson_once_more": "Once more",

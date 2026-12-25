@@ -1,13 +1,24 @@
 <script lang="ts">
   import Rows from "../../../look/Rows.svelte";
+  import params from "../../../../../shared/params.json" with { type: "json" };
+  import { speedOf } from "../../../model";
   import { m } from "../../../paraglide/messages";
   import Columns from "../Columns.svelte";
   import { kindName } from "../kinds";
-  import type { Speeds } from "../facts";
+  import type { Speeds, Texts } from "../facts";
   import { count, inUnit, isWithin, longDay, minutes, speedWords, unitName } from "../say";
   import Table from "../Table.svelte";
 
-  const { speeds }: { speeds: Speeds } = $props();
+  interface Props {
+    speeds: Speeds;
+    /** With the wrong keys too. */
+    raw: number | undefined;
+    texts: Texts | undefined;
+  }
+
+  const { speeds, raw, texts }: Props = $props();
+  const along = $derived(texts?.along);
+  const least = params.metrics.along;
 
   const kinds = $derived(
     speeds.kinds.toSorted((one, two) => two.typical.speed - one.typical.speed),
@@ -21,13 +32,14 @@
     tall
     you
     label={m.me_speed_latest({ count: latest.length })}
-    items={latest.map((speed, index) => ({
-      key: index,
-      value: speed,
-      on: isWithin(speed, low, high),
-      number: String(inUnit(speed)),
+    items={latest.map(({ id, score }) => ({
+      key: id,
+      value: speedOf(score),
+      on: isWithin(speedOf(score), low, high),
+      number: String(inUnit(speedOf(score))),
     }))}
   />
+  {#if raw !== undefined}<p>{m.me_speed_raw({ speed: speedWords(raw) })}</p>{/if}
 {/if}
 
 {#if kinds.length > 1}
@@ -39,6 +51,29 @@
   </Rows>
 {/if}
 
+{#if along}
+  <section>
+    <h2>
+      {along.change === "slower"
+        ? m.me_along_slower()
+        : along.change === "faster"
+          ? m.me_along_faster()
+          : m.me_along_same()}
+    </h2>
+    <Columns
+      label={unitName()}
+      items={along.speeds.map((speed, index) => ({
+        key: index,
+        value: speed,
+        number: String(inUnit(speed)),
+      }))}
+      ends={[m.me_along_start(), m.me_along_end()]}
+    />
+  </section>
+{:else if texts}
+  <p>{m.me_along_early({ count: least.runs, letters: least.letters })}</p>
+{/if}
+
 {#if written.length > 0}
   <Table
     label={m.me_weeks()}
@@ -48,3 +83,18 @@
       .map((week) => [longDay(week.day), count(inUnit(week.speed ?? 0)), minutes(week.minutes)])}
   />
 {/if}
+
+<style>
+  section {
+    display: grid;
+    gap: 1rem;
+    max-width: 40rem;
+  }
+
+  section h2 {
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+</style>

@@ -5,6 +5,7 @@
   import SpaceBar from "../../look/SpaceBar.svelte";
   import TextButton from "../../look/TextButton.svelte";
   import Upright from "../../look/Upright.svelte";
+  import { speedOf } from "../../model";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import { hands } from "../path/hands.svelte";
@@ -21,7 +22,7 @@
   import Weeks from "./Weeks.svelte";
 
   const read = readings(chosenNow, () => 0);
-  const { runs, speeds, keys, known } = $derived(read);
+  const { runs, speeds, keys, texts, layout, known } = $derived(read);
   const usual = $derived(speeds?.usual);
 
   const title = $derived(usual ? speedWords(usual.speed) : m.me_name());
@@ -44,10 +45,19 @@
 
   /** What can already say something. */
   const more = $derived(
-    (["pairs", "fingers", "signs", "rhythm", "language", "runs"] as const)
+    ([
+      "keys",
+      "fingers",
+      "pairs",
+      "words",
+      "signs",
+      "rhythm",
+      "language",
+      "runs",
+    ] as const)
       .map((subject) => ({
         subject,
-        head: readyFor(subject, read) ? headOf(subject, { runs, speeds, keys, known }) : undefined,
+        head: readyFor(subject, read) ? headOf(subject, { runs, speeds, keys, texts, layout, known }) : undefined,
       }))
       .filter(({ head }) => !head?.early),
   );
@@ -94,10 +104,10 @@
         >
           <Columns
             label={m.me_speed_latest({ count: latest.length })}
-            items={latest.map((speed, index) => ({
-              key: index,
-              value: speed,
-              on: isWithin(speed, usual.low, usual.high),
+            items={latest.map(({ id, score }) => ({
+              key: id,
+              value: speedOf(score),
+              on: isWithin(speedOf(score), usual.low, usual.high),
             }))}
             ends={[m.me_speed_latest({ count: latest.length }), m.me_last()]}
           />

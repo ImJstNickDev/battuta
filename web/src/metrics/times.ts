@@ -1,6 +1,6 @@
 /** Which pairs of letters, letters and fingers take one person longer than their others. */
 import params from "../../../shared/params.json" with { type: "json" };
-import type { Numbers } from "./run";
+import { middleOf, type Numbers } from "./run";
 
 const rules = params.metrics;
 
@@ -44,6 +44,11 @@ export interface LetterTime extends Slowness {
   readonly everywhere: number;
 }
 
+export interface WordTime extends Slowness {
+  /** Its `presses` are the times that it was typed. */
+  readonly word: string;
+}
+
 export interface FingerTime extends Slowness {
   /** From the left little finger, 0, to the right one, 9: the one that should strike those keys. */
   readonly finger: number;
@@ -57,6 +62,12 @@ export interface Times {
   readonly pairs: readonly PairTime[];
   readonly letters: readonly LetterTime[];
   readonly fingers: readonly FingerTime[];
+  /** 0 is the left hand, 1 the right one. */
+  readonly hands: readonly (Slowness & { readonly hand: number })[];
+  /** Counted as in `Reach`. There are no digits here: they are not in words. */
+  readonly rows: readonly (Slowness & { readonly row: number })[];
+  /** Slower than their length and their letters explain. */
+  readonly words: readonly WordTime[];
   /** Share of the letters inside words whose pair is among `pairs`, from 0 to 1. */
   readonly measured: number;
 }
@@ -100,6 +111,7 @@ interface Pair {
   readonly second: string;
   readonly movement: Movement;
   readonly finger: number;
+  readonly row: number;
   presses: number;
   /** Logarithms of its times, without what its runs have of their own. */
   logs: number;
@@ -126,6 +138,7 @@ function usualOf(pairs: readonly Pair[]): number {
   return sorted.find(([, weight]) => (left -= weight) <= 0)?.[0] ?? 0;
 }
 
+const lengthOf = (word: string) => Array.from(word).length;
 const worst = (a: Slowness, b: Slowness) => b.ms - a.ms;
 
 /**
@@ -154,6 +167,7 @@ export function timesOf(
           second,
           movement: movementOf(from, to),
           finger: to.finger,
+          row: to.row,
           presses: 0,
           logs: 0,
           own: 0,
@@ -164,7 +178,8 @@ export function timesOf(
       return [{ pair, presses, logs }];
     });
     const presses = rows.reduce((sum, row) => sum + row.presses, 0);
-    return presses > 0 ? [{ rows, presses, usual: Math.log(one.pace), own: 0 }] : [];
+    const { words } = one;
+    return presses > 0 ? [{ rows, presses, words, usual: Math.log(one.pace), own: 0 }] : [];
   });
 
   const all = [...pairs.values()];
@@ -227,6 +242,46 @@ export function timesOf(
     return presses < rules.pair.presses ? 0 : sure;
   };
 
+  /** The first two are the logarithms of a word, without what its runs have of their own. */
+  const words = new Map<string, { times: number; start: number; inside: number }>();
+  for (const run of runs)
+    for (const [word, times, start, inside] of run.words) {
+      const sum = words.get(word) ?? { times: 0, start: 0, inside: 0 };
+      sum.times += times;
+      sum.start += start - times * run.own;
+      sum.inside += inside - times * (lengthOf(word) - 1) * run.own;
+      words.set(word, sum);
+    }
+  const first = middleOf([...words.values()].map(({ times, start }) => start / times));
+  const slowWords = [...words].flatMap(([word, { times, start, inside }]): WordTime[] => {
+    const letters = Array.from(word);
+    const presses = times * letters.length;
+    if (times < rules.word.times || presses < rules.pair.presses) return [];
+    // What the word itself has given to its pairs is not a reason for it to be slow.
+    const each = inside / (presses - times);
+    let [beyond, usually] = [start - times * first, times * Math.exp(first)];
+    for (const [at, second] of letters.entries()) {
+      if (at === 0) continue;
+      const pair = pairs.get(`${letters[at - 1]}${second}`);
+      if (!pair) return [];
+      const movement = usual.get(pair.movement) ?? 0;
+      const others = Math.max(0, pair.presses - times);
+      const own = (pair.logs - times * each - others * movement) / (others + rules.pair.doubt);
+      beyond += times * (each - movement - own);
+      usually += times * Math.exp(movement + own);
+    }
+    const own = beyond / (presses + rules.word.doubt);
+    return [
+      {
+        word,
+        presses: times,
+        times: Math.exp(own),
+        sure: slowerBy(slower, own, variance / (presses + rules.word.doubt)),
+        ms: pace * usually * (Math.exp(own) - 1),
+      },
+    ];
+  });
+
   const known = all.filter(({ presses }) => presses >= rules.pair.presses);
   return {
     pace: total > 0 ? pace * Math.exp(middle) : 0,
@@ -244,6 +299,13 @@ export function timesOf(
     fingers: together(({ finger }) => finger)
       .map(([finger, group]) => Object.assign(slowness(group, rules.letter.doubt), { finger }))
       .toSorted(worst),
+    hands: together(({ finger }) => (finger < 5 ? 0 : 1)).map(([side, group]) =>
+      Object.assign(slowness(group, rules.letter.doubt), { hand: side }),
+    ),
+    rows: together(({ row }) => row).map(([row, group]) =>
+      Object.assign(slowness(group, rules.letter.doubt), { row }),
+    ),
+    words: slowWords.toSorted(worst),
     measured: known.reduce((sum, { presses }) => sum + presses, 0) / Math.max(total, 1),
   };
 }
@@ -268,4 +330,10 @@ function varianceOf(numbers: readonly Numbers[]): number {
 
 /** The pairs to look for in the texts to come, the worst first: `TextRequest.slow` wants these. */
 export const slowPairs = ({ pairs }: Times): string[] =>
-  pairs.filter(({ sure }) => sure > rules.pair.sure).map(({ pair }) => pair);
+  pairs.filter(isSlow).map(({ pair }) => pair);
+
+/** Whether it surely takes longer than it should. */
+export const isSlow = ({ sure }: Pick<Slowness, "sure">): boolean => sure > rules.pair.sure;
+
+/** Dozens of words are looked at together, each typed a few times: chance alone makes some slow. */
+export const isSlowWord = ({ sure }: Pick<Slowness, "sure">): boolean => sure > rules.word.sure;

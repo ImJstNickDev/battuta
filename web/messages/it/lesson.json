@@ -121,6 +121,7 @@
   "lesson_lead_missed_review": "Hai fatto {accuracy} lettere giuste su 100, ne servono {needed}. Prima di riprovare fai un ripasso.",
   "lesson_intro_test": "Il tempo parte con la prima lettera.",
   "lesson_intro_pairs": "Scrivi le coppie di lettere che ti rallentano.",
+  "lesson_intro_slow_words": "Frasi con le parole che ti rallentano.",
   "lesson_name_test": "Test di velocità",
   "lesson_name_pairs": "Coppie",
   "lesson_once_more": "Ancora",

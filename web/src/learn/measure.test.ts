@@ -47,9 +47,16 @@ it("says what each run is good for", () => {
   expect(sort(at("text:mine", { glue: "\n" }))).toBe("practice");
   expect(sort(at("stop:it.gone.3"))).toBe("practice");
   expect(sort(stop("it.fj", "keys"))).toBe("practice");
-  for (const { stops } of course.branches.flatMap(({ units }) => units)) {
-    for (const { id } of stops) expect(sort(at(`stop:${id}`)), id).not.toBe("text");
-  }
+  const branches = course.branches.flatMap(({ units }) => units);
+  const measured = branches.filter(({ stops }) =>
+    stops.some(({ id }) => sort(at(`stop:${id}`)) === "text"),
+  );
+  // Whoever has finished the path goes on being measured, but not with code or tongue twisters.
+  expect(measured.every(({ id }) => id.startsWith("it.typing."))).toBe(true);
+  expect(measured.map(({ source }) => source)).toContain("sentences:everyday");
+  expect(measured.filter(({ source }) => source?.includes("/long.txt"))).toHaveLength(8);
+  // Rare words are harder than a page.
+  expect(measured.some(({ source }) => source?.startsWith("words:"))).toBe(false);
   // The game gives the time.
   expect(sort(stop("it.fj", "echo"))).toBe("paced");
   expect(sort(stop("it.fj", "rain"))).toBe("paced");

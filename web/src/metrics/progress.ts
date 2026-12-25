@@ -101,8 +101,11 @@ export interface Progress {
   readonly change?: number;
   readonly low?: number;
   readonly high?: number;
-  /** Letters a minute in the two periods, and the first day of each. */
-  readonly before?: { readonly speed: number; readonly from: string };
+  /**
+   * Letters a minute in the two periods, and the first day of each. `usual` is the middle one of the
+   * runs, as in `Typical`: next to a usual speed a single bad day must not change it.
+   */
+  readonly before?: { readonly speed: number; readonly usual: number; readonly from: string };
   readonly now?: { readonly speed: number; readonly from: string };
   /**
    * New text still to type before the answer can change: letters, and days to spread them over.
@@ -164,6 +167,7 @@ export function progressOf(
   const seen = Math.abs(percent(change)) >= rules.change && Math.abs(change) > half;
   // With this much in both periods, a change that matters could not hide any more.
   const matters = Math.log(1 + rules.change / 100);
+  const first = new Set(before.days.map(({ day }) => day));
   const lacking =
     seen || half <= matters ? 0 : Math.max(1, 2 * (unit / matters) ** 2 - latest.weight);
   return {
@@ -171,7 +175,13 @@ export function progressOf(
     change: percent(change),
     low: percent(change - half),
     high: percent(change + half),
-    before: { speed: Math.exp(then.speed), from: before.days[0]?.day ?? today },
+    before: {
+      speed: Math.exp(then.speed),
+      usual: middleOf(
+        comparable.filter(({ day }) => first.has(day)).map(({ score }) => speedOf(score)),
+      ),
+      from: before.days[0]?.day ?? today,
+    },
     now: { speed: Math.exp(latest.speed), from: now.days[0]?.day ?? today },
     needed: { letters: DAILY * Math.ceil(lacking), days: Math.ceil(lacking / MOST) },
   };

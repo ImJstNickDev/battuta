@@ -3,7 +3,7 @@
   import { handNow } from "../../../state/numbers";
   import type { Layout } from "../../../learn/types";
   import Rows from "../../../look/Rows.svelte";
-  import { type MistakeKind, type Mistakes, touching } from "../../../metrics/totals";
+  import { type Cost, type MistakeKind, type Mistakes, touching } from "../../../metrics/totals";
   import type { Run } from "../../../model";
   import { m } from "../../../paraglide/messages";
   import { examplesIn } from "../readings.svelte";
@@ -13,11 +13,12 @@
 
   interface Props {
     mistakes: Mistakes;
+    cost: Cost | undefined;
     runs: readonly Run[];
     layout: Layout;
   }
 
-  const { mistakes, runs, layout }: Props = $props();
+  const { mistakes, cost, runs, layout }: Props = $props();
 
   let examples = $state.raw<readonly Example[]>([]);
   $effect(() =>
@@ -35,6 +36,12 @@
     swapped: m.me_slip_swapped,
     capital: m.me_slip_capital,
   };
+
+  /** Of all the runs, not only of the latest: their results are enough. */
+  const left = $derived(runs.reduce((sum, { score }) => sum + score.typed - score.kept, 0));
+  const fixed = $derived(
+    runs.reduce((sum, { score }) => sum + Math.max(0, score.kept - score.right), 0),
+  );
 
   const SOME = 3;
   const hand = $derived(handNow(layout));
@@ -68,8 +75,21 @@
   {/snippet}
 </Rows>
 
-{#if swaps.length > 0 || mistakes.noticed}
+{#if fixed + left > 0}
   <section>
+    <p>
+      {left > 0
+        ? m.me_slip_fixed({ fixed: count(fixed), left: count(left) })
+        : m.me_slip_fixed_all()}
+    </p>
+    {#if cost}
+      <p>
+        {m.me_slip_cost({
+          seconds: count(cost.ms / 1000, 1),
+          letters: count(cost.letters, 1),
+        })}
+      </p>
+    {/if}
     {#if swaps.length > 0}
       <p>
         {m.me_slip_swaps({

@@ -43,6 +43,7 @@ export function placeName({ place }: Pick<Run, "place">, course: Course | undefi
   const id = rest.join(".");
   if (kind === "repair") return m.me_place_repair({ day: longDay(id) });
   if (kind === "pairs") return m.me_place_pairs({ pairs: pairsIn(place).join(", ") });
+  if (kind === "words") return m.me_place_words({ words: askedAt(place).split("-").join(", ") });
   if (kind === "game") return games[rest[0] ?? ""]?.() ?? m.me_kind_games();
   if (kind === "book") {
     const book = course?.branches.find((one) => one.book === rest.slice(0, 2).join("/"));
@@ -56,12 +57,21 @@ export function placeName({ place }: Pick<Run, "place">, course: Course | undefi
   return others[kind]?.() ?? m.me_place_stop();
 }
 
+const askedAt = (place: string) => decodeURIComponent(place.slice(place.indexOf(".") + 1));
+
 /** `pairs:it.ch-sc`. A pair can be made of a hyphen too: what counts is its length. */
 function pairsIn(place: string): readonly string[] {
-  const letters = Array.from(decodeURIComponent(place.slice(place.indexOf(".") + 1)));
+  const letters = Array.from(askedAt(place));
   return letters.flatMap((one, at) => (at % 3 === 0 ? [one + (letters[at + 1] ?? "")] : []));
 }
 
-/** Where some pairs of letters are practised. A place has no accents: `pairs:it.ch-h%C3%A9`. */
-export const trainingOf = (language: string, pairs: readonly string[]): string =>
-  `/type/${encodeURIComponent(`pairs:${language}.${pairs.map(encodeURIComponent).join("-")}`)}`;
+/**
+ * Where some pairs of letters, or some words, are practised. A place has no accents:
+ * `pairs:it.ch-h%C3%A9`.
+ */
+export const trainingOf = (
+  language: string,
+  some: readonly string[],
+  what: "pairs" | "words" = "pairs",
+): string =>
+  `/type/${encodeURIComponent(`${what}:${language}.${some.map(encodeURIComponent).join("-")}`)}`;

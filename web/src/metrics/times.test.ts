@@ -1,11 +1,21 @@
 import { expect, it } from "vitest";
+import { scoreOf } from "../engine/replay";
 import { randomFrom } from "../engine/typist";
 import { italian, someSentences } from "./fixtures";
 import { anybody, type Person, practice, slowerAt } from "./people";
 import { type Numbers, numbersOf, type Sort } from "./run";
 import { sumsOf } from "./sums";
-import { chanceBelow, recentOf, slowPairs, timesOf } from "./times";
-import { lostTime, mistakesOf, rhythmOf, slipsByFinger, specialsOf } from "./totals";
+import { chanceBelow, isSlowWord, recentOf, slowPairs, timesOf } from "./times";
+import { keysMet } from "./keys";
+import {
+  alongOf,
+  costOf,
+  lostTime,
+  mistakesOf,
+  rhythmOf,
+  slipsByFinger,
+  specialsOf,
+} from "./totals";
 
 const drill = () => Array.from({ length: 12 }, () => "sole volo gola molo polo");
 
@@ -157,4 +167,104 @@ it("tells rhythm only from a fine clock, and overlap only to whoever is quick", 
     return touch ? rest : one;
   });
   expect(rhythmOf(coarse)).toBeUndefined();
+});
+
+it("finds the words that are slow beyond their letters, and no other", () => {
+  const words = new Map([
+    ["sempre", 1.6],
+    ["quando", 1.6],
+  ]);
+  let [found, met, wrong] = [0, 0, 0];
+  for (let seed = 0; seed < 12; seed++) {
+    const all = timesOf(
+      week(seed, (one) => ({ ...one, words })),
+      italian,
+    ).words;
+    const slow = all.filter(isSlowWord).map(({ word }) => word);
+    met += all.filter(({ word }) => words.has(word)).length;
+    found += slow.filter((word) => words.has(word)).length;
+    wrong += slow.filter((word) => !words.has(word)).length;
+    expect(all.every(({ presses }) => presses >= 4)).toBe(true);
+  }
+  expect(met).toBeGreaterThan(8);
+  expect(found / met).toBeGreaterThan(0.85);
+  expect(wrong).toBe(0);
+});
+
+it("does not call a word slow because of one pair, which has its own page", () => {
+  const { words, pairs } = timesOf(
+    week(3, (one) => slowerAt(plain(one), 1.8, (pair) => pair === "ch")),
+    italian,
+  );
+  expect(pairs[0]?.pair).toBe("ch");
+  expect(words.some(({ word }) => word === "che")).toBe(true);
+  expect(words.filter(isSlowWord)).toEqual([]);
+});
+
+it("sees who slows down before the end of a text, and nobody else", () => {
+  const tired = (seed: number, times: number) =>
+    alongOf(week(seed, (one) => ({ ...one, tired: times })))?.change;
+  const seeds = [0, 1, 2, 3, 4, 5];
+  expect(seeds.map((seed) => tired(seed, 1.25))).toEqual(seeds.map(() => "slower"));
+  expect(seeds.map((seed) => tired(seed, 1))).toEqual(seeds.map(() => undefined));
+  const drills = week(1, (one) => one).map((one): Numbers =>
+    Object.assign(one, { sort: "practice" }),
+  );
+  expect(alongOf(drills)).toBeUndefined();
+});
+
+it("says what a mistake takes away", () => {
+  const text = "il gatto dorme sul divano";
+  // A key every tenth of a second. After the wrong one it takes a second to strike the right one.
+  let at = 0;
+  const strokes = Array.from("il gsatto dorme sul divano", (key, index) => {
+    at += index === 5 ? 1000 : 100;
+    return { key, at, hold: 60 };
+  });
+  const score = scoreOf(text, "stop", strokes);
+  const own = { id: "", at: 0, day: "2026-01-01", layout: "it-linux", lines: [text], grain: 1 };
+  const one = numbersOf({ ...own, glue: " ", manner: "stop", score }, "text", strokes);
+  const runs = Array.from({ length: 20 }, () => one);
+  expect(costOf(runs)).toEqual({ ms: 1000, letters: 10 });
+  expect(costOf(sumsOf(runs))?.ms).toBeCloseTo(1000, 6);
+  expect(costOf(runs.slice(1))).toBeUndefined();
+});
+
+it("finds the slow key, the slow hand and the slow row", () => {
+  const runs = week(8, (one) => slowerAt(plain(one), 1.8, (on) => on[1] === "c"));
+  const times = timesOf(runs, italian);
+  const keys = keysMet(runs, italian, times);
+  const [reach] = italian("c");
+  const slow = keys.find(({ row, lane }) => row === reach?.row && lane === reach.lane);
+  expect(slow?.time).toMatchObject({ slow: true });
+  expect(slow?.time?.times).toBeCloseTo(times.letters[0]?.times ?? 0, 6);
+  expect(keys.filter(({ time, row }) => time?.slow && row < 3)).toEqual([]);
+  // Whatever is typed with a key is counted there: `c`, `C`.
+  const strikes = runs.flatMap(({ letters }) => letters.filter(([on]) => /^c$/iu.test(on)));
+  expect(slow?.strikes).toBe(strikes.reduce((sum, [, met]) => sum + met, 0));
+
+  const left = timesOf(
+    week(8, (one) => slowerAt(plain(one), 1.4, (on) => (italian(on[1] ?? "")[0]?.finger ?? 9) < 5)),
+    italian,
+  );
+  const takes = (side: number) => left.hands.find(({ hand }) => hand === side)?.times ?? 0;
+  expect(takes(0) / takes(1)).toBeGreaterThan(1.2);
+  const up = timesOf(
+    week(8, (one) => slowerAt(plain(one), 1.4, (on) => italian(on[1] ?? "")[0]?.row === 1)),
+    italian,
+  );
+  expect(up.rows.toSorted((a, b) => b.times - a.times)[0]?.row).toBe(1);
+});
+
+it("names the key that is struck instead of the right one, after three times", () => {
+  const [run] = week(1, (one) => one);
+  if (!run) throw new Error("nobody typed");
+  const wrong = [
+    ["e", "w", 2],
+    ["E", "w", 1],
+    ["e", "r", 2],
+    ["o", "i", 2],
+  ] as const;
+  const keys = keysMet([{ ...run, wrong }], italian, timesOf([run], italian));
+  expect(keys.flatMap(({ instead }) => instead ?? [])).toEqual([{ typed: "w", times: 3 }]);
 });

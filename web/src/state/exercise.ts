@@ -94,11 +94,8 @@ const MAKERS: Readonly<Record<string, Maker>> = {
   test,
   game,
   async pairs(place, language) {
-    const asked = pairsAt(place);
+    const asked = askedAt(place);
     if (!asked) return undefined;
-    // What a run writes has no accents, however the address was written.
-    const own = `pairs:${language}.${encodeURIComponent(asked)}`;
-    const request = await requestFor(own, language);
     // A pair can hold a point or a hyphen too, so what counts is its length.
     const letters = Array.from(asked);
     const slow = letters.flatMap((one, at) =>
@@ -106,9 +103,16 @@ const MAKERS: Readonly<Record<string, Maker>> = {
     );
     // Words are full of any pair of letters. Marks are only in the sentences.
     const kind = /^[\p{L} ]+$/u.test(slow.join("")) ? "words" : "sentences";
-    const unit = { ...request.unit, id: own, source: "own", keys: [] };
-    const stop: Stop = { id: own, kind, minutes: FREE };
-    return { ...(await made({ ...request, slow, unit, stop })), place: own };
+    return training(`pairs:${language}.${encodeURIComponent(asked)}`, language, { kind, slow });
+  },
+  async words(place, language) {
+    const asked = askedAt(place);
+    if (!asked) return undefined;
+    return training(`words:${language}.${encodeURIComponent(asked)}`, language, {
+      kind: "sentences",
+      source: `given:${asked}`,
+      slow: [],
+    });
   },
   async code(place, language) {
     const [, code = ""] = partsOf(place);
@@ -140,10 +144,29 @@ export async function exerciseAt(place: string): Promise<Exercise | undefined> {
   return { place, language, manner: app.settings.manner, fresh, ...found };
 }
 
+/**
+ * A text full of what somebody wants to train. Its place is what a run writes: without accents,
+ * however the address was written.
+ */
+async function training(
+  place: string,
+  language: string,
+  {
+    kind,
+    slow,
+    source = "own",
+  }: { kind: "words" | "sentences"; slow: readonly string[]; source?: string },
+): Promise<Made> {
+  const request = await requestFor(place, language);
+  const unit = { ...request.unit, id: place, source, keys: [] };
+  const stop: Stop = { id: place, kind, minutes: FREE };
+  return { ...(await made({ ...request, slow, unit, stop })), place };
+}
+
 /** `ch-hé` for `pairs:it.ch-h%C3%A9`, or nothing when there are none. */
-function pairsAt(place: string): string | undefined {
+function askedAt(place: string): string | undefined {
   try {
-    return decodeURIComponent(/^pairs:[^.]+\.(.+)$/u.exec(place)?.[1] ?? "");
+    return decodeURIComponent(/^[^:]+:[^.]+\.(.+)$/u.exec(place)?.[1] ?? "");
   } catch {
     return undefined;
   }

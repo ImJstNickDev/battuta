@@ -13,13 +13,14 @@ export function trendIn({ usual, needed: runs, whole, progress }: Omit<Speeds, "
       ? m.me_trend_early({ count: needed.days })
       : m.me_trend_early_letters({ count: needed.letters, letters: count(needed.letters) });
   if (state === "same" || !before || !now) return m.me_trend_same();
-  const change = {
-    count: Math.max(1, Math.round(daysBetween(before.from, now.from) / 7)),
+  const weeks = Math.max(1, Math.round(daysBetween(before.from, now.from) / 7));
+  // The title is about the latest runs, this about weeks: seldom, they do not say the same.
+  const away = inUnit(usual.speed) - inUnit(before.usual);
+  if (state === "faster" ? away > 0 : away < 0)
+    return m.me_trend_before({ count: weeks, before: inUnit(before.usual) });
+  return m.me_trend_average({
+    count: weeks,
     before: inUnit(before.speed),
     now: inUnit(now.speed),
-  };
-  // The title is about the latest runs, this about weeks: seldom, they do not say the same.
-  const away = inUnit(usual.speed) - change.before;
-  const agree = state === "faster" ? away > 0 : away < 0;
-  return (agree ? m.me_trend_before : m.me_trend_average)(change);
+  });
 }

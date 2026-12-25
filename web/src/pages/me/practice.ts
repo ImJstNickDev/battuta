@@ -1,5 +1,7 @@
 /** How much typing some runs are. Pure. */
 import { addDays, mondayOf } from "../../game/calendar";
+import { chordsFor } from "../../learn/layouts";
+import type { Layout } from "../../learn/types";
 import type { Run } from "../../model";
 
 export interface Day {
@@ -17,6 +19,19 @@ export const minutesOf = (runs: readonly Run[]): number =>
   runs.reduce((sum, { score }) => sum + score.time, 0) / MINUTE;
 
 export const daysOf = (runs: readonly Run[]): number => new Set(runs.map(({ day }) => day)).size;
+
+/** The day with the most typing, the latest of those that are alike. */
+export function longestOf(runs: readonly Run[]): Pick<Day, "day" | "minutes"> | undefined {
+  return [...Map.groupBy(runs, ({ day }) => day)]
+    .map(([day, some]) => ({ day, minutes: minutesOf(some) }))
+    .toSorted((one, two) => two.minutes - one.minutes || (one.day < two.day ? 1 : -1))[0];
+}
+
+/** How many keys give these characters. Space, Enter and Shift are on every keyboard: not counted. */
+export function keysFor(layout: Layout, known: Iterable<string>): number {
+  const codes = [...known].flatMap((one) => chordsFor(layout, one).map(({ code }) => code));
+  return new Set(codes.filter((code) => layout.keys[code])).size;
+}
 
 const firstOf = (runs: readonly Run[], today: string) =>
   runs.reduce((least, { day }) => (day < least ? day : least), today);

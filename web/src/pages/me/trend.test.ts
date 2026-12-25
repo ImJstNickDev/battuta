@@ -12,7 +12,7 @@ const told = (usual: number, before: number, now: number) =>
     usual: { speed: usual * 5, low: 0, high: 0, runs: 10 },
     progress: {
       state: now > before ? "faster" : "slower",
-      before: { speed: before * 5, from: "2026-12-01" },
+      before: { speed: before * 5, usual: before * 5, from: "2026-12-01" },
       now: { speed: now * 5, from: "2026-12-15" },
       needed: { letters: 0, days: 0 },
     },

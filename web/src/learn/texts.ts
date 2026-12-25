@@ -427,6 +427,13 @@ async function sentences(kitchen: Kitchen): Promise<Recipe> {
   const { main, rest } = await sentencePool(kitchen, diceOf(`${stop.id} ${seed}`));
   if (main.length + rest.length < 4) return words(kitchen);
   const apart = Math.ceil(letters / averageOf(main)) + 1;
+  if (unit.source?.startsWith("given:")) {
+    // They are in turn already: any other order could leave a word out.
+    const at = (seed * apart) % main.length;
+    const more = await words(kitchen);
+    return (dice) =>
+      chain([...main.slice(at), ...main.slice(0, at)].filter(standsAlone), more(dice));
+  }
   const deck = reserved(kitchen, main.filter(standsAlone), 24, "sentences");
   const mine = seen.freshest(startingIn(kitchen, deck, apart, READ), String);
   const more = await words(kitchen);

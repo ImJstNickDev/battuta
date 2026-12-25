@@ -16,6 +16,11 @@
   </li>
 </ul>
 
+<section>
+  <h2>{m.me_rhythm_down({ count: Math.round(rhythm.down) })}</h2>
+  <p>{m.me_rhythm_down_more()}</p>
+</section>
+
 {#if rhythm.overlap !== undefined}
   <section>
     <h2>{m.me_rhythm_overlap({ count: overlap })}</h2>

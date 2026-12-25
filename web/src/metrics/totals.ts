@@ -87,6 +87,63 @@ export function mistakesOf(numbers: readonly Numbers[], hand: Hand): Mistakes {
   };
 }
 
+/** What a mistake takes away, as a rule: finding it, correcting it, going on. */
+export interface Cost {
+  readonly ms: number;
+  /** How many letters the person could have typed instead. */
+  readonly letters: number;
+}
+
+/** Nothing until there are enough mistakes: a few of them can cost anything. */
+export function costOf(numbers: readonly Numbers[]): Cost | undefined {
+  let [mistakes, ms, letters] = [0, 0, 0];
+  for (const { lost, sort, pace, ...one } of numbers) {
+    if (!lost || sort === "paced") continue;
+    for (const kind of MISTAKES) mistakes += one.mistakes[kind];
+    ms += lost.mistakes[1];
+    letters += lost.mistakes[1] / pace;
+  }
+  if (mistakes < rules.cost || ms <= 0) return undefined;
+  return { ms: ms / mistakes, letters: letters / mistakes };
+}
+
+/** How the speed changes from the beginning of a text to its end. */
+export interface Along {
+  readonly runs: number;
+  /** Letters a minute, right or not, in each quarter of the texts. */
+  readonly speeds: readonly number[];
+  /** Only when most texts agree. */
+  readonly change?: "slower" | "faster";
+}
+
+/** Only from real language: an exercise about new keys gets harder on purpose. */
+export function alongOf(numbers: readonly Numbers[]): Along | undefined {
+  const some = numbers.filter(({ sort, quarters }) => sort === "text" && quarters.length > 0);
+  if (some.length < rules.along.runs) return undefined;
+  const speeds = (some[0]?.quarters ?? []).map((_, index) => {
+    let [letters, ms] = [0, 0];
+    for (const { quarters } of some) {
+      letters += quarters[index]?.[0] ?? 0;
+      ms += quarters[index]?.[1] ?? 0;
+    }
+    return (letters * 60_000) / ms;
+  });
+  const changes = some.map(({ quarters }) => {
+    const [[before, first] = [1, 1], [after, last] = [1, 1]] = [quarters[0], quarters.at(-1)];
+    return Math.log((after * first) / (before * last));
+  });
+  const mean = changes.reduce((sum, change) => sum + change, 0) / changes.length;
+  const variance =
+    changes.reduce((sum, change) => sum + (change - mean) ** 2, 0) / (changes.length - 1);
+  const certain = Math.abs(mean) > rules.along.sure * Math.sqrt(variance / changes.length);
+  return {
+    runs: some.length,
+    speeds,
+    ...(certain &&
+      Math.abs(mean) > rules.along.change && { change: mean < 0 ? "slower" : "faster" }),
+  };
+}
+
 /** Two keys that touch: in the row above, a key stands between its own column and the next. */
 export function touching(
   [a, ...more]: readonly Reach[],
@@ -108,6 +165,8 @@ export interface KeyNumbers {
   readonly slips: number;
   /** How many times the usual pace it takes. Missing when too few presses have said it. */
   readonly times?: number;
+  /** The presses that have said it. */
+  readonly timed: number;
   /** Whether the share of slips can be believed. */
   readonly certain: boolean;
 }
@@ -188,6 +247,7 @@ function grouped<Group>(
       {
         strikes,
         slips,
+        timed: n,
         certain: strikes >= rules.letter.strikes,
         ...(n >= rules.letter.presses && { times: Math.exp(logs / n) }),
       },

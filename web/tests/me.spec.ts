@@ -35,3 +35,35 @@ test("without a run, says what is missing", async ({ page }) => {
   await expect(page.locator("main")).not.toHaveText(/NaN|undefined|Infinity/);
   await expect(page.locator('a[href="/me/about/speed"]')).toHaveCount(0);
 });
+
+test("a key opens its numbers, and the slow words can be trained at once", async ({ page }) => {
+  await page.goto(`${process.env["BATTUTA_LOOK_URL"]}/me/about/keys?as=rich`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Slowest keys: h/);
+  const chosen = page.locator('button[aria-pressed="true"]');
+  await expect(chosen).toHaveText(/^h: \d+ keys a minute/);
+  await page.keyboard.press("e");
+  await expect(page.getByRole("heading", { level: 2, name: "e", exact: true })).toBeVisible();
+  await expect(page.getByText(/times in your texts\./)).toBeVisible();
+  // A key that is as quick as the others costs nothing.
+  await expect(page.locator("main")).not.toHaveText(/As long as a normal key\.\s+It costs/);
+  await page.getByRole("button", { name: /^n: / }).click();
+  await expect(chosen).toHaveText(/^n: /);
+  await page.keyboard.press("ArrowRight");
+  await expect(chosen).toHaveText(/^m: /);
+  await expect(chosen).toBeFocused();
+
+  const subject = (name: string) => page.getByRole("link", { name, exact: true }).last().click();
+  await subject("Speed");
+  await expect(page.getByText(/^With the wrong keys too: \d+ words a minute\.$/)).toBeVisible();
+  await subject("Mistakes");
+  await expect(page.getByText(/^A mistake costs you [\d.]+ seconds/)).toBeVisible();
+  await subject("Practice time");
+  await expect(page.getByRole("heading", { name: /^\d+ keys learnt out of 47$/ })).toBeVisible();
+  await expect(page.locator("main")).not.toHaveText(/NaN|undefined|Infinity/);
+
+  await subject("Slow words");
+  const title = await page.getByRole("heading", { level: 1 }).textContent();
+  const [word = ""] = /(?<=: )\p{L}+/u.exec(title ?? "") ?? [];
+  await page.getByRole("link", { name: "Practise it" }).first().click();
+  await expect(page.locator("#text")).toHaveText(new RegExp(String.raw`\b${word}\b`, "iu"));
+});

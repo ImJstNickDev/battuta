@@ -26,6 +26,10 @@ export interface Person {
   readonly late: number;
   /** Times the pace, for pairs of letters: everybody has some of their own. */
   readonly own: ReadonlyMap<string, number>;
+  /** Times the pace, for every letter of some words. */
+  readonly words?: ReadonlyMap<string, number>;
+  /** Times the pace at the end of a text, when it is another than at its beginning. */
+  readonly tired?: number;
 }
 
 const bell = (random: Random) =>
@@ -84,10 +88,15 @@ export function typeOut(
   const typing = new Typing(text, manner);
   const { cells } = typing;
   const strokes: Stroke[] = [];
+  const inWord = cells.map(() => 1);
+  for (const { 0: word, index } of person.words ? text.matchAll(/\p{L}+/gu) : [])
+    inWord.fill(person.words?.get(word) ?? 1, index, index + word.length);
   let at = 0;
   const press = (key: string, times: number) => {
     const noise = person.spread * bell(random);
-    if (strokes.length > 0) at += Math.max(15, person.pace * mood * times * Math.exp(noise));
+    const tired = 1 + (((person.tired ?? 1) - 1) * typing.position) / cells.length;
+    const pace = person.pace * mood * tired * times;
+    if (strokes.length > 0) at += Math.max(15, pace * Math.exp(noise));
     strokes.push({ key, at: Math.round(at), hold: Math.round(between(random, 70, 130)) });
     if (key === ERASE) typing.erase();
     else typing.type(key);
@@ -108,7 +117,7 @@ export function typeOut(
       // Now and then the mind is somewhere else.
       if (random() < 0.01) times *= 3;
     }
-    press(key, times);
+    press(key, times * (inWord[cell] ?? 1));
   };
 
   while (!typing.finished) {

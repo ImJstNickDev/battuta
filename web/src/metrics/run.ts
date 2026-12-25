@@ -37,7 +37,7 @@ export type Lost = readonly [presses: number, ms: number];
 
 export interface Numbers {
   /** Version of the rules: whoever kept other ones works them out again. */
-  readonly version: 1;
+  readonly version: 2;
   /** Id of its run, or the period that was summed. */
   readonly id: string;
   readonly at: number;
@@ -47,7 +47,11 @@ export interface Numbers {
   readonly typed: number;
   readonly right: number;
   readonly kept: number;
+  /** Every press of a letter, right or wrong: without Backspace. */
+  readonly pressed: number;
   readonly time: number;
+  /** How far the text went and how long that took, for each quarter of it. Empty when it is short. */
+  readonly quarters: readonly (readonly [letters: number, ms: number])[];
   /** Milliseconds for a letter inside a word, the middle one; 0 when there were too few. */
   readonly pace: number;
   /** Only with a pace. */
@@ -82,6 +86,16 @@ export interface Numbers {
     presses: number,
     logs: number,
   ])[];
+  /**
+   * Words of real language typed without a mistake, in small letters. The logarithms are as those of
+   * `pairs`: apart for the first letter, which has its own usual time, and for the others.
+   */
+  readonly words: readonly (readonly [
+    word: string,
+    times: number,
+    start: number,
+    inside: number,
+  ])[];
   /** The presses of `pairs`, all together: how far they are from each other. */
   readonly spread: readonly [presses: number, logs: number, squares: number];
   /** Only with a fine clock: presses, those that began before the last key was up, time down. */
@@ -92,6 +106,8 @@ export interface Numbers {
 const TOGETHER = 20;
 /** Presses after which nobody can say that a mistake was noticed. */
 const BLIND = 40;
+/** Parts of a run, to see whether somebody slows down. */
+const QUARTERS = 4;
 
 const isLetter = (character: string) => /^\p{L}/u.test(character);
 export const isCapital = (character: string) =>
@@ -119,6 +135,7 @@ type Open<Row> = { -readonly [Column in keyof Row]: Row[Column] };
 export type PairRow = Open<Numbers["pairs"][number]>;
 export type LetterRow = Open<Numbers["letters"][number]>;
 export type WrongRow = Open<Numbers["wrong"][number]>;
+export type WordRow = Open<Numbers["words"][number]>;
 
 export function addPair(rows: Map<string, PairRow>, ...added: PairRow): void {
   const [first, second, presses, logs] = added;
@@ -143,6 +160,15 @@ export function addWrong(rows: Map<string, WrongRow>, ...added: WrongRow): void 
   const row = rows.get(wanted + typed);
   if (row) row[2] += times;
   else rows.set(wanted + typed, added);
+}
+
+export function addWord(rows: Map<string, WordRow>, ...added: WordRow): void {
+  const [word, times, start, inside] = added;
+  const row = rows.get(word);
+  if (!row) return void rows.set(word, added);
+  row[1] += times;
+  row[2] += start;
+  row[3] += inside;
 }
 
 export const noLost = (): Record<Cause, Open<Lost>> => ({
@@ -215,15 +241,19 @@ export function numbersOf(
   const pairs = new Map<string, PairRow>();
   let [timed, logs, squares] = [0, 0, 0];
   const longest = Math.max(rules.longest * pace, rules.stop);
+  /** Of the clean presses, each at its cell. */
+  const slowness = new Map<number, number>();
   for (const { cell, kind, ms, alone } of clean) {
     const stopped = ms > (kind === "letters" ? rules.hesitation * pace : longest);
     const cause = lost[stopped ? "hesitations" : kind];
     cause[0] += 1;
     cause[1] += ms - pace;
-    if (pace === 0 || kind === "starts") continue;
+    if (pace === 0) continue;
     // A pause says that something was hard, not how hard: beyond a point it counts the same.
     const most = kind === "letters" ? rules.longest * pace : longest;
     const log = Math.log(Math.min(Math.max(ms, TOGETHER), most) / pace);
+    if (!alone) slowness.set(cell, log);
+    if (kind === "starts") continue;
     const character = cells[cell] ?? "";
     if (kind !== "letters") addLetter(letters, character, 0, 0, 1, log);
     const before = cells[cell - 1] ?? "";
@@ -254,9 +284,18 @@ export function numbersOf(
     noticed[2] += (times[reaction] ?? 0) - (times[from] ?? 0);
   }
 
+  const words = new Map<string, WordRow>();
+  if (sort === "text")
+    for (const [from, to] of wordsIn(cells)) {
+      const [start, ...others] = cells.slice(from, to).map((_, at) => slowness.get(from + at));
+      if (start === undefined || others.includes(undefined)) continue;
+      const inside = others.reduce<number>((sum, log) => sum + (log ?? 0), 0);
+      addWord(words, cells.slice(from, to).join(""), 1, start, inside);
+    }
+
   const { id, at, day, layout, score } = run;
   return {
-    version: 1,
+    version: 2,
     id,
     at,
     day,
@@ -265,7 +304,9 @@ export function numbersOf(
     typed: score.typed,
     right: score.right,
     kept: score.kept,
+    pressed: presses.filter(({ did }) => did !== "erased").length,
     time: score.time,
+    quarters: quartersOf(presses, times),
     pace: round(pace),
     ...(pace > 0 && { lost }),
     mistakes,
@@ -284,12 +325,56 @@ export function numbersOf(
       count,
       round(sum),
     ]),
+    words: [...words.values()].map(([word, count, start, inside]) => [
+      word,
+      count,
+      round(start),
+      round(inside),
+    ]),
     spread: [timed, round(logs), round(squares)],
     ...(run.grain <= rules.fineClock && { touch: touchOf(strokes, presses) }),
   };
 }
 
 type Presses = ReturnType<typeof replay>["presses"];
+
+/** From the first letter to the last, by the letters and not by the clock: each part is as long. */
+function quartersOf(presses: Presses, times: readonly number[]): Numbers["quarters"] {
+  /** Each letter further on than all the others before it, and when it came. */
+  const met: (readonly [cell: number, at: number])[] = [];
+  presses.forEach(({ cell }, index) => {
+    if (cell > (met.at(-1)?.[0] ?? -1)) met.push([cell, times[index] ?? 0]);
+  });
+  const [first] = met;
+  const last = met.at(-1);
+  if (!first || !last || last[0] - first[0] < rules.along.letters) return [];
+  let before = first;
+  return Array.from({ length: QUARTERS }, (_, index) => {
+    const end = first[0] + ((last[0] - first[0]) * (index + 1)) / QUARTERS;
+    const next = met.find(([cell]) => cell >= end) ?? last;
+    const quarter = [next[0] - before[0], next[1] - before[1]] as const;
+    before = next;
+    return quarter;
+  });
+}
+
+/** Where the words of three small letters or more begin and end. Not `l’amico`: it is two. */
+function wordsIn(cells: readonly string[]): (readonly [from: number, to: number])[] {
+  const found: [number, number][] = [];
+  let from = 0;
+  const end = (to: number) => {
+    const plain = cells.slice(from, to).every((cell) => isLetter(cell) && !isCapital(cell));
+    if (to - from >= 3 && plain) found.push([from, to]);
+  };
+  cells.forEach((cell, at) => {
+    if (!isBlank(cell)) return;
+    // A mark after a word is not a part of it.
+    end(/^[.,;:!?]$/u.test(cells[at - 1] ?? "") ? at - 1 : at);
+    from = at + 1;
+  });
+  end(/^[.,;:!?]$/u.test(cells.at(-1) ?? "") ? cells.length - 1 : cells.length);
+  return found;
+}
 
 /** One mistake: where, which, and the press that made it. */
 export interface Slip {

@@ -18,7 +18,7 @@
   };
   /** Not every keyboard has the others, and nobody misses them. */
   const ALWAYS = new Set<Special>(["shift", "digits", "marks"]);
-  const NOTHING: KeyNumbers = { strikes: 0, slips: 0, certain: false };
+  const NOTHING: KeyNumbers = { strikes: 0, slips: 0, timed: 0, certain: false };
 
   const rows = $derived(SPECIALS.filter((kind) => specials[kind] || ALWAYS.has(kind)));
   const most = $derived(Math.max(1, ...rows.map((kind) => specials[kind]?.times ?? 0)));

@@ -70,6 +70,7 @@ What somebody typed in one go. `web/src/model.ts` has the exact type.
 | `game:rain.7` | a game on its own, at that level |
 | `duel:<code>`, `race:<code>` | against somebody |
 | `pairs:it.ch-h%C3%A9` | pairs of letters that somebody wants to train, written as in an address |
+| `words:it.sempre-perch%C3%A9` | words that somebody wants to train |
 | `code:python` | code, apart from the branches |
 | `start:it` | the first test, in one’s own way; `start:it.covered` without looking at the keys |
 
@@ -126,9 +127,9 @@ The spaces at the beginning of a line of code are never typed and never counted.
 `numbersOf(run, sort, strokes)` in `web/src/metrics/run.ts` reads a key log once and gives `Numbers`: sums only, plain JSON, under 4 KB for a long run and 1 KB compressed. Everything else is read from those, so nobody has to type a log again to show a page.
 
 - **Who works them out.** Only the latest runs matter for pairs, letters and advice: `recentOf` takes about 12,000 letters. Unpacking and reading their logs takes some tens of milliseconds, so they can be worked out when a page needs them, and kept in memory by the id of their run. For longer periods keep them, or their sums by month (`sumsOf`). They are only a cache: `version` says when to throw them away, and erasing key logs has to erase them too, because they hold times.
-- **What a run is good for.** `sortIn(course)` in `web/src/learn/measure.ts` says it from the place: `text` is real language with the whole alphabet, and only that says how fast somebody is; `practice` is every other exercise; in `paced` runs a game sets the time, and only the mistakes count.
+- **What a run is good for.** `sortIn(course)` in `web/src/learn/measure.ts` says it from the place: `text` is real language with the whole alphabet, on the path and in the sentences and pages of the branch about typing, and only that says how fast somebody is; `practice` is every other exercise; in `paced` runs a game sets the time, and only the mistakes count.
 - **The keyboard comes from outside.** `metrics` knows no layout: `handOn(layout)` tells it which keys and fingers give a character. Numbers of different keyboards are never mixed; those of different languages can be, the fingers do the same.
-- **What to ask.** `lostTime`, `mistakesOf`, `specialsOf`, `slipsByFinger`, `slipsByLetter` and `rhythmOf` add up the runs that they get, one or a thousand. `timesOf` gives pairs, letters and fingers, `slowPairs` the ones that a text should be made of, `adviceOf` one advice or nothing. Usual speed, progress and days come from the runs alone, without any key log: `comparableOf`, then `typicalOf` and `progressOf`; `daysOf`.
+- **What to ask.** `lostTime`, `mistakesOf`, `specialsOf`, `slipsByFinger`, `slipsByLetter` and `rhythmOf` add up the runs that they get, one or a thousand. `costOf` says what a mistake costs, `alongOf` whether the speed changes from the beginning to the end of a text. `timesOf` gives pairs, letters, fingers, hands, rows and words, `slowPairs` the pairs that a text should be made of, `keysMet` everything about each key of the keyboard, `adviceOf` one advice or nothing. Words and `alongOf` need real language, so the pages ask them about the latest 12,000 letters of `text` only. Usual speed, progress and days come from the runs alone, without any key log: `comparableOf`, then `typicalOf` and `progressOf`; `daysOf`.
 - **What is missing is not known yet.** A pair that is not in the list, a rhythm that is `undefined`, a progress that is `measuring`: the page says that it is still measuring, never zero.
 
 [The research page](research/metrics.md#in-the-code) has every threshold, and how often the advice is right about simulated people.

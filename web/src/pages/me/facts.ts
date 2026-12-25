@@ -11,8 +11,20 @@ import {
   unseenOf,
 } from "../../metrics/progress";
 import { CAUSES, type Cause, middleOf, type Numbers, type Sort } from "../../metrics/run";
-import { type Hand, slowPairs, type Times, timesOf } from "../../metrics/times";
+import { keysMet, type KeyTime } from "../../metrics/keys";
 import {
+  type Hand,
+  isSlowWord,
+  slowPairs,
+  type Times,
+  timesOf,
+  type WordTime,
+} from "../../metrics/times";
+import {
+  type Along,
+  alongOf,
+  type Cost,
+  costOf,
   type KeyNumbers,
   lostTime,
   type Mistakes,
@@ -43,7 +55,7 @@ export interface Speeds {
   /** Runs still to come before there is a usual speed. */
   readonly needed: number;
   /** The runs that the usual speed rests on, the last one at the end. */
-  readonly latest: readonly number[];
+  readonly latest: readonly Run[];
   /** Up to today, the empty ones too. */
   readonly weeks: readonly Week[];
   readonly progress: Progress;
@@ -69,7 +81,7 @@ export function speedsOf(
     whole,
     ...(usual && { usual }),
     needed: Math.max(0, params.progress.typicalFrom - compared.length),
-    latest: compared.slice(-params.speed.window).map(({ score }) => speedOf(score)),
+    latest: compared.slice(-params.speed.window),
     weeks: weeksOf(runs, compared, today),
     progress: progressOf(text, today),
     kinds: [...Map.groupBy(others, kindOf)].flatMap(([kind, some]) => {
@@ -77,6 +89,16 @@ export function speedsOf(
       return typical ? [{ kind, typical }] : [];
     }),
   };
+}
+
+/** The usual speed of some runs, with the wrong keys too: nothing when too few have their log. */
+export function rawOf(runs: readonly Run[], numbers: readonly Numbers[]): number | undefined {
+  const known = new Map(numbers.map((one) => [one.id, one]));
+  const raw = runs.flatMap(({ id, score }) => {
+    const { pressed } = known.get(id) ?? {};
+    return pressed && score.kept > 0 ? [(speedOf(score) * pressed) / score.kept] : [];
+  });
+  return raw.length < params.progress.typicalFrom ? undefined : middleOf(raw);
 }
 
 function weeksOf(runs: readonly Run[], compared: readonly Run[], today: string): Week[] {
@@ -125,13 +147,16 @@ export interface Keys {
   readonly byFinger: ReadonlyMap<number, KeyNumbers>;
   readonly byLetter: ReadonlyMap<string, KeyNumbers>;
   readonly rhythm?: Rhythm;
+  /** Every key of the keyboard that was met. */
+  readonly met: readonly KeyTime[];
+  readonly cost?: Cost;
   readonly advice?: Advice;
 }
 
 /** From the key logs of the latest runs. */
 export function keysOf(numbers: readonly Numbers[], hand: Hand): Keys {
   const [lost, rhythm, advice] = [lostTime(numbers), rhythmOf(numbers), adviceOf(numbers, hand)];
-  const times = timesOf(numbers, hand);
+  const [times, cost] = [timesOf(numbers, hand), costOf(numbers)];
   return {
     runs: numbers.length,
     letters: numbers.reduce((sum, { typed }) => sum + typed, 0),
@@ -141,8 +166,31 @@ export function keysOf(numbers: readonly Numbers[], hand: Hand): Keys {
     specials: specialsOf(numbers, hand),
     byFinger: slipsByFinger(numbers, hand),
     byLetter: slipsByLetter(numbers),
+    met: keysMet(numbers, hand, times),
+    ...(cost && { cost }),
     ...(lost && { minute: minuteOf(lost) }),
     ...(rhythm && { rhythm }),
     ...(advice && { advice }),
+  };
+}
+
+/** What only real language can say. */
+export interface Texts {
+  readonly runs: number;
+  /** Words typed often enough to say something. */
+  readonly known: number;
+  /** Only the ones that surely are slow, the worst first. */
+  readonly slow: readonly WordTime[];
+  readonly along?: Along;
+}
+
+/** From the key logs of the latest texts: whoever is learning the marks types few of them. */
+export function textsOf(numbers: readonly Numbers[], hand: Hand): Texts {
+  const [{ words }, along] = [timesOf(numbers, hand), alongOf(numbers)];
+  return {
+    runs: numbers.length,
+    known: words.length,
+    slow: words.filter(isSlowWord),
+    ...(along && { along }),
   };
 }

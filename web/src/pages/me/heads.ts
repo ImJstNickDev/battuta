@@ -1,21 +1,25 @@
 /** What every subject says first: its title is its answer. */
 import params from "../../../../shared/params.json" with { type: "json" };
 import { type Special, SPECIALS } from "../../metrics/totals";
+import type { Layout } from "../../learn/types";
 import type { Run } from "../../model";
 import { m } from "../../paraglide/messages";
-import type { Keys, Speeds } from "./facts";
+import { boardOf, slowestKeys } from "./board";
+import type { Keys, Speeds, Texts } from "./facts";
 import { fingerName, slowestOf } from "./fingers";
 import type { Known } from "./language";
 import { daysOf, minutesOf } from "./practice";
-import { count, inUnit, list, minutes, speedWords } from "./say";
+import { count, inUnit, keyName, list, minutes, speedWords } from "./say";
 
 export const SUBJECTS = [
   "speed",
   "mistakes",
   "minute",
   "practice",
-  "pairs",
+  "keys",
   "fingers",
+  "pairs",
+  "words",
   "signs",
   "rhythm",
   "language",
@@ -36,6 +40,8 @@ export interface About {
   readonly runs: readonly Run[];
   readonly speeds?: Speeds | undefined;
   readonly keys?: Keys | undefined;
+  readonly texts?: Texts | undefined;
+  readonly layout?: Layout | undefined;
   readonly known?: Known | undefined;
 }
 
@@ -44,7 +50,9 @@ export const NAMES: Readonly<Record<Subject, () => string>> = {
   mistakes: m.me_mistakes,
   minute: m.me_minute,
   practice: m.me_practice,
+  keys: m.me_keys,
   pairs: m.me_pairs,
+  words: m.me_words,
   fingers: m.me_fingers,
   signs: m.me_signs,
   rhythm: m.me_rhythm,
@@ -114,6 +122,29 @@ const HEADS: Readonly<Record<Subject, (about: About) => Head>> = {
       title: worst.length > 0 ? m.me_pairs_title({ pairs: list(worst) }) : m.me_pairs_even(),
     };
   },
+  words({ texts }) {
+    if (!texts || texts.known === 0) return early(m.me_words_early());
+    const worst = texts.slow.slice(0, 3).map(({ word }) => word);
+    if (worst.length === 0) return { title: m.me_words_even() };
+    return {
+      title: m.me_words_title({ count: worst.length, words: list(worst) }),
+      lead: m.me_words_lead(),
+    };
+  },
+  keys({ keys, layout }) {
+    if (!layout || !keys?.met.some(({ time }) => time)) return early(m.me_fingers_early());
+    const worst = slowestKeys(boardOf(layout, keys.met)).slice(0, 3);
+    return {
+      title:
+        worst.length > 0
+          ? m.me_keys_title({
+              count: worst.length,
+              keys: list(worst.map(({ name }) => keyName(name))),
+            })
+          : m.me_keys_even(),
+      lead: m.me_keys_lead(),
+    };
+  },
   fingers({ keys }) {
     const fingers = keys?.times.fingers ?? [];
     if (fingers.length < 2) return early(m.me_fingers_early());
@@ -163,18 +194,24 @@ const HEADS: Readonly<Record<Subject, (about: About) => Head>> = {
 export const FROM_KEYS: ReadonlySet<Subject> = new Set([
   "mistakes",
   "minute",
-  "pairs",
+  "keys",
   "fingers",
+  "pairs",
   "signs",
   "rhythm",
 ]);
 
 /** Whether what a subject needs has been read. */
-export const readyFor = (subject: Subject, { speeds, keys, known }: Omit<About, "runs">): boolean =>
+export const readyFor = (
+  subject: Subject,
+  { speeds, keys, texts, layout, known }: Omit<About, "runs">,
+): boolean =>
   FROM_KEYS.has(subject)
-    ? !!keys
-    : subject === "speed"
-      ? !!speeds
-      : subject !== "language" || !!known;
+    ? !!keys && !!layout
+    : subject === "words"
+      ? !!texts
+      : subject === "speed"
+        ? !!speeds
+        : subject !== "language" || !!known;
 
 export const headOf = (subject: Subject, about: About): Head => HEADS[subject](about);

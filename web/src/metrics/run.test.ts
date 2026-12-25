@@ -153,3 +153,38 @@ it("does not say what it cannot know", () => {
   // The clock of Firefox on Windows.
   expect(numbers("il gatto dorme sul letto", "stop", typed, 15.6).touch).toBeUndefined();
 });
+
+it("counts every press of a letter, and none of Backspace", () => {
+  expect(numbers("il gatto dorme", "stop", keys("il gsatto dorme")).pressed).toBe(15);
+  expect(numbers("il gatto dorme", "flow", keys("il gstt|<<<atto dorme")).pressed).toBe(17);
+});
+
+it("cuts a run into four parts as long as each other", () => {
+  const text = "la casa rossa sta sopra il fiume ".repeat(4).trim();
+  // The second half takes twice as long. A wrong key is not one more letter.
+  const half = Math.ceil(text.length / 2);
+  let at = 0;
+  const strokes = Array.from(text).flatMap((key, index) => {
+    at += index < half ? 100 : 200;
+    const press = { key, at, hold: 60 };
+    return index === half - 1 ? [press, { key: "q", at: at + 1, hold: 60 }] : [press];
+  });
+  const { quarters } = numbers(text, "stop", strokes);
+  expect(quarters.map(([letters]) => letters)).toEqual([33, 32, 33, 32]);
+  expect(quarters.map(([letters, ms]) => Math.round(ms / letters))).toEqual([100, 100, 200, 200]);
+  expect(numbers("il gatto dorme", "stop", keys("il gatto dorme")).quarters).toEqual([]);
+});
+
+it("keeps the words of three small letters or more that had no mistake", () => {
+  const text = "ora il gatto, l'amico e Marta dormono, il gatto no";
+  const { words } = numbers(
+    text,
+    "stop",
+    keys("ora il |gatto, l'amico e Marta dormmono, il gatto no"),
+  );
+  // The first word has no time for its first letter.
+  expect(words.map(([word, times]) => [word, times])).toEqual([["gatto", 2]]);
+  const [[, , start, inside] = ["", 0, 0, 0]] = words;
+  // Every letter takes a tenth of a second, but the first one took a second once: five at most.
+  expect([start, inside]).toEqual([expect.closeTo(Math.LN10, 3), 0]);
+});

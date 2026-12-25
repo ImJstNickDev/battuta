@@ -6,29 +6,33 @@
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import { hands } from "../path/hands.svelte";
+  import Board from "./about/Board.svelte";
   import Fingers from "./about/Fingers.svelte";
   import Language from "./about/Language.svelte";
   import Minute from "./about/Minute.svelte";
   import Mistakes from "./about/Mistakes.svelte";
-  import Pairs from "./about/Pairs.svelte";
   import Practice from "./about/Practice.svelte";
   import Rhythm from "./about/Rhythm.svelte";
   import Runs from "./about/Runs.svelte";
   import Signs from "./about/Signs.svelte";
+  import Slow from "./about/Slow.svelte";
   import Speed from "./about/Speed.svelte";
   import Filter from "./Filter.svelte";
   import { chosenNow, filter } from "./filter.svelte";
   import { FROM_KEYS, headOf, NAMES, readyFor, type Subject, SUBJECTS } from "./heads";
-  import { columnsOf, isWeekly } from "./practice";
   import { readings } from "./readings.svelte";
 
   const { params }: PageProps = $props();
   const subject = $derived<Subject>(SUBJECTS.find((one) => one === params["subject"]) ?? "speed");
 
   const read = readings(chosenNow, () => filter.period);
-  const { runs, course, layout, speeds, keys, known } = $derived(read);
+  const { runs, course, layout, speeds, keys, texts, known } = $derived(read);
   const head = $derived(
-    readyFor(subject, read) ? headOf(subject, { runs, speeds, keys, known }) : undefined,
+    readyFor(subject, read) ? headOf(subject, { runs, speeds, keys, texts, layout, known }) : undefined,
+  );
+  /** The key logs that all of it rests on, if it needs them. */
+  const rests = $derived(
+    subject === "words" ? texts : FROM_KEYS.has(subject) ? keys : undefined,
   );
   const someErased = $derived(runs.some(({ at }) => at < app.erased));
 </script>
@@ -42,13 +46,26 @@
 >
   {#if app.runs.length > 0 && subject !== "language"}<Filter {course} />{/if}
   {#if head && !head.early}
-    {#if subject === "speed" && speeds}<Speed {speeds} />
+    {#if subject === "speed" && speeds}<Speed {speeds} raw={read.raw} {texts} />
     {:else if subject === "mistakes" && keys && layout}
-      <Mistakes mistakes={keys.mistakes} {runs} {layout} />
+      <Mistakes mistakes={keys.mistakes} cost={keys.cost} {runs} {layout} />
     {:else if subject === "minute" && keys?.minute}<Minute minute={keys.minute} />
     {:else if subject === "practice"}
-      <Practice days={columnsOf(runs, app.today)} weekly={isWeekly(runs, app.today)} />
-    {:else if subject === "pairs" && keys}<Pairs {keys} language={chosenNow().language} />
+      <Practice {runs} {layout} />
+    {:else if subject === "keys" && keys && layout}<Board {keys} {layout} />
+    {:else if subject === "pairs" && keys}
+      {@const slow = keys.times.pairs.filter(({ pair }) => keys.slow.includes(pair))}
+      <Slow
+        what="pairs"
+        slow={slow.map((one) => ({ ...one, name: one.pair }))}
+        language={chosenNow().language}
+      />
+    {:else if subject === "words" && texts}
+      <Slow
+        what="words"
+        slow={texts.slow.map((one) => ({ ...one, name: one.word }))}
+        language={chosenNow().language}
+      />
     {:else if subject === "fingers" && keys && layout}<Fingers {keys} {layout} />
     {:else if subject === "signs" && keys}<Signs specials={keys.specials} />
     {:else if subject === "rhythm" && keys?.rhythm}<Rhythm rhythm={keys.rhythm} />
@@ -60,11 +77,11 @@
   {:else if head && hands.typing}
     <div><SpaceBar alone label={m.me_path_go()} onpress={() => go("/")} /></div>
   {/if}
-  {#if FROM_KEYS.has(subject) && keys}
+  {#if rests}
     {#if read.partial}<p>{m.me_partial()}</p>
     {:else if head?.early && someErased}<p>{m.me_erased()}</p>
-    {:else if keys.runs < runs.length && !head?.early}
-      <p>{m.me_from({ count: keys.runs })}</p>
+    {:else if rests.runs < runs.length && !head?.early}
+      <p>{m.me_from({ count: rests.runs })}</p>
     {/if}
   {/if}
 

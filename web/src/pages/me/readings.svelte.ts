@@ -7,7 +7,7 @@ import type { Numbers, Sort } from "../../metrics/run";
 import type { Run } from "../../model";
 import { app } from "../../state/app.svelte";
 import { handNow, numbersIn } from "../../state/numbers";
-import { keysOf, speedsOf } from "./facts";
+import { keysOf, rawOf, speedsOf, textsOf } from "./facts";
 import { type Chosen, runsNow } from "./filter.svelte";
 import { kindIn } from "./kinds";
 import { knownOf } from "./language";
@@ -36,6 +36,7 @@ export function readings(chosen: () => Chosen, period: () => number) {
   let layout = $state.raw<Layout>();
   let words = $state.raw<readonly string[]>([]);
   let numbers = $state.raw<readonly Numbers[]>();
+  let ofTexts = $state.raw<readonly Numbers[]>();
 
   const { language, layout: keyboard, kind } = $derived(chosen());
   $effect(() =>
@@ -71,8 +72,27 @@ export function readings(chosen: () => Chosen, period: () => number) {
       : undefined,
   );
 
+  // After the others: most of them are the same runs, and nobody reads a key log twice.
+  $effect(() =>
+    asked && numbers
+      ? take(
+          numbersIn(
+            asked.runs.filter((run) => sortOf(run) === "text"),
+            params.metrics.recent,
+          ),
+          (found) => {
+            ofTexts = found;
+          },
+        )
+      : undefined,
+  );
+
   const speeds = $derived(kindOf && speedsOf(runs, sortOf, kindOf, app.today));
   const keys = $derived(layout && numbers && keysOf(numbers, handNow(layout)));
+  const texts = $derived(layout && ofTexts && textsOf(ofTexts, handNow(layout)));
+  const raw = $derived(
+    speeds && numbers && ofTexts && rawOf(speeds.latest, [...numbers, ...ofTexts]),
+  );
   /** Some of the runs are only on the server, and it does not answer. */
   const partial = $derived(
     !!keys &&
@@ -95,8 +115,15 @@ export function readings(chosen: () => Chosen, period: () => number) {
     get speeds() {
       return speeds;
     },
+    /** The usual speed with the wrong keys too. */
+    get raw() {
+      return raw;
+    },
     get keys() {
       return keys;
+    },
+    get texts() {
+      return texts;
     },
     get known() {
       return app.path && words.length > 0 ? knownOf(words, app.path) : undefined;

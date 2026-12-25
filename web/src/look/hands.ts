@@ -175,7 +175,7 @@ const capsOf = (iso: boolean): readonly Cap[] => [
 const WORD = [-22, 22] as const;
 
 /** What stands on a key: a mark that goes on the next letter has nothing to stand on by itself. */
-const written = (value: KeyValue | undefined): string => {
+export const written = (value: KeyValue | undefined): string => {
   const text = typeof value === "string" ? value : (value?.dead ?? "");
   return /^\p{M}/u.test(text) ? `\u25CC${text}` : text;
 };

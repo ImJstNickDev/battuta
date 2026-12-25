@@ -4,17 +4,49 @@
   import { m } from "../../../paraglide/messages";
   import { app } from "../../../state/app.svelte";
   import Columns from "../Columns.svelte";
-  import type { Day } from "../practice";
+  import { branchPathOf } from "../../../learn/path";
+  import type { Layout } from "../../../learn/types";
+  import type { Run } from "../../../model";
+  import { chosenNow } from "../filter.svelte";
+  import { strikesOf } from "../heads";
+  import { columnsOf, isWeekly, keysFor, longestOf } from "../practice";
   import { agoDay, count, dayName, longDay, minutes } from "../say";
   import Table from "../Table.svelte";
 
   interface Props {
-    days: readonly Day[];
-    /** Each of them is a week, from its Monday. */
-    weekly: boolean;
+    runs: readonly Run[];
+    layout: Layout | undefined;
   }
 
-  const { days, weekly }: Props = $props();
+  const { runs, layout }: Props = $props();
+
+  const days = $derived(columnsOf(runs, app.today));
+  /** Each column is a week, from its Monday. */
+  const weekly = $derived(isWeekly(runs, app.today));
+  const letters = $derived(strikesOf(runs).typed);
+  const longest = $derived(longestOf(runs));
+  /** The path is the one of the settings: with another keyboard chosen here, nobody knows. */
+  const learnt = $derived.by(() => {
+    const { path } = app;
+    const { language, layout: id } = chosenNow();
+    if (!path || !layout || layout.id !== app.settings.layout) return undefined;
+    if (language !== app.settings.language || id !== layout.id) return undefined;
+    const paths = [
+      { units: path.course.units, stateOf: path.stateOf },
+      ...path.course.branches.flatMap((branch) => {
+        const own = path.finished
+          ? branchPathOf(path.course, branch, app.runs, app.events)
+          : undefined;
+        return own ? [{ units: branch.units, stateOf: own.stateOf }] : [];
+      }),
+    ];
+    return keysFor(
+      layout,
+      paths.flatMap(({ units, stateOf }) =>
+        Array.from(units.findLast((unit) => stateOf(unit) === "done")?.known ?? []),
+      ),
+    );
+  });
 
   const level = $derived(app.level);
   const streak = $derived(app.streak);
@@ -36,8 +68,22 @@
   />
 {/if}
 
-<!-- Practice, and nothing else: these three say nothing about how fast somebody is. -->
+<!-- Practice, and nothing else: none of these says how fast somebody is. -->
 <ul>
+  <li>
+    <h2>{m.me_practice_letters({ count: letters, letters: inFigures(letters) })}</h2>
+  </li>
+  {#if longest}
+    <li>
+      <h2>{m.me_practice_longest({ time: minutes(longest.minutes) })}</h2>
+      <p class="day">{agoDay(longest.day)}</p>
+    </li>
+  {/if}
+  {#if learnt !== undefined && layout}
+    <li>
+      <h2>{m.me_practice_keys({ count: learnt, all: Object.keys(layout.keys).length })}</h2>
+    </li>
+  {/if}
   <li>
     <h2>{m.app_streak({ count: streak.days, days: inFigures(streak.days) })}</h2>
     {#if streak.longest > 0}<p>{m.me_streak_longest({ count: streak.longest })}</p>{/if}
@@ -71,7 +117,12 @@
 <style>
   ul {
     display: grid;
-    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: 1.5rem 3rem;
+  }
+
+  .day::first-letter {
+    text-transform: uppercase;
   }
 
   h2 {

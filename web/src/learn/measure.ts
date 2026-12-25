@@ -5,7 +5,7 @@ import type { Hand, Reach } from "../metrics/times";
 import { chordsFor, fingerOf, placeOf } from "./layouts";
 import { firstLate } from "./course";
 import { findStop } from "./path";
-import type { Course, Layout } from "./types";
+import type { Course, Layout, Unit } from "./types";
 
 /**
  * Which keys and fingers give a character on a keyboard. `onPad`: the digits come from the keypad,
@@ -36,6 +36,9 @@ const PACED = new Set(["rain", "echo", "beat"]);
 /** Units about doubled letters, or one hand, are made of harder words than a page is. */
 const ORDINARY = /^(?:words:\d|sentences:|file:)/u;
 
+/** The file that the texts of a unit come from: `long.txt` for `file:long.txt#6-17`. */
+const pageOf = (source = "") => /^file:([^#]+)/u.exec(source)?.[1];
+
 /**
  * What a run is good for. The speed of two texts can be compared only when both are language and
  * all the letters are there: every new key makes everybody slower for a while.
@@ -44,8 +47,12 @@ export function sortIn(course: Course): (run: Pick<Run, "place" | "glue" | "scor
   // The rows of the keys bring the alphabet: what comes after them is accents, capitals and marks.
   const whole = course.units.find(({ group }) => group === firstLate(course));
   const letters = [...(whole?.known ?? [])].filter((key) => /^[\p{Ll}\p{Lo}]$/u.test(key));
-  // Branches are made of code, numbers and tongue twisters.
   const path = new Set(course.units.map(({ id }) => id));
+  // Most branches are made of code, numbers and tongue twisters. The one about typing has the
+  // sentences and the pages of the path: without it, nobody would get faster after the path.
+  const pages = new Set(course.units.flatMap(({ source }) => pageOf(source) ?? []));
+  const asOnThePath = ({ source = "" }: Unit) =>
+    source.startsWith("sentences:") || pages.has(pageOf(source) ?? "");
   // The same stops come back for years, and looking for one means to go through all of them.
   const stops = new Map<string, ReturnType<typeof findStop>>();
   return ({ place, glue, score }) => {
@@ -58,7 +65,7 @@ export function sortIn(course: Course): (run: Pick<Run, "place" | "glue" | "scor
     const { stop, unit } = found;
     if (PACED.has(stop.kind)) return "paced";
     const language =
-      path.has(unit.id) &&
+      (path.has(unit.id) || asOnThePath(unit)) &&
       ORDINARY.test(unit.source ?? "") &&
       ["words", "sentences", "text", "challenge", "hard"].includes(stop.kind);
     return glue === " " && language && letters.every((key) => unit.known.has(key))

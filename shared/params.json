@@ -91,7 +91,10 @@
     "spread": 0.15,
     "pair": { "presses": 20, "doubt": 5, "slower": 1.1, "sure": 0.8 },
     "letter": { "presses": 60, "doubt": 15, "strikes": 345 },
+    "word": { "times": 4, "doubt": 15, "sure": 0.95 },
+    "along": { "letters": 100, "runs": 5, "change": 0.05, "sure": 2.33 },
     "noticed": 10,
+    "cost": 20,
     "swaps": 3,
     "overlapFrom": 40,
     "rhythmFrom": 200

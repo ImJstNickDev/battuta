@@ -17,6 +17,12 @@ export const count = (value: number, digits = 0): string =>
   value.toLocaleString(locale, { maximumFractionDigits: digits });
 export const list = (words: readonly string[]): string => all.format(words);
 
+/** A key, or what it types, inside a sentence: a mark alone would look like one of ours. */
+export function keyName(typed: string): string {
+  if (typed.trim() === "") return m.hands_space();
+  return /^[\p{L}\p{N}]/u.test(typed) ? typed : `“${typed}”`;
+}
+
 /** From letters a minute to what the person has chosen to read. */
 export const inUnit = (speed: number): number => figureOf(speed, app.settings.unit);
 

@@ -5,14 +5,21 @@
   import TextButton from "../../../look/TextButton.svelte";
   import { m } from "../../../paraglide/messages";
   import { hands } from "../../path/hands.svelte";
-  import type { Keys } from "../facts";
+  import type { Slowness } from "../../../metrics/times";
+  import { NAMES } from "../heads";
   import { trainingOf } from "../places";
   import { count, list } from "../say";
 
-  const { keys, language }: { keys: Keys; language: string } = $props();
+  interface Props {
+    what: "pairs" | "words";
+    /** The worst first. */
+    slow: readonly (Slowness & { readonly name: string })[];
+    language: string;
+  }
 
-  const slow = $derived(keys.times.pairs.filter(({ pair }) => keys.slow.includes(pair)));
-  const worst = $derived(keys.slow.slice(0, 3));
+  const { what, slow, language }: Props = $props();
+
+  const worst = $derived(slow.slice(0, 3).map(({ name }) => name));
   const most = $derived(Math.max(1, ...slow.map(({ times }) => times)));
 </script>
 
@@ -21,23 +28,23 @@
     <SpaceBar
       alone
       label={m.me_pairs_train({ pairs: list(worst) })}
-      onpress={() => go(trainingOf(language, worst))}
+      onpress={() => go(trainingOf(language, worst, what))}
     />
   </div>{:else}<p>{m.path_touch()}</p>{/if}
-  <Rows label={m.me_pairs()} items={slow} key={({ pair }) => pair}>
-    {#snippet row({ pair, times, presses })}
-      <b class="pair">{pair}</b>
+  <Rows label={NAMES[what]()} items={slow} key={({ name }) => name}>
+    {#snippet row({ name, times, presses })}
+      <b>{name}</b>
       <span class="beam" aria-hidden="true" style:--most={most}>
         <i style:--share={1}></i><i class="more" style:--share={times - 1}></i>
       </span>
       <span>
         {m.me_pairs_times({ times: count(times, 1) })}
-        {m.me_seen({ count: presses, times: count(presses) })}
+        {m.me_seen_right({ count: presses, times: count(presses) })}
       </span>
     {/snippet}
-    {#snippet action({ pair })}
+    {#snippet action({ name })}
       {#if hands.typing}
-        <TextButton label={m.me_train()} about={pair} href={trainingOf(language, [pair])} />
+        <TextButton label={m.me_train()} about={name} href={trainingOf(language, [name], what)} />
       {/if}
     {/snippet}
   </Rows>

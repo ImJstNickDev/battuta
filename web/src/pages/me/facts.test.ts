@@ -1,8 +1,9 @@
 import { expect, test } from "vitest";
 import { addDays } from "../../game/calendar";
 import type { Run } from "../../model";
-import { speedsOf } from "./facts";
-import { run as make } from "./fixtures";
+import { numbersOf } from "../../metrics/run";
+import { rawOf, speedsOf } from "./facts";
+import { run as make, typed } from "./fixtures";
 
 /** 300 letters. */
 const run = (day: string, speed: number, place = "test:60s") => {
@@ -56,4 +57,18 @@ test("says how many runs are missing, and shows the ones that the usual speed re
   expect(speeds(some.slice(0, 2), "2026-12-25")).toMatchObject({ needed: 1 });
   const { needed, latest, usual } = speeds(some, "2026-12-25");
   expect([needed, latest.length, usual?.runs]).toEqual([0, 10, 10]);
+});
+
+test("the speed with the wrong keys too counts every letter pressed, and needs the key logs", () => {
+  // Ten letters in 1.1 seconds with one wrong key: 11 presses.
+  const some = [1, 2, 3].map(() =>
+    make({
+      lines: ["abcdefghij"],
+      score: { version: 1, typed: 10, right: 9, kept: 10, time: 1100 },
+    }),
+  );
+  const numbers = some.map((one) => numbersOf(one, "text", typed("abxcdefghij")));
+  expect(numbers[0]?.pressed).toBe(11);
+  expect(rawOf(some, numbers)).toBeCloseTo(600);
+  expect(rawOf(some, numbers.slice(1))).toBeUndefined();
 });

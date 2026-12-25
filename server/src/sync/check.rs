@@ -24,9 +24,9 @@ const LOG: usize = 2 << 20;
 /// Longest text of one's own: packed, and once unpacked.
 const TEXT: usize = 2 << 20;
 const TEXT_OPEN: usize = 16 << 20;
-const PLACES: [&str; 15] = [
+const PLACES: [&str; 16] = [
     "stop", "review", "skip", "hard", "repair", "book", "exam", "test", "text", "game", "duel",
-    "race", "pairs", "code", "start",
+    "race", "pairs", "words", "code", "start",
 ];
 
 #[derive(Deserialize)]
