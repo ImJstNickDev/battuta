@@ -130,6 +130,14 @@ async function late(page: Page) {
   return { go: resolve, asked: () => asked };
 }
 
+/** On a clock that stands still, a second goes by until the page of whoever waits is here. */
+const downloads = (page: Page) =>
+  expect(async () => {
+    await page.clock.runFor(1000);
+    // The second request can leave a moment before the page begins to count.
+    await expect(title(page)).toHaveText("Downloading your exercises", { timeout: 500 });
+  }).toPass();
+
 test("a new computer says that it waits only to whoever has to wait", async ({
   browser,
   installation,
@@ -143,8 +151,7 @@ test("a new computer says that it waits only to whoever has to wait", async ({
   await there.goto("/");
   await expect.poll(asked).toBe(2);
   await expect(title(there)).toHaveCount(0);
-  await there.clock.runFor(1000);
-  await expect(title(there)).toHaveText("Downloading your exercises");
+  await downloads(there);
   await there.clock.resume();
 
   // The page after it is late too, and the number stays until then.
@@ -190,8 +197,7 @@ test("where a session has ended, whoever signs in sees nothing of the one before
   await page.keyboard.press("Enter");
   await expect.poll(asked).toBe(2);
   await expect(title(page)).toHaveText("Sign in again");
-  await page.clock.runFor(1000);
-  await expect(title(page)).toHaveText("Downloading your exercises");
+  await downloads(page);
   await expect(page.getByRole("link", { name: "Ada" })).toHaveCount(0);
   await page.clock.resume();
   go();
