@@ -97,7 +97,7 @@
   "account_yours_wrong": "Password sbagliata.",
   "account_yours_go": "Cambia",
   "account_yours_done": "Password cambiata. Gli altri browser sono stati scollegati.",
-  "account_yours_done_keys": "Password cambiata. Togli le passkey che non riconosci.",
+  "account_yours_done_keys": "Password cambiata. Cancella le passkey che non riconosci.",
   "account_keys": "Le tue passkey",
   "account_keys_more": "Entri con l’impronta, il volto o il PIN, senza scrivere la password.",
   "account_keys_never": "Le passkey richiedono un indirizzo https con un dominio, non un IP.",
