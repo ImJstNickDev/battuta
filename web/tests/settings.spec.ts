@@ -39,7 +39,7 @@ test("an answer counts at once and stays", async ({ page }) => {
   await page.goto("/settings");
   await answer(page, "Which language do you want to type?", "Italiano").check();
   await page.getByRole("link", { name: "The lesson" }).click();
-  await answer(page, "What happens when you slip?", "The text goes on").check();
+  await answer(page, "What happens when you make a mistake?", "The text goes on").check();
   await page.getByRole("link", { name: "The look" }).click();
   await answer(page, "Light or dark?", "Dark").check();
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
@@ -48,7 +48,9 @@ test("an answer counts at once and stays", async ({ page }) => {
   await expect(answer(page, "Light or dark?", "Dark")).toBeChecked();
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
   await page.getByRole("link", { name: "The lesson" }).click();
-  await expect(answer(page, "What happens when you slip?", "The text goes on")).toBeChecked();
+  await expect(
+    answer(page, "What happens when you make a mistake?", "The text goes on"),
+  ).toBeChecked();
   await page.getByRole("link", { name: "What you type" }).click();
   await expect(answer(page, "Which language do you want to type?", "Italiano")).toBeChecked();
 });
@@ -56,7 +58,7 @@ test("an answer counts at once and stays", async ({ page }) => {
 test("another language of the interface speaks at once, on the same page", async ({ page }) => {
   await page.goto("/settings/look");
   // The page is read again: `check` would look for an answer that has another name by now.
-  await answer(page, "Which language should we speak?", "Italiano").click();
+  await answer(page, "Which language do you want Battuta in?", "Italiano").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Come vuoi vedere Battuta?");
 });
 
@@ -65,7 +67,7 @@ test("three keys find the keyboard, and the focus stays where it was", async ({ 
   const ask = "Which keyboard do you have?";
   await answer(page, ask, "UK").check();
   await page.getByRole("button", { name: "Find it with three keys" }).click();
-  await expect(page.getByText("Press the key just right of the L")).toBeVisible();
+  await expect(page.getByText("Press the key to the right of the L")).toBeVisible();
   // A key that nobody asked for changes nothing.
   for (const key of ["KeyL", "Semicolon", "Quote", "Enter"]) await page.keyboard.press(key);
   await expect(page.getByText("It is this one: US.")).toBeVisible();
@@ -87,7 +89,7 @@ test("a guest takes a copy away, and erases everything only after a question", a
   await erase.click();
   await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
   await erase.click();
-  await expect(page.getByText("Done: you start again from F and J.")).toBeVisible();
+  await expect(page.getByText("Everything erased.")).toBeVisible();
 });
 
 test("the sources and the contact are the real ones", async ({ page }) => {

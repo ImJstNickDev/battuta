@@ -12,8 +12,8 @@
   "reminder_offline": "The server is not answering and the time has not changed. Try again later.",
   "reminder_failed": "The browser does not receive notifications. Look for “push messaging” in its settings.",
   "reminder_name": "One reminder a day",
-  "reminder_today": "The next one comes today at {hour}, unless you type first.",
-  "reminder_tomorrow": "The next one comes tomorrow at {hour}, unless you type first.",
+  "reminder_today": "Next one: today at {hour}.",
+  "reminder_tomorrow": "Next one: tomorrow at {hour}.",
   "reminder_unanswered": "The browser’s permission is missing. Choose a time again and press Allow.",
   "reminder_insecure": "Reminders only work with an https address. Ask whoever runs the server."
 }

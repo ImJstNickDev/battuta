@@ -20,7 +20,7 @@
   const languageOf = (id: string) => /\/books\/(\w+)\//u.exec(id)?.[1] ?? "en";
 </script>
 
-<Page ground="lilac" here="settings" title={m.settings_sources()} lead={m.settings_sources_lead()}>
+<Page ground="lilac" here="settings" title={m.settings_sources()}>
   {#each SOURCES as { kind, sources } (kind)}
     <section aria-labelledby={kind}>
       <h2 id={kind}>{NAMES[kind]()}</h2>
@@ -28,7 +28,7 @@
         {#snippet row({ id, title, author, url, licence, changes })}
           <b lang={languageOf(id)}>{#if url}<a href={url}>{title}</a>{:else}{title}{/if}</b>
           <p lang="en">{author}</p>
-          {#if licence === "public domain"}<p>{m.settings_sources_free()}.</p>
+          {#if licence === "public domain"}<p>{m.settings_sources_free()}</p>
           {:else}
             <p>
               {m.settings_sources_licence()}:
@@ -51,8 +51,9 @@
       {m.settings_sources_app_more()}
       {#if app.info}{m.settings_sources_version({ version: app.info.version })}{/if}
     </p>
+    <p><a href={code}>{m.settings_sources_app_link()}</a></p>
     <p>
-      <a href={code}>{m.settings_sources_app_link()}</a>. {m.settings_sources_licence()}:
+      {m.settings_sources_licence()}:
       <a href="https://spdx.org/licenses/AGPL-3.0-only.html">AGPL 3.0</a>
     </p>
   </section>

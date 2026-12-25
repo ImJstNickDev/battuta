@@ -222,7 +222,7 @@ test("a reminder comes only at the hour that somebody chooses", async ({
   });
   await hour("7 PM").click();
   await expect.poll(time).toBe("19:00");
-  await expect(page.getByText(/The next one comes (today|tomorrow) at 7 PM/u)).toBeVisible();
+  await expect(page.getByText(/Next one: (today|tomorrow) at 7 PM/u)).toBeVisible();
   await page.reload();
   await expect(hour("7 PM")).toBeChecked();
   await hour("Never").click();

@@ -17,7 +17,7 @@
     [m.settings_privacy_address(), m.settings_privacy_address_how()],
   ] as const;
   const SEEN = [
-    [m.settings_privacy_you(), m.settings_privacy_you_how(), m.settings_privacy_you_link()],
+    [m.settings_privacy_you(), "", m.settings_privacy_you_link()],
     [m.settings_privacy_others(), m.settings_privacy_others_how()],
     [m.settings_privacy_admin(), m.settings_privacy_admin_how()],
     [m.settings_privacy_host(), m.settings_privacy_host_how()],
@@ -29,10 +29,10 @@
 
 {#snippet row([what, how, link]: readonly [string, string, string?])}
   <b>{what}</b>
-  <p>{how} {#if link}<a href="/settings/data">{link}</a>{/if}</p>
+  <p>{how}{#if link}<a href="/settings/data">{link}</a>{/if}</p>
 {/snippet}
 
-<Page ground="lilac" here="settings" title={m.settings_privacy()} lead={m.settings_privacy_lead()}>
+<Page ground="lilac" here="settings" title={m.settings_privacy()} name={m.settings_privacy_name()} lead={m.settings_privacy_lead()}>
   <div class="beside">
     <section>
       <h2>{m.settings_privacy_who()}</h2>

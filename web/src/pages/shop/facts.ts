@@ -68,7 +68,7 @@ function missing(price: number, { wallet, runs, today }: Typist): string {
 /** Two words for the step on which it stands. */
 export function hintOf({ state, item }: Good, { today }: Person): string {
   if (state === "worn") return m.shop_on();
-  if (state === "yours") return item?.slot === "pause" ? m.shop_kept() : m.shop_yours();
+  if (state === "yours") return m.shop_yours();
   if (state === "after") return m.shop_after();
   if (item?.won) return HOW.hint(item.won);
   const quarter = item?.quarter;

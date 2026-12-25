@@ -31,11 +31,6 @@
     { value: "speed", label: m.settings_count_speed() },
     { value: "none", label: m.settings_count_none() },
   ] as const;
-  const HELPS = {
-    always: m.settings_hands_help_always(),
-    new: m.settings_hands_help_new(),
-    never: m.settings_hands_help_never(),
-  };
 </script>
 
 <div class="mistakes">
@@ -53,7 +48,6 @@
   <div class="stack">
     <Choice
       label={m.settings_hands()}
-      help={HELPS[settings.hands]}
       options={HANDS}
       value={settings.hands}
       onchoose={keep("hands")}

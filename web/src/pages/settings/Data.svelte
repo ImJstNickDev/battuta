@@ -50,10 +50,6 @@
       {:else}<p>{m.settings_copy_failed()}</p>{/if}
     </Part>
     <Offline />
-    <Part title={m.settings_more()}>
-      <TextButton label={m.settings_to_privacy()} href="/privacy" />
-      <TextButton label={m.settings_to_sources()} href="/sources" />
-    </Part>
   </div>
   <div class="stack">
     <Part title={m.settings_keys()} help={m.settings_keys_help()}>
@@ -79,3 +75,15 @@
     </Part>
   </div>
 </div>
+<p class="more">
+  <TextButton label={m.settings_privacy_name()} href="/privacy" />
+  <TextButton label={m.settings_sources()} href="/sources" />
+</p>
+
+<style>
+  .more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2rem;
+  }
+</style>

@@ -41,7 +41,7 @@ test("tries a ball, buys it, and wears it on the path", async ({ page }) => {
   // The button does not listen for a moment: a second press may be the habit.
   await expect(step(page).getByRole("button")).not.toHaveAttribute("aria-disabled");
   await page.keyboard.press("Space");
-  await expect(step(page)).toContainText("In use now.");
+  await expect(step(page)).toContainText("In use.");
 
   await page.getByRole("link", { name: "Path", exact: true }).click();
   await expect(page.locator(".stairs .ball use")).toHaveAttribute("href", /ball\.button/u);
@@ -100,7 +100,7 @@ test("what was won is shown first, and only once", async ({ page }) => {
   await expect(name(page)).toHaveText("Footprints");
   await expect(step(page)).toContainText("You won it with 7 days in a row.");
   await page.getByRole("button", { name: "Balls", exact: true }).click();
-  await expect(page.getByText("something new")).toHaveCount(0);
+  await expect(page.locator(".kinds .unseen")).toHaveCount(0);
 });
 
 test("a pause goes to the others, and the next one is for sale", async ({ page }) => {

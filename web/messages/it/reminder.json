@@ -12,8 +12,8 @@
   "reminder_offline": "Il server non risponde e l’ora non è cambiata. Riprova più tardi.",
   "reminder_failed": "Il browser non riceve notifiche. Cerca “messaggi push” nelle sue impostazioni.",
   "reminder_name": "Un promemoria al giorno",
-  "reminder_today": "Il prossimo arriva oggi alle {hour}, se prima non scrivi.",
-  "reminder_tomorrow": "Il prossimo arriva domani alle {hour}, se prima non scrivi.",
+  "reminder_today": "Il prossimo: oggi alle {hour}.",
+  "reminder_tomorrow": "Il prossimo: domani alle {hour}.",
   "reminder_unanswered": "Manca il permesso del browser. Scegli di nuovo un’ora e premi Consenti.",
   "reminder_insecure": "I promemoria funzionano solo con un indirizzo https. Chiedi a chi gestisce il server."
 }
