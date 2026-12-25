@@ -1,6 +1,6 @@
 # Latency bench
 
-`pnpm bench` types 200 characters on the page of a lesson, the same component as in the app, with its hands, its counters and its sounds on, and counts what the browser does for each key. CI runs it at every change. It fails when a key press causes a layout, changes the style of more than 24 elements before its frame, or takes more than 1 ms of our own code at the 95th percentile. A slow result is measured up to three times, because a busy machine is slow now and then and slow code always is.
+`pnpm bench` types 200 characters on the page of a lesson, the same component as in the app, with its hands, its counters and its sounds on, and counts what the browser does for each key. CI runs it at every change. It fails when a key press causes a layout, changes the style of more than 24 elements before its frame, or takes more than 1 ms of our own code at the 95th percentile. A slow result is measured up to three times, because a busy machine is slow now and then and slow code always is. The same limits hold for a text of 1,200 letters and for code, in the largest letters and with the speed counted beside them.
 
 The counts come from a text without mistakes. After a mistake a line says in words what happened, and those words take room: they come after the frame that turns the letter red, so nobody waits for them. The times are those of a text where one press in twenty is wrong.
 

@@ -22,6 +22,17 @@ test("the window has the colours of the last visit before the app is there", asy
   expect(await around(page)).toBe(`rgb(${parts.join(", ")})`);
 });
 
+test("a first visit is dark before the app is there, for whoever wants it dark", async ({
+  page,
+}) => {
+  await page.route("**/assets/*.js", (route) => route.abort());
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  const light = await around(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(() => around(page)).not.toBe(light);
+});
+
 test("the window and the bar of the browser follow the page", async ({ page }) => {
   await page.goto("/nowhere");
   // Until then the ground is the one of the last visit.

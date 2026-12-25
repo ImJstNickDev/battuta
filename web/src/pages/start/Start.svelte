@@ -1,12 +1,14 @@
 <script lang="ts">
   import { named, ourName } from "../../app/names";
-  import { go } from "../../app/router.svelte";
+  import { part } from "../../app/part";
+  import { go, hold } from "../../app/router.svelte";
   import { LANGUAGES, LAYOUTS, loadLayout } from "../../learn/content";
   import { recognised, systemOf } from "../../learn/layouts";
   import type { Layout } from "../../learn/types";
   import TextButton from "../../look/TextButton.svelte";
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
+  import { prepare } from "../lesson/prepare";
   import Climb, { type Step } from "./Climb.svelte";
   import { layoutsLike } from "./keyboard";
   import Keys from "./Keys.svelte";
@@ -42,6 +44,11 @@
   const layouts = Promise.all(
     layoutsLike(app.settings.layout, LAYOUTS, systemOf()).map((id) => loadLayout(id)),
   );
+  const keyboards = part(() => Promise.all([layouts, recognised(LAYOUTS)]));
+  const list = part(() => import("./List.svelte"));
+  const show = part(() => import("./Show.svelte"));
+  /** What a question needs: the one before stays until this is here. */
+  const PARTS: Partial<Record<Here, () => unknown>> = { keyboard: keyboards, list, show };
   let failed = $state.raw<unknown>();
   // What shows the pages says it, and how to go on.
   const broken = (error: unknown): never => {
@@ -72,11 +79,17 @@
   ]);
   const at = $derived(STEP[here]);
 
-  function to(next: Here): void {
+  let wanted: Here | undefined;
+  async function bring(next: Here): Promise<void> {
+    wanted = next;
+    // If it fails, the question asks for it again, and says what went wrong.
+    await hold(PARTS[next]?.()).catch(() => {});
+    if (wanted !== next) return;
     here = next;
     const place = PLACES.find((one) => one === next);
     if (place) keep(who, { place, skip });
   }
+  const to = (next: Here): void => void bring(next);
 
   function speak(code: string): void {
     app.set("language", code);
@@ -97,6 +110,12 @@
     skip = after;
     to("ready");
   }
+
+  // The answer about where to begin still changes the text: what it is made of is here already.
+  $effect(() => {
+    const unit = app.course && (skip ? afterLetters(app.course) : app.course.units[0]);
+    return here === "ready" && unit ? prepare(`stop:${unit.stops[0]?.id}`) : undefined;
+  });
 
   async function leave(): Promise<void> {
     const course = await app.courseIn(language);
@@ -151,11 +170,11 @@
     {/each}
   </Climb>
 {:else if here === "keyboard" || here === "list"}
-  {#await Promise.all([layouts, pressing ? undefined : recognised(LAYOUTS)]) then [all, said]}
+  {#await keyboards() then [all, said]}
     {#if here === "keyboard"}
       <Keys
         layouts={all}
-        recognised={all.find(({ id }) => id === said)}
+        recognised={pressing ? undefined : all.find(({ id }) => id === said)}
         onfound={type}
         ondifferent={(keys, layout) => {
           [written, found] = [keys, layout];
@@ -172,7 +191,7 @@
         }}
       />
     {:else}
-      {#await import("./List.svelte") then { default: List }}
+      {#await list() then { default: List }}
         <List layouts={all} {written} onfound={type} onkeys={press} />
       {:catch error}
         {broken(error)}
@@ -206,7 +225,7 @@
     <TextButton label={m.start_how_no()} onpress={() => to("show")} />
   </Climb>
 {:else if here === "show"}
-  {#await import("./Show.svelte") then { default: Show }}
+  {#await show() then { default: Show }}
     <Show {steps} here={at} onback={() => to("how")} onbegin={begin} />
   {:catch error}
     {broken(error)}

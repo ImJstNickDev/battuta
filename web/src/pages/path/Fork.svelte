@@ -2,7 +2,7 @@
   import { named } from "../../app/names";
   import { inPercent } from "../../app/numbers";
   import Page from "../../app/Page.svelte";
-  import { go } from "../../app/router.svelte";
+  import { go, here, hold } from "../../app/router.svelte";
   import { bookmarkOf, loadBook, progressOf } from "../../learn/books";
   import { branchPathOf } from "../../learn/path";
   import type { Branch, Course } from "../../learn/types";
@@ -14,12 +14,18 @@
   import { app } from "../../state/app.svelte";
   import Band from "../free/Band.svelte";
   import Flight from "./Flight.svelte";
+  import { comes } from "./parts";
   import { familiesOf, followed } from "./place";
 
   const path = $derived(app.path);
   const mine = $derived(new Set(path && followed(path.course, app.runs)));
 
-  function choose(course: Course, { id }: Branch): void {
+  async function choose(course: Course, { id, book }: Branch): Promise<void> {
+    const before = here().path;
+    // If it fails, the page of the book asks for it again, and says what went wrong.
+    if (book) await hold(comes(book)).catch(() => {});
+    // They have gone somewhere else meanwhile.
+    if (here().path !== before) return;
     app.set("branch", { ...app.settings.branch, [course.language]: id });
     go("/");
   }

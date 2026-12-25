@@ -1,27 +1,29 @@
+<script lang="ts" module>
+  import type { PageProps } from "../../app/routes";
+  import { readyAt } from "./ahead";
+
+  /** Nobody looks at an empty page: the path stays until there is something to type. */
+  export const ready = ({ place = "" }: PageProps["params"]) => readyAt(place);
+</script>
+
 <script lang="ts">
   import { untrack } from "svelte";
-  import { go, renew } from "../../app/router.svelte";
-  import type { PageProps } from "../../app/routes";
+  import { go, hold, renew } from "../../app/router.svelte";
+  import Wait from "../../app/Wait.svelte";
   import { isWeekly } from "../../game/hard";
   import { AGAIN } from "../../learn/free";
-  import { m } from "../../paraglide/messages";
   import { app, type Outcome } from "../../state/app.svelte";
   import type { Advice } from "./advice";
   import { leftAlone } from "./alone";
   import type { Scene } from "./scenes";
-  import { taskAt, type Task } from "./task";
-import type { Reach } from "./told";
-  import Typing, { type Written } from "./Typing.svelte";
+  import type { Task } from "./task";
+  import type { Reach } from "./told";
+  import type { Written } from "./Typing.svelte";
 
   const { params }: PageProps = $props();
   const { place = "" } = $derived(params);
 
-  /** The page of each game comes only with it, and the end while somebody types. */
-  const GAMES = {
-    rain: () => import("./Rain.svelte"),
-    echo: () => import("./Echo.svelte"),
-    beat: () => import("./Beat.svelte"),
-  };
+  /** It comes while somebody types. */
   const theEnd = () => import("./end");
 
   interface End {
@@ -58,14 +60,10 @@ import type { Reach } from "./told";
   });
 
   async function prepare(at: string) {
-    const task = await taskAt(at);
-    if (!task) {
-      leave();
-      return undefined;
-    }
-    setTimeout(() => void theEnd().catch(() => {}), 1500);
-    const Page = task.game === "text" ? Typing : (await GAMES[task.game]()).default;
-    return { task, Page };
+    const ready = await readyAt(at);
+    if (ready) setTimeout(() => void theEnd().catch(() => {}), 1500);
+    else leave();
+    return ready;
   }
 
   async function finish(task: Task, written: Written): Promise<void> {
@@ -136,6 +134,13 @@ import type { Reach } from "./told";
       go(next ? `/type/${next}` : (after.to ?? home), true);
       return;
     }
+    void again();
+  }
+
+  async function again(): Promise<void> {
+    // The stars stay until there is something to type. If it fails, the text says what went wrong.
+    await hold(readyAt(place)).catch(() => {});
+    if (!end) return;
     [end, seen] = [undefined, 0];
     round += 1;
   }
@@ -161,21 +166,11 @@ import type { Reach } from "./told";
   <!-- What is typed changes the path, and must not change the text under the hands. -->
   {#key round}
     {#await untrack(() => prepare(place))}
-      {@render waiting()}
+      <Wait ground="sky" />
     {:then ready}
       {#if ready}
         <ready.Page {...ready.task} onfinish={(written) => finish(ready.task, written)} onleave={(written) => onleave(ready.task, written)} />
       {/if}
     {/await}
   {/key}
-{:else}{@render waiting()}{/if}
-
-{#snippet waiting()}
-  <main class="battuta sky" aria-busy="true"><p class="unseen">{m.app_wait()}</p></main>
-{/snippet}
-
-<style>
-  main {
-    min-height: var(--height);
-  }
-</style>
+{:else}<Wait ground="sky" />{/if}

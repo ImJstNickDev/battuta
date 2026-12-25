@@ -4,6 +4,7 @@ import { branchPathOf } from "../learn/path";
 import { textFor } from "../learn/texts";
 import type { Course, Unit } from "../learn/types";
 import { app } from "../state/app.svelte";
+import { idle } from "./idle";
 import { renewReminder } from "./reminder";
 import { canServe, serve, settle } from "./worker";
 
@@ -24,13 +25,6 @@ export async function settleDown(): Promise<void> {
   const me = app.info?.me;
   if (me && app.online) await renewReminder(me.id);
 }
-
-/** Somebody may be typing by now. Safari knows no idle time. */
-const idle = (): Promise<unknown> =>
-  new Promise((resolve) => {
-    if ("requestIdleCallback" in window) requestIdleCallback(resolve);
-    else setTimeout(resolve, 200);
-  });
 
 /**
  * Loads what the coming stops are made of, so that it is here when the network is not. A text

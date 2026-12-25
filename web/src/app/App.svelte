@@ -10,15 +10,16 @@
   import { looksOf, tried, worn } from "../look/worn.svelte";
   import { m } from "../paraglide/messages";
   import { isNew } from "../pages/start/progress";
+  import { rememberedInfo } from "../api/client";
   import { app } from "../state/app.svelte";
   import { admitted } from "./gate";
-  import Header from "./Header.svelte";
   import Out from "./Out.svelte";
   import { inFigures } from "./numbers";
   import Page from "./Page.svelte";
   import { theNews, watch } from "./network.svelte";
-  import { follow, go, here, placeOf, readAgain, renew, startAt } from "./router.svelte";
+  import { follow, go, here, hold, isComing, placeOf, readAgain, renew, startAt } from "./router.svelte";
   import type { PageProps } from "./routes";
+  import Wait from "./Wait.svelte";
   import { paint } from "./theme";
 
   type Shown =
@@ -51,6 +52,9 @@
     if (app.ready) paint(app.settings, tried.colours);
   });
   $effect(() => void Object.assign(worn, looksOf(app.settings), tried));
+  // On a slow network each answer takes a third of a second: the page where a first visit begins, as
+  // a rule, is on its way together with the one that says who is here.
+  if (!rememberedInfo() && here().path === "/") placeOf("/start").load?.().catch(() => {});
   $effect(() => {
     app.open().catch((error: unknown) => {
       console.error(error);
@@ -104,7 +108,7 @@
     // Nobody loses what they are typing: the question waits for the next page.
     if (target === "/login" && path === last && /^\/(?:type|duel|race)\//u.test(path)) return;
     let left = false;
-    untrack(() => void open(target ?? "", () => left));
+    untrack(() => void hold(open(target ?? "", () => left)));
     return () => (left = true);
   });
 
@@ -132,7 +136,12 @@
     const leave = () => (leaving = true);
     addEventListener("beforeunload", leave);
     try {
-      if (load) next = { Page: (await load()).default as Component<PageProps>, params };
+      if (load) {
+        const page = await load();
+        // If it fails, the page asks for it again, and says what went wrong.
+        await page.ready?.(params).catch(() => {});
+        next = { Page: page.default as Component<PageProps>, params };
+      }
     } catch (error) {
       console.error(error);
       next = { wrong: "failed" };
@@ -168,15 +177,10 @@
 {/snippet}
 
 <!-- Always there, whatever the page: who listens hears only what changes in a place that stays. -->
-<p class="unseen" role="status">{theNews()}</p>
+<p class="unseen" role="status">{isComing() ? m.app_wait() : theNews()}</p>
 
 {#if !shown}
-  <!-- Most of the times nobody sees it: it waits for a fifth of a second, on the
-       ground of the last visit. -->
-  <div class="battuta wait" aria-busy="true">
-    <Header waiting />
-    <p class="unseen">{m.app_wait()}</p>
-  </div>
+  <Wait />
 {:else if "arriving" in shown}
   <Page over ground="sky" title={m.app_arriving()} lead={m.app_arriving_more()}>
     <Stairs count={6} here={0} tempo={60}>
@@ -204,16 +208,3 @@
 {:else}
   <Out ground="sky" title={m.app_lost()} lead={m.app_lost_more()} name={m.path_name()} label={m.app_home()} onpress={() => go("/")} />
 {/if}
-
-<style>
-  .wait {
-    min-height: var(--height);
-    animation: appear 1ms 200ms both;
-  }
-
-  @keyframes appear {
-    from {
-      visibility: hidden;
-    }
-  }
-</style>

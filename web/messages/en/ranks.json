@@ -49,7 +49,6 @@
   "ranks_on": "Press space to continue",
   "ranks_text": "Official test",
   "ranks_note": "{minutes, plural, one {It takes # minute.} other {It takes # minutes.}} You need at least {accuracy} letters right out of 100.",
-  "ranks_asking": "The server is choosing the text",
   "ranks_refused": "This test doesn’t count",
   "ranks_closed_more": "You opened another test.",
   "ranks_refused_more": "The server didn’t recognize the text.",

@@ -21,6 +21,7 @@
   import type { Advice } from "./advice";
   import Level from "./Level.svelte";
   import { isFree, nextOf } from "./next";
+  import { prepare } from "./prepare";
   import type { Task } from "./task";
   import { leadOf, marksFor, type Reach, titleOf } from "./told";
 
@@ -133,6 +134,7 @@
   });
 
   $effect(toTitle);
+  $effect(() => (filled ? prepare(next.place) : undefined));
 </script>
 
 <svelte:head><title>{title} - Battuta</title></svelte:head>

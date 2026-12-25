@@ -29,6 +29,9 @@ pub const FILE: &str = "battuta.db";
 const READERS: usize = 4;
 /// How long a connection waits for a command that is working on the same file.
 const BUSY: Duration = Duration::from_secs(5);
+/// Bytes of a page. A stop and its key log take about two thousand: on the usual pages of 4,096
+/// each of them needed one more for itself, and more than half of the file was empty.
+const PAGE: i64 = 16_384;
 /// "Batt" in ASCII: marks the file as ours.
 pub const APPLICATION_ID: i32 = 0x4261_7474;
 /// Applied in order, never edited after a release. `user_version` in the file
@@ -182,7 +185,12 @@ impl Db {
                 io::ErrorKind::PermissionDenied.into(),
             ));
         }
+        // A new file is born with it. The others change in `widen`.
+        writer.pragma_update(None, "page_size", PAGE)?;
         writer.pragma_update(None, "journal_mode", "wal")?;
+        // In pages: 4 MB, as with the usual ones of 4 KB. Whoever makes the log too long waits
+        // until it is emptied, and with 16 MB that was a sixth of a second.
+        writer.pragma_update(None, "wal_autocheckpoint", 250)?;
         // Deleted rows are overwritten, because people can erase their key
         // timings. That covers this file only: `forget_deleted` does the `-wal` one.
         writer.pragma_update(None, "secure_delete", true)?;
@@ -211,7 +219,11 @@ impl Db {
         )?;
         // The server may have stopped between an erasure and its `forget_deleted`.
         empty_log(&writer)?;
-        migrate(&mut writer, MIGRATIONS, folder, &path)?;
+        let copied = migrate(&mut writer, MIGRATIONS, folder, &path)?;
+        if let Err(error) = widen(&writer, folder, copied) {
+            // It works as it is, and the next start tries again.
+            tracing::warn!(%error, "the database keeps its small pages: is there room for a copy?");
+        }
         Ok(Self {
             inner: Arc::new(Inner {
                 folder: folder.to_owned(),
@@ -486,12 +498,13 @@ pub fn known(version: i64) -> Result<(), OpenError> {
     })
 }
 
+/// Says whether it has made a copy of what was there before.
 fn migrate(
     connection: &mut Connection,
     migrations: &[&str],
     folder: &Path,
     path: &Path,
-) -> Result<(), OpenError> {
+) -> Result<bool, OpenError> {
     let found: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
     let owner: i32 = connection.pragma_query_value(None, "application_id", |row| row.get(0))?;
     let tables: i64 =
@@ -506,7 +519,8 @@ fn migrate(
             known: migrations.len(),
         });
     }
-    if done > 0 && done < migrations.len() {
+    let upgrades = done > 0 && done < migrations.len();
+    if upgrades {
         Shelf::open(folder)?.make(connection, BackupKind::Upgrade, now())?;
     }
     for (version, sql) in (1_i64..).zip(migrations).skip(done) {
@@ -519,16 +533,81 @@ fn migrate(
     let version = migrations.len();
     if done == 0 {
         tracing::info!(version, "database created");
-    } else if done < version {
+    } else if upgrades {
         tracing::info!(from = done, version, "database upgraded");
     }
-    Ok(())
+    Ok(upgrades)
+}
+
+/// Writes the database again if its pages have another size: those of 0.9.0 were smaller, and a
+/// backup of it can come back at any time. Either all of it is written, or nothing changes. There
+/// is a copy first, as before every upgrade: `copied` if it was made a moment ago.
+fn widen(writer: &Connection, folder: &Path, copied: bool) -> Result<(), OpenError> {
+    if writer.pragma_query_value(None, "page_size", |row| row.get::<_, i64>(0))? == PAGE {
+        return Ok(());
+    }
+    let copy = if copied {
+        None
+    } else {
+        Some(Shelf::open(folder)?.make(writer, BackupKind::Upgrade, now())?)
+    };
+    // With a write-ahead log the size of the pages cannot change.
+    let written = writer
+        .pragma_update(None, "journal_mode", "delete")
+        .and_then(|()| writer.pragma_update(None, "page_size", PAGE))
+        .and_then(|()| writer.execute_batch("VACUUM"));
+    writer.pragma_update(None, "journal_mode", "wal")?;
+    if let (Err(_), Some(copy)) = (&written, copy) {
+        // Nothing has changed: a copy more at every start would only fill the disk.
+        let _ = fs::remove_file(folder.join("backup").join(copy.name));
+    }
+    Ok(written?)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::testing::NEVER;
+
+    #[test]
+    fn a_database_of_the_first_release_gets_larger_pages() {
+        let folder = tempfile::tempdir().expect("temporary folder");
+        let path = folder.path().join(FILE);
+        drop(Db::open(folder.path()).expect("new database"));
+        let about = |connection: &Connection| -> (i64, String, bool) {
+            let ask = "SELECT page_size, journal_mode, guests
+                       FROM pragma_page_size, pragma_journal_mode, platform";
+            connection
+                .query_row(ask, [], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+                .expect("a database")
+        };
+        let old = Connection::open(&path).expect("open again");
+        assert_eq!(about(&old), (PAGE, "wal".to_owned(), false));
+        old.execute_batch(
+            "UPDATE platform SET guests = 1;
+             PRAGMA journal_mode = delete; PRAGMA page_size = 4096; VACUUM; PRAGMA journal_mode = wal;",
+        )
+        .expect("small pages");
+        assert_eq!(about(&old).0, 4096);
+        // Somebody who reads meanwhile is in the way, and nobody is kept out for that.
+        old.execute_batch("BEGIN; SELECT * FROM platform;")
+            .expect("a reader");
+        drop(Db::open(folder.path()).expect("the same database"));
+        assert_eq!(about(&old).0, 4096);
+        drop(old);
+        let copies = || backup::list(folder.path()).expect("readable folder");
+        assert!(copies().is_empty(), "nothing has changed");
+
+        drop(Db::open(folder.path()).expect("the same database"));
+        // At the second start there is nothing left to do.
+        drop(Db::open(folder.path()).expect("the same database"));
+        assert_eq!(copies().len(), 1);
+        assert_eq!(copies()[0].kind, BackupKind::Upgrade);
+        let new = Connection::open(&path).expect("open again");
+        assert_eq!(about(&new), (PAGE, "wal".to_owned(), true));
+        let version = i64::try_from(MIGRATIONS.len()).expect("small number");
+        assert_eq!(self::version(&path), version);
+    }
 
     #[test]
     fn only_the_server_reads_its_files() {

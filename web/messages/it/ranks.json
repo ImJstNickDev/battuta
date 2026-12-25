@@ -49,7 +49,6 @@
   "ranks_on": "Premi spazio per continuare",
   "ranks_text": "Prova ufficiale",
   "ranks_note": "{minutes, plural, one {Dura # minuto.} other {Dura # minuti.}} Servono almeno {accuracy} lettere giuste su 100.",
-  "ranks_asking": "Il server sceglie il testo",
   "ranks_refused": "Questa prova non vale",
   "ranks_closed_more": "Hai aperto un’altra prova.",
   "ranks_refused_more": "Il server non ha riconosciuto il testo.",

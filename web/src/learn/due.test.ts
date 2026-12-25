@@ -58,3 +58,17 @@ it("does not count what the clock left out, nor the line with the hands covered"
   const short = run(0, "a k", { score: { version: 1, typed: 1, right: 1, kept: 1, time: 900 } });
   expect(due([short, run(0, "k", { place: "start:it.covered" })], 40)).toEqual(["a"]);
 });
+
+it("is quick with 5,000 runs", () => {
+  const text = "il gatto dorme già da ore sul divano e sogna ".repeat(60);
+  // Some thirty milliseconds, and half a second with a set for each letter. The quickest of many:
+  // the machine may be busy with something else.
+  const times = Array.from({ length: 10 }, () => {
+    // Other runs: what was read once is known.
+    const runs = Array.from({ length: 5000 }, (_, at) => run(Math.floor(at / 7), text));
+    const start = performance.now();
+    expect(metIn(runs, []).has("g")).toBe(true);
+    return performance.now() - start;
+  });
+  expect(Math.min(...times)).toBeLessThan(250);
+});

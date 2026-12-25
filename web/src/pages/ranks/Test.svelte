@@ -4,6 +4,7 @@
   import { ApiError } from "../../api/client";
   import Page from "../../app/Page.svelte";
   import { go } from "../../app/router.svelte";
+  import Wait from "../../app/Wait.svelte";
   import { characters } from "../../engine/typing";
   import { rankOf } from "../../game/ranks";
   import SpaceBar from "../../look/SpaceBar.svelte";
@@ -116,7 +117,7 @@
   {#key result.judgement}<End {result} points={over.outcome.points} onagain={again} onclose={leave} />{/key}
 {:else}
   {#await asked}
-    <main class="battuta mint" aria-busy="true"><p class="unseen">{m.ranks_asking()}</p></main>
+    <Wait ground="mint" />
   {:then paper}
     {#if paper && app.layout}
       <Typing
@@ -142,9 +143,3 @@
     {/if}
   {/await}
 {/if}
-
-<style>
-  main {
-    min-height: var(--height);
-  }
-</style>

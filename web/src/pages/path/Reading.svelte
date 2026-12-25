@@ -1,6 +1,6 @@
 <script lang="ts">
   import { named } from "../../app/names";
-  import { bookmarkOf, loadBook, PAGE, progressOf } from "../../learn/books";
+  import { bookmarkOf, PAGE, progressOf } from "../../learn/books";
   import { usualOf } from "../../learn/path";
   import type { Branch, Course } from "../../learn/types";
   import TextButton from "../../look/TextButton.svelte";
@@ -9,6 +9,7 @@
   import { chaptersOf, leadOf } from "./book";
   import Contents from "./Contents.svelte";
   import Followed from "./Followed.svelte";
+  import { bookOf } from "./parts";
   import Scene from "./Scene.svelte";
   import ViewWord from "./ViewWord.svelte";
   import Week from "./Week.svelte";
@@ -27,7 +28,7 @@
   const letters = $derived(usualOf(app.runs, course.language) * PAGE);
 </script>
 
-{#await loadBook(id, mark) then book}
+{#await bookOf(id) then book}
   {@const now = progressOf(book, mark)}
   {#snippet told()}
     {#if book.note && now.share === 0}<p>{named(book.note)}</p>{/if}

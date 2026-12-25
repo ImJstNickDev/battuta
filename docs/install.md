@@ -134,6 +134,8 @@ Only the user of the container reads what is in it: a backup program on the host
 
 Docker puts the name of the folder with `compose.yml` in front of the name of the volume: in the folder `battuta` it is `battuta_battuta-data`. To rename or move that folder, run `docker compose down` first, then add a line to `.env` with the old name, `COMPOSE_PROJECT_NAME=battuta`, or the next start will find an empty volume. `docker compose down -v` deletes the volume, with all the backups in it.
 
+Somebody who types five stops a day adds about 5 MB a year. With all the backups, the volume takes about twelve times the size of the database.
+
 Keep it on a local disk. SQLite can corrupt its file on network drives, so Battuta refuses to start on NFS and SMB.
 
 ## Backups
@@ -205,7 +207,7 @@ gh attestation verify oci://ghcr.io/imjstnickdev/battuta:0.9.0 --repo ImJstNickD
 
 A tag can be moved, a digest cannot. To run exactly what you have checked, write the digest after the version in `.env`: `BATTUTA_VERSION=0.9.0@sha256:…`.
 
-When a release changes the database, Battuta first makes a backup, with a name that ends in `-upgrade.db`.
+When a release changes the database, Battuta first makes a backup, with a name that ends in `-upgrade.db`. The first start after 0.9.0 writes the whole database again, to half of its size: about four seconds for each gigabyte. That needs free space for twice the size of the database. Without it, everything works as before, and the next start tries again.
 
 ## Go back to an older release
 

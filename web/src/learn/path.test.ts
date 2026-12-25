@@ -456,9 +456,31 @@ it("is quick with 5,000 runs", () => {
   // The quickest of many, and a limit ten times above it: the machine may be busy with something
   // else. What has to be caught is work that grows with the square of the runs.
   const times = Array.from({ length: 30 }, () => {
+    // Another list: what was read once is known.
+    const past = [...runs];
     const before = performance.now();
-    pathOf(COURSE, runs, []);
+    pathOf(COURSE, past, []);
     return performance.now() - before;
   });
   expect(Math.min(...times)).toBeLessThan(25);
+});
+
+it("reads the past once for all the branches, and again when there is more of it", () => {
+  let read = 0;
+  const runs = Object.assign([run("stop:it.fj.1")], {
+    *[Symbol.iterator]() {
+      read += 1;
+      yield* Array.prototype.values.call(runs);
+    },
+  });
+  const all = () => {
+    const path = pathOf(COURSE, runs, []);
+    for (const one of COURSE.branches) branchPathOf(COURSE, one, runs, []);
+    return path;
+  };
+  expect(all().at).toBe(1);
+  expect(read).toBe(1);
+  runs.push(run("stop:it.fj.2"));
+  expect(all().at).toBe(2);
+  expect(read).toBe(2);
 });

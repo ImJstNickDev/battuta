@@ -4,7 +4,9 @@
   import Header from "../../app/Header.svelte";
   import { groundOf } from "../../look/stairs";
   import { app } from "../../state/app.svelte";
+  import { prepare } from "../lesson/prepare";
   import { type Row, widest } from "./items";
+  import { road as bringRoad } from "./parts";
   import { cameFrom } from "./place";
   import { stand } from "./spot";
   import Steps from "./Steps.svelte";
@@ -46,6 +48,8 @@
     next: groundOf(unit),
   });
 
+  $effect(() => prepare(row.items[row.here]?.place));
+
   /** The arrows go from stop to stop, as Tab does, from any place on the page. */
   function onkeydown(event: KeyboardEvent): void {
     const side = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
@@ -71,7 +75,7 @@
   </div>
   <div class="view" style:--letters={letters}>
     {#if road}
-      {#await import("./Road.svelte") then { default: Road }}<Road {...view} />{/await}
+      {#await bringRoad() then { default: Road }}<Road {...view} />{/await}
     {:else}
       <Steps {...view} />
     {/if}

@@ -12,7 +12,7 @@ import { type Browser, chromium } from "@playwright/test";
 import { build, preview } from "vite";
 import { ItalianKeyboard } from "../tests/italian-keyboard.ts";
 import type { Sample } from "./samples.ts";
-import { TEXT } from "./text.ts";
+import { CODE, TEXT } from "./text.ts";
 import { type Counts, countWork } from "./trace.ts";
 
 const KEYS = 200;
@@ -29,6 +29,8 @@ interface Run {
   what: "blank" | "lesson";
   /** Nothing wrong: a mistake brings a line of words, and after its frame that is a layout. */
   clean?: boolean;
+  /** The longest text or code, the largest letters, and the speed counted beside them. */
+  long?: "words" | "code";
   ball?: string;
   typeface?: string;
 }
@@ -66,17 +68,19 @@ function* keysOf(text: string, clean = false): Generator<string> {
 }
 
 async function measure(browser: Browser, address: string, run: Run): Promise<Result> {
-  const { what, clean, ball, typeface } = run;
+  const { what, clean, long, ball, typeface } = run;
   const page = await browser.newPage();
   const file = what === "lesson" ? "lesson.html" : "";
-  const worn = new URLSearchParams({ ...(ball && { ball }), ...(typeface && { typeface }) });
-  await page.goto(`${address}${file}?${worn.toString()}`);
+  const asked = Object.entries({ long, ball, typeface }).filter((pair): pair is [string, string] =>
+    Boolean(pair[1]),
+  );
+  await page.goto(`${address}${file}?${new URLSearchParams(asked).toString()}`);
   await page.waitForSelector("body[data-ready]", { state: "attached", timeout: 5000 });
   const keyboard = await ItalianKeyboard.connect(page);
   await browser.startTracing(page, { categories: ["devtools.timeline"] });
   const pause = pauses();
   let pressed = 0;
-  for (const key of keysOf(TEXT, clean)) {
+  for (const key of keysOf(long === "code" ? CODE.replaceAll(/^ +/gmu, "") : TEXT, clean)) {
     if (pressed === KEYS) break;
     pressed += 1;
     await keyboard.press(key);
@@ -90,12 +94,13 @@ async function measure(browser: Browser, address: string, run: Run): Promise<Res
 
 function report(results: Result[]): void {
   console.table(
-    results.map(({ what, clean, ball, typeface, samples, counts }) => {
+    results.map(({ what, clean, long, ball, typeface, samples, counts }) => {
       const work = samples.map((sample) => sample.work);
       const painted = samples.map((sample) => sample.painted);
       return {
         what,
         ...(clean && { clean }),
+        ...(long && { long }),
         ...(ball && { ball, typeface }),
         "work p50": ms(percentile(work, 0.5)),
         "work p95": ms(percentile(work, 0.95)),
@@ -130,10 +135,12 @@ async function gate(address: string): Promise<string[]> {
       { what: "blank", clean: true },
       { what: "lesson", clean: true },
       { what: "lesson" },
+      { what: "lesson", clean: true, long: "words" },
+      { what: "lesson", clean: true, long: "code" },
     ]);
     report(results);
-    const [blank, clean, lesson] = results;
-    const problems = wasted(blank?.counts, clean?.counts);
+    const [blank, clean, lesson, ...long] = results;
+    const problems = [clean, ...long].flatMap((one) => wasted(blank?.counts, one?.counts));
     if (problems.length > 0) return problems;
     work = percentile(lesson?.samples.map((sample) => sample.work) ?? [], 0.95);
   }

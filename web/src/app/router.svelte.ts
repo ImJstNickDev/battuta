@@ -42,6 +42,26 @@ const place = $derived(placeOf(path));
 
 export const here = (): Place => place;
 
+/** Milliseconds after which somebody asks themselves whether the key was heard. */
+const LATE = 300;
+/** The address where something is late. */
+let late = $state<string>();
+
+/** What comes next takes long: the page on the screen says so. */
+export const isComing = (): boolean => late === path;
+
+/** Waits for what the next page needs, while the one before stays. Whoever goes elsewhere does not. */
+export async function hold(needed: unknown): Promise<void> {
+  const where = path;
+  const timer = setTimeout(() => (late = where), LATE);
+  try {
+    await needed;
+  } finally {
+    clearTimeout(timer);
+    if (late === where) late = undefined;
+  }
+}
+
 /** Where a page begins: at its top, or where it was left when somebody comes back to it. */
 export const startAt = (): number => down;
 

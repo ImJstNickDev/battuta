@@ -15,16 +15,18 @@
 
 <script lang="ts">
   import { onMount, type Snippet } from "svelte";
+  import { calm } from "../look/stairs";
   import Way from "../look/Way.svelte";
   import { app } from "../state/app.svelte";
   import { levelName } from "./levels";
   import { show, theNews } from "./network.svelte";
   import { inFigures } from "./numbers";
+  import { isComing } from "./router.svelte";
 
   interface Props {
     /** The section that is open. */
     here?: Section | undefined;
-    /** The page is on its way. */
+    /** The page is on its way: until it is here nothing can be pressed, or the press would be lost. */
     waiting?: boolean;
     /** In place of the sections, while there is still nowhere to go. */
     aside?: Snippet | undefined;
@@ -35,9 +37,10 @@
   // Nobody has read anything on a page that is still on its way.
   onMount(() => (waiting ? undefined : show()));
 
+  const slow = $derived(waiting || isComing());
   const me = $derived(app.info?.me);
-  /** The page that comes may have something else here. */
-  const bare = $derived(aside || waiting);
+  /** A page that nobody knows yet may have something else here. */
+  const bare = $derived(aside || (waiting && !here));
   /** Before signing in there is nowhere to go. */
   const open = $derived(!bare && app.ready && (!app.info || (!app.info.setup && (app.info.guests || me))));
 
@@ -65,13 +68,13 @@
 </script>
 
 {#snippet link(id: Section, href: string, name: string, room = "")}
-  <a class={room} {href} aria-current={here === id ? "page" : undefined}>
+  <a class={room} href={waiting ? undefined : href} aria-current={here === id ? "page" : undefined}>
     {name}{#if id === "rivals" && me?.duels}<i></i><span class="unseen">, {m.app_duels({ count: me.duels })}</span>{/if}
   </a>
 {/snippet}
 
 <header>
-  <div class="name" class:waiting role="img" aria-label="Battuta">batt<span>u</span>ta</div>
+  <div class="name" class:waiting={slow} class:still={slow && calm()} role="img" aria-label="Battuta">batt<span>u</span>ta</div>
   {#if aside}<div class="aside">{@render aside()}</div>{/if}
   {#if open}
     <nav aria-label={m.app_sections()}>
@@ -79,7 +82,7 @@
     </nav>
     {#if me && me.role !== "user"}{@render link("admin", "/admin", m.admin_name(), "side wide")}{/if}
     {@render link("settings", "/settings", m.settings_name(), "side")}
-    <a class="person" class:full={facts} href="/me" aria-current={here === "me" ? "page" : undefined}>
+    <a class="person" class:full={facts} href={waiting ? undefined : "/me"} aria-current={here === "me" ? "page" : undefined}>
       <span><b>{name}</b>{#if facts?.level}, {facts.level}{/if}</span>
       {#if facts?.share !== undefined}<Way share={facts.share} />{/if}
       {#if facts}<span class="more">
@@ -90,7 +93,7 @@
     </a>
   {:else if app.ready && !bare}
     <!-- Whoever may read only this page finds the way in. -->
-    <a class="person" href="/login">{m.account_in()}</a>
+    <a class="person" href={waiting ? undefined : "/login"}>{m.account_in()}</a>
   {/if}
   <!-- The frame says it aloud. -->
   {#if theNews()}<p class="news" aria-hidden="true">{theNews()}</p>{/if}
@@ -150,9 +153,9 @@
     background: var(--ink);
   }
 
-  /* While somebody waits it beats as it does on a step. */
+  /* It beats for as long as somebody waits. */
   .waiting span::before {
-    animation: beat 1s 400ms 4;
+    animation: beat 1s infinite;
   }
 
   @keyframes beat {
@@ -166,10 +169,14 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .waiting span::before {
-      animation: none;
-    }
+  /* Without the ball something else has to say it. */
+  .still span::before {
+    animation: none;
+  }
+
+  .still::after {
+    position: absolute;
+    content: "…";
   }
 
   nav {

@@ -5,6 +5,7 @@
   import Page from "../../app/Page.svelte";
   import { go } from "../../app/router.svelte";
   import type { PageProps } from "../../app/routes";
+  import Wait from "../../app/Wait.svelte";
   import { toTitle } from "../../look/focus";
   import SpaceBar from "../../look/SpaceBar.svelte";
   import TextButton from "../../look/TextButton.svelte";
@@ -285,7 +286,7 @@
       {@render track("large")}
     </Page>
   {:else}
-    <div class="battuta pink room" aria-busy="true"><Header here="rivals" /></div>
+    <Wait ground="pink" here="rivals" />
   {/if}
 </Gate>
 

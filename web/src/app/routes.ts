@@ -8,6 +8,8 @@ export interface PageProps {
 /** Most of the pages have nothing to read in their address. */
 export type Load = () => Promise<{
   default: Component<PageProps> | Component<Record<string, never>>;
+  /** What the page would wait for: the one before it stays until this is here too. */
+  ready?: (params: PageProps["params"]) => Promise<unknown>;
 }>;
 
 export const ROUTES: Readonly<Record<string, Load>> = {

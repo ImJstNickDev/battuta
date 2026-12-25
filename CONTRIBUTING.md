@@ -24,6 +24,7 @@ The project uses pnpm only. Do not add files of npm or Yarn.
 | `pnpm e2e` | builds the web app, then tests it on the real server in Chromium, Firefox and WebKit |
 | `pnpm bench` | types 200 characters and counts what the browser does for each |
 | `pnpm compare` | lets the engine of the browser type 20,000 random texts and checks that the server finds the same results; `pnpm check` does it with 2,000 |
+| `node tools/load.ts` | after `cargo build --release --package battuta`: lets 3,000 people with a month behind them use that server for a minute, and prints how long its answers take and how large its data is |
 | `STORIES=50000 pnpm --filter @battuta/web stories` | looks for faults of the sync in as many random stories as you like |
 | `LEARNERS=100 pnpm --filter @battuta/web learners` | lets as many made-up people live a year of the course, and prints [their numbers](docs/research/course.md) |
 

@@ -157,12 +157,32 @@ function beginningOf(
   return [index, since];
 }
 
+interface Reading {
+  readonly tries: ReadonlyMap<string, Tries>;
+  readonly paces: Paces;
+}
+
+/** The path and all its branches ask the same of the same runs, on one page. */
+const readings = new WeakMap<
+  readonly Run[],
+  { readonly length: number; readonly of: Map<string, Reading> }
+>();
+
+function read(language: string, runs: readonly Run[], since: number): Reading {
+  let known = readings.get(runs);
+  // The simulated people go on adding to the same list.
+  if (known?.length !== runs.length) {
+    known = { length: runs.length, of: new Map() };
+    readings.set(runs, known);
+  }
+  const name = `${language} ${since}`;
+  let reading = known.of.get(name);
+  if (!reading) known.of.set(name, (reading = readAll(language, runs, since)));
+  return reading;
+}
+
 /** Everything that the path needs to know about the runs, in one go: there can be thousands. */
-function read(
-  language: string,
-  runs: readonly Run[],
-  since: number,
-): { readonly tries: ReadonlyMap<string, Tries>; readonly paces: Paces } {
+function readAll(language: string, runs: readonly Run[], since: number): Reading {
   const tries = new Map<string, Tries>();
   const paces = new Paces();
   for (const run of inOrder(runs)) {
@@ -320,22 +340,31 @@ const reviewOf = ({ id }: Stop): Stop => ({
 /** Where a stop of the course is typed. */
 const placeOf = ({ kind, id }: Stop): string => (kind === "hard" ? `hard:${id}` : `stop:${id}`);
 
+interface Found {
+  readonly unit: Unit;
+  readonly stop: Stop;
+}
+
+/** Whoever looks at a long past asks for the stop of every run. */
+const places = new WeakMap<Course, ReadonlyMap<string, Found>>();
+
 /** The stop of a place, and the unit whose letters it uses: the last one, for a whole section. */
-export function findStop(
-  course: Course,
-  place: string,
-): { readonly unit: Unit; readonly stop: Stop } | undefined {
-  const [kind, id] = place.split(":");
+export function findStop(course: Course, place: string): Found | undefined {
+  let known = places.get(course);
+  if (!known) places.set(course, (known = new Map(placesIn(course))));
+  return known.get(place);
+}
+
+function* placesIn(course: Course): Generator<readonly [place: string, found: Found]> {
   for (const group of [...course.sections, ...course.branches]) {
-    const last = group.units.at(-1);
-    if (kind === "skip" && group.id === id && last) return { unit: last, stop: skipOf(group) };
     for (const unit of group.units) {
-      if (kind === "skip" && unit.id === id) return { unit, stop: skipOf(unit) };
+      yield [`skip:${unit.id}`, { unit, stop: skipOf(unit) }];
       for (const stop of unit.stops) {
-        if (placeOf(stop) === place) return { unit, stop };
-        if (`review:${stop.id}` === place) return { unit, stop: reviewOf(stop) };
+        yield [placeOf(stop), { unit, stop }];
+        yield [`review:${stop.id}`, { unit, stop: reviewOf(stop) }];
       }
     }
+    const last = group.units.at(-1);
+    if (last) yield [`skip:${group.id}`, { unit: last, stop: skipOf(group) }];
   }
-  return undefined;
 }

@@ -1,10 +1,22 @@
+<script lang="ts" module>
+  import { app } from "../../state/app.svelte";
+  import { comes, fork, reading } from "./parts";
+
+  /** Nobody looks at a page where the way, the book or the branches are still missing. */
+  export async function ready(): Promise<void> {
+    const { finished, course } = app.path ?? {};
+    const branch = finished && course ? app.settings.branch[course.language] : undefined;
+    await comes(course?.branches.find(({ id }) => id === branch)?.book);
+    if (finished) await fork();
+  }
+</script>
+
 <script lang="ts">
   import { tick } from "svelte";
-  import Header from "../../app/Header.svelte";
   import type { PageProps } from "../../app/routes";
+  import Wait from "../../app/Wait.svelte";
   import { branchPathOf } from "../../learn/path";
   import { toTitle } from "../../look/focus";
-  import { app } from "../../state/app.svelte";
   import { repairOf } from "./items";
   import { findUnit } from "./place";
   import Unit from "./Unit.svelte";
@@ -45,27 +57,21 @@
 </script>
 
 {#if !path}
-  <main class="battuta sky wait"><Header here="path" /></main>
+  <Wait ground="sky" here="path" />
 {:else if repair}
-  {#await heard()}
-    <main class="battuta sky wait"><Header here="path" /></main>
-  {:then}
-    {#await import("./Rescue.svelte") then { default: Rescue }}<Rescue {repair} ondrop={drop} />{/await}
+  {#await Promise.all([import("./Rescue.svelte"), heard()])}
+    <Wait ground="sky" />
+  {:then [{ default: Rescue }]}
+    <Rescue {repair} ondrop={drop} />
   {/await}
 {:else if !found}
-  {#await import("./Fork.svelte") then { default: Fork }}<Fork />{/await}
+  {#await fork() then { default: Fork }}<Fork />{/await}
 {:else if found.book}
   {#key found.book}
-    {#await import("./Reading.svelte") then { default: Reading }}
+    {#await reading() then { default: Reading }}
       <Reading course={path.course} branch={found.branch} book={found.book} />
     {/await}
   {/key}
 {:else if found.unit}
   <Unit {...found} />
 {/if}
-
-<style>
-  .wait {
-    min-height: var(--height);
-  }
-</style>

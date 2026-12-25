@@ -8,3 +8,9 @@ const SENTENCES = [
 ];
 
 export const TEXT = SENTENCES.join(" ").slice(0, 300).trimEnd();
+
+/** Code as it is typed: Enter at the end of a line, and an indentation that comes by itself. */
+export const CODE = Array.from(
+  { length: 12 },
+  (_, at) => `if (a[${at}] > 2) {\n  b = "x" + 5;\n}`,
+).join("\n");

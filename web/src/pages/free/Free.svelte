@@ -25,6 +25,7 @@
   import { app } from "../../state/app.svelte";
   import { keyboard } from "../../look/keyboard.svelte";
   import { CODE, codeName } from "./code";
+  import { prepare } from "../lesson/prepare";
   import { inPercent } from "../../app/numbers";
   import Shape, { type Thing } from "./Shape.svelte";
 
@@ -92,12 +93,13 @@
     return share && share < 1 ? m.free_go_on() : m.free_go();
   });
 
-  function start(): void {
-    if (here === "text") go(own ? `/type/${ownPlace(own.id)}` : "/free/text");
-    else if (here === "test") go(`/type/${testPlace(test)}`);
-    else if (here === "code") go(`/type/code:${code}`);
-    else go(`/type/${gamePlace(here, levelIn(here))}`);
-  }
+  /** What the space bar opens. */
+  const place = $derived.by(() => {
+    if (here === "text") return own && ownPlace(own.id);
+    if (here === "test") return testPlace(test);
+    return here === "code" ? `code:${code}` : gamePlace(here, levelIn(here));
+  });
+  $effect(() => prepare(place));
 
   let room: HTMLElement;
   /** Where the ball touched the step before. */
@@ -213,7 +215,7 @@
           </div>
           <div class="go">
             {#if keyboard.here || (thing === "text" && !own)}
-              <SpaceBar label={press} onpress={start} />
+              <SpaceBar label={press} onpress={() => go(place ? `/type/${place}` : "/free/text")} />
             {:else}<p><Upright text={m.path_touch()} /></p>{/if}
           </div>
           <div class="ball"><div {@attach hop}><Ball x={0} y={0} /></div></div>

@@ -1,10 +1,18 @@
+<script lang="ts" module>
+  import type { PageProps } from "../../app/routes";
+  import { bookOf } from "./parts";
+
+  const idOf = ({ id = "" }: PageProps["params"]) => id.replace(".", "/");
+  /** The page before stays until the book is here. */
+  export const ready = async (params: PageProps["params"]) => bookOf(idOf(params));
+</script>
+
 <script lang="ts">
+  import { bookmarkOf, PAGE, progressOf } from "../../learn/books";
   import { curved, named } from "../../app/names";
   import Out from "../../app/Out.svelte";
   import Page from "../../app/Page.svelte";
   import { go } from "../../app/router.svelte";
-  import type { PageProps } from "../../app/routes";
-  import { bookmarkOf, loadBook, PAGE, progressOf } from "../../learn/books";
   import { hasPart } from "../../learn/content";
   import { usualOf } from "../../learn/path";
   import TextButton from "../../look/TextButton.svelte";
@@ -16,13 +24,13 @@
   /** `it.pinocchio`, as in the places of its pages. */
   const { params }: PageProps = $props();
   const name = $derived(params["id"] ?? "");
-  const id = $derived(name.replace(".", "/"));
+  const id = $derived(idOf(params));
   const mark = $derived(bookmarkOf(id, app.runs));
   const letters = $derived(usualOf(app.runs, id.split("/")[0] ?? "") * PAGE);
 </script>
 
 {#if hasPart(`books/${id}`)}
-  {#await loadBook(id, mark) then book}
+  {#await bookOf(id) then book}
     <Page ground="mint" here="path" title={curved(book.title)} lead={leadOf(book, mark)}>
       {#snippet told()}
         {#if book.note}<p>{named(book.note)}</p>{/if}

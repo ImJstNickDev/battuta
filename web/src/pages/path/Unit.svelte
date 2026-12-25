@@ -73,12 +73,6 @@
   };
 
   let known = $state(false);
-
-  // Working out the slow pairs takes longer than the next text can wait for them.
-  $effect(() => {
-    if (app.runs.length > 0)
-      void import("../../state/numbers").then(({ slowNow }) => slowNow()).catch(console.error);
-  });
 </script>
 
 {#snippet arrow(side: "before" | "after", other: Unit | undefined, drawing: string)}

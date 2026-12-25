@@ -5,7 +5,7 @@ import type { Stroke } from "../model";
 const ticks = (milliseconds: number) => Math.round(milliseconds * 10);
 
 async function through(
-  bytes: BlobPart,
+  bytes: string | Uint8Array<ArrayBuffer>,
   stream: CompressionStream | DecompressionStream,
 ): Promise<ArrayBuffer> {
   return new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer();

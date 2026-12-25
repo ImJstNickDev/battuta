@@ -8,11 +8,13 @@ import { worn } from "../src/look/worn.svelte";
 import Typing from "../src/pages/lesson/Typing.svelte";
 import { app } from "../src/state/app.svelte";
 import { sample } from "./samples";
-import { TEXT } from "./text";
+import { CODE, TEXT } from "./text";
 
 const parameters = new URLSearchParams(location.search);
-const lines: string[] = [];
-for (const word of TEXT.split(" ")) {
+const long = parameters.get("long");
+const lines: string[] = long === "code" ? CODE.split("\n") : [];
+const words = long === "words" ? Array.from({ length: 4 }, () => TEXT).join(" ") : TEXT;
+for (const word of long === "code" ? [] : words.split(" ")) {
   const line = lines.at(-1);
   if (line === undefined || line.length + word.length > 40) lines.push(word);
   else lines[lines.length - 1] = `${line} ${word}`;
@@ -24,11 +26,14 @@ app.settings = {
   voice: "voice.harp",
   sounds: { keys: true, mistake: true, end: false },
   hands: "new",
+  // Beside a long text there is the most that can change at a key.
+  ...(long && { count: "speed", size: 1.7 }),
 };
 // What stands in the text while somebody types. By default the ball with the most lines in it.
 worn.ball = parameters.get("ball") ?? "ball.wool";
 worn.typeface = parameters.get("typeface") ?? "typeface.calligraphy";
 await bring(worn.typeface);
+if (long === "code") await bring("typeface.code");
 const layout = await loadLayout("it-windows");
 
 sample();
@@ -39,6 +44,7 @@ mount(Typing, {
     language: "it",
     ground: "sky",
     lines,
+    ...(long === "code" && { glue: "\n" }),
     layout,
     known: new Set(characters(lines.join("\n"))),
     usual: 120,

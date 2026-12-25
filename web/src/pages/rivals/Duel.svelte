@@ -4,11 +4,11 @@
   import { answerDuel, ApiError, getDuel } from "../../api/client";
   import type { Duel } from "../../api/generated/Duel";
   import type { DuelRow } from "../../api/generated/DuelRow";
-  import Header from "../../app/Header.svelte";
   import Out from "../../app/Out.svelte";
   import Page from "../../app/Page.svelte";
   import { go } from "../../app/router.svelte";
   import type { PageProps } from "../../app/routes";
+  import Wait from "../../app/Wait.svelte";
   import { toTitle } from "../../look/focus";
   import SpaceBar from "../../look/SpaceBar.svelte";
   import TextButton from "../../look/TextButton.svelte";
@@ -211,15 +211,11 @@
       {/if}
     </Page>
   {:else}
-    <div class="battuta pink wait" aria-busy="true"><Header here="rivals" /></div>
+    <Wait ground="pink" here="rivals" />
   {/if}
 </Gate>
 
 <style>
-  .wait {
-    min-height: var(--height);
-  }
-
   .ended {
     margin-top: calc(22 * var(--d));
   }
