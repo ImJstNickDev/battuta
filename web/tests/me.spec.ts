@@ -44,6 +44,8 @@ lookTest("before there is a speed, the first exercises are the steps to it", asy
   await expect(steps.filter({ hasText: /^Exercise \d$/u }).first()).toBeVisible();
   await expect(steps.filter({ hasText: "Your speed" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Press space/u })).toBeInViewport({ ratio: 1 });
+  await page.goto("/me/about/language");
+  await expect(page.getByText(/With a and “;” you could type \d+\.$/u)).toBeVisible();
 });
 
 lookTest("a key opens its numbers, and the slow words can be trained at once", async ({ page }) => {

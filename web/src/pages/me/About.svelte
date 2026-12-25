@@ -6,6 +6,7 @@
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import { isTrained } from "../../state/numbers";
+  import { typedAsUsual } from "../../learn/look";
   import { lastDayOf, turnOf } from "../../learn/turns";
   import { keyboard } from "../../look/keyboard.svelte";
   import Board from "./about/Board.svelte";
@@ -33,7 +34,9 @@
   const read = readings(chosenNow, () => filter.period);
   const { runs, course, layout, speeds, keys, texts, known } = $derived(read);
   const about = (one: Subject) =>
-    readyFor(one, read) ? headOf(one, { runs, speeds, keys, texts, layout, known }) : undefined;
+    readyFor(one, read)
+      ? headOf(one, { runs, speeds, keys, texts, layout, known, kind: filter.kind })
+      : undefined;
   const head = $derived(about(subject));
   /** Those that have nothing to say yet are not worth a visit. */
   const others = $derived(SUBJECTS.filter((one) => one === subject || !about(one)?.early));
@@ -42,6 +45,10 @@
     subject === "words" ? texts : FROM_KEYS.has(subject) ? keys : undefined,
   );
   const someErased = $derived(runs.some(({ at }) => at < app.erased));
+  /** The title of the mistakes counts all of the runs, and slow words are only in some of them. */
+  const from = $derived(
+    subject === "mistakes" ? m.me_from_slips : subject === "words" ? m.me_from_texts : m.me_from,
+  );
 </script>
 
 <Page
@@ -55,7 +62,7 @@
   {#if head && !head.early}
     {#if subject === "speed" && speeds}<Speed {speeds} raw={read.raw} old={read.old} looks={read.looks} {texts} />
     {:else if subject === "mistakes" && keys && layout}
-      <Mistakes mistakes={keys.mistakes} cost={keys.cost} {runs} {layout} />
+      <Mistakes mistakes={keys.mistakes} cost={keys.cost} runs={typedAsUsual(runs)} {layout} />
     {:else if subject === "minute" && keys?.minute}<Minute minute={keys.minute} hands={handsIn(layout)} />
     {:else if subject === "practice"}
       <Practice {runs} {layout} />
@@ -91,9 +98,9 @@
   {/if}
   {#if rests}
     {#if read.partial}<p>{m.me_partial()}</p>
-    {:else if head?.early && someErased}<p>{m.me_erased()}</p>
+    {:else if (head?.early || rests.runs === 0) && someErased}<p>{m.me_erased()}</p>
     {:else if rests.runs < runs.length && !head?.early}
-      <p>{m.me_from({ count: rests.runs })}</p>
+      <p>{from({ count: rests.runs })}</p>
     {/if}
   {/if}
 

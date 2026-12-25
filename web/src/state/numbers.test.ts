@@ -93,6 +93,15 @@ it("finds the pairs that somebody has not learnt well, and puts them in the next
   expect(made).toBeGreaterThan(2 * (await count()));
 });
 
+it("leaves out what was typed with the hands covered", async () => {
+  const [last] = facts.runs.slice(-1);
+  if (!last) throw new Error("nothing typed");
+  const before = await recentNumbers();
+  read.mockImplementation((run) => store.strokes(run === "covered" ? last.id : run));
+  app.runs = [...facts.runs, { ...last, id: "covered", place: "start:it.covered" }];
+  expect(await recentNumbers()).toEqual(before);
+});
+
 it("gives exercises on half of the slow pairs, and on the others two weeks later", async () => {
   app.settings = { ...app.settings, compare: false };
   const all = await slowNow();

@@ -4,10 +4,21 @@
   import type { Look } from "../../../learn/look";
   import { speedOf } from "../../../model";
   import { m } from "../../../paraglide/messages";
+  import { app } from "../../../state/app.svelte";
   import Columns from "../Columns.svelte";
   import { kindName } from "../kinds";
   import type { Speeds, Texts } from "../facts";
-  import { count, inUnit, isWithin, longDay, minutes, speedWords, unitName } from "../say";
+  import {
+    agoDay,
+    count,
+    inUnit,
+    isWithin,
+    longDay,
+    minutes,
+    rangeOf,
+    speedWords,
+    unitName,
+  } from "../say";
   import Table from "../Table.svelte";
   import Looks from "./Looks.svelte";
 
@@ -44,6 +55,7 @@
       on: isWithin(speedOf(score), low, high),
       number: String(inUnit(speedOf(score))),
     }))}
+    ends={["", agoDay(latest.at(-1)?.day ?? app.today)]}
   />
   {#if old !== undefined}
     {@const speed = speedWords(old)}
@@ -95,7 +107,7 @@
       .map(({ day, speed = 0, low = 0, high = 0, minutes: time }) => [
         longDay(day),
         count(inUnit(speed)),
-        m.me_between({ low: inUnit(low), high: inUnit(high) }),
+        m.me_between(rangeOf(low, high)),
         minutes(time),
       ])}
   />

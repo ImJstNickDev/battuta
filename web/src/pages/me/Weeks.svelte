@@ -132,7 +132,7 @@
               </p>
             {/if}
             <span class="unseen">
-              {longDay(day)}: {speed === undefined ? m.me_few() : speedWords(speed)}
+              {longDay(day)}: {speed === undefined ? m.me_weeks_few() : speedWords(speed)}
             </span>
           </li>
         {/each}

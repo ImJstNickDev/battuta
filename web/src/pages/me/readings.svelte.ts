@@ -1,7 +1,8 @@
 /** Reads the runs in question and their keys, and says when it has finished. */
 import params from "../../../../shared/params.json" with { type: "json" };
+import { LATE } from "../../app/router.svelte";
 import { loadCommon } from "../../learn/content";
-import { isLook, looksOf } from "../../learn/look";
+import { isLook, looksOf, typedAsUsual } from "../../learn/look";
 import { sortIn } from "../../learn/measure";
 import type { Course, Layout } from "../../learn/types";
 import type { Numbers, Sort } from "../../metrics/run";
@@ -32,16 +33,27 @@ export async function examplesIn(runs: readonly Run[]): Promise<readonly Example
   return found;
 }
 
+/** The key logs of some runs, once they have been read. */
+interface Read {
+  /** What somebody had chosen. */
+  readonly choice: string;
+  readonly runs: readonly Run[];
+  readonly numbers: readonly Numbers[];
+}
+
 export function readings(chosen: () => Chosen, period: () => number) {
   let course = $state.raw<Course>();
   let layout = $state.raw<Layout>();
   let words = $state.raw<readonly string[]>([]);
-  let numbers = $state.raw<readonly Numbers[]>();
-  let ofTexts = $state.raw<readonly Numbers[]>();
+  let all = $state.raw<Read>();
+  let ofTexts = $state.raw<Read>();
 
   const { language, layout: keyboard, kind } = $derived(chosen());
+  const choice = $derived([language, keyboard, kind, period()].join());
+  // This and the numbers are asked for again when the network is back: what was missing can come.
+  const needed = $derived({ language, keyboard, online: app.online });
   $effect(() =>
-    take(Promise.all([app.courseIn(language), app.keyboard(keyboard)]), (loaded) => {
+    take(Promise.all([app.courseIn(needed.language), app.keyboard(needed.keyboard)]), (loaded) => {
       [course, layout] = loaded;
     }),
   );
@@ -64,12 +76,29 @@ export function readings(chosen: () => Chosen, period: () => number) {
       kind && sort(run) === "practice" && !isLook(run.place) ? "text" : sort(run);
   });
 
-  // Asked again when the network is back: what was missing can come.
-  const asked = $derived(ready ? { runs, online: app.online } : undefined);
+  /** The choice whose numbers take long: those of the one before stay on the page until then. */
+  let late = $state<string>();
+  $effect(() => {
+    const now = choice;
+    const timer = setTimeout(() => (late = now), LATE);
+    return () => clearTimeout(timer);
+  });
+  const shown = (found: Read | undefined) =>
+    found?.choice === choice || late !== choice ? found?.numbers : undefined;
+  const numbers = $derived(shown(all));
+  const numbersOfTexts = $derived(shown(ofTexts));
+  const read = (some: readonly Run[], use: (found: Read) => void) => {
+    const about = { choice, runs: some };
+    return take(numbersIn(some, params.metrics.recent), (found) =>
+      use({ ...about, numbers: found }),
+    );
+  };
+
+  const asked = $derived(ready ? { runs: typedAsUsual(runs), online: app.online } : undefined);
   $effect(() =>
     asked
-      ? take(numbersIn(asked.runs, params.metrics.recent), (found) => {
-          numbers = found;
+      ? read(asked.runs, (found) => {
+          all = found;
         })
       : undefined,
   );
@@ -77,11 +106,8 @@ export function readings(chosen: () => Chosen, period: () => number) {
   // After the others: most of them are the same runs, and nobody reads a key log twice.
   $effect(() =>
     asked && numbers
-      ? take(
-          numbersIn(
-            asked.runs.filter((run) => sortOf(run) === "text"),
-            params.metrics.recent,
-          ),
+      ? read(
+          asked.runs.filter((run) => sortOf(run) === "text"),
           (found) => {
             ofTexts = found;
           },
@@ -89,17 +115,21 @@ export function readings(chosen: () => Chosen, period: () => number) {
       : undefined,
   );
 
-  const speeds = $derived(kindOf && speedsOf(runs, sortOf, kindOf, app.today));
+  const speeds = $derived(kindOf && speedsOf(runs, app.runs, sortOf, kindOf, app.today));
   const keys = $derived(layout && numbers && keysOf(numbers, handNow(layout), isTrained));
-  const texts = $derived(layout && ofTexts && textsOf(ofTexts, handNow(layout)));
+  const texts = $derived(layout && numbersOfTexts && textsOf(numbersOfTexts, handNow(layout)));
   const raw = $derived(
-    speeds && numbers && ofTexts && rawOf(speeds.latest, [...numbers, ...ofTexts]),
+    speeds?.usual &&
+      numbers &&
+      numbersOfTexts &&
+      rawOf(speeds.latest, [...numbers, ...numbersOfTexts], speeds.usual.speed),
   );
   /** Some of the runs are only on the server, and it does not answer. */
   const partial = $derived(
     !!keys &&
+      !!all &&
       keys.letters < params.metrics.recent &&
-      keys.runs < runs.filter(({ at }) => at >= app.erased).length,
+      keys.runs < all.runs.filter(({ at }) => at >= app.erased).length,
   );
   return {
     get runs() {

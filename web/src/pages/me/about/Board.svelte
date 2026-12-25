@@ -1,14 +1,20 @@
 <script lang="ts">
-  import params from "../../../../../shared/params.json" with { type: "json" };
   import { daysBetween } from "../../../game/calendar";
-  import { dueOf, type Met } from "../../../learn/due";
+  import type { Met } from "../../../learn/due";
   import type { Layout } from "../../../learn/types";
   import Rows from "../../../look/Rows.svelte";
   import type { Slowness } from "../../../metrics/times";
   import { m } from "../../../paraglide/messages";
   import { app } from "../../../state/app.svelte";
   import { metNow } from "../../../state/numbers";
-  import { type BoardKey, boardOf, byTimeLost, slowestKeys } from "../board";
+  import {
+    announced,
+    type BoardKey,
+    boardOf,
+    byTimeLost,
+    lastOn,
+    slowestKeys,
+  } from "../board";
   import type { Keys } from "../facts";
   import { handsIn } from "../fingers";
   import { SAME } from "../heads";
@@ -27,12 +33,17 @@
     }),
   );
   const days = $derived((layout.id === app.settings.layout && met) || new Map<string, Met>());
-  const due = $derived(dueOf(days, app.path?.unit.known ?? new Set(), app.today));
+  const due = $derived(app.path ? announced(app.path, days, app.today) : []);
   /** The day, once a week has gone by. */
-  const sinceOf = ({ code, name }: BoardKey) => {
-    const last = days.get(code === "Space" ? " " : name)?.last;
+  const sinceOf = ({ code }: BoardKey) => {
+    const last = lastOn(layout, code, days);
     return last && daysBetween(last, app.today) >= 7 ? last : undefined;
   };
+  /** A letter has its speed inside the words, any other key wherever it is. */
+  const missing = (name: string, needed: number) =>
+    /^\p{L}/u.test(name)
+      ? m.me_key_early({ count: needed })
+      : m.me_key_early_mark({ count: needed });
   let chosen = $state<string>();
   const key = $derived(
     board.find(({ code }) => code === chosen) ??
@@ -150,7 +161,7 @@
 </div>
 
 {#if due.length > 0}
-  <p>{m.me_keys_due({ keys: list(due.slice(0, params.due.keys).map(keyName)) })}</p>
+  <p>{m.me_keys_due({ keys: list(due.map(keyName)) })}</p>
 {/if}
 
 {#if key}
@@ -172,7 +183,7 @@
             {m.me_key_lost({ count: Math.round(time.lost), seconds: count(Math.round(time.lost)) })}
           {/if}
         {:else}
-          {m.me_key_early({ count: needed })}
+          {missing(name, needed)}
         {/if}
       </p>
       <p>

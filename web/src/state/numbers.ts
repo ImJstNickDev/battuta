@@ -6,6 +6,7 @@
 import params from "../../../shared/params.json" with { type: "json" };
 import { handOn, sortIn } from "../learn/measure";
 import { dueOf, type Met, metIn } from "../learn/due";
+import { typedAsUsual } from "../learn/look";
 import { isLeft, turnOf } from "../learn/turns";
 import { type Numbers, numbersOf } from "../metrics/run";
 import { type Hand, slowPairs, timesOf } from "../metrics/times";
@@ -65,7 +66,7 @@ export async function numbersIn(
 /** What advice, pairs and letters are worked out from: the latest runs on the keyboard in use. */
 export const recentNumbers = (): Promise<readonly Numbers[]> =>
   numbersIn(
-    app.runs.filter(({ layout }) => layout === app.settings.layout),
+    typedAsUsual(app.runs).filter(({ layout }) => layout === app.settings.layout),
     params.metrics.recent,
   );
 

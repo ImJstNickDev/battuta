@@ -12,6 +12,10 @@ export const coveredPlace = (language: string): string => `${lookPlace(language)
 /** Version 0.9.0 had a speed test with the hands covered, `test:60s.sentences.covered`: those runs stay. */
 export const isLook = (place: string): boolean => /^(?:start:|test:.*\.covered\b)/u.test(place);
 
+/** Without what was typed with the hands covered: those mistakes and times are not the usual ones. */
+export const typedAsUsual = <One extends Pick<Run, "place">>(runs: readonly One[]): One[] =>
+  runs.filter(({ place }) => !/\.covered\b/u.test(place));
+
 /** Most of the letters are right: below that, a speed says nothing. */
 export const makesSense = (score: Score): boolean => accuracyOf(score) >= params.start.sense;
 

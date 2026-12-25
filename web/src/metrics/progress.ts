@@ -104,11 +104,11 @@ export interface Progress {
   readonly low?: number;
   readonly high?: number;
   /**
-   * Letters a minute in the two periods, and the first day of each. `usual` is the middle one of the
-   * runs, as in `Typical`: next to a usual speed a single bad day must not change it.
+   * Letters a minute in the two periods, and the middle day of each. `usual` is the middle one of
+   * the runs, as in `Typical`: next to a usual speed a single bad day must not change it.
    */
-  readonly before?: { readonly speed: number; readonly usual: number; readonly from: string };
-  readonly now?: { readonly speed: number; readonly from: string };
+  readonly before?: { readonly speed: number; readonly usual: number; readonly day: string };
+  readonly now?: { readonly speed: number; readonly day: string };
   /**
    * New text still to type before the answer can change: letters, and days to spread them over.
    * Both are 0 when a change that matters would already have been seen.
@@ -127,6 +127,7 @@ const periodOf = (days: readonly Day[]): Period => ({
 });
 const enough = ({ days, letters }: Period) =>
   days.length >= rules.fewestDays && letters >= rules.letters;
+const middleOne = ({ days }: Period) => days[Math.floor(days.length / 2)]?.day;
 
 /**
  * Compares the latest days with those of `back` days before. For whoever has not been here that
@@ -182,9 +183,9 @@ export function progressOf(
       usual: middleOf(
         comparable.filter(({ day }) => first.has(day)).map(({ score }) => speedOf(score)),
       ),
-      from: before.days[0]?.day ?? today,
+      day: middleOne(before) ?? today,
     },
-    now: { speed: Math.exp(latest.speed), from: now.days[0]?.day ?? today },
+    now: { speed: Math.exp(latest.speed), day: middleOne(now) ?? today },
     needed: { letters: DAILY * Math.ceil(lacking), days: Math.ceil(lacking / MOST) },
   };
 }

@@ -43,7 +43,7 @@ const place = $derived(placeOf(path));
 export const here = (): Place => place;
 
 /** Milliseconds after which somebody asks themselves whether the key was heard. */
-const LATE = 300;
+export const LATE = 300;
 /** The address where something is late. */
 let late = $state<string>();
 

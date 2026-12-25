@@ -31,9 +31,17 @@ export function keyName(typed: string): string {
 /** From letters a minute to what the person has chosen to read. */
 export const inUnit = (speed: number): number => figureOf(speed, app.settings.unit);
 
+/** The two ends as they are written, without what comes after the comma: 8.1 to 8.9 is 8 to 9. */
+export const rangeOf = (low: number, high: number) => ({
+  low: inUnit(low),
+  high: Math.max(inUnit(low) + 1, inUnit(high)),
+});
+
 /** Judged as it is written: 45 is between 43 and 45, whatever comes after the comma. */
-export const isWithin = (speed: number, low: number, high: number): boolean =>
-  inUnit(speed) >= inUnit(low) && inUnit(speed) <= inUnit(high);
+export function isWithin(speed: number, low: number, high: number): boolean {
+  const range = rangeOf(low, high);
+  return inUnit(speed) >= range.low && inUnit(speed) <= range.high;
+}
 
 /** A round number not far above a speed that somebody has already had. */
 export function nextStep(speed: number): { readonly speed: number } {

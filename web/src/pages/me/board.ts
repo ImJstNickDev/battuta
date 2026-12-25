@@ -1,6 +1,9 @@
 /** The keyboard of somebody, key by key, with what is known about each. Pure. */
+import params from "../../../../shared/params.json" with { type: "json" };
+import { dueOf, type Met } from "../../learn/due";
 import { placeOf } from "../../learn/layouts";
-import type { Layout } from "../../learn/types";
+import type { Layout, PathState } from "../../learn/types";
+import { isFile } from "../../learn/whole";
 import { written } from "../../look/hands";
 import type { KeyTime } from "../../metrics/keys";
 
@@ -27,6 +30,28 @@ export function boardOf(layout: Layout, met: readonly KeyTime[]): readonly Board
     })
     .toSorted((one, two) => one.row - two.row || one.lane - two.lane);
 }
+
+/**
+ * What the next exercises begin with. The last texts of the path, and most of those after it, are
+ * typed as they are written.
+ */
+export const announced = (
+  { unit, finished }: Pick<PathState, "unit" | "finished">,
+  met: ReadonlyMap<string, Met>,
+  today: string,
+): readonly string[] =>
+  finished || isFile(unit) ? [] : dueOf(met, unit.known, today).slice(0, params.due.keys);
+
+/** The last day when a key was pressed, whatever it gave: `!` is on the key of the 1. */
+export const lastOn = (
+  layout: Layout,
+  code: string,
+  met: ReadonlyMap<string, Pick<Met, "last">>,
+): string | undefined =>
+  (layout.keys[code] ?? [" "])
+    .flatMap((value) => met.get(written(value).toLowerCase())?.last ?? [])
+    .toSorted()
+    .at(-1);
 
 const lostOn = ({ known }: BoardKey) => known?.time?.lost ?? -1e9;
 

@@ -15,9 +15,10 @@ const run = (day: string, speed: number, place = "test:60s") => {
     score: { version: 1, typed: 300, right: 290, kept: 300, time },
   });
 };
-const speeds = (runs: readonly Run[], today: string) =>
+const speeds = (runs: readonly Run[], today: string, all = runs) =>
   speedsOf(
     runs,
+    all,
     ({ place }) => (place.startsWith("stop:") ? "practice" : "text"),
     () => "text",
     today,
@@ -67,6 +68,16 @@ test("says how many runs are missing, and shows the ones that the usual speed re
   expect([needed, latest.length, usual?.runs]).toEqual([0, 10, 10]);
 });
 
+test("a text typed on another keyboard, or before these days, is not a new one", () => {
+  const lines = ["La luna sposta il mare."];
+  const before = { ...run("2026-12-01", 200), layout: "us", lines };
+  const some = [100, 100, 100].map((speed) => run("2026-12-22", speed));
+  const again = { ...run("2026-12-23", 300), lines };
+  const chosen = [...some, again];
+  expect(speeds(chosen, "2026-12-25", [before, ...chosen]).latest).toEqual(some);
+  expect(speeds(chosen, "2026-12-25").latest).toEqual(chosen);
+});
+
 test("the speed with the wrong keys too counts every letter pressed, and needs the key logs", () => {
   // Ten letters in 1.1 seconds with one wrong key: 11 presses.
   const some = [1, 2, 3].map(() =>
@@ -77,8 +88,8 @@ test("the speed with the wrong keys too counts every letter pressed, and needs t
   );
   const numbers = some.map((one) => numbersOf(one, "text", typed("abxcdefghij")));
   expect(numbers[0]?.pressed).toBe(11);
-  expect(rawOf(some, numbers)).toBeCloseTo(600);
-  expect(rawOf(some, numbers.slice(1))).toBeUndefined();
+  expect(rawOf(some, numbers, 100)).toBeCloseTo(110);
+  expect(rawOf(some, numbers.slice(1), 100)).toBeUndefined();
 });
 
 test("the first test is not one of the latest exercises", () => {

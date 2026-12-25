@@ -2,7 +2,7 @@
   import { m } from "../../../paraglide/messages";
   import Columns from "../Columns.svelte";
   import type { Known } from "../language";
-  import { count, list } from "../say";
+  import { count, keyName, list } from "../say";
 
   const { known }: { known: Known } = $props();
 </script>
@@ -22,7 +22,7 @@
   <p>
     {m.me_language_missing({ words: list(known.missing) })}
     {#if known.next}
-      {m.me_language_next({ keys: list(known.next.keys), count: known.next.words })}
+      {m.me_language_next({ keys: list(known.next.keys.map(keyName)), count: known.next.words })}
     {/if}
   </p>
 {/if}

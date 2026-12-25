@@ -1,5 +1,6 @@
 /** What every subject says first: its title is its answer. */
 import params from "../../../../shared/params.json" with { type: "json" };
+import { typedAsUsual } from "../../learn/look";
 import type { Layout } from "../../learn/types";
 import { type Special, SPECIALS } from "../../metrics/totals";
 import type { Run } from "../../model";
@@ -7,9 +8,10 @@ import { m } from "../../paraglide/messages";
 import { boardOf, slowestKeys } from "./board";
 import type { Keys, Speeds, Texts } from "./facts";
 import { fingerName, slowestOf } from "./fingers";
+import type { Kind } from "./kinds";
 import type { Known } from "./language";
 import { daysOf, minutesOf } from "./practice";
-import { count, inUnit, keyName, list, minutes, speedWords } from "./say";
+import { count, keyName, list, minutes, rangeOf, speedWords } from "./say";
 
 /** Those that the first page says in a word, below the four that it draws. */
 export const OTHERS = [
@@ -41,6 +43,8 @@ export interface About {
   readonly texts?: Texts | undefined;
   readonly layout?: Layout | undefined;
   readonly known?: Known | undefined;
+  /** Of the texts that somebody has chosen, if they have. */
+  readonly kind?: Kind | "";
 }
 
 export const NAMES: Readonly<Record<Subject, () => string>> = {
@@ -73,10 +77,13 @@ const DEAR: Readonly<Record<Special, (inputs: { times: string }) => string>> = {
 };
 
 /** Letters met, and letters right at the first strike. */
-export const strikesOf = (runs: readonly Run[]) => ({
-  typed: runs.reduce((sum, { score }) => sum + score.typed, 0),
-  right: runs.reduce((sum, { score }) => sum + score.right, 0),
-});
+export function strikesOf(runs: readonly Run[]) {
+  const scores = typedAsUsual(runs).map(({ score }) => score);
+  return {
+    typed: scores.reduce((sum, { typed }) => sum + typed, 0),
+    right: scores.reduce((sum, { right }) => sum + right, 0),
+  };
+}
 
 /** One wrong letter out of how many: nothing when all of them were right. */
 export function oneIn(runs: readonly Run[]): number {
@@ -93,7 +100,7 @@ const HEADS: Readonly<Record<Subject, (about: About) => Head>> = {
     const { speed, low, high } = speeds.usual;
     return {
       title: speedWords(speed),
-      lead: m.me_speed_lead({ low: inUnit(low), high: inUnit(high) }),
+      lead: m.me_speed_lead(rangeOf(low, high)),
     };
   },
   mistakes({ runs }) {
@@ -160,14 +167,16 @@ const HEADS: Readonly<Record<Subject, (about: About) => Head>> = {
     };
   },
   signs({ keys }) {
-    const [dear] = SPECIALS.map((kind) => ({ kind, times: keys?.specials[kind]?.times ?? 0 }))
-      .filter(({ times }) => times > 0)
-      .toSorted((one, two) => two.times - one.times);
-    if (!dear) return early(m.me_signs_early());
-    return {
-      title:
-        dear.times > SAME ? DEAR[dear.kind]({ times: count(dear.times, 1) }) : m.me_signs_even(),
-    };
+    const timesOf = (kind: Special) => keys?.specials[kind]?.times ?? 0;
+    const [dear] = SPECIALS.map((kind) => ({ kind, times: timesOf(kind) })).toSorted(
+      (one, two) => two.times - one.times,
+    );
+    if (dear && dear.times > SAME)
+      return { title: DEAR[dear.kind]({ times: count(dear.times, 1) }) };
+    // This title names both. The first weeks have only what is on the home row: an accent, or a mark.
+    return timesOf("shift") > 0 && timesOf("marks") > 0
+      ? { title: m.me_signs_even() }
+      : early(m.me_signs_early());
   },
   rhythm({ keys }) {
     if (!keys?.rhythm) return early(m.me_rhythm_early());
@@ -217,4 +226,12 @@ export const readyFor = (
         ? !!speeds
         : subject !== "language" || !!known;
 
-export const headOf = (subject: Subject, about: About): Head => HEADS[subject](about);
+/** The others are about times, and in a game the game sets the pace: more of them say no more. */
+const WITHOUT_TIMES: ReadonlySet<Subject> = new Set(["mistakes", "practice", "language", "runs"]);
+
+export function headOf(subject: Subject, about: About): Head {
+  const head = HEADS[subject](about);
+  return head.early && about.kind === "games" && !WITHOUT_TIMES.has(subject)
+    ? early(m.me_games_early())
+    : head;
+}

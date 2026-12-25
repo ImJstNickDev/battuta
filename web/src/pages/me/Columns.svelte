@@ -138,4 +138,9 @@
     padding: 0.375rem 0 0 calc(var(--tall) * 5 / 12);
     font-size: 1.0625rem;
   }
+
+  /* A day in two lines would not stand under its column. */
+  span + span {
+    white-space: nowrap;
+  }
 </style>

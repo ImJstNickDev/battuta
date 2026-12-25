@@ -70,14 +70,18 @@ export interface Speeds {
 
 export function speedsOf(
   runs: readonly Run[],
+  /** On every keyboard, and since the first day: a text that one of them has is not new. */
+  all: readonly Run[],
   sortOf: (run: Run) => Sort,
   kindOf: (run: Run) => Kind,
   today: string,
 ): Speeds {
   const [last] = runs.slice(-1);
-  const text = last ? comparableOf(runs, last, sortOf) : [];
+  const chosen = new Set(runs);
+  const fresh = unseenOf(all).filter((run) => chosen.has(run));
+  const text = last ? comparableOf(fresh, last, sortOf) : [];
   const whole = typicalOf(text) !== undefined;
-  const others = unseenOf(runs).filter(
+  const others = fresh.filter(
     (run) =>
       sortOf(run) !== "paced" &&
       // The first test says how somebody typed before, not how they do.
@@ -112,14 +116,21 @@ export function oldWayOf(runs: readonly Run[], language: string): number | undef
   return speedOf(first.usual.score);
 }
 
-/** The usual speed of some runs, with the wrong keys too: nothing when too few have their log. */
-export function rawOf(runs: readonly Run[], numbers: readonly Numbers[]): number | undefined {
+/**
+ * The usual speed of some runs, with the wrong keys too: nothing when too few have their log. What
+ * has one can be slower than the rest, so only its share of wrong keys counts, not its speed.
+ */
+export function rawOf(
+  runs: readonly Run[],
+  numbers: readonly Numbers[],
+  usual: number,
+): number | undefined {
   const known = new Map(numbers.map((one) => [one.id, one]));
-  const raw = runs.flatMap(({ id, score }) => {
+  const presses = runs.flatMap(({ id, score }) => {
     const { pressed } = known.get(id) ?? {};
-    return pressed && score.kept > 0 ? [(speedOf(score) * pressed) / score.kept] : [];
+    return pressed && score.kept > 0 ? [pressed / score.kept] : [];
   });
-  return raw.length < params.progress.typicalFrom ? undefined : middleOf(raw);
+  return presses.length < params.progress.typicalFrom ? undefined : usual * middleOf(presses);
 }
 
 function weeksOf(runs: readonly Run[], compared: readonly Run[], today: string): Week[] {

@@ -779,7 +779,8 @@ Dozens of words are looked at together, so chance alone makes some of them slow.
 - **From the beginning to the end** of a text there are four parts with as many letters each. The page says that somebody slows down only if the last part differs from the first by more than 5%, and if the runs agree.
 - **A key** has the time of what it types without Shift and AltGr. Its strikes and its mistakes are those of everything that it types.
 - **The speed with the wrong keys** is the usual speed, where every press of a letter counts. Backspace does not.
-- **Two weeks ago it was** the middle run of the earlier period, as the usual speed next to it is. Whether that is a change is decided on the days, as M24 asks.
+- **The usual speed** is the middle one of the latest ten new texts, however old they are: exercises on keys, digits or code do not change it. So the page says on what day the last one was typed.
+- **Two weeks ago it was** the middle run of the earlier period, as the usual speed next to it is. The weeks go back from today to the middle day of that period. Whether that is a change is decided on the days, as M24 asks. The speed is called steady only when a change would have been seen: until then the page asks for more new texts.
 
 ### How advice is chosen
 
@@ -793,7 +794,7 @@ Nobody can see the eyes (R08). The advice called `eyes` says only that mistakes 
 
 `web/src/learn/due.ts` goes through the days on which each character of the path was typed, on the keyboard in use. A character has to hold through a gap of 1 day, then 3, 7 and 21. It holds when it is typed at least that long after the last time that counted, with 85 letters right out of 100 (`review.under`). Below that it goes back to one day. The last gap stays at 21 days: in the study behind L13 most of what is lost is lost in the first months, and a longer gap would only find it later.
 
-A character that nobody has typed for the whole of its gap is due. Capitals count as their small letter. What was never typed is not due: the path has still to teach it, or the person has jumped over it. The next stop made of words or sentences, or the next review, begins with three of the due characters at most, those of the longest ago first, in one line of words and numbers, or in a short sentence or a price for a sign that no word has. If its text has them already, nothing is added. The line takes the place of other words, so the text is as long as before. Games, challenges, sprints and texts with new keys are left alone, and so are texts shorter than two lines.
+A character that nobody has typed for the whole of its gap is due. Capitals count as their small letter. What was never typed is not due: the path has still to teach it, or the person has jumped over it. The next stop made of words or sentences, or the next review, begins with three of the due characters at most, those of the longest ago first, in one line of words and numbers, or in a short sentence or a price for a sign that no word has. What none of them has yet, such as `;` before the first sentences, comes in small groups, as when it was new. If its text has them already, nothing is added. The line takes the place of other words, so the text is as long as before. Games, challenges, sprints and texts with new keys are left alone, and so are texts shorter than two lines.
 
 The day comes from the runs alone. Whether it went badly comes from the key logs of the latest runs, as for the slow pairs: a log that is not at hand says nothing, and the character counts as right.
 

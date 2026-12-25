@@ -223,17 +223,21 @@ describe("textFor", () => {
   it.each([
     ["it", "it-windows"],
     ["en", "us"],
-  ])("can bring back everything that the path teaches: %s", async (language, keyboard) => {
+    // Its home row has a letter that no word of this language needs.
+    ["en", "it-windows"],
+  ])("can bring back all that is known, all along the path: %s, %s", async (language, keyboard) => {
     const own = await loadLayout(keyboard);
     const real = courseFor(await loadCourse(language), own);
-    const unit = real.units.at(-1);
-    if (!unit) throw new Error("a path without units");
-    const stop: Stop = { id: "last.1", kind: "words", minutes: 1 };
-    for (const key of new Set([...unit.known].map((one) => one.toLowerCase()))) {
-      const asked = ask(unit, stop, { usual: 200, due: [key] });
-      const text = await textFor({ ...asked, course: real, layout: own });
-      expect(joined(text).toLowerCase(), key).toContain(key);
+    const lost: string[] = [];
+    for (const unit of real.units.toReversed().filter((_, index) => index % 3 === 0)) {
+      const stop: Stop = { id: `${unit.id}.old`, kind: "words", minutes: 1 };
+      for (const key of new Set([...unit.known].map((one) => one.toLowerCase()))) {
+        const asked = ask(unit, stop, { usual: 200, due: [key] });
+        const text = await textFor({ ...asked, course: real, layout: own });
+        if (!joined(text).toLowerCase().includes(key)) lost.push(`${unit.id}: ${key}`);
+      }
     }
+    expect(lost).toEqual([]);
   });
 
   it("gives the same text to the same request, and three texts in three times", async () => {

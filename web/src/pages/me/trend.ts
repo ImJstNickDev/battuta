@@ -4,7 +4,10 @@ import { m } from "../../paraglide/messages";
 import type { Speeds } from "./facts";
 import { count, inUnit } from "./say";
 
-export function trendIn({ usual, needed: runs, whole, progress }: Omit<Speeds, "kinds">): string {
+export function trendIn(
+  { usual, needed: runs, whole, progress }: Omit<Speeds, "kinds">,
+  today: string,
+): string {
   if (!usual) return m.me_speed_early({ count: runs });
   if (!whole) return m.me_trend_learning();
   const { state, before, now, needed } = progress;
@@ -12,14 +15,16 @@ export function trendIn({ usual, needed: runs, whole, progress }: Omit<Speeds, "
     return needed.days > 0
       ? m.me_trend_early({ count: needed.days })
       : m.me_trend_early_letters({ count: needed.letters, letters: count(needed.letters) });
-  if (state === "same" || !before || !now) return m.me_trend_same();
-  const weeks = Math.max(1, Math.round(daysBetween(before.from, now.from) / 7));
+  // How much is missing is a guess that changes with every day: only that it is missing is sure.
+  if (state === "same" || !before || !now)
+    return needed.letters > 0 ? m.me_trend_unsure() : m.me_trend_same();
+  const weeksTo = (day: string) => Math.max(1, Math.round(daysBetween(before.day, day) / 7));
   // The title is about the latest runs, this about weeks: seldom, they do not say the same.
   const away = inUnit(usual.speed) - inUnit(before.usual);
   if (state === "faster" ? away > 0 : away < 0)
-    return m.me_trend_before({ count: weeks, before: inUnit(before.usual) });
+    return m.me_trend_before({ count: weeksTo(today), before: inUnit(before.usual) });
   return m.me_trend_average({
-    count: weeks,
+    count: weeksTo(now.day),
     before: inUnit(before.speed),
     now: inUnit(now.speed),
   });

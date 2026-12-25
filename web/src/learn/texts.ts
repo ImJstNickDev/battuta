@@ -141,7 +141,7 @@ async function comingBack(
     const short = ranked(having ?? [], ({ length }) => -length).slice(0, 12);
     if (some.length > 0) lists.push(some);
     else if (short.length > 0) whole.push(shuffled(dice, short)[0] ?? "");
-    else continue;
+    else lists.push(groupsWith(dice, key, kitchen));
     back.push(key);
   }
   const line: string[] = [];
@@ -152,6 +152,13 @@ async function comingBack(
       if (word && !line.includes(word) && size() + word.length < LINE.longest) line.push(word);
     }
   return { back, items: [...(line.length > 0 ? [line.join(" ")] : []), ...whole] };
+}
+
+/** For a key of the home row that no word has for weeks, such as `;` or `j`: as when it was new. */
+function groupsWith(dice: Dice, key: string, { alphabet, handOf }: Kitchen): string[] {
+  const others = alphabet.filter((letter) => letter !== key);
+  const groups = isLetter(key) ? blend(dice, [key], others, handOf) : placed(dice, [key], others);
+  return Array.from({ length: 6 }, () => groups.next().value ?? "");
 }
 
 const digitsIn = (allowed: ReadonlySet<string>) =>

@@ -21,6 +21,13 @@ export interface Chosen {
   readonly kind: Kind | "";
 }
 
+/** For the first page: it has no filter, so nobody would know what it is about. */
+export const inUse = (): Chosen => ({
+  language: app.settings.language,
+  layout: app.settings.layout,
+  kind: "",
+});
+
 export const chosenNow = (): Chosen => ({
   language: filter.language || app.settings.language,
   layout: filter.layout || app.settings.layout,

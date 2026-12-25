@@ -15,31 +15,32 @@
   import { adviceIn } from "./advice";
   import Columns from "./Columns.svelte";
   import Fact from "./Fact.svelte";
-  import { chosenNow } from "./filter.svelte";
+  import { inUse } from "./filter.svelte";
   import { handsIn } from "./fingers";
   import First from "./First.svelte";
   import { headOf, NAMES, oneIn, OTHERS, readyFor, strikesOf } from "./heads";
   import { columnsOf, daysOf, minutesOf } from "./practice";
   import { readings } from "./readings.svelte";
-  import { agoDay, count, dayName, inUnit, isWithin, minutes, speedWords, unitName } from "./say";
+  import { agoDay, count, dayName, isWithin, minutes, rangeOf, speedWords, unitName } from "./say";
   import Strip from "./Strip.svelte";
   import { trendIn } from "./trend";
   import Weeks from "./Weeks.svelte";
 
-  const read = readings(chosenNow, () => 0);
+  const read = readings(inUse, () => 0);
   const { runs, speeds, keys } = $derived(read);
   const usual = $derived(speeds?.usual);
 
   const title = $derived(usual ? speedWords(usual.speed) : m.me_name());
-  const lead = $derived(speeds ? trendIn(speeds) : m.app_wait());
+  const lead = $derived(speeds ? trendIn(speeds, app.today) : m.app_wait());
 
   /** Without a single exercise the steps are the whole page. */
   const empty = $derived(app.runs.length === 0);
   const next = $derived((app.path && afterPath(app.path, app.settings.branch)) ?? m.me_path_title());
   const advice = $derived(
-    adviceIn(keys, chosenNow().language, handsIn(app.layout), next, isTrained),
+    adviceIn(keys, app.settings.language, handsIn(app.layout), next, isTrained),
   );
   const letters = $derived(oneIn(runs));
+  const strikes = $derived(strikesOf(runs));
   const days = $derived(columnsOf(runs, app.today));
   /** Three pieces are enough here, and each has room for its name. */
   const pieces = $derived.by(() => {
@@ -101,7 +102,7 @@
       {#if usual && speeds}
         {@const { latest } = speeds}
         <Fact
-          title={m.me_between({ low: inUnit(usual.low), high: inUnit(usual.high) })}
+          title={m.me_between(rangeOf(usual.low, usual.high))}
           more={m.me_between_more({ unit: unitName() })}
           href="/me/about/speed"
           link={NAMES.speed()}
@@ -113,15 +114,14 @@
               value: speedOf(score),
               on: isWithin(speedOf(score), usual.low, usual.high),
             }))}
-            ends={[m.me_speed_latest({ count: latest.length }), m.me_last()]}
+            ends={[m.me_speed_latest({ count: latest.length }), agoDay(latest.at(-1)?.day ?? app.today)]}
           />
         </Fact>
       {/if}
-      {#if runs.length > 0}
-        {@const { typed, right } = strikesOf(runs)}
+      {#if strikes.typed > 0}
         <Fact
           title={letters > 0 ? m.me_one_in({ count: letters }) : m.me_no_mistakes()}
-          more={m.me_mistakes_lead({ right: count(right), typed: count(typed) })}
+          more={m.me_mistakes_lead({ right: count(strikes.right), typed: count(strikes.typed) })}
           href="/me/about/mistakes"
           link={NAMES.mistakes()}
         >
