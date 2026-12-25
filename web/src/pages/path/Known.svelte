@@ -37,5 +37,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 1.5rem;
+    /* As the lines above: further on there are the jumps of the ball. */
+    max-width: max(40rem, calc(720 * var(--d)));
   }
 </style>

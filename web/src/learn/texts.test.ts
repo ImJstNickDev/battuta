@@ -3,6 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import codes from "../../../shared/vectors/codes.json";
 import { loadCommon, loadCourse, loadEarly, loadLayout, loadRare, loadSentences } from "./content";
 import { courseFor } from "./keyboard";
+import { skipOf } from "./path";
 import { paragraph, wrap } from "./lines";
 import {
   bareNumbers,
@@ -406,6 +407,13 @@ describe("textFor", () => {
     const commands = await make(wants("file:code/terminal.tsv#1-39"), "text");
     expect(commands.notes).toHaveLength(commands.lines.length);
     expect(commands.notes?.[0]?.["it"]).toMatch(/\p{L}{3}/u);
+  });
+
+  it("asks for a hundred words in another order in the challenge", async () => {
+    const unit = wants("words:1-100");
+    const begins = async (stop: Stop) => joined(await textFor(ask(unit, stop))).slice(0, 40);
+    const stops = [stopOf(unit, "words"), stopOf(unit, "challenge"), skipOf(unit)];
+    expect(new Set(await Promise.all(stops.map(begins))).size).toBe(3);
   });
 
   it("begins a letter at its beginning, and the next one after its signature", async () => {

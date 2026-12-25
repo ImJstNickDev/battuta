@@ -1,6 +1,7 @@
 /** What the steps and the keys of the road say. Both views show the same things. */
 import type { Streak } from "../../game/types";
 import type { Course, Names, PathState, Stop, StopKind, StopState, Unit } from "../../learn/types";
+import type { Settings } from "../../model";
 import { m } from "../../paraglide/messages";
 import { getLocale } from "../../paraglide/runtime";
 
@@ -74,6 +75,16 @@ export function spotOf({ sections, branches }: Course, unit: Unit): string {
   return group && before === 0 ? named(group.names) : m.path_next_unit({ number: before + 1 });
 }
 
+/** What goes on after the last unit: the branch that is open, or the choice of one. */
+export function afterPath(
+  { course, finished }: Pick<PathState, "course" | "finished">,
+  open: Settings["branch"],
+): string | undefined {
+  if (!finished) return undefined;
+  const branch = course.branches.find(({ id }) => id === open[course.language]);
+  return branch ? named(branch.names) : m.path_choose();
+}
+
 /** `2 minutes`, `30 seconds`, or `2 min` where there is little room. */
 export const lasting = (minutes: number, unitDisplay: "long" | "short" = "long"): string =>
   new Intl.NumberFormat(getLocale(), {
@@ -126,11 +137,15 @@ export const behind = (items: readonly Item[]): number =>
 export const widest = (name: string): number =>
   name.length < 9 ? name.length : Math.max(...name.split(" ").map(({ length }) => length));
 
+/** An m takes the room of a letter and a half: without it, a name could need a line more. */
+const roomOf = (text: string): number => text.length + 0.5 * (text.match(/[mw]/giu)?.length ?? 0);
+
 /** The same for the name of a unit, which has room for two lines where one would make it small. */
 export function widestOfTwo(name: string): number {
-  if (name.length <= 14) return name.length;
+  if (name.length <= 14) return roomOf(name);
   const spaces = Array.from(name.matchAll(/ /gu), ({ index }) => index);
-  return Math.min(name.length, ...spaces.map((at) => Math.max(at, name.length - at - 1)));
+  const halves = spaces.map((at) => [name.slice(0, at), name.slice(at + 1)].map(roomOf));
+  return Math.min(roomOf(name), ...halves.map((two) => Math.max(...two)));
 }
 
 /** Parts of its size: how wide a letter is, how much further right each line begins, its height. */

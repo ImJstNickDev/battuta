@@ -409,7 +409,7 @@ async function words(kitchen: Kitchen): Promise<Recipe> {
   const apart = Math.ceil((0.8 * letters) / averageOf(own));
   const mine = slowFirst(
     kitchen,
-    // A challenge and a review have an order of their own, or they would repeat the first stop.
+    // A challenge, a jump and a review have their own order, or they would repeat the first stop.
     all
       ? startingIn(
           kitchen,

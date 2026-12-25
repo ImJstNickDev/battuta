@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { Course, StopState, Unit } from "../../learn/types";
 import { overwriteGetLocale } from "../../paraglide/runtime";
-import { fitted, lasting, named, repairOf, rowOf, spotOf, weekday, widestOfTwo } from "./items";
+import {
+  afterPath,
+  fitted,
+  lasting,
+  named,
+  repairOf,
+  rowOf,
+  spotOf,
+  weekday,
+  widestOfTwo,
+} from "./items";
 
 overwriteGetLocale(() => "it");
 
@@ -107,5 +117,15 @@ it("breaks a long name in two lines, where they are most alike", () => {
   expect(widestOfTwo("Parentesi")).toBe(9);
   expect(widestOfTwo("Le 500 parole più usate, di corsa")).toBe("Le 500 parole più".length);
   expect(widestOfTwo("Punteggiatura, apostrofi")).toBe("Punteggiatura,".length);
-  expect(widestOfTwo("Donaudampfschifffahrt")).toBe("Donaudampfschifffahrt".length);
+  expect(widestOfTwo("Donaudampfschifffahrt")).toBeGreaterThan("Donaudampfschifffahrt".length);
+  // Its second line is as wide as ten letters.
+  expect(widestOfTwo("Full stop and comma")).toBe(10);
+});
+
+it("goes on after the path in the branch that is open, or with the choice of one", () => {
+  const branch = { id: "it.typing", names: { it: "Dattilografia" }, units: [] };
+  const course = { language: "it", version: 1, sections: [], units: [], branches: [branch] };
+  expect(afterPath({ course, finished: true }, { it: "it.typing" })).toBe("Dattilografia");
+  expect(afterPath({ course, finished: true }, {})).toBe("Scegli un ramo");
+  expect(afterPath({ course, finished: false }, {})).toBeUndefined();
 });

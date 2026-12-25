@@ -116,7 +116,7 @@ test("a rain left alone is not a day done", async ({ page, installation }) => {
   await page.goto(`${installation.address}/type/game:rain.1`);
   await field(page).waitFor();
   await page.keyboard.type((await page.locator("[data-drop]").first().innerText()).charAt(0));
-  await page.clock.runFor(61_000);
+  await page.clock.runFor(91_000);
   await expect(page).toHaveURL(`${installation.address}/free`);
   await page.goto(installation.address);
   // Here nobody has typed yet.

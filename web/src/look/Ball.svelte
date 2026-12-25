@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getLocale } from "../paraglide/runtime";
   import Disc from "./Disc.svelte";
   import { worn } from "./worn.svelte";
 
@@ -29,6 +30,8 @@
     unit = "",
     look = worn.ball,
   }: Props = $props();
+  /** As people write it: 1,005 in English. */
+  const figures = $derived(points.toLocaleString(getLocale()));
 </script>
 
 <!-- You: it climbs the stairs, follows the letters, and gives the five. -->
@@ -44,7 +47,7 @@
   style:--beat="{60 / Math.max(1, tempo)}s"
   style:--bounces={Math.max(1, Math.min(4, Math.floor(tempo / 14)))}
   aria-hidden="true"
-  ><i><Disc {look} /></i>{#if points > 0}<b style:--letters={String(points).length + 1}>+{points}<small>{unit}</small></b>{/if}</span
+  ><i><Disc {look} /></i>{#if points > 0}<b style:--letters={String(points).length + 1}>+{figures}<small>{unit}</small></b>{/if}</span
 >
 
 <style>

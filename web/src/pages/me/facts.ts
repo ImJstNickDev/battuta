@@ -40,7 +40,7 @@ import { type Run, speedOf } from "../../model";
 import type { Kind } from "./kinds";
 import { minutesOf } from "./practice";
 
-/** A week of practice, from its Monday. Speeds are letters a minute. */
+/** A week of practice, from its Monday, or from the first day of all. Speeds are letters a minute. */
 export interface Week {
   readonly day: string;
   /** Nothing when there were too few runs to say it. */
@@ -110,7 +110,7 @@ function weeksOf(runs: readonly Run[], compared: readonly Run[], today: string):
   for (let day = mondayOf(first.day); day <= today; day = addDays(day, 7)) {
     const speeds = some.get(day)?.map(({ score }) => speedOf(score)) ?? [];
     weeks.push({
-      day,
+      day: day < first.day ? first.day : day,
       ...(speeds.length >= params.progress.typicalFrom && { speed: middleOf(speeds) }),
       minutes: minutesOf(all.get(day) ?? []),
     });

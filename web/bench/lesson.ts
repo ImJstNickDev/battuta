@@ -3,6 +3,8 @@ import "../src/look/theme.css";
 import { mount } from "svelte";
 import { characters } from "../src/engine/typing";
 import { loadLayout } from "../src/learn/content";
+import { bring } from "../src/look/typefaces";
+import { worn } from "../src/look/worn.svelte";
 import Typing from "../src/pages/lesson/Typing.svelte";
 import { app } from "../src/state/app.svelte";
 import { sample } from "./samples";
@@ -24,6 +26,10 @@ app.settings = {
   sounds: { keys: true, mistake: true, end: false },
   hands: parameters.has("hands") ? "always" : "new",
 };
+// What stands in the text while somebody types. By default the ball with the most lines in it.
+worn.ball = parameters.get("ball") ?? "ball.wool";
+worn.typeface = parameters.get("typeface") ?? "typeface.calligraphy";
+await bring(worn.typeface);
 const layout = await loadLayout("it-windows");
 
 sample();

@@ -42,6 +42,14 @@ test("a week with too few runs has no speed, and the one that has just begun is 
   ]);
 });
 
+test("the first week has the name of the first day, not of a Monday before it", () => {
+  const friday = "2026-12-25";
+  const runs = [100, 120, 130].map((speed) => run(friday, speed));
+  const later = [100, 120, 130].map((speed) => run(addDays(friday, 6), speed));
+  const { weeks } = speeds([...runs, ...later], addDays(friday, 6));
+  expect(weeks.map(({ day }) => day)).toEqual([friday, "2026-12-28"]);
+});
+
 test("before all the letters are there, exercises are compared with each other", () => {
   const early = [80, 90, 100].map((speed) => run("2026-12-21", speed, "stop:it.fj.1"));
   expect(speeds(early, "2026-12-22")).toMatchObject({ whole: false, usual: { runs: 3 } });

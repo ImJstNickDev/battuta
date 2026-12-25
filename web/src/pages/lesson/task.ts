@@ -57,11 +57,14 @@ const KINDS: Readonly<
 /** The challenge of a week is no stop of a path, and asks for as much as the others like it. */
 const HARD = params.hard.accuracy;
 
+/** Slow pairs that are named, out of the ones in a text: the slowest. */
+const SOME = 4;
+
 /** Nothing when there is no such place, or when it is still closed. */
 export async function taskAt(asked: string): Promise<Task | undefined> {
   const exercise = await exerciseAt(asked);
   if (!exercise) return undefined;
-  const { place, language, text, unit, stop, fresh, seconds, page } = exercise;
+  const { place, language, text, unit, stop, fresh, page } = exercise;
   const [kind = ""] = partsOf(place);
   const course = await app.courseIn(language);
   const way = unit && wayOf(course, unit);
@@ -77,6 +80,8 @@ export async function taskAt(asked: string): Promise<Task | undefined> {
   const needed = stop?.needed ?? (kind === "hard" ? HARD : undefined);
   const game =
     stop?.kind === "rain" || stop?.kind === "echo" || stop?.kind === "beat" ? stop.kind : "text";
+  // In the rain there is always one more word: only the time ends it.
+  const seconds = game === "rain" ? 60 * exercise.minutes : exercise.seconds;
   return {
     place,
     language,
@@ -118,7 +123,7 @@ function hardWords(place: string, stop: Stop | undefined): string {
 
 /** Its name, and what there is to do. */
 async function wordsOf(
-  { place, text, stop, page, seconds }: Exercise,
+  { place, text, stop, page, seconds, pairs }: Exercise,
   layout: Layout,
   first: boolean,
 ): Promise<{ readonly name: string; readonly intro: string }> {
@@ -163,5 +168,10 @@ async function wordsOf(
         : m.lesson_intro_code(),
     };
   if (kind === "review") return { name: name(), intro: m.lesson_intro_review_added() };
+  // The games and the challenge have rules to tell.
+  if (pairs && (stop?.kind === "words" || stop?.kind === "sentences")) {
+    const list = new Intl.ListFormat(getLocale()).format(pairs.slice(0, SOME));
+    return { name: name(), intro: m.lesson_intro_own({ pairs: list }) };
+  }
   return { name: name(), intro: intro({ needed: stop?.needed ?? HARD }) };
 }

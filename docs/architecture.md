@@ -148,7 +148,7 @@ The spaces at the beginning of a line of code are never typed and never counted.
 | branches, code, numbers | nothing |
 | books | the list of the chapters, then a part for each chapter |
 
-A text comes out of `textFor` with the same words every time that course, stop, keyboard, speed, seed, slow pairs, hidden sentences and past runs are the same. The seed is how many times the stop has been typed: each stop goes on through its lists from there. Out of what comes next, it takes first what the last 500 runs do not have, then what they had longest ago (`web/src/learn/seen.ts`), because all units take their sentences from the same few thousand. A third of the list is only for challenges.
+A text comes out of `textFor` with the same words every time that course, stop, keyboard, speed, seed, slow pairs, hidden sentences and past runs are the same. The seed is how many times the stop has been typed: each stop goes on through its lists from there. For a speed test it is how many speed tests of any length there were: two of them never begin with the same words. Out of what comes next, it takes first what the last 500 runs do not have, then what they had longest ago (`web/src/learn/seen.ts`), because all units take their sentences from the same few thousand. A third of the list is only for challenges.
 
 **Code of a sentence.** Eight characters: FNV-1a on 32 bits of its UTF-8 bytes, as it is written in its file, then the final mix of MurmurHash3, in lower-case hexadecimal with its leading zeros. The browser and the server check it on `shared/vectors/codes.json`. The administrators hide a sentence by this code.
 
@@ -409,7 +409,7 @@ The icons come from `node tools/icons.ts`.
 - **Settings** that this version does not know, or that make no sense, count as not chosen, and stay as they are where they are kept. `web/src/state/settings.ts` has a check for each. Until somebody chooses them, language and keyboard are a guess.
 - **The language of the interface** is the setting `locale`. Paraglide remembers it in the browser; on another device it is taken over at the next start, never in the middle of a page.
 - **A text** comes from `exerciseAt(place)`, in `web/src/state/exercise.ts`: all that a lesson needs, for each place that the browser can resolve. A review is made of the pairs that went wrong in the run that asked for it.
-- **The slow pairs** of the person come from `web/src/state/numbers.ts`, which reads each key log once and keeps its numbers only in the memory of the page. `recentNumbers` gives those that advice wants, `numbersIn` those of any runs. A text waits a fifth of a second for them, then does without.
+- **The slow pairs** of the person come from `web/src/state/numbers.ts`, which reads each key log once and keeps its numbers only in the memory of the page. `recentNumbers` gives those that advice wants, `numbersIn` those of any runs. A text waits a fifth of a second for them, then does without: so the page of a unit works them out as soon as it opens. The words and the sentences of the unit about them begin with a line that names the four slowest.
 
 Tests of `.svelte.ts` files begin with `// @vitest-environment client`: otherwise Svelte prepares them for a server, where nothing is remembered.
 

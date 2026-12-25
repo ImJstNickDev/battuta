@@ -9,6 +9,7 @@
   import { m } from "../../paraglide/messages";
   import { app } from "../../state/app.svelte";
   import { hands } from "../path/hands.svelte";
+  import { afterPath } from "../path/items";
   import { adviceIn } from "./advice";
   import { handsIn } from "./fingers";
   import Columns from "./Columns.svelte";
@@ -29,7 +30,8 @@
   const title = $derived(usual ? speedWords(usual.speed) : m.me_name());
   const lead = $derived(speeds ? trendIn(speeds) : m.app_wait());
 
-  const advice = $derived(adviceIn(keys, chosenNow().language, handsIn(app.layout)));
+  const next = $derived((app.path && afterPath(app.path, app.settings.branch)) ?? m.me_path_title());
+  const advice = $derived(adviceIn(keys, chosenNow().language, handsIn(app.layout), next));
   const letters = $derived(oneIn(runs));
   const days = $derived(columnsOf(runs, app.today));
   /** Three pieces are enough here, and each has room for its name. */

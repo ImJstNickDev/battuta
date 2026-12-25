@@ -5,7 +5,7 @@
     label: string;
     /** Not needed with `submit`: the form hears it. */
     onpress?: () => void;
-    /** Milliseconds without listening: one more space may be the habit after the last word. */
+    /** Milliseconds without a letter before it listens: whoever types on has not seen the page yet. */
     deaf?: number;
     /** Sends the form around it, also when Enter is pressed in a field. */
     submit?: boolean;
@@ -28,16 +28,19 @@
   const BUSY = "button, input:not([type=radio]:checked), textarea, select, summary, a";
   /** Enter too: many people press it without reading. */
   const KEYS = new Set([" ", "Enter"]);
-  const born = performance.now();
+  /** The page has come, or a letter was typed before it listened. */
+  let last = performance.now();
   let button: HTMLButtonElement;
   let down = $state(false);
 
   function onkeydown(event: KeyboardEvent): void {
+    const listens = event.timeStamp - last > deaf;
+    if (!listens && !KEYS.has(event.key)) last = event.timeStamp;
     if (!KEYS.has(event.key) || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
     // There the key already writes, or presses what has the focus.
     if (event.target instanceof Element && event.target.closest(BUSY)) return;
     event.preventDefault();
-    if (event.timeStamp - born > deaf) down = true;
+    if (listens) down = true;
   }
 
   function onkeyup(event: KeyboardEvent): void {

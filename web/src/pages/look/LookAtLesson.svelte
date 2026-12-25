@@ -48,7 +48,7 @@
     fresh: text("fresh", ""),
     usual: Number(text("usual", "120")),
     intro: text("intro", "Type the words"),
-    seconds: Number(text("seconds", "0")),
+    ...(asked.has("seconds") && { seconds: Number(asked.get("seconds")) }),
     onfinish: (now) => (written = now),
     onleave: () => (left = true),
   });

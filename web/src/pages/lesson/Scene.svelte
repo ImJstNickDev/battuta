@@ -6,7 +6,7 @@
   import TextButton from "../../look/TextButton.svelte";
   import Upright from "../../look/Upright.svelte";
   import { m } from "../../paraglide/messages";
-  import { widestOfTwo } from "../path/items";
+  import { widest, widestOfTwo } from "../path/items";
   import type { Scene } from "./scenes";
 
   const { scene, onpress }: { scene: Scene; onpress: () => void } = $props();
@@ -27,7 +27,7 @@
     {#if link}<TextButton href={link.to} label={link.label} />{/if}
   </div>
   <div class="view">
-    <Stairs count={steps.length} {here} from={here - 1} need={300}>
+    <Stairs count={steps.length} {here} from={here - 1} need={300} widest={190}>
       {#snippet step(index)}
         {@const look = looks?.[index - here]}
         {#if index === here}
@@ -38,8 +38,9 @@
             <SpaceBar label={m.lesson_continue()} deaf={700} {onpress} />
           </div>
         {:else}
+          {@const other = steps[index] ?? ""}
           <div class="name">
-            <Upright text={steps[index] ?? ""} />
+            <b style:--letters={widest(other)}><Upright text={other} /></b>
             {#if look}<span class="look"><Disc {look} /></span>{/if}
           </div>
         {/if}
@@ -118,8 +119,13 @@
     inset: 0;
     /* The lines follow the slope: at the end of one there is as much room as at its beginning. */
     padding: calc(14 * var(--d)) max(0.5rem, calc(12 * var(--d))) 0 max(0.75rem, calc(18 * var(--d)));
-    font-size: max(1rem, calc(21 * var(--d)));
-    font-weight: 700;
     line-height: 1.2;
+    container-type: inline-size;
+  }
+
+  .name b {
+    display: block;
+    font-size: max(0.8125rem, min(max(1rem, calc(21 * var(--d))), calc(100cqi / (0.58 * var(--letters)))));
+    font-weight: 700;
   }
 </style>

@@ -6,7 +6,7 @@
   import { m } from "../../paraglide/messages";
   import { app, type Outcome } from "../../state/app.svelte";
   import type { Advice } from "./advice";
-  import { leftAlone, RAIN } from "./alone";
+  import { leftAlone } from "./alone";
   import type { Scene } from "./scenes";
   import { taskAt, type Task } from "./task";
   import Typing, { type Written } from "./Typing.svelte";
@@ -60,8 +60,7 @@
   }
 
   async function finish(task: Task, written: Written): Promise<void> {
-    const seconds = task.game === "rain" ? RAIN : task.seconds;
-    if (seconds && leftAlone(written.strokes, seconds)) return leave();
+    if (task.seconds && leftAlone(written.strokes, task.seconds)) return leave();
     try {
       const outcome = await app.finish({ place: task.place, language: task.language, ...written });
       const parts = await theEnd();
@@ -81,7 +80,10 @@
   let chosen: string | undefined;
   function another(same: boolean): void {
     const base = place.replace(AGAIN, "");
-    chosen = same ? `${base}${AGAIN}` : base;
+    onjump(same ? `${base}${AGAIN}` : base);
+  }
+  function onjump(to: string): void {
+    chosen = to;
     onnext();
   }
 
@@ -132,7 +134,7 @@
     {:else if seen === 0 && test}
       <!-- A challenge is made of the last text that was typed: the page of the rivals knows which. -->
       <parts.TestEnd {...test} {outcome} onagain={another} onleave={leave} onchallenge={app.info?.me ? () => go("/rivals/duels") : undefined} />
-    {:else if seen === 0}<parts.Arrival {task} {outcome} {advice} {onnext} onhome={leave} />{/if}
+    {:else if seen === 0}<parts.Arrival {task} {outcome} {advice} {onnext} {onjump} onhome={leave} />{/if}
   {/key}
 {:else if app.course && app.layout}
   <!-- What is typed changes the path, and must not change the text under the hands. -->

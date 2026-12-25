@@ -6,7 +6,7 @@ import params from "../../../shared/params.json" with { type: "json" };
 import { weekOf } from "../game/calendar";
 import type { Book, Bookmark, Progress } from "../learn/books";
 import { hasPart, LANGUAGES } from "../learn/content";
-import { AGAIN, GAMES, testAt, tempoOf } from "../learn/free";
+import { AGAIN, GAMES, kindAt, testAt, tempoOf } from "../learn/free";
 import { pairsMissed } from "../learn/missed";
 import { ownPlace } from "../learn/own";
 import { branchPathOf, findStop, pathOf, usualOf } from "../learn/path";
@@ -34,6 +34,8 @@ export interface Exercise {
   readonly stop?: Stop;
   /** The unit whose letters it uses. */
   readonly unit?: Unit;
+  /** Pairs of letters that slow this person down, when the whole unit is about them. */
+  readonly pairs?: readonly string[];
   /** Only of a book, or of a text of one's own. */
   readonly page?: PageInfo;
 }
@@ -202,8 +204,9 @@ async function requestFor(place: string, language: string): Promise<Omit<TextReq
 }
 
 async function made(request: TextRequest): Promise<Made> {
-  const { stop, unit } = request;
-  return { text: await textFor(request), minutes: stop.minutes, stop, unit };
+  const { stop, unit, slow } = request;
+  const pairs = unit.source === "own" && slow.length > 0 ? { pairs: slow } : {};
+  return { text: await textFor(request), minutes: stop.minutes, stop, unit, ...pairs };
 }
 
 async function onPath(place: string, language: string): Promise<Made | undefined> {
@@ -326,7 +329,8 @@ async function test(place: string, language: string): Promise<Made | undefined> 
           layout: await app.keyboard(),
           length: unit === "s" ? { seconds: amount } : { words: amount },
           of,
-          seed: timesAt(base),
+          // Whatever their length: a longer one would begin with the words of the one before.
+          seed: app.runs.filter((run) => kindAt(run.place) === "test").length,
           hidden: hiddenIn(language),
         }),
     manner: "flow",

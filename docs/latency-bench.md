@@ -6,6 +6,10 @@ The counts come from a text without mistakes. After a mistake a line says in wor
 
 Counts come from Chromium traces and are exact. Times depend on the machine, so they are only meaningful next to the `blank` row, which listens to the same keys and draws nothing. On 25 December 2026, on a machine that was busy with other work, a lesson took 0.29 ms at the median and 0.63 ms at the 95th percentile, `blank` 0.17 and 0.31.
 
+## With the looks of the shop
+
+The gate wears the ball with the most lines in its drawing, and the typeface of the highest level. `pnpm bench looks` wears every ball in turn, with one typeface after the other, and fails when one of them causes a layout or changes more elements than the rest. On 25 December 2026 none did: 17 to 18 elements for each key, no layout, and 0.41 to 0.53 ms of our own code at the median, `blank` 0.29 on the same busy machine. The keys came every 25 to 45 ms, faster than anybody types. Trails and celebrations play only when nobody types.
+
 ## Why one element per letter
 
 There are three common ways to draw a text while someone types it:

@@ -2,11 +2,13 @@
  * Measures the path from the key press to the changed page.
  *
  *   pnpm bench              the gate, on the page of a lesson: no layout, few elements, 1 ms of our own work
+ *   pnpm bench looks        the same page with every ball and every typeface of the shop
  *   pnpm bench surfaces     compares ways to draw the text, in every browser
  *
  * Counts come from Chromium traces and are exact. Times depend on the machine,
  * so they are always read against the `blank` surface, which draws nothing.
  */
+import { readdirSync } from "node:fs";
 import {
   type Browser,
   type BrowserType,
@@ -38,6 +40,8 @@ interface Run {
   length: number;
   /** Nothing wrong: a mistake brings a line of words, and after its frame that is a layout. */
   clean?: boolean;
+  ball?: string;
+  typeface?: string;
 }
 
 interface Result extends Run {
@@ -86,7 +90,14 @@ async function typeKeys(page: Page, press: (key: string) => Promise<void>, keys:
 async function measure(browser: Browser, address: string, run: Run): Promise<Result> {
   const page = await browser.newPage();
   const file = run.surface === "lesson" ? "lesson.html" : "";
-  await page.goto(`${address}${file}?surface=${run.surface}&length=${run.length}`);
+  const { surface, ball, typeface } = run;
+  const asked = {
+    surface,
+    length: `${run.length}`,
+    ...(ball && { ball }),
+    ...(typeface && { typeface }),
+  };
+  await page.goto(`${address}${file}?${new URLSearchParams(asked).toString()}`);
   await page.waitForSelector("body[data-ready]", { state: "attached", timeout: 5000 });
   const keys = keysOf(benchText(run.length), run.clean);
   let counts: Counts | undefined;
@@ -110,7 +121,7 @@ async function measure(browser: Browser, address: string, run: Run): Promise<Res
 
 function report(results: Result[]): void {
   console.table(
-    results.map(({ browser, surface, length, clean, samples, counts }) => {
+    results.map(({ browser, surface, length, clean, ball, typeface, samples, counts }) => {
       const work = samples.map((sample) => sample.work);
       const painted = samples.map((sample) => sample.painted);
       return {
@@ -118,6 +129,7 @@ function report(results: Result[]): void {
         surface,
         length,
         ...(clean && { clean }),
+        ...(ball && { ball, typeface }),
         "work p50": ms(percentile(work, 0.5)),
         "work p95": ms(percentile(work, 0.95)),
         "painted p50": ms(percentile(painted, 0.5)),
@@ -162,6 +174,29 @@ async function gate(address: string): Promise<string[]> {
     : [];
 }
 
+/** Names of the files in a folder that match, without their ending. */
+const namesIn = (folder: string, kind: RegExp): string[] =>
+  readdirSync(new URL(folder, import.meta.url)).flatMap((file) => kind.exec(file)?.[1] ?? []);
+
+/** Every look is worn once: they do not disturb each other. */
+async function looks(address: string): Promise<string[]> {
+  const balls = namesIn("../public/looks", /^(ball\..+)\.svg$/u);
+  const typefaces = namesIn("../src/look/fonts/shop", /^(.+)\.woff2$/u);
+  const runs = balls.map((ball, index) => ({
+    surface: "lesson" as const,
+    length: 300,
+    clean: true,
+    ball,
+    typeface: `typeface.${typefaces[index % typefaces.length]}`,
+  }));
+  const results = await runAll(address, chromium, [{ surface: "blank", length: 300 }, ...runs]);
+  report(results);
+  const [blank, ...worn] = results;
+  return worn.flatMap(({ ball, counts }) =>
+    wasted(blank?.counts, counts).map((problem) => `${ball}: ${problem}`),
+  );
+}
+
 async function runAll(address: string, type: BrowserType, runs: Omit<Run, "browser">[]) {
   const browser = await type.launch(type === chromium ? { channel: "chromium" } : {});
   const results: Result[] = [];
@@ -188,7 +223,7 @@ try {
     const results = await Promise.all(types.map((type) => runAll(address, type, runs)));
     report(results.flat());
   } else {
-    const problems = await gate(address);
+    const problems = await (mode === "looks" ? looks : gate)(address);
     for (const problem of problems) console.error(problem);
     if (problems.length > 0) process.exitCode = 1;
   }

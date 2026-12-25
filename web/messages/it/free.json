@@ -55,7 +55,7 @@
   "free_end_usual": "Di solito ne fai {usual}.",
   "free_end_missing": "{count, plural, one {Ancora un test come questo e saprai quante ne fai di solito.} other {Ancora # test come questo e saprai quante ne fai di solito.}}",
   "free_end_same": "Un testo già scritto non cambia la tua velocità solita.",
-  "free_end_right": "{right} lettere giuste su {typed}.",
+  "free_end_right": "{right, plural, one {{right} lettera giusta} other {{right} lettere giuste}} su {typed}.",
   "free_end_wrong": "{more, select, yes {Sbagliate più spesso: {letters}.} other {Sbagliate: {letters}.}}",
   "free_end_letter": "{count, plural, one {{letter}} other {{letter} # volte}}",
   "free_end_again": "Riprova lo stesso testo",

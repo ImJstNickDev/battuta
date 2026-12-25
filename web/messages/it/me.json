@@ -79,7 +79,7 @@
   "me_kind_text": "Frasi e testi",
   "me_kind_code": "Codice",
   "me_kind_games": "Giochi",
-  "me_mistakes_lead": "{right} lettere giuste su {typed}.",
+  "me_mistakes_lead": "{right, plural, one {{right} lettera giusta} other {{right} lettere giuste}} su {typed}.",
   "me_mistakes_fixed": "Anche le lettere corrette dopo sono errori.",
   "me_slip_near": "Tasto accanto",
   "me_slip_other": "Tasto lontano",

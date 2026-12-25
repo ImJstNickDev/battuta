@@ -79,7 +79,7 @@
   "me_kind_text": "Sentences and texts",
   "me_kind_code": "Code",
   "me_kind_games": "Games",
-  "me_mistakes_lead": "{right} letters right out of {typed}.",
+  "me_mistakes_lead": "{right, plural, one {{right} letter right} other {{right} letters right}} out of {typed}.",
   "me_mistakes_fixed": "Letters you corrected count as mistakes too.",
   "me_slip_near": "Key next to it",
   "me_slip_other": "Key further away",

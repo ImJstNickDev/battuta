@@ -7,7 +7,6 @@
   import Way from "../../look/Way.svelte";
   import { m } from "../../paraglide/messages";
   import { prepareSounds, soundKey } from "../../state/sounds";
-  import { RAIN as SECONDS } from "./alone";
   import Count from "./Count.svelte";
   import Lost from "./Lost.svelte";
   import { type Lane, laneFor, Rainfall } from "./rainfall";
@@ -15,7 +14,7 @@
   import { Stay } from "./stay.svelte";
   import type { TypingProps } from "./Typing.svelte";
 
-  const { name, language, ground, lines, layout, usual, intro, onfinish, onleave }: TypingProps = $props();
+  const { name, language, ground, lines, layout, usual, intro, seconds = 60, onfinish, onleave }: TypingProps = $props();
 
   /** Where the words start, in hundredths of the free width. The order keeps apart those that follow each other. */
   const COLUMNS = [18, 70, 42, 92, 4, 56, 30, 82];
@@ -128,7 +127,7 @@
 
   /** From three words in the air to five, each with the time to type all of them, and less and less to spare. */
   function pour(): void {
-    const share = elapsed() / (1000 * SECONDS);
+    const share = elapsed() / (1000 * seconds);
     if (falling.length >= (stay.begun ? Math.round(3 + 2 * share) : 1)) return;
     const word = choose();
     const waiting = falling.reduce((sum, drop) => sum + drop.word.length, word.length);
@@ -268,7 +267,7 @@
     for (const animation of landing.values()) if (animation.playState === "paused") animation.play();
     untrack(pour);
     const pouring = setInterval(pour, 400);
-    const ending = setTimeout(finish, 1000 * SECONDS - before);
+    const ending = setTimeout(finish, 1000 * seconds - before);
     return () => {
       before += performance.now() - since;
       clearInterval(pouring);
@@ -284,7 +283,7 @@
 <main class="battuta rain {ground}">
   <header>
     <button type="button" onclick={stay.leave}>{stay.label}</button>
-    <Way seconds={SECONDS} begun={stay.begun} paused={!stay.going} />
+    <Way {seconds} begun={stay.begun} paused={!stay.going} />
     <p class="count"><span class="number" bind:this={counter}><Count value={counted} /></span><span>{m.lesson_taken({ count: counted })}</span></p>
   </header>
   <h1 class="unseen">{name}</h1>

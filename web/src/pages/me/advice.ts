@@ -34,10 +34,16 @@ const WORDS: Readonly<
 
 const MOST = 3;
 
-export function adviceIn(keys: Keys | undefined, language: string, hands: HandsInUse): Step {
+/** `next` is what comes next on the path: for whoever needs no advice, or none yet. */
+export function adviceIn(
+  keys: Keys | undefined,
+  language: string,
+  hands: HandsInUse,
+  next: string,
+): Step {
   const onPath = { action: m.me_path_go(), href: "/" };
   const advice = keys?.advice;
-  if (!keys || !advice) return { title: m.me_path_title(), action: m.me_path_on(), href: "/" };
+  if (!keys || !advice) return { title: next, action: m.me_path_on(), href: "/" };
   const { what, on, amount } = advice;
   if (what !== "pairs" && what !== "letters") {
     const [title, more] = WORDS[what];

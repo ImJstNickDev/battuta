@@ -349,6 +349,13 @@ test("the first word of the rain waits for its first letter", async ({ page }) =
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const type = async (page: Page) =>
   page.keyboard.type((await page.locator("#text").textContent()) ?? "");
+/** Room between what comes next and the space bar below it. */
+const spare = async (page: Page) => {
+  const [text, bar] = [page.locator("#next h2, #next p"), page.locator("#next button")];
+  const boxes = await Promise.all((await text.all()).map((one) => one.boundingBox()));
+  const foot = Math.max(...boxes.map((box) => (box ? box.y + box.height : 0)));
+  return ((await bar.boundingBox())?.y ?? 0) - foot;
+};
 
 test.describe("from one stop to the next", () => {
   test("one thing at a time, and no space too many skips it", async ({ page }) => {
@@ -361,6 +368,9 @@ test.describe("from one stop to the next", () => {
     await expect(title(page)).toBeFocused();
     await expect(title(page)).toHaveAccessibleDescription(/one point.*Press space to continue/s);
     await page.keyboard.press("Space");
+    await expect(title(page)).toHaveText("First stop!");
+    // Whoever types on has not seen the page yet.
+    for (let word = 0; word < 5; word++) await page.keyboard.type("for ", { delay: 60 });
     await expect(title(page)).toHaveText("First stop!");
     // A key that somebody still holds is not an answer.
     await page.waitForTimeout(800);
@@ -454,6 +464,54 @@ test.describe("from one stop to the next", () => {
     await type(page);
     await expect(title(page)).toHaveText(/words a minute$/);
     await expect(page.locator(".steps > div")).toBeAttached();
+  });
+
+  test("whoever jumps over a unit can jump over what comes next", async ({ page }) => {
+    await page.goto("/?as=sixtieth");
+    await page.getByRole("button", { name: "I know this already" }).click();
+    await page.getByRole("button", { name: "Skip this unit" }).click();
+    await expect(field(page)).toBeFocused();
+    const first = page.url();
+    await type(page);
+    await expect(title(page)).toHaveText("Challenge won!");
+    // With no way back to the path, where the same question would come again.
+    await page.getByRole("button", { name: /^Skip / }).click();
+    // What was won is told in between.
+    const next = page.getByRole("button", { name: "Press space to go on" });
+    await expect(async () => {
+      await next.click({ timeout: 500 }).catch(() => {});
+      expect(page.url()).not.toBe(first);
+    }).toPass();
+    await expect(page).toHaveURL(/\/type\/skip:en\./);
+    await expect(field(page)).toBeFocused();
+  });
+
+  test("a lost challenge asks for another try, and says once how much is missing", async ({
+    page,
+  }) => {
+    await page.goto("/type/skip:en.dk?as=first");
+    await expect(field(page)).toBeFocused();
+    const text = (await page.locator("#text").textContent()) ?? "";
+    await page.keyboard.type(text.replaceAll("k", "xk"));
+    await expect(title(page)).toHaveAccessibleDescription(/You need 90.*Press space to try again/s);
+    expect(await spare(page)).toBeGreaterThan(0);
+  });
+
+  test("a long name leaves room for the space bar", async ({ page }) => {
+    await page.goto("/type/skip:en.common-100?as=first");
+    await expect(field(page)).toBeFocused();
+    await type(page);
+    await expect(page.locator("#next")).toContainText("The next 300 words");
+    for (const [width, height] of [
+      [1280, 720],
+      [1440, 900],
+      [1024, 576],
+      [700, 900],
+      [390, 844],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => spare(page), { message: `${width}` }).toBeGreaterThan(0);
+    }
   });
 
   test("Escape goes back to the path from the end", async ({ page }) => {

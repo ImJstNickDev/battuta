@@ -27,6 +27,8 @@
   const GAP = 6;
   /** The number of a week and its day need this much. */
   const LEAST = 62;
+  /** The white step: the space bar needs this much. */
+  const NARROWEST = 330;
   /** How much of the step still to come is in the window, at its foot. */
   const TAIL = 84;
   const begun = $derived(weeks.slice(weeks.findIndex(({ speed }) => speed !== undefined)));
@@ -38,7 +40,7 @@
     const most = next?.speed ?? 1;
     // From zero, all of them: a step twice as high is twice as fast.
     const heightOf = (speed = 0) => Math.max(10, (tall * speed) / most);
-    const wide = alone ? 0 : Math.max(330, 480 * d);
+    const wide = alone ? 0 : Math.max(NARROWEST, 480 * d);
     const tail = next && !alone ? TAIL * d : 0;
     const room = width - margin - wide - tail - LEAN * tall;
     const shown = begun.slice(-Math.max(1, Math.floor(room / (LEAST + GAP))));
@@ -90,9 +92,10 @@
   const drawn = $derived.by(() => {
     if (!stage || waiting) return undefined;
     const together = draw(stage, false);
-    // With no room for four weeks beside it, the white step has a line of its own.
-    const room = begun.length === 0 ? stage.width >= 640 : together.steps.length >= Math.min(4, begun.length);
-    return room ? together : draw(stage, true);
+    // With no room for four weeks beside it, or for its button, the white step has a line of its own.
+    const room = begun.length === 0 ? stage.width >= 640 : together.goal.width >= NARROWEST;
+    const enough = room && together.steps.length >= Math.min(4, begun.length);
+    return enough ? together : draw(stage, true);
   });
 </script>
 

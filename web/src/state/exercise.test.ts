@@ -172,6 +172,8 @@ it("gives tests their time or their words, and the same text again", async () =>
   app.runs = [run("test:50w", { lines: counted?.text.lines ?? [] })];
   expect((await exerciseAt("test:50w.again"))?.text.lines).toEqual(counted?.text.lines);
   expect((await exerciseAt("test:50w"))?.text.lines).not.toEqual(counted?.text.lines);
+  // A longer one does not begin with the words that were typed a moment ago.
+  expect((await exerciseAt("test:60s"))?.text.lines[0]).not.toBe(counted?.text.lines[0]);
 });
 
 it("lets the clock end a sprint, long before its text is over", async () => {

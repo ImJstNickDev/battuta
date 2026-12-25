@@ -28,10 +28,12 @@
     advice: Advice | undefined;
     /** To what comes next, or to the same text when it has to be tried again. */
     onnext: () => void;
+    /** To something else, instead. */
+    onjump: (place: string) => void;
     onhome: () => void;
   }
 
-  const { task, outcome, advice, onnext, onhome }: Props = $props();
+  const { task, outcome, advice, onnext, onjump, onhome }: Props = $props();
   const { before, after, points } = $derived(outcome);
   const missed = $derived(outcome.passed === false);
   const next = $derived(nextOf(task, outcome));
@@ -62,12 +64,14 @@
   const small = $derived((stage?.width ?? 1440) < 860);
   const d = $derived(stage?.d ?? 1);
   const rise = $derived(96 * d);
+  /** A name on two lines, and a line below them, need more room above the button. */
+  const taller = $derived(next.name.length > 14 && next.detail !== "");
   /** A step for each thing that was asked, with its star on top, up to the white one: what comes next. */
   const layout = $derived.by(() => {
     if (!stage || small) return undefined;
     const { width, margin } = stage;
     const wide = Math.max(WIDE, WIDEST * d);
-    const tall = Math.max(160, 250 * d);
+    const tall = taller ? Math.max(190, 280 * d) : Math.max(160, 250 * d);
     const goal = width - 0.6 * margin - wide;
     const star = 128 * d;
     const heights = marks.map((_, index) => Math.max(104, 112 * d) + index * 30 * d);
@@ -85,7 +89,9 @@
     if (!layout) return [];
     const { wide, tall, goal, star, steps } = layout;
     const tops = steps.map(({ middle, height }): Point => [middle, -height - FEET * star]);
-    const end: Point = [goal - LEAN * tall + wide / 2, -tall - (party ? 5 : five ? 30 : 0) * d];
+    // The hand stands further right, or the longest title would run into its thumb.
+    const middle = (five && !party ? 0.62 : 0.5) * wide;
+    const end: Point = [goal - LEAN * tall + middle, -tall - (party ? 5 : five ? 30 : 0) * d];
     return [[-110 * d, -tall], ...tops.filter((_, index) => marks[index]?.won), end];
   });
   const jump = $derived(Math.min(Math.floor(clock), landings.length - 2));
@@ -134,7 +140,8 @@
     <h1 aria-describedby="lead points marks next" style:--letters={title.length}>{title}</h1>
     {#if lead}<p id="lead">{lead}</p>{/if}
     {#if points > 0}<p id="points" class="points" class:unseen={!small}>+{m.lesson_points({ count: points, points: inFigures(points) })}</p>{/if}
-    {#if next.place}<TextButton label={isFree(task.place) ? m.lesson_to_free() : m.lesson_to_path()} onpress={onhome} />{/if}
+    {#if next.jump}{@const { label, place } = next.jump}<TextButton {label} onpress={() => onjump(place)} />
+    {:else if next.place}<TextButton label={isFree(task.place) ? m.lesson_to_free() : m.lesson_to_path()} onpress={onhome} />{/if}
   </div>
 
   <div class="room" class:small {@attach staged((room) => (stage = room))}>
@@ -176,12 +183,13 @@
       </ul>
       <div
         class="goal"
+        class:taller
         style:left={layout && `${layout.goal}px`}
         style:width={layout && `${Math.max(layout.wide, stage.width - layout.goal + LEAN * layout.tall + 2)}px`}
         style:height={layout && `${layout.tall}px`}
       >
         <div id="next" class="strike" style:width={layout && `${layout.wide}px`}>
-          <h2 style:--letters={widestOfTwo(next.name)}><Upright text={next.name} /></h2>
+          <h2 style:--letters={Math.max(next.name.length > 14 ? 13 : 0, widestOfTwo(next.name))}><Upright text={next.name} /></h2>
           <p><Upright text={next.detail} /></p>
           <SpaceBar
             deaf={700}
@@ -328,7 +336,7 @@
     margin-top: calc(4 * var(--d));
   }
 
-  /* A long name takes two lines. */
+  /* A long name takes two lines: as large as thirteen letters allow, or it would touch the space bar. */
   .arrival .goal h2 {
     text-wrap: balance;
     white-space: normal;
@@ -359,7 +367,7 @@
     }
 
     h1 {
-      font-size: min(5rem, 14vw);
+      font-size: min(5rem, 12.5vw);
     }
 
     .room {
@@ -398,6 +406,10 @@
       max-width: 34rem;
       height: 12rem;
       margin: 1.5rem 0 0 5rem;
+    }
+
+    .goal.taller {
+      height: 15rem;
     }
   }
 
