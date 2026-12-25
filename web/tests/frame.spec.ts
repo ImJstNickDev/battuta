@@ -93,6 +93,24 @@ test("a part that does not arrive is asked for once more, then the page says so"
   expect(asked).toBe(2);
 });
 
+test("before the first page is here there is nothing to press", async ({ page }) => {
+  await answer(page);
+  const held = Promise.withResolvers<void>();
+  await page.route("**/assets/Shop-*.js", async (route) => {
+    await held.promise;
+    await route.continue();
+  });
+  const asked = page.waitForRequest("**/assets/Shop-*.js");
+  // Firefox calls a page loaded only once the parts that it asked for are here too.
+  await page.goto("/shop", { waitUntil: "commit" });
+  await asked;
+  await expect(page.getByRole("img", { name: "Battuta" })).toBeVisible();
+  // The page would come under a finger that is still down, and that press would do nothing.
+  await expect(page.getByRole("banner").getByRole("link")).toHaveCount(0);
+  held.resolve();
+  await expect(page.getByRole("link", { name: "Ada" })).toBeVisible();
+});
+
 test("whoever leaves while a page is on its way gets where they want", async ({ page }) => {
   await answer(page);
   await page.goto("/");

@@ -36,8 +36,10 @@
   onMount(() => (waiting ? undefined : show()));
 
   const me = $derived(app.info?.me);
+  /** The page that comes may have something else here. */
+  const bare = $derived(aside || waiting);
   /** Before signing in there is nowhere to go. */
-  const open = $derived(!aside && app.ready && (!app.info || (!app.info.setup && (app.info.guests || me))));
+  const open = $derived(!bare && app.ready && (!app.info || (!app.info.setup && (app.info.guests || me))));
 
   const name = $derived.by(() => {
     const letters = [...(me?.name ?? m.me_name())];
@@ -86,7 +88,7 @@
           {facts.more}
         </span>{/if}
     </a>
-  {:else if app.ready && !aside}
+  {:else if app.ready && !bare}
     <!-- Whoever may read only this page finds the way in. -->
     <a class="person" href="/login">{m.account_in()}</a>
   {/if}
