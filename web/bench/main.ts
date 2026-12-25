@@ -1,6 +1,7 @@
 import "../src/engine/surface.css";
 import { begin } from "../src/engine/session";
 import { characters } from "../src/engine/typing";
+import { playKey, prepare } from "../src/look/sounds/player";
 import { SURFACES } from "./surfaces";
 import { benchText } from "./text";
 
@@ -45,6 +46,9 @@ window.addEventListener("keydown", (event) => {
 });
 
 await document.fonts.ready;
+// The voice whose notes last longest: a key has to stay as quick with the sounds on.
+const voice = "voice.harp";
+await prepare({ keys: voice, mistake: true, end: false });
 const text = benchText(Number(parameters.get("length") ?? 300));
 begin(field, {
   lines: [text],
@@ -53,6 +57,7 @@ begin(field, {
   fresh: new Set(),
   patience: 900,
   onneed() {},
+  onpress: (_did, key, ends) => playKey(voice, key, ends),
   onfinish() {},
 });
 field.focus();

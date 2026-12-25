@@ -1,0 +1,9 @@
+{
+  "sounds_keys": "Un suono a ogni tasto?",
+  "sounds_mistake": "Un suono a ogni errore?",
+  "sounds_end": "Un suono alla fine di una tappa?",
+  "sounds_volume": "Quanto forte?",
+  "sounds_low": "Piano",
+  "sounds_middle": "Medio",
+  "sounds_high": "Forte"
+}

@@ -80,6 +80,18 @@ Atkinson Hyperlegible Next, one file from 300 to 800. Body 500 at 1.25rem or mor
 - Nothing else moves by itself: no fades of whole sections, no parallax, no confetti. While somebody types nothing moves but the ball and the line.
 - With reduced motion everything is already where it has to arrive.
 
+## Sounds
+
+Silence is how the app begins. Whoever wants them switches on, one by one, the sound of the keys, of a mistake, of the end of a stop.
+
+- A sound never says anything that is not on the screen too.
+- Everything is worked out in `web/src/look/sounds/`, without files. Pages call the functions of `web/src/state/sounds.ts`, whatever is on: they know what the person chose.
+- Every voice of the keys is as loud as the others, by the scale for loudness of the broadcasters (ITU-R BS.1770). A new one is measured by the tests, and has to be heard ten minutes long before it is finished: `/look/sounds`, in `pnpm dev`, plays all of them.
+- A key is heard as it goes down. Two strikes in a row are never the same.
+- Whatever has notes stays on C, D, E, G and A, so that the end of a stop goes with the keys before it.
+- Whoever switches a sound on, or changes the volume, hears it at once.
+- A mistake is low and short, not a buzzer. The end of a stop has one note for each star, each on a jump of the ball.
+
 ## Words
 
 - Short sentences that a child understands, in the second person. Say what to do, then why, if it helps.

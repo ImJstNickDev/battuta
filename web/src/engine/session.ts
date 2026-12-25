@@ -3,7 +3,7 @@ import { ERASE, ERASE_WORD, type Glue, type Manner, type Stroke } from "../model
 import { clockGrain } from "./clock";
 import { listen } from "./input";
 import type { Surface } from "./surface";
-import { type Deed, isBlank, Typing } from "./typing";
+import { characters, type Deed, isBlank, Typing } from "./typing";
 
 export interface Slip {
   readonly wanted: string;
@@ -38,8 +38,8 @@ export interface Session {
   onneed(character: string | undefined): void;
   /** The first key press. */
   onbegin?(): void;
-  /** Every key that typed something, the first one too. */
-  onpress?(did: Deed["did"]): void;
+  /** Every key that typed something, the first one too. `ends`: a line is over with it. */
+  onpress?(did: Deed["did"], key: string, ends: boolean): void;
   onslip?(slip: Slip): void;
   /** A word is done, or a mistake was made: words in a row without a mistake, and how much of the
    * text is behind, from 0 to 1. */
@@ -55,6 +55,14 @@ export function begin(
   const { lines, glue = " ", manner = "stop", page, fresh, patience } = session;
   const typing = new Typing(lines.join(glue), manner, glue);
   const { cells } = typing;
+  /** Where the ball is when a line is over. Empty ones do not count, nor the single words of the rain. */
+  const lineEnds = new Set<number>();
+  let length = 0;
+  for (const line of glue ? lines : []) {
+    length += characters(line).length;
+    if (line.trim()) lineEnds.add(length);
+    length += glue.length;
+  }
   const strokes: { key: string; at: number; hold: number }[] = [];
   /** The strokes whose key is still down. */
   const down = new Map<number, { hold: number }>();
@@ -131,7 +139,10 @@ export function begin(
     if (strokes.length === 1) session.onbegin?.();
     const deed = typing.presses.at(-1);
     if (!deed) return;
-    session.onpress?.(deed.did);
+    // Not only where the ball is: it may have jumped over a letter that was skipped.
+    let ends = false;
+    for (let cell = before + 1; cell <= typing.position; cell++) ends ||= lineEnds.has(cell);
+    session.onpress?.(deed.did, key, ends);
     const slip = deed.did === "wrong" || deed.did === "held";
     if (slip) {
       const next = typing.after(deed.cell);

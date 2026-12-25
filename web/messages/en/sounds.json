@@ -1,0 +1,9 @@
+{
+  "sounds_keys": "A sound at every key?",
+  "sounds_mistake": "A sound at every mistake?",
+  "sounds_end": "A sound at the end of a stop?",
+  "sounds_volume": "How loud?",
+  "sounds_low": "Soft",
+  "sounds_middle": "Medium",
+  "sounds_high": "Loud"
+}

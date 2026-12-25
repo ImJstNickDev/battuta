@@ -304,6 +304,31 @@ describe("begin", () => {
     expect(slips).toEqual([{ wanted: "l", typed: "k", next: " ", held: false }]);
   });
 
+  it("says every key, and which one ends a line", () => {
+    const pressed: string[] = [];
+    const onpress: Session["onpress"] = (did, key, ends) =>
+      pressed.push(`${did} ${key}${ends ? " ends" : ""}`);
+    start({ lines: ["la", "è"], onpress });
+    press("lxa è");
+    expect(pressed).toEqual(["right l", "held x", "right a ends", "right  ", "right è ends"]);
+    pressed.length = 0;
+    start({ lines: ["l", "a"], glue: "", onpress });
+    press("la");
+    expect(pressed).toEqual(["right l", "right a"]);
+  });
+
+  it("ends a line when its last letter was skipped, and never one that is empty", () => {
+    const ends: string[] = [];
+    const onpress: Session["onpress"] = (_did, key, over) => over && ends.push(key);
+    start({ lines: ["casa", "è"], manner: "flow", onpress });
+    press("cas ");
+    expect(ends).toEqual([" "]);
+    ends.length = 0;
+    start({ lines: ["l", "", "a"], glue: "\n", onpress });
+    press("l\n\na");
+    expect(ends).toEqual(["l", "a"]);
+  });
+
   it("begins code with Enter when its first line is empty, and jumps over the indentation", () => {
     start({ lines: ["", "  a", "  b"], glue: "\n", fresh: new Set() });
     press(" ");

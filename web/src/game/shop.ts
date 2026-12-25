@@ -99,7 +99,7 @@ export const ITEMS: readonly Item[] = [
   // Ice green, turquoise, violet, magenta, midnight blue.
   prize("colours", "aurora", daysInARow(100)),
 
-  // Sounds of the keys, made by Web Audio: under 80 ms, soft, never the same pitch twice in a row.
+  // Sounds of the keys, in look/sounds/voices.ts: soft, there at once, never the same twice in a row.
   // Two hollow knocks, one higher.
   sell("voice", "wood", 500),
   // A short sine that rises, as a drop in a bowl.

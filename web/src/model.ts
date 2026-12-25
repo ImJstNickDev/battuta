@@ -110,6 +110,8 @@ export interface Settings {
   unit: "words" | "letters";
   /** What makes a sound. */
   sounds: { mistake: boolean; end: boolean; keys: boolean };
+  /** How loud they are. */
+  volume: "low" | "middle" | "high";
   /** The things worn, bought or won: ids of the shop. */
   ball: string;
   metronome: string;
@@ -143,6 +145,7 @@ export const DEFAULTS: Settings = {
   motion: "auto",
   unit: "words",
   sounds: { mistake: false, end: false, keys: false },
+  volume: "middle",
   ball: "plain",
   metronome: "plain",
   colours: "plain",
