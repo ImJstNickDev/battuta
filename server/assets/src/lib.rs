@@ -1,6 +1,6 @@
 //! The built web app, compiled into the binary by `build.rs`.
 
-/// One file of the web app with its compressed copies.
+/// One file of the web app.
 #[derive(Debug)]
 pub struct Asset {
     /// Path in the URL, starting with a slash.
@@ -8,16 +8,11 @@ pub struct Asset {
     pub content_type: &'static str,
     /// The name contains a content hash, so the file can be cached forever.
     pub immutable: bool,
-    pub identity: Body,
-    pub brotli: Option<Body>,
-    pub gzip: Option<Body>,
-}
-
-/// The bytes of one encoding and their `ETag`, quotes included.
-#[derive(Debug)]
-pub struct Body {
-    pub bytes: &'static [u8],
+    /// Quotes included.
     pub etag: &'static str,
+    /// Its bytes for each `Content-Encoding`, the smallest first. The last is gzip,
+    /// or the file as it is.
+    pub copies: &'static [(Option<&'static str>, &'static [u8])],
 }
 
 include!(concat!(env!("OUT_DIR"), "/table.rs"));

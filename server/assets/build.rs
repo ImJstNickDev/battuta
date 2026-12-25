@@ -1,8 +1,8 @@
 //! Turns the built web app into a sorted table of byte slices.
 //!
 //! `pnpm build` leaves a `.br` and a `.gz` copy next to every file worth
-//! compressing. They go into the binary as they are, so a request costs no
-//! compression and no disk access.
+//! compressing. They go into the binary in place of the file, so a request costs
+//! no compression and no disk access, and the image stays small.
 
 use std::{
     env,
@@ -48,13 +48,12 @@ fn main() {
         }
         writeln!(
             table,
-            "    Asset {{ path: {path:?}, content_type: {:?}, immutable: {}, identity: {}, brotli: {}, gzip: {} }},",
+            "    Asset {{ path: {path:?}, content_type: {:?}, immutable: {}, etag: {:?}, copies: {} }},",
             content_type(file),
             // Vite puts a content hash in every name below /assets/.
             path.starts_with("/assets/"),
-            body(file, &bytes),
-            compressed(file, "br"),
-            compressed(file, "gz"),
+            etag(&bytes),
+            copies(file),
         )
         .expect("write to a string");
     }
@@ -120,30 +119,34 @@ fn content_type(file: &Path) -> &'static str {
     }
 }
 
-fn compressed(file: &Path, extension: &str) -> String {
-    let mut name = file.as_os_str().to_owned();
-    name.push(".");
-    name.push(extension);
-    let copy = PathBuf::from(name);
-    fs::read(&copy).map_or_else(
-        |_| "None".to_owned(),
-        |bytes| format!("Some({})", body(&copy, &bytes)),
-    )
+/// The smallest first. The file as it is only without a gzip copy, which can be unpacked.
+fn copies(file: &Path) -> String {
+    let mut copies = String::new();
+    let [brotli, gzip] = ["br", "gz"].map(|extension| file.with_added_extension(extension));
+    if brotli.is_file() {
+        write!(copies, "(Some(\"br\"), {}), ", include(&brotli)).expect("write to a string");
+    }
+    if gzip.is_file() {
+        write!(copies, "(Some(\"gzip\"), {})", include(&gzip)).expect("write to a string");
+    } else {
+        write!(copies, "(None, {})", include(file)).expect("write to a string");
+    }
+    format!("&[{copies}]")
 }
 
-/// The bytes and their own validator: each encoding is a different
-/// representation, so it needs a different `ETag`.
-fn body(file: &Path, bytes: &[u8]) -> String {
+fn include(file: &Path) -> String {
     let file = fs::canonicalize(file).expect("existing file");
-    let mut etag = String::from("\"");
+    let path = file.to_str().expect("asset paths are UTF-8");
+    format!("include_bytes!({path:?})")
+}
+
+/// A weak validator: it names the file, whichever copy travels.
+fn etag(bytes: &[u8]) -> String {
+    let mut etag = String::from("W/\"");
     for byte in &Sha256::digest(bytes)[..12] {
         write!(etag, "{byte:02x}").expect("write to a string");
     }
-    etag.push('"');
-    format!(
-        "Body {{ bytes: include_bytes!({:?}), etag: {etag:?} }}",
-        file.to_str().expect("asset paths are UTF-8")
-    )
+    etag + "\""
 }
 
 /// `'sha256-…'` for the text of every inline `<tag>`. The input is our own

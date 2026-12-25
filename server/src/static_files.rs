@@ -1,4 +1,6 @@
 //! Serves the embedded web app: no disk access, no compression at run time.
+//!
+//! Only the compressed copies are kept: the texts alone would double the image.
 
 use axum::{
     Router,
@@ -8,7 +10,8 @@ use axum::{
     response::{IntoResponse, Response},
     routing::get,
 };
-use battuta_assets::{Asset, Body};
+use battuta_assets::Asset;
+use miniz_oxide::inflate;
 
 const FOREVER: HeaderValue = HeaderValue::from_static("public, max-age=31536000, immutable");
 const REVALIDATE: HeaderValue = HeaderValue::from_static("no-cache");
@@ -74,20 +77,23 @@ async fn serve(State(site): State<Site>, uri: Uri, headers: HeaderMap) -> Respon
         return (StatusCode::NOT_FOUND, [(header::CACHE_CONTROL, NO_STORE)]).into_response();
     };
 
-    let (body, encoding) = negotiate(asset, &headers);
-    let mut response = if matches(&headers, body.etag) {
-        StatusCode::NOT_MODIFIED.into_response()
-    } else {
-        ResponseBody::from(body.bytes).into_response()
+    let copy = asset
+        .copies
+        .iter()
+        .find(|(encoding, _)| encoding.is_none_or(|name| accepts(&headers, name)));
+    let not_modified = matches(&headers, asset.etag);
+    let mut response = match copy {
+        _ if not_modified => StatusCode::NOT_MODIFIED.into_response(),
+        Some((_, bytes)) => ResponseBody::from(*bytes).into_response(),
+        None => unpacked(asset).into_response(),
     };
-    let not_modified = response.status() == StatusCode::NOT_MODIFIED;
     let out = response.headers_mut();
-    out.insert(header::ETAG, HeaderValue::from_static(body.etag));
+    out.insert(header::ETAG, HeaderValue::from_static(asset.etag));
     out.insert(
         header::CACHE_CONTROL,
         if asset.immutable { FOREVER } else { REVALIDATE },
     );
-    if asset.brotli.is_some() || asset.gzip.is_some() {
+    if asset.copies.len() > 1 {
         out.insert(header::VARY, HeaderValue::from_static("accept-encoding"));
     }
     if !not_modified {
@@ -95,7 +101,7 @@ async fn serve(State(site): State<Site>, uri: Uri, headers: HeaderMap) -> Respon
             header::CONTENT_TYPE,
             HeaderValue::from_static(asset.content_type),
         );
-        if let Some(encoding) = encoding {
+        if let Some((Some(encoding), _)) = copy {
             out.insert(header::CONTENT_ENCODING, HeaderValue::from_static(encoding));
         }
     }
@@ -111,19 +117,11 @@ async fn serve(State(site): State<Site>, uri: Uri, headers: HeaderMap) -> Respon
     response
 }
 
-/// The smallest copy the browser accepts.
-fn negotiate(asset: &'static Asset, headers: &HeaderMap) -> (&'static Body, Option<&'static str>) {
-    if let Some(body) = &asset.brotli
-        && accepts(headers, "br")
-    {
-        return (body, Some("br"));
-    }
-    if let Some(body) = &asset.gzip
-        && accepts(headers, "gzip")
-    {
-        return (body, Some("gzip"));
-    }
-    (&asset.identity, None)
+/// For who takes nothing compressed: a script, or something that watches the server.
+fn unpacked(asset: &Asset) -> Vec<u8> {
+    let (_, gzip) = asset.copies.last().expect("at least one copy");
+    // The ten bytes of a header without names, and the eight of the checksum.
+    inflate::decompress_to_vec(&gzip[10..gzip.len() - 8]).expect("written by our own build")
 }
 
 fn accepts(headers: &HeaderMap, coding: &str) -> bool {
@@ -140,8 +138,7 @@ fn accepts(headers: &HeaderMap, coding: &str) -> bool {
 }
 
 fn matches(headers: &HeaderMap, etag: &str) -> bool {
-    list(headers, &header::IF_NONE_MATCH)
-        .any(|candidate| candidate == "*" || candidate.trim_start_matches("W/") == etag)
+    list(headers, &header::IF_NONE_MATCH).any(|candidate| candidate == "*" || candidate == etag)
 }
 
 /// Items of a comma-separated header, which may also be sent more than once.
@@ -162,34 +159,30 @@ mod tests {
 
     use super::*;
 
-    const fn body(bytes: &'static [u8], etag: &'static str) -> Body {
-        Body { bytes, etag }
-    }
+    /// Packed without being squeezed, so that it can be read here.
+    const GZIP: &[u8] = b"\x1f\x8b\x08\0\0\0\0\0\x02\x03\x01\x0c\0\xf3\xffplain scriptchecksum";
 
     static ASSETS: &[Asset] = &[
         Asset {
             path: "/assets/app-abc123.js",
             content_type: "text/javascript; charset=utf-8",
             immutable: true,
-            identity: body(b"plain script", "\"js\""),
-            brotli: Some(body(b"brotli script", "\"js-br\"")),
-            gzip: Some(body(b"gzip script", "\"js-gz\"")),
+            etag: "W/\"js\"",
+            copies: &[(Some("br"), b"brotli script"), (Some("gzip"), GZIP)],
         },
         Asset {
             path: "/assets/letters-def456.woff2",
             content_type: "font/woff2",
             immutable: true,
-            identity: body(b"font", "\"font\""),
-            brotli: None,
-            gzip: None,
+            etag: "W/\"font\"",
+            copies: &[(None, b"font")],
         },
         Asset {
             path: "/index.html",
             content_type: "text/html; charset=utf-8",
             immutable: false,
-            identity: body(b"page", "\"page\""),
-            brotli: Some(body(b"brotli page", "\"page-br\"")),
-            gzip: None,
+            etag: "W/\"page\"",
+            copies: &[(Some("br"), b"brotli page"), (None, b"page")],
         },
     ];
 
@@ -216,8 +209,8 @@ mod tests {
         let script = "/assets/app-abc123.js";
         for (accept, expected, encoding) in [
             ("gzip, deflate, br, zstd", &b"brotli script"[..], Some("br")),
-            ("gzip, br;q=0", b"gzip script", Some("gzip")),
-            ("GZIP;q=0.5", b"gzip script", Some("gzip")),
+            ("gzip, br;q=0", GZIP, Some("gzip")),
+            ("GZIP;q=0.5", GZIP, Some("gzip")),
             ("identity", b"plain script", None),
         ] {
             let (status, headers, bytes) =
@@ -239,12 +232,12 @@ mod tests {
     async fn a_known_etag_costs_no_body() {
         let headers = [
             (header::ACCEPT_ENCODING, "br"),
-            (header::IF_NONE_MATCH, "\"old\", W/\"page-br\""),
+            (header::IF_NONE_MATCH, "\"old\", W/\"page\""),
         ];
         let (status, headers, bytes) = request("/", &headers).await;
         assert_eq!(status, StatusCode::NOT_MODIFIED);
         assert_eq!(bytes, b"");
-        assert_eq!(headers[header::ETAG], "\"page-br\"");
+        assert_eq!(headers[header::ETAG], "W/\"page\"");
         assert_eq!(headers[header::CACHE_CONTROL], REVALIDATE);
     }
 
