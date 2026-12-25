@@ -6,8 +6,10 @@ import {
   hasPart,
   keepIn,
   LANGUAGES,
+  loadAlone,
   loadCommon,
   loadEarly,
+  loadNames,
   loadNumbers,
   loadRare,
   loadSentences,
@@ -40,7 +42,9 @@ export interface Pool {
 }
 
 /** Less than this is not enough for a text of its own. */
-const FEW = 20;
+export const FEW = 20;
+/** Below this, the words of a movement are not enough for a unit. */
+const SOME = 12;
 /** Beyond this, words are rarer than a lesson needs. */
 const MANY = 500;
 /** Beyond this, names are the ones of small villages and old legends. */
@@ -144,7 +148,7 @@ async function findInSentences(language: string, test: RegExp): Promise<readonly
   return [...counts]
     .filter(([word, count]) => {
       const small = word.toLowerCase();
-      return count > 2 || word === small || !plain.has(small);
+      return word === small ? count > 1 : count > 2 || !plain.has(small);
     })
     .toSorted(([, a], [, b]) => b - a)
     .map(([word]) => word);
@@ -177,7 +181,10 @@ async function wordsOf(reader: Reader, source: string): Promise<Pool> {
     return { main, rest };
   };
   if (source === "doubles") return some((word) => DOUBLE.test(word));
-  if (source === "long") return some((word) => word.length >= 9);
+  if (source === "long") {
+    const { main, rest } = some((word) => word.length >= 9);
+    return { main, rest: rest.filter((word) => word.length > 5) };
+  }
   if (source === "apostrophe") {
     const pool = some((word) => word.includes("'"));
     // "the king's", and not "the sow's": the words around the apostrophe are common ones.
@@ -187,8 +194,13 @@ async function wordsOf(reader: Reader, source: string): Promise<Pool> {
     );
     return { ...pool, main: [...new Set([...pool.main, ...met])] };
   }
-  if (source === "names")
-    return { ...some(() => false), main: (await of(/^\p{Lu}\p{Ll}/u)).slice(0, NAMES) };
+  if (source === "names") {
+    const known = hasPart(`languages/${language}/names`)
+      ? (await loadNames(language)).filter((word) => madeOf(word, allowed))
+      : [];
+    const main = known.length > FEW ? known : (await of(/^\p{Lu}\p{Ll}/u)).slice(0, NAMES);
+    return { ...some(() => false), main };
+  }
   if (source === "capitals") {
     const frequent = can.filter((word) => word.length > 2).slice(0, MANY);
     return { main: frequent.map(capital).filter((word) => madeOf(word, allowed)), rest: frequent };
@@ -252,12 +264,19 @@ export async function newWords(reader: Reader, dice: Dice, drill = false): Promi
     extra.push(...(await wordsOf(reader, "apostrophe")).main.filter((word) => word.length < 8));
   const digits = others.filter((key) => /\d/u.test(key)).join("");
   if (digits) extra.push(...bareNumbers(digits, allowed, dice));
-  const short = words.filter((word) => word.length > 1 && word.length < 6).slice(0, 200);
+  // Nobody ends a sentence with "del", or asks "la?".
+  const alone = hasPart(`languages/${reader.language}/alone`)
+    ? (await loadAlone(reader.language)).filter((word) => madeOf(word, allowed))
+    : [];
+  const short =
+    alone.length > FEW
+      ? alone
+      : words.filter((word) => word.length > 1 && word.length < 6).slice(0, 200);
   // With the new letter too, where there is one: "ex." and "taxi." teach both keys at once.
   const tiny = drill
     ? [
         ...(letters.length > 0 ? pool.main.filter((word) => word.length < 6).slice(0, 20) : []),
-        ...short.filter((word) => word.length === 2),
+        ...short.filter((word) => word.length < (short === alone ? 5 : 3)),
       ]
     : [];
   others.forEach((key, index) => {
@@ -267,8 +286,8 @@ export async function newWords(reader: Reader, dice: Dice, drill = false): Promi
       ? words.filter((word) => word.startsWith(key.toLowerCase())).slice(0, 40)
       : [...short.filter((_, at) => at % others.length === index), ...tiny];
     if (key === "-" || key === "/") {
-      // Few words have them, and none is made up. A dash often stands alone - like this.
-      extra.push(...(key === "-" ? [key] : []), ...words.filter((word) => word.includes(key)));
+      // Few words have them, and none is made up.
+      extra.push(...words.filter((word) => word.includes(key)));
       return;
     }
     // Beside a new letter, a full stop after every word would hide it.
@@ -291,7 +310,7 @@ export async function newWords(reader: Reader, dice: Dice, drill = false): Promi
  * Words with the movement of a unit that has no new keys: the ones with its groups. Where the words
  * have none of them, `asdf` wants words of one hand, and `fj` words in which the hands take turns.
  */
-export async function movingWords(reader: Reader): Promise<Pool> {
+async function movingWords(reader: Reader): Promise<Pool> {
   const { drill = [] } = reader.unit;
   const words = await vocabulary(reader);
   const handOf = handsOn(reader.layout);
@@ -301,7 +320,7 @@ export async function movingWords(reader: Reader): Promise<Pool> {
   const fits = drill.every((group) => oneHanded(group, handOf)) ? oneHanded : inTurns;
   // With every letter known "slow" has the `sl` of `fj dk sl`, and says nothing of the rest of it.
   const met = drill.filter((group) => hasAny(same.main.join(" "), [group]));
-  const enough = same.main.length >= FEW && met.length > drill.length / 2;
+  const enough = same.main.length >= SOME && met.length > drill.length / 2;
   const { main, rest } = enough ? same : long((word) => fits(word, handOf));
   return { main: main.slice(0, MANY), rest: rest.slice(0, MANY) };
 }
@@ -316,13 +335,19 @@ export async function wordPool(reader: Reader, dice: Dice): Promise<Pool> {
       ? newWords(reader, dice)
       : remember(allowed, `${reader.language} ${detail}`, () => wordsOf(reader, detail));
   if (kind === "own") return split((await vocabulary(reader)).slice(0, 2000), slowIn(slow));
+  // Sentences with some marks, in a unit that teaches none: its single words have them too.
+  if (kind === "marks" && unit.keys.length === 0)
+    return newWords({ ...reader, unit: { ...unit, keys: Array.from(detail) } }, dice);
   if (kind === "given")
     return {
       main: detail.split("-").filter((word) => madeOf(word, allowed)),
       rest: (await vocabulary(reader)).slice(0, MANY),
     };
   if (kind === "digits") {
-    const numbers = (await phrases(reader, detail, dice)).flatMap((phrase) => phrase.split(" "));
+    // As one word, `8 €` is written `8€`: the sign alone would be left out.
+    const numbers = (await phrases(reader, detail, dice)).flatMap((phrase) =>
+      phrase.replace(/(\d) €/u, "$1€").split(" "),
+    );
     const main = new Set(numbers.filter((word) => /\d/u.test(word)).map((word) => trimmed(word)));
     return { main: [...main], rest: (await vocabulary(reader)).slice(0, MANY) };
   }
@@ -344,7 +369,7 @@ export async function wordPool(reader: Reader, dice: Dice): Promise<Pool> {
   }
   if (unit.drill && !isCode(unit)) {
     const moving = await movingWords(reader);
-    if (moving.main.length >= FEW) return moving;
+    if (moving.main.length >= SOME) return moving;
   }
   return newWords(reader, dice);
 }
@@ -527,7 +552,7 @@ async function marked(reader: Reader, marks: readonly string[]): Promise<Pool> {
     (text) => text.length < 40 && /^[^"]*[\p{L}\d]\.$/u.test(text) && !taken.has(text),
   );
   const extra = marks.flatMap((mark, index) => {
-    if (pool.main.filter((text) => text.includes(mark)).length >= 60) return [];
+    if (pool.main.filter((text) => text.includes(mark)).length >= 40) return [];
     const pairs = mark === ";" || mark === "-";
     const mine = short.filter((_, at) => at % marks.length === index).slice(0, pairs ? 120 : 60);
     return mine.flatMap((text, at) => {

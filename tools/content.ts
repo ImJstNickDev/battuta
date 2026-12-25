@@ -136,12 +136,25 @@ function checkWords(path: string, language: Language): void {
       early
         ? ` (${countStages(
             path,
-            words.map((word) => word.replaceAll(/[-/]/gu, "")),
+            words.map((word) => word.replaceAll(/['/-]/gu, "")),
             language,
           )})`
         : ""
     }`,
   );
+}
+
+/** One word in each line, short enough for a text of words. */
+function checkList(path: string, language: Language): void {
+  const words = linesOf(path);
+  words.forEach((word, index) => {
+    const odd = strangers(word, { ...language, marks: "'" });
+    if (!/^[\p{L}']{2,15}$/u.test(word) || odd) complain(path, index + 1, `not a word: ${word}`);
+    if (basename(path) === "names.tsv" && !/^\p{Lu}/u.test(word))
+      complain(path, index + 1, `a name has a capital: ${word}`);
+  });
+  checkDoubles(path, words);
+  report.push(`${path}: ${words.length} words`);
 }
 
 /** Where each sentence of the other files was met. */
@@ -286,6 +299,7 @@ function check(path: string): void {
   if (!language) return complain(path, 1, "nothing reads this file");
   if (path.includes("/sentences/")) return checkSentences(path, language);
   if (name === "numbers.tsv") return checkNumbers(path, language);
+  if (name === "alone.tsv" || name === "names.tsv") return checkList(path, language);
   checkWords(path, language);
 }
 

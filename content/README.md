@@ -8,6 +8,8 @@ Everything a person types or presses: words, sentences, code, books and keyboard
 | `languages/<code>/course.json` | the path: sections and units |
 | `languages/<code>/words.tsv` | words with their frequency, the most frequent first |
 | `languages/<code>/early.tsv` | real words, frequent or not, for the first units, when few letters are known |
+| `languages/<code>/alone.tsv` | short words that can stand alone, or before a full stop |
+| `languages/<code>/names.tsv` | people and places that everybody knows |
 | `languages/<code>/numbers.tsv` | short phrases with places for numbers |
 | `languages/<code>/sentences/*.tsv` | sentences, one file for each kind |
 | `languages/<code>/branches/*.txt` | longer texts for the branches after the common path |
@@ -28,7 +30,9 @@ Everything a person types or presses: words, sentences, code, books and keyboard
 
 ## Formats
 
-**`words.tsv`** has two columns, separated by a tab: the word, and how many times it appears in a million words. The number is the geometric mean of two frequencies, the one in books and the one in everyday sentences: books alone put the words of law and science before `ciao` and `gatto`. Then the list was read and corrected by hand. **`early.tsv`** has only the word, and is where words with a hyphen or a slash go. With few letters there are few words: a word that nobody recognises stays out, even if the list becomes short.
+**`words.tsv`** has two columns, separated by a tab: the word, and how many times it appears in a million words. The number is the geometric mean of two frequencies, the one in books and the one in everyday sentences: books alone put the words of law and science before `ciao` and `gatto`. Then the list was read and corrected by hand. **`early.tsv`** has only the word, and is where words with a hyphen, a slash or an apostrophe go. With few letters there are few words: a word that nobody recognises stays out, even if the list becomes short.
+
+**`alone.tsv`** has the words that the units about marks put before `.`, `?` or `;`, and inside quotes and brackets: `ciao`, `domani`, `dove`, never `del` or `la`. A hundred are enough, and at least twenty must be there with the letters known when the first mark is taught. **`names.tsv`** has one name in each line, for `words:names`: first names, cities, countries, the ones that people type every day. Both can be left out: the app then takes frequent short words, and the names that it finds in the sentences.
 
 The list of words is in small letters. Words that always have a capital, such as the English "I", are in the field `capitals` of `language.json`.
 
@@ -116,7 +120,7 @@ The section named `<code>.words` is the first after the rows of the keys. Its ch
 | `words:with:ch,gh`, `words:with:è,é`, `words:with:ing ,ed ` | frequent words with one of those groups, or letters; a space is the beginning or the end of the word |
 | `sentences:early` | sentences made only of the letters met so far |
 | `sentences:everyday,absurd` | sentences of those kinds, `sentences:all` for every kind |
-| `marks:.,` | sentences rich in those marks |
+| `marks:.,` | sentences rich in those marks, and single words that have them |
 | `digits:47`, `digits:dates`, `digits:prices`, `digits:all` | numbers in short everyday phrases |
 | `file:code/rust.txt#1-15` | those records of a file of this folder |
 | `own` | words and sentences dense with the pairs that slow this person down |

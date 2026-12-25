@@ -34,6 +34,8 @@ Everything stands in `content/languages/<code>/`. [content/README.md](../content
 | `words.tsv` | 1,000 are a good beginning, Italian has 6,000 | nothing works |
 | `sentences/*.tsv` | twenty for each unit about sentences, and for each mark that the path teaches; 500 so that they do not come back too soon | nothing works |
 | `sentences/exam*.tsv` | 170 or more, 600 are better | the official tests use all the sentences |
+| `alone.tsv` | a hundred short words such as `yes`, `tomorrow`, `where` | marks stand after any short word, such as `the.` |
+| `names.tsv` | two hundred names of people and places | the names are those in the sentences |
 | `numbers.tsv` | fifty phrases | numbers come alone, without words |
 | `branches/*.txt`, `../../books/<code>/*.txt` | what you like | the path has fewer branches at its end |
 

@@ -3,11 +3,11 @@ any	alle {7-23} in punto
 any	alle {7-23}:{10-59}
 any	dalle {8-12} alle {14-20}
 any	il treno delle {6-22}:{10-59}
-any	posto {1-99}
-any	carrozza {1-12}
+any	carrozza {1-12}, posto {1-99}
+any	la maglia numero {1-99}
 any	fila {1-40}, posto {1-60}
 any	stanza {1-499}
-any	interno {1-99}
+any	suonare all'interno {1-99}
 any	al piano {2-30}
 any	via Roma {1-150}
 any	via Mazzini {1-150}
@@ -25,8 +25,8 @@ any	{100-990} grammi di farina
 any	{2-90} litri d'acqua
 any	{2-400} chilometri
 any	{12-99} candeline
-any	il numero {1-99}
-any	il numero {100-9999}
+any	abito al numero {1-99}
+any	biglietto numero {100-9999}
 any	taglia {36-52}
 any	scarpe numero {35-47}
 any	{2-9} a {0-8}
@@ -107,3 +107,30 @@ prices	umidità all'{80-89}%
 prices	pioggia al {12-79}%
 prices	pioggia all'{80-89}%
 prices	{1-99}% di cacao
+any	{2-99} pagine da leggere
+any	{2-12} amici a cena
+any	{10-59} minuti di corsa
+any	{2-9} squadre e {11-99} giocatori
+any	{2-9} piatti e {2-9} bicchieri
+any	{2-9} ore e {2-59} minuti
+any	{11-99} messaggi non letti
+any	{2-9} giri di campo
+dates	pagato il {12-28}/{1-12}/{2010-2029}
+dates	la foto è del {1950-2029}
+dates	il film è del {1950-2029}
+dates	mercoledì {2-28} alle {8-20}
+dates	lezione dalle {8-12}:{10-59}
+dates	dal {12-28}/{1-12} siamo al mare
+dates	compleanno: {1-28}/{1-12}
+prices	telefono al {12-79}%
+prices	cotone al {12-79}%
+prices	strada in salita al {12-20}%
+prices	libero il {12-79}% dei posti
+prices	{12-60}% di sconto sulle scarpe
+prices	{2-9} € al pezzo
+prices	pane a {2-5},{10-99} € al chilo
+prices	pranzo fisso a {10-20} €
+prices	libro usato a {2-9} €
+prices	due caffè, {2-4} €
+prices	parcheggio: {2-5} € l'ora
+prices	spedizione a {4-9},{10-99} €

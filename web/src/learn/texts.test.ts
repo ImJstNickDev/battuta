@@ -1,10 +1,19 @@
 import { parts } from "virtual:content";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import codes from "../../../shared/vectors/codes.json";
-import { loadCommon, loadCourse, loadEarly, loadLayout, loadRare, loadSentences } from "./content";
+import {
+  loadAlone,
+  loadCommon,
+  loadCourse,
+  loadEarly,
+  loadLayout,
+  loadNames,
+  loadRare,
+  loadSentences,
+} from "./content";
 import { courseFor } from "./keyboard";
 import { skipOf } from "./path";
-import { paragraph, wrap } from "./lines";
+import { compose, paragraph, wrap } from "./lines";
 import {
   bareNumbers,
   phrases,
@@ -230,12 +239,32 @@ describe("textFor", () => {
   });
 
   it("asks only for the new keys in `keys`, and shows them at once", async () => {
-    for (const keys of ["fj", "a", "ei", "47"]) {
+    for (const keys of ["fj", "ei", "47"]) {
       const text = await make(teaches(keys), "keys");
       expect(new Set(joined(text).replaceAll(" ", ""))).toEqual(new Set(keys));
       for (const group of joined(text).split(" ")) expect(group).toMatch(/^.{2,5}$/u);
       expect(text.fresh).toBe(keys);
     }
+  });
+
+  it("puts a key that is alone among letters, or one finger would strike it for two minutes", async () => {
+    for (const key of ["a"]) {
+      const text = joined(await make(teaches(key), "keys")).replaceAll(" ", "");
+      const mine = Array.from(text).filter((one) => one === key).length / text.length;
+      expect(mine, text).toBeGreaterThan(0.25);
+      expect(mine, text).toBeLessThan(0.7);
+    }
+  });
+
+  it("puts marks only after words that can stand there", async () => {
+    const alone = new Set(await loadAlone("it"));
+    for (const kind of ["mix", "rain", "beat"] as const)
+      for (let seed = 0; seed < 3; seed++) {
+        const words = (await make(teaches("?!"), kind, { seed })).lines.join(" ").split(" ");
+        const marked = words.filter((word) => /[?!]$/u.test(word));
+        expect(marked.length, kind).toBeGreaterThan(words.length / 4);
+        for (const word of marked) expect(alone).toContain(word.slice(0, -1));
+      }
   });
 
   it("puts marks where a text has them, and never alone", async () => {
@@ -281,7 +310,7 @@ describe("textFor", () => {
       expect(await text("en.facts", seed)).toMatch(/\(/u);
       expect(await text("en.proverbs", seed)).toMatch(/-/u);
       // Not "61% cocoa, Practice makes perfect."
-      expect(await text("en.sprints", seed)).toMatch(/\d[^\d,]*\. \p{Lu}\D*$/u);
+      expect(await text("en.sprints", seed)).toMatch(/\d[^\d,]* \p{Lu}\D*$/u);
       // The hundred most common words, reviewed there, have neither.
       expect(await text("en.same-finger", seed)).toMatch(/[qz]/u);
     }
@@ -330,15 +359,16 @@ describe("textFor", () => {
       for (let seed = 0; seed < 5; seed++) {
         const letters = joined(await make(unit, "mix", { seed })).replaceAll(" ", "");
         const fresh = Array.from(letters).filter((letter) => unit.keys.includes(letter));
-        // Nearly no word has an apostrophe in four letters.
-        const least = unit.keys.includes("'") ? 0.2 : 0.24;
+        // Every word has a mark: more would be the shortest words again and again.
+        const keys = unit.keys.join("");
+        const least = /[\p{L}\d]/u.test(keys) && !keys.includes("-") ? 0.24 : 0.15;
         expect(fresh.length / letters.length, `${unit.id} ${letters}`).toBeGreaterThan(least);
       }
     }
   });
 
   it("gives each new key its part of `mix`", async () => {
-    // Eleven Italian words have an x: one word in eight is as much as they can fill.
+    // Few Italian words have an x: one word in eight is as much as they can fill.
     for (const keys of ["x.", "c,"])
       for (let seed = 0; seed < 5; seed++) {
         const words = joined(await make(teaches(keys), "mix", { seed })).split(" ");
@@ -604,6 +634,17 @@ describe("textFor", () => {
     for (const word of ["all", "dell", "nell", "un'"]) expect(all).not.toContain(word);
   });
 
+  it("asks for names that everybody knows, where the language has a list of them", async () => {
+    const real = courseFor(await loadCourse("it"), layout);
+    const names = new Set(await loadNames("it"));
+    for (let seed = 0; seed < 5; seed++) {
+      const unit = unitIn(real, "it.people");
+      const stop = stopOf(unit, "words");
+      const words = joined(await textFor({ ...ask(unit, stop, { seed }), course: real }));
+      for (const word of words.split(" ")) if (/^\p{Lu}/u.test(word)) expect(names).toContain(word);
+    }
+  });
+
   it("knows a name from a word that has a capital only once", async () => {
     const reader = { layout, hidden: new Set<string>(), slow: [], keyboard: typable(layout) };
     const unit = wants("words:101-400");
@@ -692,6 +733,116 @@ describe("textFor", () => {
     const mine = typed.filter((word) => wanted.has(word));
     expect(mine.length).toBeGreaterThan(200);
     expect(new Set(mine).size).toBeGreaterThan(0.75 * Math.min(mine.length, 200));
+  });
+
+  it("does not give a short list again in the same order", async () => {
+    const real = courseFor(await loadCourse("it"), layout);
+    const unit = unitIn(real, "it.common-100");
+    const pairs = async (seed: number) => {
+      const stop = stopOf(unit, "words");
+      const words = joined(await textFor({ ...ask(unit, stop, { seed }), course: real })).split(
+        " ",
+      );
+      return words.slice(1).map((word, at) => `${words[at]} ${word}`);
+    };
+    const first = new Set(await pairs(0));
+    const again = (await pairs(1)).filter((pair) => first.has(pair));
+    expect(again.length).toBeLessThan(5);
+  });
+
+  it("never leaves two accents of the same finger alone for two minutes", async () => {
+    const real = courseFor(await loadCourse("it"), layout);
+    for (const id of ["it.e-accents", "it.a-u-accents", "it.i-o-accents"]) {
+      const unit = unitIn(real, id);
+      const text = joined(await textFor({ ...ask(unit, stopOf(unit, "keys")), course: real }));
+      const mine = Array.from(text.replaceAll(" ", ""), (key) => (unit.keys.includes(key) ? 1 : 0));
+      const share = mine.reduce<number>((sum, one) => sum + one, 0) / mine.length;
+      expect(share, text).toBeGreaterThan(0.33);
+      expect(share, text).toBeLessThan(0.7);
+    }
+  });
+
+  it("gives marks to many words, not to the shortest ones again and again", async () => {
+    const real = courseFor(await loadCourse("it"), layout);
+    for (const id of ["it.stop-comma", "it.questions", "it.colons", "it.dates"]) {
+      const unit = unitIn(real, id);
+      const text = joined(await textFor({ ...ask(unit, stopOf(unit, "mix")), course: real }));
+      const words = text.split(" ");
+      expect(new Set(words).size, text).toBeGreaterThan(0.8 * words.length);
+    }
+  });
+
+  it("puts the euro beside its number where single words are asked for", async () => {
+    const real = courseFor(await loadCourse("it"), layout);
+    const unit = unitIn(real, "it.prices");
+    for (const kind of ["mix", "echo"] as const) {
+      const { lines } = await textFor({ ...ask(unit, stopOf(unit, kind)), course: real });
+      expect(lines.join(" ").match(/\d€/gu)?.length ?? 0).toBeGreaterThan(3);
+      expect(lines.join(" ")).toMatch(/\d%/u);
+    }
+  });
+
+  it("keeps to the marks of a unit in the stops that have no sentences", async () => {
+    const real = courseFor(await loadCourse("it"), layout);
+    for (const [id, marks] of [
+      ["it.dialogues", /["?!]/u],
+      ["it.accent-sentences", /[èéàùìò']/u],
+    ] as const) {
+      const unit = unitIn(real, id);
+      for (const kind of ["words", "rain"] as const) {
+        const { lines } = await textFor({ ...ask(unit, stopOf(unit, kind)), course: real });
+        const words = lines.join(" ").split(" ");
+        const having = words.filter((word) => marks.test(word));
+        expect(having.length, lines.join(" ")).toBeGreaterThan(words.length / 3);
+      }
+    }
+  });
+
+  it("gives the two halves of a review lines of their own", async () => {
+    const real = courseFor(await loadCourse("it"), layout);
+    // Numbers first, then sentences: "11/07/20, La lampada è accesa" was one phrase.
+    const unit = unitIn(real, "it.sprints");
+    for (let seed = 0; seed < 5; seed++) {
+      const text = await textFor({ ...ask(unit, stopOf(unit, "review"), { seed }), course: real });
+      for (const line of text.lines) expect(line).not.toMatch(/\d, \p{Lu}/u);
+    }
+  });
+
+  it("does not say the same phrase with other numbers in one text", async () => {
+    const real = courseFor(await loadCourse("it"), layout);
+    for (const id of ["it.dates", "it.prices", "it.d10"])
+      for (const kind of ["sentences", "challenge"] as const)
+        for (let seed = 0; seed < 5; seed++) {
+          const unit = unitIn(real, id);
+          const request = { ...ask(unit, stopOf(unit, kind), { seed }), course: real };
+          const said = joined(await textFor(request)).split(/, (?!posto|\d+ euro)/u);
+          const forms = said.map((phrase) => phrase.replaceAll(/\d+/gu, "0"));
+          expect(forms.length - new Set(forms).size, said.join()).toBeLessThan(2);
+        }
+  });
+
+  it("goes on using the letters that hardly any word has", async () => {
+    const real = courseFor(await loadCourse("it"), layout);
+    let text = "";
+    for (const unit of real.units.slice(24, 40))
+      for (const stop of unit.stops.filter(({ kind }) => kind === "review"))
+        text += joined(await textFor({ ...ask(unit, stop), course: real }));
+    for (const letter of "jkwxy") expect(text.split(letter).length, letter).toBeGreaterThan(3);
+  });
+
+  it("has words of other lengths in the beats of units that follow one another", async () => {
+    const real = courseFor(await loadCourse("it"), layout);
+    const lengths = new Set<number>();
+    for (const id of ["it.ei", "it.qp", "it.top-hands"]) {
+      const unit = unitIn(real, id);
+      const text = joined(await textFor({ ...ask(unit, stopOf(unit, "beat")), course: real }));
+      lengths.add(text.split(" ")[0]?.length ?? 0);
+    }
+    expect(lengths.size).toBeGreaterThan(1);
+    const long = unitIn(real, "it.longer");
+    const words = new Set([...(await loadCommon("it")), ...(await loadRare("it"))]);
+    const text = joined(await textFor({ ...ask(long, stopOf(long, "beat")), course: real }));
+    for (const word of text.split(" ")) expect(words).toContain(word);
   });
 
   it("gives the signs of a language and its first pieces other snippets", async () => {
@@ -1003,6 +1154,16 @@ describe("lines", () => {
         expect(line).not.toMatch(/^- (?!No|Hai|Allora)/u);
         expect(line).not.toMatch(/[.?] -$/u);
       }
+  });
+
+  it("keep a sign with its number when a comma follows", () => {
+    const text = "18 messaggi non letti, il pranzo fisso a 20 €, 15% di cacao, 12 tazze";
+    for (const line of wrapped(text)) expect(line).not.toMatch(/^€/u);
+  });
+
+  it("end with the last sentence, not with one word that fills what is left", () => {
+    const sentences = ["il ladro ha perso le pile proprio qui", "ho perso la gara di riposo"];
+    expect(compose([...sentences, "lupo"].values(), 70)).toEqual(sentences);
   });
 });
 

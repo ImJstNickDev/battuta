@@ -74,6 +74,12 @@ const linesIn = (name: string): Promise<readonly string[]> =>
 /** Real words for the first units, when few letters are known. The most frequent first. */
 export const loadEarly = (language: string) => linesIn(`languages/${language}/early`);
 
+/** Short words that can stand before a full stop, or be all that somebody says: `ciao`, `domani`. */
+export const loadAlone = (language: string) => linesIn(`languages/${language}/alone`);
+
+/** People and places that everybody knows, the best known first. */
+export const loadNames = (language: string) => linesIn(`languages/${language}/names`);
+
 /** The thousand most frequent words, the most frequent first. */
 export const loadCommon = (language: string) => linesIn(`languages/${language}/words`);
 

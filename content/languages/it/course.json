@@ -291,9 +291,8 @@
             ["echo", 1],
             ["words", 2],
             ["beat", 2],
-            ["combos", 2],
             ["review", 2],
-            ["rain", 2],
+            ["rain", 1],
             ["challenge", 2]
           ]
         },
@@ -333,10 +332,8 @@
             ["combos", 2],
             ["beat", 2],
             ["words", 2],
-            ["combos", 2],
-            ["echo", 2],
+            ["echo", 1],
             ["review", 2],
-            ["words", 2],
             ["rain", 1],
             ["challenge", 2]
           ]
@@ -357,13 +354,11 @@
           "drill": ["fj", "dk", "sl", "aò", "djfk", "skdl", "alsk"],
           "stops": [
             ["combos", 2],
-            ["rain", 2],
+            ["rain", 1],
             ["words", 2],
-            ["combos", 2],
             ["beat", 2],
-            ["words", 2],
+            ["combos", 2],
             ["review", 2],
-            ["echo", 1],
             ["challenge", 2]
           ]
         },
@@ -458,7 +453,8 @@
               "it": "Riga sopra, una metà alla volta"
             }
           },
-          "drill": ["qwer", "uiop", "rewq", "poiu"]
+          "drill": ["er", "re", "tr", "te", "et", "io", "po", "pi", "ui", "oi"],
+          "source": "words:one-hand"
         },
         {
           "id": "it.up-down",
@@ -471,7 +467,7 @@
             "en": "The same finger changes row.",
             "it": "Lo stesso dito cambia riga."
           },
-          "drill": ["fr", "ju", "de", "ki", "sw", "lo", "aq", "òp"],
+          "drill": ["fr", "gr", "de", "ed", "lo", "ol", "ju", "ki"],
           "recipe": "drill-rain"
         },
         {
@@ -539,7 +535,8 @@
             "en": "X and the full stop",
             "it": "X e il punto"
           },
-          "keys": ["x", "."]
+          "keys": ["x", "."],
+          "recipe": "keys-sentences"
         },
         {
           "id": "it.z",
@@ -578,7 +575,8 @@
               "it": "Riga sotto, una metà alla volta"
             }
           },
-          "drill": ["zxcv", "nm,.", "vcxz", ".,mn"]
+          "drill": ["ce", "ve", "be", "ec", "ev", "no", "on", "mi", "im", "mo"],
+          "source": "words:one-hand"
         },
         {
           "id": "it.down-up",
@@ -587,7 +585,7 @@
             "en": "Down and up",
             "it": "Giù e su"
           },
-          "drill": ["fv", "jm", "dc", "k,", "sx", "l.", "az", "ò-"],
+          "drill": ["ca", "sc", "va", "av", "za", "gn", "nd", "lm"],
           "recipe": "drill-rain"
         },
         {

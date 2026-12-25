@@ -12,7 +12,7 @@ async function openAs(page: Page, who: string): Promise<void> {
   await expect(header(page).getByText("Marta")).toBeVisible();
 }
 
-/** Opens a stop, or the challenge of the unit after doing the stops before it. */
+/** Opens a stop, or the next challenge that teaches new keys after doing the stops before it. */
 async function open(page: Page, chosen = ""): Promise<void> {
   await page.evaluate(async (wanted) => {
     // Addresses of the page, not files of the tests.
@@ -29,7 +29,7 @@ async function open(page: Page, chosen = ""): Promise<void> {
     if (wanted) return go(`/type/${wanted}`);
     for (;;) {
       const { place, stop } = app.path.stopsOf(app.path.unit)[app.path.at];
-      if (stop.kind === "challenge") return go(`/type/${place}`);
+      if (stop.kind === "challenge" && app.path.unit.keys.length > 0) return go(`/type/${place}`);
       const { text } = await exerciseAt(place);
       const letters: string[] = Array.from(text.lines.join(text.glue));
       const strokes = letters.map((key, index) => ({ key, at: index * 300, hold: 80 }));

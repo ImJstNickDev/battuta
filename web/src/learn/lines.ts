@@ -9,8 +9,8 @@ export const LONGEST_TEXT = 1200;
 /** Worse than anything that a line of the right length can cost. */
 const OUTSIDE = 1000;
 
-/** A sign that stands alone between two words: `-`, `€`, `+`. */
-const SIGN = /^[^\p{L}\p{N}\s]$/u;
+/** A sign that stands alone between two words, with its comma or without: `-`, `€,`, `+`. */
+const SIGN = /^[^\p{L}\p{N}\s],?$/u;
 
 /**
  * Breaks one paragraph as a book does: full lines, rather after a comma than before it, and a last
@@ -150,12 +150,16 @@ export function compose(
       skipped++;
       continue;
     }
+    // No sentence fits any more: better a little less than one word that belongs to none of them.
+    if (!item.includes(" ") && chosen.at(-1)?.includes(" ") && size >= least * 0.92) {
+      const lines = linesOf(closed(chosen));
+      if (lines) return lines;
+    }
     skipped = 0;
     chosen.push(item);
     size += item.length + 1;
     if (size < least) continue;
-    // Phrases are kept apart by commas, and the last one has nothing after it.
-    const lines = linesOf([...chosen.slice(0, -1), item.replace(/,$/u, "")]);
+    const lines = linesOf(closed(chosen));
     if (lines) return lines;
     if (broken++ > 40) return undefined;
     // The lines do not come out with this item: another one takes its place, or comes after it.
@@ -165,6 +169,12 @@ export function compose(
   }
   return undefined;
 }
+
+/** Phrases are kept apart by commas, and the last one has nothing after it. */
+const closed = (items: readonly Item[]): Item[] => [
+  ...items.slice(0, -1),
+  ...items.slice(-1).map((item) => item.replace(/,$/u, "")),
+];
 
 export function linesOf(items: readonly Item[]): string[] | undefined {
   const words: string[] = [];
