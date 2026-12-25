@@ -156,7 +156,7 @@
 {#if key}
   {@const { known, name } = key}
   {@const since = sinceOf(key)}
-  <section aria-live="polite">
+  <section aria-live="polite" aria-atomic="true">
     <h2>{name || m.hands_space()}</h2>
     {#if !known}
       <p>{since ? m.me_key_since(dayAfter(since)) : m.me_key_none()}</p>

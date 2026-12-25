@@ -32,11 +32,11 @@
 </script>
 
 <!-- A link to give to somebody. -->
-<p class="share">
+<div class="share">
   {#if !bare || asked}<span class="address" bind:this={words}>{link}</span>{/if}
   <TextButton label={copied ? m.rivals_copied() : m.rivals_copy()} onpress={copy} />
-  <span class="unseen" role="status">{copied ? m.rivals_copied() : ""}</span>
-</p>
+  <div class="unseen" aria-live="polite" aria-atomic="true">{copied ? m.rivals_copied() : ""}</div>
+</div>
 
 <style>
   .share {

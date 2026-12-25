@@ -12,6 +12,7 @@
   import { door } from "./enter.svelte";
   import Part from "./Part.svelte";
   import Passkeys from "./Passkeys.svelte";
+  import Trouble from "./Trouble.svelte";
   import YourName from "./YourName.svelte";
   import YourPassword from "./YourPassword.svelte";
 
@@ -71,7 +72,7 @@
           {#if me.role !== "user"}<TextButton href="/admin" label={m.admin_name()} />{/if}
           <TextButton label={m.account_out()} onpress={() => void out()} />
         </div>
-        <p role="alert">{leaving.said}</p>
+        <Trouble attempt={leaving} />
       </section>
       {@render children()}
     </div>

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, lookTest as test, textOf, title } from "./app.ts";
+import { expect, lookTest as test, news, textOf, title } from "./app.ts";
 
 // Whoever hates waiting: what comes next is here before they ask, and a wait says that it is one.
 
@@ -12,7 +12,7 @@ async function hold(page: Page, part: RegExp) {
   });
   return held;
 }
-const moment = (page: Page) => page.getByRole("status").filter({ hasText: "One moment" });
+const moment = (page: Page) => news(page).filter({ hasText: "One moment" });
 
 const field = (page: Page) => page.getByLabel(/^Type the (text here|falling words)$/);
 

@@ -128,20 +128,15 @@
       bind:value={hour}
       onchoose={choose}
     />
-    <p role="status">{failed || coming}</p>
+    <div aria-live="polite" aria-atomic="true">{failed || coming}</div>
   </div>
 {:else}
   <Part title={m.reminder_name()} {help} />
 {/if}
 
 <style>
-  [role="status"] {
+  [aria-live] {
     max-width: 46rem;
     margin-top: 1rem;
-  }
-
-  /* It is there before it says something, or nobody would hear it. */
-  [role="status"]:empty {
-    position: absolute;
   }
 </style>

@@ -456,8 +456,8 @@
     <p class="strong" class:off={!stay.leaving}>{leaving}</p>
     <p class="strong" class:off={!stay.caps || stay.leaving}>{m.lesson_caps()}</p>
   </div>
-  <p class="unseen" role="status">{spoken}</p>
-  <p class="unseen" aria-live="assertive">{waited && wait <= 0 ? m.lesson_go() : ""}</p>
+  <div class="unseen" aria-live="polite" aria-atomic="true">{spoken}</div>
+  <div class="unseen" aria-live="assertive" aria-atomic="true">{waited && wait <= 0 ? m.lesson_go() : ""}</div>
   {#if helped}
     <!-- Both are always there: a key must not draw a whole keyboard. -->
     <div class="guide">

@@ -140,7 +140,7 @@
   {/if}
   {#if !me}
     <p>{m.rivals_guest()} <TextButton label={m.rivals_guest_login()} href="/login" /></p>
-  {:else if room.problem}<p role="alert">{room.problem}</p>{/if}
+  {:else}<div aria-live="assertive" aria-atomic="true">{room.problem}</div>{/if}
 {/snippet}
 
 <Page ground="pink" here="rivals" {title} name={m.rivals_name()} {told} over>

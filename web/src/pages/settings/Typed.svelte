@@ -106,7 +106,7 @@
     value={settings.language}
     onchoose={keep("language")}
   />
-  <p class="place" aria-live="polite">{here}</p>
+  <div class="place" aria-live="polite" aria-atomic="true">{here}</div>
 </div>
 <div class="with">
   <div class="stack">
@@ -125,7 +125,7 @@
     <Choice label={m.settings_digits()} options={DIGITS} value={settings.digits} onchoose={keep("digits")} />
   </div>
   <div class="drawn">
-    <p class="told" role="status">{told}</p>
+    <div class="told" aria-live="polite" aria-atomic="true">{told}</div>
     {#if layout}
       <Board {layout} {struck} asked={pressed && ASKED[pressed.length]} digits={settings.digits} />
     {/if}
@@ -169,11 +169,6 @@
   .drawn {
     display: grid;
     gap: 1.25rem;
-  }
-
-  /* It is there before it says something, or nobody would hear it. */
-  .told:empty {
-    position: absolute;
   }
 
   /* The drawing is what is worth looking at. */

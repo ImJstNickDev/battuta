@@ -80,13 +80,13 @@
         >
       {/each}
     </div>
-    <p aria-live="polite">
+    <div aria-live="polite" aria-atomic="true">
       {#if shown.pace > 0}{m.me_finger_pace({ count: shown.pace, pace: count(shown.pace) })}.{/if}
       {m.me_seen({ count: shown.strikes, times: count(shown.strikes) })}
       {#if shown.slips !== undefined}
         {m.me_key_slips({ count: Math.round((100 * shown.slips) / shown.strikes) })}
       {/if}
-    </p>
+    </div>
     <div class="hands"><Hands {layout} {known} wanted={shown.letter} /></div>
   {:else}
     <p>{m.me_finger_none()}</p>

@@ -78,7 +78,7 @@
     text-wrap: balance;
   }
 
-  .told > :global(p) {
+  .told > :global(:is(p, [aria-live])) {
     max-width: max(46rem, calc(780 * var(--d)));
     margin-top: calc(10 * var(--d));
     font-size: max(1.125rem, calc(23 * var(--d)));
@@ -108,7 +108,7 @@
   }
 
   /* Shorter lines, all of the same length, stay further from the drawing. */
-  .over .told > :global(p) {
+  .over .told > :global(:is(p, [aria-live])) {
     max-width: max(34rem, calc(700 * var(--d)));
     text-wrap: balance;
   }

@@ -9,7 +9,7 @@ Everything planned for version 1.0 is built. [PRODUCT.md](../PRODUCT.md) says wh
 ## What we do not know yet
 
 - **How people learn with it.** The [numbers about the course](research/course.md) come from made-up people. How long a stop lasts, how many reviews it asks for and which thresholds are right, in `shared/params.json`, wait for real exercises.
-- **How it works for somebody who uses a screen reader every day.** [What was checked](accessibility.md) comes from the browser. Nobody has tried it yet.
+- **How it works for somebody who uses a screen reader every day.** [What was checked](accessibility.md) comes from the browser and from a program that used Orca. No person has tried it yet.
 
 ## Not in 1.0
 

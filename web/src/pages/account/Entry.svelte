@@ -87,11 +87,9 @@
       />
     {/if}
   </div>
+  <div class="unseen" id="{id}-error" aria-live="assertive" aria-atomic="true">{error}</div>
   {#if error}
-    <p class="error">
-      <span class="unseen" id="{id}-error" role="alert">{error}</span>
-      <span aria-hidden="true"><Upright text={shown} /></span>
-    </p>
+    <p class="error" aria-hidden="true"><Upright text={shown} /></p>
   {:else if shortest}
     <p id="{id}-count">
       <Upright

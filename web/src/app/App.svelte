@@ -199,7 +199,7 @@
 {/snippet}
 
 <!-- Always there, whatever the page: who listens hears only what changes in a place that stays. -->
-<p class="unseen" role="status">{isComing() ? m.app_wait() : theNews()}</p>
+<div class="unseen" aria-live="polite" aria-atomic="true">{isComing() ? m.app_wait() : theNews()}</div>
 
 {#if !shown}
   <Wait />

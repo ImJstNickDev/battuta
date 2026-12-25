@@ -62,7 +62,7 @@
   {reading}
   onagain={read}
 >
-  {#if saving.wrong}<Wrong afloat text={saving.wrong} />{/if}
+  <Wrong afloat text={saving.wrong} />
   {#if platform}
     <Toggle
       label={m.admin_guests()}
@@ -101,7 +101,7 @@
       {#if contact.trim() !== platform.contact}
         <SpaceBar submit alone label={m.admin_contact_save()} busy={saving.busy} />
       {/if}
-      <p role="status">{saved && contact.trim() === platform.contact ? m.admin_contact_saved() : ""}</p>
+      <div aria-live="polite" aria-atomic="true">{saved && contact.trim() === platform.contact ? m.admin_contact_saved() : ""}</div>
     </form>
   {/if}
   <p>{m.admin_address({ address: location.origin })}</p>

@@ -81,8 +81,8 @@
     </Part>
   {/each}
   </div>
-  {#if reading.wrong}<Wrong text={reading.wrong} onagain={read} />
-  {:else if rows.length > 0 && !over}
+  <Wrong text={reading.wrong} onagain={read} />
+  {#if !reading.wrong && rows.length > 0 && !over}
     <p><TextButton label={m.admin_log_more()} disabled={reading.busy} onpress={goOn} /></p>
   {/if}
 </Frame>

@@ -174,15 +174,15 @@
   </div>
 
   <div class="said">
-    <p role="status">
+    <div aria-live="polite" aria-atomic="true">
       {#if lines.length > 0 && kind === HIDDEN && !search && found.length === 0}
         {m.admin_sentences_none_hidden()}
       {:else if search || kind !== ALL}
         {m.admin_sentences_found({ count: found.length, sentences: inFigures(found.length) })}
       {/if}
-    </p>
-    <p class="unseen" role="status">{told}</p>
-    {#if hiding.wrong}<Wrong afloat text={hiding.wrong} />{/if}
+    </div>
+    <div class="unseen" aria-live="polite" aria-atomic="true">{told}</div>
+    <Wrong afloat text={hiding.wrong} />
   </div>
 
   <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -244,7 +244,7 @@
     gap: 1.5rem;
   }
 
-  .said p:first-child {
+  .said [aria-live]:first-child {
     font-size: 1.5rem;
   }
 

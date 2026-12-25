@@ -85,12 +85,12 @@
     <div class="go">
       <SpaceBar alone submit label={m.rivals_send_go()} {busy} />
       <TextButton label={m.rivals_send_link()} onpress={() => void send(null)} disabled={busy} />
-      <p role="status">
+      <div aria-live="polite" aria-atomic="true">
         {#if sent}{sent.to ? m.rivals_sent({ name: sent.to.name }) : m.rivals_sent_link()}{/if}
-      </p>
+      </div>
     </div>
     {#if sent && !sent.to}<Share path="/duel/{sent.code}" />{/if}
-    {#if failed}<p role="alert">{failed}</p>{/if}
+    <div aria-live="assertive" aria-atomic="true">{failed}</div>
   </form>
 </div>
 
@@ -113,7 +113,7 @@
     margin: 1rem 0;
   }
 
-  [role] {
+  [aria-live] {
     font-weight: 700;
   }
 </style>

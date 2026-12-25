@@ -81,8 +81,8 @@
         busy={making.busy}
         onpress={make}
       />
-      <p role="status">{made ? m.admin_backup_made() : ""}</p>
-      {#if making.wrong}<Wrong text={making.wrong} />{/if}
+      <div aria-live="polite" aria-atomic="true">{made ? m.admin_backup_made() : ""}</div>
+      <Wrong text={making.wrong} />
     </div>
     {#if last}
       <Part
@@ -111,11 +111,6 @@
   .make {
     display: grid;
     gap: 1rem;
-  }
-
-  /* It is there before it says something, or nobody would hear it. */
-  .make p:empty {
-    position: absolute;
   }
 
   .name {

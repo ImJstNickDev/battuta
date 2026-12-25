@@ -106,7 +106,7 @@
       />
     {/if}
   </div>
-  {#if wrong}<p class="error" id="{id}-error" role="alert">{wrong}</p>{/if}
+  <div class="error" id="{id}-error" aria-live="assertive" aria-atomic="true">{wrong}</div>
   {#if help}<p id="{id}-help">{help}</p>{/if}
 </div>
 

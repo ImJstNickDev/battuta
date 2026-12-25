@@ -24,7 +24,7 @@
 <div class="command">
   <code bind:this={words}>{text}</code>
   <TextButton label={copied ? m.account_copied() : m.account_copy()} about={text} onpress={copy} />
-  <span class="unseen" role="status">{copied ? m.account_copied() : ""}</span>
+  <div class="unseen" aria-live="polite" aria-atomic="true">{copied ? m.account_copied() : ""}</div>
 </div>
 
 <style>

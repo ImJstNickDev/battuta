@@ -127,11 +127,11 @@
           <Choice label={m.admin_people_which()} options={WHICH} bind:value={which} />
         </div>
       {/if}
-      <p class="unseen" role="status">
+      <div class="unseen" aria-live="polite" aria-atomic="true">
         {#if search || which !== "all"}
           {m.admin_people_found({ count: shown.length, people: inFigures(shown.length) })}
         {/if}
-      </p>
+      </div>
       <Rows
         label={m.admin_part_people()}
         items={shown}

@@ -268,7 +268,7 @@ test.describe("leaving", () => {
 
 test("who listens hears the letter and the way to it, in the pauses only", async ({ page }) => {
   await open(page, { lines: "fjf jfj", layout: "it-windows" });
-  const status = page.getByRole("main").getByRole("status");
+  const status = page.locator("main > [aria-live=polite]");
   await expect(status).toHaveText("f j f, j f j. f: left index finger, home row.");
   await status.evaluate((element) => {
     const said: (string | null)[] = [];

@@ -35,7 +35,7 @@
 <fieldset aria-describedby="{id}-help">
   <legend>{m.hands_fingers()}</legend>
   <p id="{id}-help">{m.hands_fingers_help()}</p>
-  <div style:aspect-ratio="{WIDTH} / {HEIGHT}">
+  <div class="hands" style:aspect-ratio="{WIDTH} / {HEIGHT}">
     {#each FINGERS as finger (finger)}
       {@const [x, y] = tipAtHome(finger)}
       <input
@@ -61,9 +61,9 @@
     </svg>
   </div>
   <!-- One hand cannot hold Shift and reach every key. -->
-  <p class="shift" role="status">
+  <div class="shift" aria-live="polite" aria-atomic="true">
     {#if alone}{m.hands_fingers_sticky({ system: systemOf() })}{/if}
-  </p>
+  </div>
 </fieldset>
 
 <style>
@@ -82,7 +82,7 @@
     line-height: 1.2;
   }
 
-  div {
+  .hands {
     position: relative;
     max-width: 38rem;
     margin-top: 1.25rem;
@@ -116,10 +116,6 @@
   .shift {
     max-width: 32rem;
     margin-top: 1rem;
-  }
-
-  .shift:empty {
-    margin: 0;
   }
 
   svg {

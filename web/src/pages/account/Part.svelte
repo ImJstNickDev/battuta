@@ -38,11 +38,6 @@
     margin-top: 0.75rem;
   }
 
-  /* Nothing has happened yet: it takes no room, and neither do the gaps around it. */
-  .answer :global(:is([role="status"], [role="alert"]):empty) {
-    position: absolute;
-  }
-
   .answer :global(form) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

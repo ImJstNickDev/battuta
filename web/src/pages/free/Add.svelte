@@ -95,7 +95,7 @@
       />
       <span><Upright text={busy ? m.free_file_busy() : m.free_file()} /></span>
     </label>
-    <p id="file-trouble" role="alert">{fileTrouble ? TROUBLES[fileTrouble]() : ""}</p>
+    <div id="file-trouble" aria-live="assertive" aria-atomic="true">{fileTrouble ? TROUBLES[fileTrouble]() : ""}</div>
   </div>
   <form onsubmit={paste}>
     <Field label={m.free_paste()} lines={6} bind:value={text} error={trouble && TROUBLES[trouble]()} />
@@ -216,7 +216,7 @@
     cursor: inherit;
   }
 
-  [role="alert"] {
+  [aria-live] {
     flex: 1 1 18rem;
     max-width: 38rem;
     font-weight: 700;

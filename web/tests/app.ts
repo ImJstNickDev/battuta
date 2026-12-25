@@ -35,6 +35,11 @@ export const lookAround = (where: Page | BrowserContext) =>
 export const title = (page: Page) => page.getByRole("heading", { level: 1 });
 export const field = (page: Page) => page.getByLabel("Type the text here");
 
+/** What a screen reader is given to say when it can, and what it must say at once. */
+export const news = (page: Page) => page.locator('[aria-live="polite"]').filter({ hasText: /\S/u });
+export const trouble = (page: Page) =>
+  page.locator('[aria-live="assertive"]').filter({ hasText: /\S/u });
+
 /** What there is to type, as soon as somebody can. */
 export async function textOf(page: Page): Promise<string> {
   await expect(page.getByLabel(/^(?:Type the text here|Scrivi qui il testo)$/u)).toBeFocused();

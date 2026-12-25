@@ -193,8 +193,8 @@
 {#snippet lanesAbove()}
   <div class="above">
     {@render track()}
-    <p role="status">{live?.refused === "gone" ? m.rivals_race_closed() : live?.lost ? m.rivals_race_lost() : ""}</p>
-    <p class="unseen" aria-live="polite">{spoken}</p>
+    <div aria-live="polite" aria-atomic="true">{live?.refused === "gone" ? m.rivals_race_closed() : live?.lost ? m.rivals_race_lost() : ""}</div>
+    <div class="unseen" aria-live="polite" aria-atomic="true">{spoken}</div>
   </div>
 {/snippet}
 
@@ -226,10 +226,10 @@
       <main>
         <div class="told">
           <h1>{m.rivals_room_count({ count: runners.length })}</h1>
-          <p role="status">
+          <div aria-live="polite" aria-atomic="true">
             {#if runners.length === 1}{m.rivals_room_alone_more()}
             {:else}{m.rivals_room_more({ free: MOST - runners.length })}{/if}
-          </p>
+          </div>
           <Spoken language={race.language} />
           {#if !keyboard.here}<p>{m.path_touch()}</p>{/if}
         </div>
@@ -278,11 +278,11 @@
       name={m.rivals_race()}
       lead={!mine ? m.rivals_race_late_more() : now === "arrived" ? lead : m.path_touch()}
     >
-      <p role="status">
+      <div aria-live="polite" aria-atomic="true">
         {#if live?.lost && !mine?.place && now === "arrived"}{m.rivals_race_kept()}
         {:else if still > 0}{m.rivals_race_still({ count: still })}
         {:else if behind.length > 0}{m.rivals_race_held()}{/if}
-      </p>
+      </div>
       {@render track("large")}
     </Page>
   {:else}
@@ -310,7 +310,7 @@
     text-wrap: balance;
   }
 
-  .told p {
+  .told :is(p, [aria-live]) {
     margin-top: calc(10 * var(--d));
     font-size: max(1.125rem, calc(23 * var(--d)));
   }
@@ -352,15 +352,16 @@
     padding-bottom: 2rem;
   }
 
-  .above p:first-of-type {
+  .above [aria-live]:not(.unseen) {
     /* It comes while somebody types, and no letter may move. */
+    position: static;
     height: 1.75rem;
     line-height: 1.75rem;
     text-align: right;
   }
 
   @media (max-width: 860px) {
-    .above p:first-of-type {
+    .above [aria-live]:not(.unseen) {
       height: 3rem;
       line-height: 1.5rem;
       text-align: left;

@@ -49,19 +49,14 @@
 {/snippet}
 
 {#snippet told()}
-  <p class="note" role="status">{note}</p>
+  <div class="note" aria-live="polite" aria-atomic="true">{note}</div>
   <!-- The same page asks the next thing, and the title has the focus already. -->
-  <p class="unseen" aria-live="polite">{title === first ? "" : title}</p>
+  <div class="unseen" aria-live="polite" aria-atomic="true">{title === first ? "" : title}</div>
   {@render more?.()}
 {/snippet}
 
 <style>
   .note {
     font-weight: 700;
-  }
-
-  /* It is there before it says something, or nobody would hear it. */
-  .note:empty {
-    position: absolute;
   }
 </style>

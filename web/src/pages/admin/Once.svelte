@@ -40,7 +40,7 @@
   <!-- In short pieces that stand up, so that a long one follows the slope from line to line. -->
   <p class="link" bind:this={words}>{#each url.match(/.{1,4}/gu) as piece, index (index)}<span>{piece}</span>{/each}</p>
   <SpaceBar alone label={copied ? m.admin_link_copy_again() : m.admin_link_copy()} onpress={copy} />
-  <p class="told" role="status">{told}</p>
+  <div class="told" aria-live="polite" aria-atomic="true">{told}</div>
   <p><TextButton label={back} onpress={onback} /></p>
 </div>
 
@@ -72,6 +72,7 @@
   }
 
   .told {
+    position: static;
     min-height: 1.35em;
     font-weight: 700;
   }

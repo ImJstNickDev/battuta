@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, LOOK, says, test, textOf, title } from "./app.ts";
+import { expect, LOOK, news, says, test, textOf, title } from "./app.ts";
 import { ItalianKeyboard, sayNoKeyboard } from "./italian-keyboard.ts";
 
 /** A guest who opens the app for the first time. */
@@ -120,7 +120,7 @@ test("corrects a keyboard that is not the one of the computer", async ({ page, b
   await expect(title(page)).toHaveText("Press the key to the right of the L");
   // Another key does not count, and the page says so.
   await page.keyboard.press("k");
-  await expect(page.getByRole("status").filter({ hasText: "You pressed K" })).toBeVisible();
+  await expect(news(page).filter({ hasText: "You pressed K" })).toBeVisible();
   await sayKeyboard(page);
   await page.getByRole("button", { name: "No, they say something else" }).click();
   await expect(title(page)).toHaveText("Your computer is set to another keyboard");
@@ -214,7 +214,7 @@ test("whoever has one hand sees that hand type, and both when they change their 
     const text = await textOf(page);
     await page.keyboard.type(text.slice(0, text.indexOf("fj") + 1));
   };
-  const next = (words: RegExp) => page.getByRole("status").filter({ hasText: words });
+  const next = (words: RegExp) => news(page).filter({ hasText: words });
   await typeToJ();
   await expect(next(/j: right little finger/u)).toBeAttached();
   await expect(page.locator('.hand.in [data-off="!9"].in')).toBeAttached();

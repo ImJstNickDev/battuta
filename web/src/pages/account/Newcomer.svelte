@@ -249,9 +249,8 @@
             />
           </p>
         {/each}
-        {#if error}
-          <p class="error"><span class="unseen" role="alert">{error}</span><span aria-hidden="true"><Upright text={shown} /></span></p>
-        {/if}
+        <div class="unseen" aria-live="assertive" aria-atomic="true">{error}</div>
+        {#if error}<p class="error" aria-hidden="true"><Upright text={shown} /></p>{/if}
       </div>
     {/if}
   </Climb>

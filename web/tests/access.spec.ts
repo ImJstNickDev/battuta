@@ -3,7 +3,7 @@ import { expect, field, lookTest as test, title } from "./app.ts";
 
 // People who do not see the screen, or not well, or have no mouse.
 /** What a screen reader is given to say. */
-const said = (page: Page) => page.locator("main > [role=status]");
+const said = (page: Page) => page.locator("main > [aria-live=polite]");
 
 /** Presses Tab until the focus is on it, as whoever listens for its name. */
 async function tabTo(page: Page, name: RegExp): Promise<void> {

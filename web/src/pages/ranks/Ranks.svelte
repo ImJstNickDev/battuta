@@ -97,11 +97,11 @@
   {...!guest && { lead: season }}
 >
   {#snippet told()}
-    <p class="judged" role="status">{tests.waiting
+    <div class="judged" aria-live="polite" aria-atomic="true">{tests.waiting
         ? m.ranks_waiting({ time: hourOf(tests.waiting.until) })
         : typeof tests.judged?.judgement === "string"
           ? m.ranks_lost({ reason: tests.judged.judgement })
-          : ""}</p>
+          : ""}</div>
     {#if guest}<p><TextButton label={m.ranks_login()} href="/login" /></p>
     {:else if pair}<p>{pair} <TextButton label={m.ranks_change()} href="/settings" /></p>{/if}
     {#if !guest && app.exams.length === 0 && app.path?.unit.kind === "keys" && !app.path.finished}<p>{m.ranks_alphabet()}</p>{/if}
@@ -127,7 +127,7 @@
 <style>
   /* The highest jumps begin where the title ends. */
   @media (min-width: 641px) {
-    .ranks :global(.told > p) {
+    .ranks :global(.told > :is(p, [aria-live])) {
       max-width: 48vw;
     }
   }
@@ -136,11 +136,6 @@
     .ranks :global(.told) {
       margin-bottom: 1.5rem;
     }
-  }
-
-  /* It is there before it says something, or nobody would hear it. */
-  .judged:empty {
-    position: absolute;
   }
 
   .past {

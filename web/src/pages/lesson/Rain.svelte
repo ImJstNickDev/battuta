@@ -333,7 +333,7 @@
     onfocus={stay.onfocus}
     {@attach start}
   ></textarea>
-  <p class="unseen" role="status">{spoken}</p>
+  <div class="unseen" aria-live="polite" aria-atomic="true">{spoken}</div>
   <Lost shown={stay.lost} />
 </main>
 

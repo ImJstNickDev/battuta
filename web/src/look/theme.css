@@ -44,7 +44,7 @@
   letter-spacing: -0.03em;
 }
 
-.battuta p {
+.battuta :is(p, [aria-live]) {
   text-wrap: pretty;
 }
 

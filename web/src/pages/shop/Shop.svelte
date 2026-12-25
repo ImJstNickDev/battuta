@@ -298,7 +298,7 @@
     </Stand>
   {/key}
 </Page>
-<div class="unseen" role="status">
+<div class="unseen" aria-live="polite" aria-atomic="true">
   {#if turn > 0}{#each facts as fact, index (index)}<p>{fact}</p>{/each}{/if}
 </div>
 

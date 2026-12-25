@@ -8,6 +8,7 @@
   import { app } from "../../state/app.svelte";
   import { Attempt } from "./attempt.svelte";
   import { isName } from "./rules";
+  import Trouble from "./Trouble.svelte";
 
   interface Props {
     name: string;
@@ -82,12 +83,12 @@
         error={about === "password" ? attempt.said : undefined}
         bind:value={password}
       />
-      {#if !about && attempt.code}<p role="alert">{attempt.shown}</p>{/if}
+      <Trouble attempt={about ? undefined : attempt} />
       <SpaceBar submit alone label={m.account_yours_go()} busy={attempt.held} />
       <TextButton label={m.app_leave()} onpress={() => void turn(false)} />
     </form>
   {:else}
     <TextButton label={m.account_you_rename()} onpress={() => void turn(true)} />
   {/if}
-  <p role="status">{done ? m.account_you_renamed({ name }) : ""}</p>
+  <div aria-live="polite" aria-atomic="true">{done ? m.account_you_renamed({ name }) : ""}</div>
 </div>

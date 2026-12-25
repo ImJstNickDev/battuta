@@ -61,7 +61,7 @@
         yes={m.settings_keys_erase()}
         onyes={() => erase("keys")}
       />
-      <p role="status">{done === "keys" ? m.settings_keys_done() : ""}</p>
+      <div aria-live="polite" aria-atomic="true">{done === "keys" ? m.settings_keys_done() : ""}</div>
     </Part>
     <Part title={m.settings_all()}>
       <Ask
@@ -71,7 +71,7 @@
         yes={m.settings_all_erase()}
         onyes={() => erase("everything")}
       />
-      <p role="status">{done === "everything" ? m.settings_all_done() : ""}</p>
+      <div aria-live="polite" aria-atomic="true">{done === "everything" ? m.settings_all_done() : ""}</div>
     </Part>
   </div>
 </div>

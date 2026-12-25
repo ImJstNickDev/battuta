@@ -18,6 +18,7 @@
   import { daysAgo } from "./days";
   import Part from "./Part.svelte";
   import { create, hasPasskeys } from "./passkeys";
+  import Trouble from "./Trouble.svelte";
 
   const { name }: { name: string } = $props();
 
@@ -97,7 +98,7 @@
         />
       {/snippet}
     </Rows>
-    <p role="alert">{list.shown || removing.shown}</p>
+    <Trouble attempt={list.code ? list : removing} />
     {#if list.code}
       <TextButton label={m.app_retry()} onpress={() => void look()} />
     {:else if open}
@@ -120,13 +121,13 @@
           error={making.code === "wrong_credentials" ? making.said : undefined}
           bind:value={password}
         />
-        {#if making.code && making.code !== "wrong_credentials"}<p role="alert">{making.shown}</p>{/if}
+        <Trouble attempt={making.code === "wrong_credentials" ? undefined : making} />
         <SpaceBar submit alone label={m.account_keys_go()} busy={making.held} />
         <TextButton label={m.app_leave()} onpress={() => void turn(false)} />
       </form>
     {:else if hasPasskeys()}
       <div class="add"><TextButton label={m.account_keys_add()} onpress={() => void turn(true)} /></div>
     {/if}
-    <p role="status">{done ? m.account_keys_done() : ""}</p>
+    <div aria-live="polite" aria-atomic="true">{done ? m.account_keys_done() : ""}</div>
   </Part>
 </div>

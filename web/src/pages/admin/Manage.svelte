@@ -90,14 +90,14 @@
         />
       </p>
     {/if}
-    <div role="status">
+    <div aria-live="polite" aria-atomic="true">
       {#if user.suspended && invite}
         {@const way = invite}
         <p>{m.admin_person_invite()}</p>
         <TextButton label={m.admin_invite_revoke_yes()} onpress={() => void revoke(way)} />
       {/if}
     </div>
-    {#if asking.wrong}<Wrong text={asking.wrong} />{/if}
+    <Wrong text={asking.wrong} />
     <p>
       <TextButton
         label={m.admin_person_reset()}
@@ -125,10 +125,5 @@
     gap: 1rem;
     width: 100%;
     padding: 0.5rem 0 1.5rem;
-  }
-
-  /* Nothing has happened yet: it takes no room, and neither does the gap around it. */
-  [role="status"]:empty {
-    display: none;
   }
 </style>

@@ -43,7 +43,7 @@
   <Page ground="pink" here="rivals" title={m.rivals_race()} lead={m.rivals_race_lead({ most: MOST })}>
     <form {onsubmit} bind:this={form}>
       <SpaceBar alone submit label={code ? m.rivals_race_enter() : m.rivals_race_make()} busy={room.busy} />
-      {#if room.problem}<p role="alert">{room.problem}</p>{/if}
+      <div aria-live="assertive" aria-atomic="true">{room.problem}</div>
       <Field
         label={m.rivals_race_have()}
         help={m.rivals_race_have_help()}
@@ -72,7 +72,7 @@
       align-items: center;
     }
 
-    p {
+    [aria-live] {
       grid-row: 2;
       grid-column: 1 / -1;
     }

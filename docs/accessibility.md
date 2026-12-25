@@ -2,14 +2,15 @@
 
 Battuta aims at WCAG 2.2, level AA. This is what was checked, how, and what is not there.
 
-**Nobody has tried it with a real screen reader yet.** What is below about hearing comes from the accessibility tree of the browser and from what the live regions of a page receive. If you use NVDA, JAWS, VoiceOver, TalkBack or Orca, please tell us what is wrong: that is worth more than this page.
+**Nobody who uses a screen reader every day has tried it yet.** Orca was, by a program that pressed the keys and read what Orca said. If you use Orca, NVDA, JAWS, VoiceOver or TalkBack, please tell us what is wrong: that is worth more than this page.
 
 ## How it was checked
 
 In a browser, on the real pages, in light and dark: the path, a lesson and its end, the games, the shop, ranks, challenges, practice, progress, settings, administration, setup and a live race.
 
 - Only with the keyboard, writing down where the focus goes and whether it can be seen. The main line was also walked in Firefox and WebKit.
-- The names, roles, headings and landmarks of every page, and every sentence said while it is used.
+- With Orca 48, in Firefox and in Chromium: the first visit, a wrong password, the path, a stop and its end. A program typed the whole stop only from what Orca said.
+- The names, roles, headings and landmarks of every page, and every sentence that the page gives to a screen reader while it is used.
 - Contrast on the pixels of the pages: all of them in the plain colors, the largest ones in every set of the shop. In a lesson several layers of text lie over each other and pixels say little: there `colours.test.ts` works it out from the colors.
 - A window of 320 by 256, which is a page enlarged four times. Letters, words and lines spaced as the guidelines ask. Forced colors. Less motion.
 - The path, a lesson, its end and the shop as people see them who do not see red, green or blue, or no color at all.
@@ -21,6 +22,7 @@ In a browser, on the real pages, in light and dark: the path, a lesson and its e
 
 - **Keyboard.** Everything that can be pressed is reached with Tab. Arrows are a shorter way in the shop, never the only one. Space presses the one big button of the page, unless the focus is on something that uses it. In a lesson Tab goes on, as everywhere, and Esc pressed twice leaves.
 - **A lesson, listened to.** When a line begins the whole line is said, then the key to press and its finger. Groups that are not words are spelled. After that something is said only after a pause of half a second: what was pressed by mistake, what goes there. The same mistake twice is said twice, and a word that comes back in the echo is said again. In a race a voice says when to begin.
+- **What went wrong, and what has changed,** is said from a `div` with `aria-live` that is on the page before its words are. Orca in Firefox stays silent for a `role="alert"` that arrives with its text, and for a `role="status"` when something else changes at the same moment.
 - **A new page** puts the focus on its title. At the end of a stop the title carries points, stars and what comes next.
 - **Color** never says anything alone. A mistake has a line under the letter and a sentence, a day has its name and state, a star that is missing says so.
 - **A step taller than the window** shows its top, where its name is, when the keyboard reaches it.
@@ -53,5 +55,6 @@ In a browser, on the real pages, in light and dark: the path, a lesson and its e
 - The sprint, the tests in seconds, the race and the rain have a time that cannot be made longer.
 - While somebody else races, a screen reader says the place at every quarter of the text, not how far the others are.
 - The view of the path as a road has the same words and buttons as the steps, and nothing about the drawing.
-- Some screen readers keep the space bar for themselves while somebody reads a page. The big button is there with its whole name, and Enter presses it: how that feels was not tried.
+- With Orca the space bar presses the big button also while somebody reads the page. Other screen readers may keep that key for themselves: the button is there with its whole name, and Enter presses it. This was not tried.
+- At the end of a stop Orca in Firefox does not always say the title by itself. The focus is on it: the key that reads the current line says it.
 - There is no easy-to-read version.

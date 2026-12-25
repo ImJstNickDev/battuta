@@ -13,10 +13,12 @@
 </script>
 
 <!-- What went wrong, and what to do. It is heard at once. -->
-<p role="alert" class:afloat>
-  <b>{text}</b>
-  {#if onagain}<TextButton label={m.admin_again()} onpress={onagain} />{/if}
-</p>
+<div aria-live="assertive" aria-atomic="true" class:afloat={afloat && text}>
+  {#if text}
+    <b>{text}</b>
+    {#if onagain}<TextButton label={m.admin_again()} onpress={onagain} />{/if}
+  {/if}
+</div>
 
 <style>
   .afloat {

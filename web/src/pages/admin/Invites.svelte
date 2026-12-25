@@ -152,13 +152,13 @@
       <div class="make">
         <SpaceBar submit alone label={m.admin_invite_make()} busy={making.busy} />
         <p>{m.admin_invite_child()}</p>
-        {#if making.wrong}<Wrong text={making.wrong} />{/if}
+        <Wrong text={making.wrong} />
       </div>
     </form>
 
     {#if open}
       <Part title={m.admin_invites_open()}>
-        {#if revoking.wrong}<Wrong afloat text={revoking.wrong} />{/if}
+        <Wrong afloat text={revoking.wrong} />
         <Rows
           label={m.admin_invites_open()}
           items={open}

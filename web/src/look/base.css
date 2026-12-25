@@ -99,3 +99,11 @@ button {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/*
+ * What has to be heard has its place on the page before the words, or no screen reader says them.
+ * Empty, it takes no room, and neither do the gaps around it.
+ */
+:where([aria-live]:empty) {
+  position: absolute;
+}

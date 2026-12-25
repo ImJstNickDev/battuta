@@ -9,6 +9,7 @@
   import { Attempt } from "./attempt.svelte";
   import { daysAgo } from "./days";
   import Part from "./Part.svelte";
+  import Trouble from "./Trouble.svelte";
 
   let rows = $state.raw<readonly SessionRow[]>([]);
   const list = new Attempt();
@@ -69,7 +70,7 @@
       {/if}
     {/snippet}
   </Rows>
-  <p role="alert">{list.shown || closing.shown}</p>
+  <Trouble attempt={list.code ? list : closing} />
   {#if list.code}<TextButton label={m.app_retry()} onpress={() => void look()} />{/if}
   {#if others.length > 1}
     <p class="all" bind:this={line}>

@@ -1,5 +1,5 @@
 import type { Page, WebSocketRoute } from "@playwright/test";
-import { field, textOf, title, written } from "./app.ts";
+import { field, textOf, title, trouble, written } from "./app.ts";
 import { enter, expect, test } from "./installation.ts";
 import { plays } from "./sound.ts";
 
@@ -54,7 +54,7 @@ test("a challenge goes to somebody with a text, and comes back with who was fast
   await byHand(rosa, await textOf(rosa));
   await rosa.getByRole("textbox").fill("nobody here");
   await rosa.keyboard.press("Enter");
-  await expect(rosa.getByRole("alert")).toBeVisible();
+  await expect(trouble(rosa)).toBeVisible();
   await rosa.getByRole("textbox").fill("milo");
   await rosa.keyboard.press("Enter");
   await expect(rosa.getByText("Challenge sent to Milo")).toBeVisible();

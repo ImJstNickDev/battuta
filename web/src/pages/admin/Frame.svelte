@@ -24,6 +24,6 @@
 {#snippet told()}<Parts label={m.admin_name()} parts={PARTS} {part} />{/snippet}
 
 <Page ground="sky" here="admin" {title} name="{PARTS[part].name()}, {m.admin_name()}" {lead} {told}>
-  {#if reading?.wrong}<Wrong text={reading.wrong} {...onagain && { onagain }} />{/if}
+  <Wrong text={reading?.wrong ?? ""} {...onagain && { onagain }} />
   {@render children?.()}
 </Page>

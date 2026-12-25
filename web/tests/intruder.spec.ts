@@ -1,7 +1,7 @@
 /** Somebody who wants more than their own: from another site, with a disguise, after being shut out. */
 import { once } from "node:events";
 import { createServer } from "node:http";
-import { title } from "./app.ts";
+import { title, trouble } from "./app.ts";
 import { enter, expect, PASSWORD, test } from "./installation.ts";
 
 test("another site does nothing in the name of whoever visits it", async ({
@@ -80,7 +80,7 @@ test("nobody joins with a name that looks like another one", async ({ page, inst
     await expect(password).toBeFocused();
     await password.fill(PASSWORD);
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("alert")).toContainText(said);
+    await expect(trouble(page)).toContainText(said);
   }
 });
 

@@ -16,6 +16,7 @@
   import { answerWith, hasPasskeys, offersInside } from "./passkeys";
   import { inShell } from "./rules";
   import { typedBefore } from "./secret";
+  import Trouble from "./Trouble.svelte";
 
   let name = $state(typedBefore().name ?? "");
   let password = $state("");
@@ -138,7 +139,7 @@
       <TextButton label={m.settings_part_data()} href="/settings/data" />
     {/if}
   </div>
-  <p class="error" role="status">{pressed.shown}</p>
+  <Trouble attempt={pressed} />
 {/snippet}
 
 {#if door.waiting}
@@ -188,14 +189,5 @@
     max-width: max(24rem, calc(560 * var(--d)));
     margin-top: calc(10 * var(--d));
     font-size: max(1.125rem, calc(23 * var(--d)));
-  }
-
-  .error {
-    font-weight: 700;
-  }
-
-  /* It is there before it says something, or nobody would hear it. */
-  .error:empty {
-    position: absolute;
   }
 </style>

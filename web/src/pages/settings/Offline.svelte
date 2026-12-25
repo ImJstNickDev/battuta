@@ -75,9 +75,9 @@
       </span>
     </p>
   {/if}
-  <p role="status" class:unseen={!failed}>
+  <div aria-live="polite" aria-atomic="true" class:unseen={!failed}>
     {failed ? m.offline_failed() : asked && whole ? m.offline_arrived() : ""}
-  </p>
+  </div>
 </Part>
 
 <style>

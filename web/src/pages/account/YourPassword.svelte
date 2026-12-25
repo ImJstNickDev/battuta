@@ -11,6 +11,7 @@
   import { door } from "./enter.svelte";
   import Part from "./Part.svelte";
   import { isLong, lengthOf } from "./rules";
+  import Trouble from "./Trouble.svelte";
 
   interface Props {
     name: string;
@@ -117,13 +118,13 @@
               : undefined}
           bind:value={password}
         />
-        {#if !about && attempt.code}<p role="alert">{attempt.shown}</p>{/if}
+        <Trouble attempt={about ? undefined : attempt} />
         <SpaceBar submit alone label={m.account_yours_go()} busy={attempt.held} />
         <TextButton label={m.app_leave()} onpress={() => void turn(false)} />
       </form>
     {:else}
       <TextButton label={m.account_yours_change()} onpress={() => void turn(true)} />
     {/if}
-    <p role="status">{done ? (keys ? m.account_yours_done_keys() : m.account_yours_done()) : ""}</p>
+    <div aria-live="polite" aria-atomic="true">{done ? (keys ? m.account_yours_done_keys() : m.account_yours_done()) : ""}</div>
   </Part>
 </div>
