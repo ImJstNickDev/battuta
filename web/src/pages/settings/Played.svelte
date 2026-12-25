@@ -36,8 +36,10 @@
 
   /** The page about the slow pairs leads here, and the question is far below the others. */
   function asked(question: Element): void {
-    if (location.hash === "#compare")
-      requestAnimationFrame(() => question.scrollIntoView({ block: "center" }));
+    if (location.hash !== "#compare") return;
+    question.querySelector<HTMLElement>(":checked")?.focus({ preventScroll: true });
+    // A new page goes to its top first.
+    requestAnimationFrame(() => question.scrollIntoView({ block: "center" }));
   }
 </script>
 

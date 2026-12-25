@@ -80,7 +80,11 @@ lookTest("a key opens its numbers, and the slow words can be trained at once", a
   await subject("Slow pairs");
   await page.getByRole("link", { name: "Change it in the settings" }).click();
   // The question that it is about, and not the first of its page.
-  await expect(page.getByText("Do you want to know if the exercises work?")).toBeInViewport();
+  const question = page.getByRole("radiogroup", {
+    name: "Do you want to know if the exercises work?",
+  });
+  await expect(question).toBeInViewport();
+  await expect(question.getByRole("radio", { name: "Yes" })).toBeFocused();
   await page.goBack();
 
   await subject("Slow words");
