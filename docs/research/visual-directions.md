@@ -29,7 +29,7 @@ What this teaches:
 
 ### The ball and the steps
 
-The prototype is in [`web/prototypes`](../../web/prototypes). A unit is a flight of steps, one for each stop, and a ball climbs it. The ball is the learner: it hops over every word typed without a mistake, and ends a stop in an open hand.
+The prototype was in [`web/prototypes`](https://github.com/ImJstNickDev/battuta/tree/c9fe245/web/prototypes) until the real pages took its place. A unit is a flight of steps, one for each stop, and a ball climbs it. The ball is the learner: it hops over every word typed without a mistake, and ends a stop in an open hand.
 
 Each colour has one meaning on every page, so there is no legend:
 

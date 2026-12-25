@@ -12,8 +12,7 @@
     "learners": "vitest run src/learners/learners.test.ts --disable-console-intercept",
     "translations": "inlang check --project ./project.inlang",
     "e2e": "playwright test",
-    "bench": "pnpm messages && node bench/run.ts",
-    "prototypes": "vite --config prototypes/vite.config.ts"
+    "bench": "pnpm messages && node bench/run.ts"
   },
   "devDependencies": {
     "@inlang/cli": "3.9.1",

@@ -8,11 +8,5 @@
     "no-await-in-loop": "off",
     "import/no-unassigned-import": "off"
   },
-  "ignorePatterns": [
-    "web/src/paraglide",
-    "web/src/api/generated",
-    "web/dist",
-    "web/bench/dist",
-    "web/prototypes/dist"
-  ]
+  "ignorePatterns": ["web/src/paraglide", "web/src/api/generated", "web/dist", "web/bench/dist"]
 }

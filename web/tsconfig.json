@@ -20,16 +20,6 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": [
-    "src",
-    "bench",
-    "tests",
-    "prototypes",
-    "worker/build.ts",
-    "worker/messages.ts",
-    "*.config.ts"
-  ],
-  "contentMappers": [
-    { "package": "@sveltejs/ts-content-mapper", "include": ["src/**/*", "prototypes/**/*"] }
-  ]
+  "include": ["src", "bench", "tests", "worker/build.ts", "worker/messages.ts", "*.config.ts"],
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper", "include": ["src/**/*"] }]
 }

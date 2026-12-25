@@ -11,8 +11,7 @@
     "check:image": "node tools/image.ts",
     "format": "oxfmt && cargo fmt --all",
     "e2e": "pnpm build && pnpm --filter @battuta/web e2e",
-    "bench": "pnpm --filter @battuta/web bench",
-    "prototypes": "pnpm --filter @battuta/web prototypes"
+    "bench": "pnpm --filter @battuta/web bench"
   },
   "devDependencies": {
     "cargo-deny": "aqua:EmbarkStudios/cargo-deny@0.22.3",
