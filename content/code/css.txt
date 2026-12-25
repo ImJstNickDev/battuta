@@ -1,0 +1,337 @@
+# Form controls in one color
+input {
+  accent-color: rebeccapurple;
+  caret-color: rebeccapurple;
+  font: inherit;
+}
+# Text filled with a gradient
+.headline {
+  background: linear-gradient(to right, crimson, darkorange);
+  background-clip: text;
+  color: transparent;
+}
+# Pulsing placeholder while loading
+.placeholder {
+  background: gainsboro;
+  animation: pulse 1s ease-in-out infinite alternate;
+}
+@keyframes pulse {
+  to {
+    opacity: 0.4;
+  }
+}
+# Visible keyboard focus
+:focus-visible {
+  outline: 3px solid royalblue;
+  outline-offset: 2px;
+}
+# Truncate a long line
+.file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+# Button that darkens under the pointer
+.button {
+  background: royalblue;
+  color: white;
+  &:hover {
+    background: mediumblue;
+  }
+}
+# Order of the cascade layers
+@layer reset, base, components, utilities;
+@layer base {
+  a {
+    color: inherit;
+    text-underline-offset: 0.2em;
+  }
+}
+# Clean page for the printer
+@media print {
+  nav,
+  footer,
+  button {
+    display: none;
+  }
+}
+# Page layout with named areas
+.page {
+  display: grid;
+  grid-template:
+    "header header" auto
+    "menu main" 1fr
+    "footer footer" auto / 16rem 1fr;
+  min-height: 100vh;
+}
+# Striped table rows
+tbody tr {
+  &:nth-child(even) {
+    background: whitesmoke;
+  }
+  &:hover {
+    background: lemonchiffon;
+  }
+}
+# Smooth jumps to the headings
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+:target {
+  scroll-margin-top: 5rem;
+}
+# Check for browser support
+@supports (grid-template-rows: subgrid) {
+  .card {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 3;
+  }
+}
+# Text for screen readers only
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+# Highlight a wrong field
+.field:has(:user-invalid) {
+  color: firebrick;
+  input {
+    border-color: firebrick;
+  }
+}
+# Clamp text to three lines
+.summary {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+# Center anything with grid
+.stage {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+}
+# Readable text column
+.article {
+  max-width: 65ch;
+  margin-inline: auto;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+# Space for the notch
+.bottom-bar {
+  position: fixed;
+  inset: auto 0 0;
+  padding: 1rem;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+# Steps with big numbers
+.steps {
+  counter-reset: step;
+  list-style: none;
+}
+.steps li::before {
+  counter-increment: step;
+  content: counter(step) ". ";
+  font-size: 2rem;
+}
+# Popover that fades in
+[popover] {
+  transition: opacity 200ms;
+  @starting-style {
+    opacity: 0;
+  }
+}
+# Respect reduced motion
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+# Carousel with scroll snapping
+.carousel {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  > * {
+    flex: 0 0 100%;
+    scroll-snap-align: center;
+  }
+}
+# Gallery that fits any screen
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+}
+# Images that never overflow
+img,
+video,
+svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+# Custom property with a type
+@property --turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.glow {
+  background: conic-gradient(from var(--turn), gold, tomato, gold);
+}
+# Round profile picture
+.avatar {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+# Row of tags that wraps
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+# Tooltip from an attribute
+[data-tip]:is(:hover, :focus-visible)::after {
+  content: attr(data-tip);
+  position: absolute;
+  padding: 0.25rem 0.5rem;
+  background: black;
+  color: white;
+}
+# Card that adapts to its container
+.card-slot {
+  container-type: inline-size;
+}
+@container (width > 30rem) {
+  .card {
+    display: flex;
+    gap: 1.5rem;
+  }
+}
+# Skip link shown on focus
+.skip-link {
+  position: absolute;
+  inset: 1rem auto auto 1rem;
+  &:not(:focus) {
+    translate: 0 -200%;
+  }
+}
+# Header that stays on top
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: white;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 15%);
+}
+# Lift only with a real mouse
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover {
+    transform: translateY(-4px) scale(1.02);
+  }
+}
+# Chessboard made of gradients
+.board {
+  width: 20rem;
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(sienna 0% 25%, wheat 0% 50%);
+  background-size: 25% 25%;
+}
+# Blurred backdrop behind a dialog
+dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+  backdrop-filter: blur(4px);
+}
+# Variable font from a file
+@font-face {
+  font-family: "Reading Serif";
+  src: url("/fonts/reading-serif.woff2") format("woff2");
+  font-weight: 300 800;
+  font-display: swap;
+}
+# Dark theme by system setting
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #14161a;
+    color: #e8e6e1;
+  }
+}
+# Two shades of one color
+.badge {
+  --tone: seagreen;
+  color: color-mix(in oklab, var(--tone), black 40%);
+  background: color-mix(in oklab, var(--tone), white 85%);
+}
+# Large first letter
+.story > p:first-of-type::first-letter {
+  float: left;
+  margin-right: 0.1em;
+  font-size: 3.5em;
+  line-height: 0.8;
+}
+# Video in a fixed ratio
+.player {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 12px;
+}
+# Heading that grows with the window
+h1 {
+  font-size: clamp(2rem, 1rem + 4vw, 4.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+# List with custom marks
+.pros {
+  list-style-type: "+ ";
+  li::marker {
+    color: seagreen;
+    font-size: 1.2em;
+  }
+}
+# Triangle cut from a box
+.triangle {
+  width: 12rem;
+  aspect-ratio: 1;
+  background: tomato;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+# Simple reset of the boxes
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+# Color tokens for two themes
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fffdf7, #16181d);
+  --ink: light-dark(#1d1d1f, #ececf1);
+  --accent: light-dark(#b3401f, #ff9d7a);
+}
+# Note after the external links
+a[href^="https:"]:not([href*="example.com"])::after {
+  content: " (new site)";
+  font-size: 0.8em;
+}

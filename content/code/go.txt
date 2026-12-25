@@ -1,0 +1,358 @@
+# The long weekend
+type Day int
+const (
+    Friday Day = iota
+    Saturday
+    Sunday
+)
+# Say hello
+package main
+import "fmt"
+func main() {
+    fmt.Println("Hello from a very small program")
+}
+# Reverse a string
+func reverse(text string) string {
+    letters := []rune(text)
+    slices.Reverse(letters)
+    return string(letters)
+}
+# An option for a server
+type Option func(*Server)
+func WithTimeout(limit time.Duration) Option {
+    return func(server *Server) {
+        server.timeout = limit
+    }
+}
+# Embed a struct
+type Animal struct {
+    Name string
+}
+func (a Animal) Greet() string {
+    return a.Name + " says hello"
+}
+type Dog struct {
+    Animal
+}
+# An interface for storage
+type Storage interface {
+    Load(key string) ([]byte, error)
+    Save(key string, data []byte) error
+}
+# Divide with care
+func divide(total, parts int) (int, error) {
+    if parts == 0 {
+        return 0, errors.New("cannot divide by zero")
+    }
+    return total / parts, nil
+}
+# Factorial by recursion
+func factorial(n int) int {
+    if n < 2 {
+        return 1
+    }
+    return n * factorial(n-1)
+}
+# Add up any numbers
+func sum(numbers ...int) int {
+    total := 0
+    for _, number := range numbers {
+        total += number
+    }
+    return total
+}
+# A counter from a closure
+func newCounter() func() int {
+    count := 0
+    return func() int {
+        count++
+        return count
+    }
+}
+# Fetch the status of a page
+func status(address string) (int, error) {
+    response, err := http.Get(address)
+    if err != nil {
+        return 0, err
+    }
+    defer response.Body.Close()
+    return response.StatusCode, nil
+}
+# Insert in sorted order
+func insertSorted(sorted []int, value int) []int {
+    place, found := slices.BinarySearch(sorted, value)
+    if found {
+        return sorted
+    }
+    return slices.Insert(sorted, place, value)
+}
+# Decode a JSON file
+func loadConfig(path string) (Config, error) {
+    var config Config
+    data, err := os.ReadFile(path)
+    if err != nil {
+        return config, err
+    }
+    err = json.Unmarshal(data, &config)
+    return config, err
+}
+# Open a photo
+func openPhoto(path string) (image.Image, error) {
+    file, err := os.Open(path)
+    if err != nil {
+        return nil, err
+    }
+    defer file.Close()
+    return jpeg.Decode(file)
+}
+# Send and receive
+messages := make(chan string)
+go func() {
+    defer close(messages)
+    messages <- "The cake is in the oven"
+    messages <- "The cake is ready"
+}()
+for message := range messages {
+    fmt.Println(message)
+}
+# Save every minute
+func autosave(note *Note) {
+    for range time.Tick(time.Minute) {
+        note.Save()
+    }
+}
+# Print a user nicely
+type User struct {
+    Name string
+    City string
+}
+func (u User) String() string {
+    return fmt.Sprintf("%s from %s", u.Name, u.City)
+}
+# A counter safe for goroutines
+type Visits struct {
+    lock sync.Mutex
+    seen int
+}
+func (v *Visits) Add() {
+    v.lock.Lock()
+    defer v.lock.Unlock()
+    v.seen++
+}
+# How a season feels
+func mood(season string) string {
+    switch season {
+    case "spring", "summer":
+        return "sunny"
+    case "autumn":
+        return "golden"
+    }
+    return "cozy"
+}
+# Largest value of any type
+func largest[T cmp.Ordered](first T, others ...T) T {
+    best := first
+    for _, other := range others {
+        best = max(best, other)
+    }
+    return best
+}
+# A short fingerprint
+func fingerprint(data []byte) string {
+    sum := sha256.Sum256(data)
+    return hex.EncodeToString(sum[:6])
+}
+# Sort players by score
+slices.SortFunc(players, func(a, b Player) int {
+    return cmp.Or(
+        cmp.Compare(b.Score, a.Score),
+        strings.Compare(a.Name, b.Name),
+    )
+})
+# An error with details
+type RangeError struct {
+    Value, Limit int
+}
+func (e *RangeError) Error() string {
+    return fmt.Sprintf("%d is over %d", e.Value, e.Limit)
+}
+# Count every word
+func countWords(text string) map[string]int {
+    counts := make(map[string]int)
+    for _, word := range strings.Fields(text) {
+        counts[strings.ToLower(word)]++
+    }
+    return counts
+}
+# Is the shop open
+func isOpen(now time.Time) bool {
+    hour := now.Hour()
+    return hour >= 9 && hour < 18
+}
+# Count up lazily
+func countTo(limit int) iter.Seq[int] {
+    return func(yield func(int) bool) {
+        for number := range limit {
+            if !yield(number + 1) {
+                return
+            }
+        }
+    }
+}
+# Stop with a deadline
+ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+defer cancel()
+rows, err := db.QueryContext(ctx, "SELECT id FROM orders")
+if err != nil {
+    return fmt.Errorf("list orders: %w", err)
+}
+defer rows.Close()
+# JSON with field names
+type Song struct {
+    Title string `json:"title"`
+    Genre string `json:"genre,omitempty"`
+}
+func encode(song Song) ([]byte, error) {
+    return json.Marshal(song)
+}
+# Log every request
+func withLogging(next http.Handler) http.Handler {
+    handle := func(w http.ResponseWriter, r *http.Request) {
+        start := time.Now()
+        next.ServeHTTP(w, r)
+        log.Println(r.Method, r.URL.Path, time.Since(start))
+    }
+    return http.HandlerFunc(handle)
+}
+# Wait for all workers
+var wg sync.WaitGroup
+for worker := range 3 {
+    wg.Go(func() {
+        fmt.Println("worker", worker, "is done")
+    })
+}
+wg.Wait()
+# Give up after two seconds
+select {
+case answer := <-answers:
+    fmt.Println("Got", answer)
+case <-time.After(2 * time.Second):
+    fmt.Println("No answer in time")
+}
+# Read a path value
+func showBook(w http.ResponseWriter, r *http.Request) {
+    title, found := books[r.PathValue("id")]
+    if !found {
+        http.NotFound(w, r)
+        return
+    }
+    fmt.Fprintln(w, title)
+}
+# Keep what passes the test
+func filter[T any](items []T, keep func(T) bool) []T {
+    var kept []T
+    for _, item := range items {
+        if keep(item) {
+            kept = append(kept, item)
+        }
+    }
+    return kept
+}
+# Read standard input
+func main() {
+    scanner := bufio.NewScanner(os.Stdin)
+    for scanner.Scan() {
+        fmt.Println(strings.ToUpper(scanner.Text()))
+    }
+    if err := scanner.Err(); err != nil {
+        log.Fatal(err)
+    }
+}
+# List the photos
+entries, err := os.ReadDir("photos")
+if err != nil {
+    log.Fatal(err)
+}
+for _, entry := range entries {
+    if !entry.IsDir() {
+        fmt.Println(entry.Name())
+    }
+}
+# A named error
+var ErrNotFound = errors.New("not found")
+func find(id int) (string, error) {
+    name, ok := names[id]
+    if !ok {
+        return "", fmt.Errorf("item %d: %w", id, ErrNotFound)
+    }
+    return name, nil
+}
+# A stack of anything
+type Stack[T any] struct {
+    items []T
+}
+func (s *Stack[T]) Push(item T) {
+    s.items = append(s.items, item)
+}
+# A small web server
+func health(w http.ResponseWriter, r *http.Request) {
+    fmt.Fprintln(w, "ok")
+}
+func main() {
+    mux := http.NewServeMux()
+    mux.HandleFunc("GET /health", health)
+    log.Fatal(http.ListenAndServe(":8080", mux))
+}
+# An empty game board
+func newBoard(width, height int) [][]rune {
+    board := make([][]rune, height)
+    for y := range board {
+        board[y] = slices.Repeat([]rune{'.'}, width)
+    }
+    return board
+}
+# Flags on the command line
+name := flag.String("name", "friend", "who to greet")
+times := flag.Int("times", 1, "how many greetings")
+flag.Parse()
+for range *times {
+    fmt.Printf("Good morning, %s!\n", *name)
+}
+# Limit how many run together
+slots := make(chan struct{}, 4)
+for _, job := range jobs {
+    slots <- struct{}{}
+    go func() {
+        defer func() { <-slots }()
+        job.Run()
+    }()
+}
+# A table of tests
+func TestAbs(t *testing.T) {
+    cases := map[int]int{-3: 3, 0: 0, 5: 5}
+    for input, want := range cases {
+        if got := abs(input); got != want {
+            t.Errorf("abs(%d) = %d, want %d", input, got, want)
+        }
+    }
+}
+# Keys in order
+stock := map[string]int{"pears": 4, "figs": 12, "limes": 7}
+for _, fruit := range slices.Sorted(maps.Keys(stock)) {
+    fmt.Printf("%-6s %3d\n", fruit, stock[fruit])
+}
+# Measure a function
+func BenchmarkJoin(b *testing.B) {
+    words := []string{"one", "two", "three"}
+    for b.Loop() {
+        strings.Join(words, ", ")
+    }
+}
+# Fill a template
+var page = template.Must(template.New("page").Parse(`
+<h1>{{.Title}}</h1>
+<ul>{{range .Items}}<li>{{.}}</li>{{end}}</ul>
+`))
+func render(w io.Writer, data any) error {
+    return page.Execute(w, data)
+}

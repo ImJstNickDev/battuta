@@ -1,0 +1,240 @@
+ls -lah	List every file with readable sizes	Elenca tutti i file con dimensioni leggibili
+df -h /	Show the free space on the main disk	Mostra lo spazio libero sul disco principale
+cd ../..	Go up two folders	Sale di due cartelle
+ls -d .*	List only the hidden names	Elenca solo i nomi nascosti
+ls photo-?.jpg	List the photos with one character after the dash	Elenca le foto con un solo carattere dopo il trattino
+file photo.jpg	Tell what kind of file it is	Dice di che tipo è il file
+basename "$PWD"	Print the name of the current folder	Stampa il nome della cartella attuale
+ls -lt | head -n 5	Show the files changed last	Mostra i file modificati per ultimi
+du -sh * | sort -h	Sort files and folders by size	Ordina file e cartelle per dimensione
+cp report.{txt,bak}	Copy a file, changing only the extension	Copia un file cambiando solo l'estensione
+pushd /etc; ls; popd	Visit a folder, list it and come back	Visita una cartella, la elenca e torna indietro
+stat -c '%s %n' *.log	Print the size and name of each log	Stampa dimensione e nome di ogni log
+cp -a photos/ backup/	Copy a folder, keeping dates and permissions	Copia una cartella mantenendo date e permessi
+sha256sum -c SHA256SUMS	Check the files against their checksums	Controlla i file con le loro impronte
+mkdir -p src/assets/icons	Create a folder and any missing above it	Crea una cartella e quelle che mancano sopra di lei
+diff -u old.conf new.conf	Compare two files line by line	Confronta due file riga per riga
+mv -n draft.txt final.txt	Rename a file without overwriting another	Rinomina un file senza sovrascriverne altri
+ln -s ../shared/config.yml config.yml	Create a symbolic link to a file	Crea un collegamento simbolico a un file
+wc -l *.txt	Count the lines of each text	Conta le righe di ogni testo
+tail -f app.log	Follow a log while it grows	Segue un log mentre cresce
+head -n 20 notes.txt	Show the first twenty lines	Mostra le prime venti righe
+sed -n '10,20p' main.c	Print lines 10 to 20	Stampa le righe da 10 a 20
+sed '/^#/d' settings.conf	Print a file without its comments	Stampa un file senza i commenti
+awk 'NR % 2 == 0' list.txt	Print only the even lines	Stampa solo le righe pari
+tr 'a-z' 'A-Z' < notes.txt	Print the text in capitals	Stampa il testo in maiuscolo
+cut -d',' -f2,4 orders.csv	Extract the second and fourth columns	Estrae la seconda e la quarta colonna
+column -t -s',' orders.csv	Line up the columns of a table	Allinea le colonne di una tabella
+awk '!seen[$0]++' names.txt	Drop repeated lines, keeping the order	Toglie i doppioni senza cambiare l'ordine
+sed 's/cat/dog/g' story.txt	Print the text with every cat turned into a dog	Stampa il testo con dog al posto di ogni cat
+jq '.users[].name' data.json	Extract the name of each user	Estrae il nome di ogni utente
+awk '{ print $1 }' access.log	Print the first word of each line	Stampa la prima parola di ogni riga
+tr -d '\r' < old.txt > new.txt	Convert the line endings from Windows	Converte i fine riga di Windows
+paste -d',' names.txt ages.txt	Join two files side by side	Unisce due file fianco a fianco
+sed -i.bak 's/8080/9090/' app.conf	Replace a port and keep a copy of the file	Sostituisce una porta e tiene una copia del file
+comm -12 <(sort one.txt) <(sort two.txt)	Show the lines that two files share	Mostra le righe comuni a due file
+jq -r '.[] | "\(.id): \(.title)"' books.json	Print the number and title of each book	Stampa numero e titolo di ogni libro
+awk -F: '{ print $1 " -> " $7 }' /etc/passwd	Print each user with their shell	Stampa ogni utente con la sua shell
+sed -E 's/([0-9]+)-([0-9]+)/\2-\1/' codes.txt	Swap the two numbers around the dash	Scambia i due numeri ai lati del trattino
+awk '{ sum += $2 } END { print sum }' sales.txt	Add up the second column	Somma la seconda colonna
+find . -name '*.md'	Find files by extension	Trova i file per estensione
+grep -rn "TODO" src/	Search a folder and show the line numbers	Cerca in una cartella e mostra i numeri di riga
+history | grep "ssh"	Search among the commands already used	Cerca tra i comandi già usati
+grep -v '^#' app.conf	Show the lines that are not comments	Mostra le righe che non sono commenti
+grep -i "error" app.log	Search without minding capitals	Cerca senza badare alle maiuscole
+grep -c "404" access.log	Count the lines that contain 404	Conta le righe che contengono 404
+find . -type f -size +50M	Find files larger than 50 MiB	Trova i file più grandi di 50 MiB
+rg -t py "import (os|sys)"	Search only in Python files	Cerca solo nei file Python
+find . -mtime -7 ! -name '*.log'	Find what changed this week, except logs	Trova le novità della settimana, log esclusi
+grep -E '^#[0-9a-f]{6}$' colors.txt	Find the colors written as six hex digits	Trova i colori scritti con sei cifre esadecimali
+grep -E '^(GET|POST) ' requests.log	Show the lines that start with GET or POST	Mostra le righe che iniziano con GET o POST
+find . -name '*.py' -exec wc -l {} +	Count the lines of each Python file	Conta le righe di ogni file Python
+grep -rl --include='*.js' 'var ' src/	List the scripts that still use var	Elenca gli script che usano ancora var
+find /etc -name '*.conf' 2> /dev/null	Find the settings, hiding the errors	Trova le configurazioni nascondendo gli errori
+find . -name '*.sh' -exec bash -n {} \;	Look for syntax errors in every script	Cerca errori di sintassi in tutti gli script
+grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' notes.txt	Extract all the dates from a text	Estrae tutte le date da un testo
+find . \( -name '*.jpg' -o -name '*.png' \) -print	Find pictures of two kinds	Trova immagini di due tipi
+find . -type f -name '*.txt' -exec grep -l 'TODO' {} \; | sort > found.log	Save the names of the texts with a TODO	Salva i nomi dei testi che contengono TODO
+kill %1	Close the first background job	Chiude il primo lavoro in background
+echo $?	Print the result code of the last command	Stampa il codice d'uscita dell'ultimo comando
+free -h	Show how much memory is free	Mostra quanta memoria è libera
+sleep 60 &	Wait a minute in the background	Aspetta un minuto in background
+lsof -i :8080	Show who is using a port	Mostra chi sta usando una porta
+pkill -f worker.py	Stop the processes that run a script	Ferma i processi che eseguono uno script
+watch -n 2 'free -h'	Repeat a command every two seconds	Ripete un comando ogni due secondi
+timeout 10s ./slow.sh	Stop a script after ten seconds	Ferma uno script dopo dieci secondi
+nohup ./train.sh > train.log 2>&1 &	Keep a script running after you leave	Lascia girare uno script anche dopo l'uscita
+ps -eo pid,comm,%cpu --sort=-%cpu | head	Show the processes that use the most CPU	Mostra i processi che usano più CPU
+ip -br a	Show the network addresses in short	Mostra in breve gli indirizzi di rete
+ss -tulpn	List the ports that are listening	Elenca le porte in ascolto
+ping -c 4 example.com	Send four packets to a server	Manda quattro pacchetti a un server
+dig +short example.com	Find the address of a name	Trova l'indirizzo di un nome
+nc -zv example.com 443	Check whether a port answers	Controlla se una porta risponde
+curl -I https://example.com	Show only the headers of a page	Mostra solo le intestazioni di una pagina
+wget -c https://example.com/film.mp4	Resume a broken download	Riprende un download interrotto
+python3 -m http.server -b localhost 8000	Serve the current folder to your own browser	Rende la cartella attuale visibile nel tuo browser
+curl -s "https://example.com/search?q=cats&page=2"	Ask for the second page of a search	Chiede la seconda pagina di una ricerca
+curl -fsSL https://example.com/data.json | jq '.items'	Download data and show a part of it	Scarica dei dati e ne mostra una parte
+curl --json '{"name":"Ada"}' https://example.com/api/users	Send data in JSON	Invia dati in JSON
+curl -s -o /dev/null -w '%{http_code}\n' https://example.com	Print only the status code of a page	Stampa solo il codice di stato di una pagina
+curl -H 'Accept: application/json' https://example.com/api/items/7	Ask for an answer in JSON	Chiede una risposta in JSON
+curl -G --data-urlencode 'q=cats & dogs?' https://example.com/search	Search for a phrase with special characters	Cerca una frase con caratteri speciali
+7z x backup.7z	Extract an archive with its folders	Estrae un archivio con le sue cartelle
+unzip -l site.zip	List what is in a zip	Elenca il contenuto di uno zip
+tar -czf src.tar.gz src/	Pack and compress a folder	Archivia e comprime una cartella
+zip -r code.zip . -x '*.git*'	Zip a project without Git files	Crea uno zip del progetto senza i file di Git
+tar -xzf src.tar.gz -C backup/	Extract an archive in another folder	Estrae un archivio in un'altra cartella
+zcat access.log.2.gz | grep " 500 "	Search in a compressed log	Cerca in un log compresso
+tar --exclude='*.tmp' -cJf docs.tar.xz docs/	Pack a folder without temporary files	Archivia una cartella senza i file temporanei
+sudo -l	List what you can do as administrator	Elenca cosa puoi fare da amministratore
+groups "$USER"	List the groups of a user	Elenca i gruppi di un utente
+chmod +x run.sh	Make a script executable	Rende eseguibile uno script
+chmod 600 secret.key	Let only the owner read and write	Permette solo al proprietario di leggere e scrivere
+chmod u=rw,go=r notes.txt	Let the others only read	Permette agli altri solo di leggere
+setfacl -m u:ada:rw notes.txt	Let one more user read and write a file	Permette a un altro utente di leggere e scrivere un file
+sudo chown ada:staff report.txt	Change the owner and group of a file	Cambia proprietario e gruppo di un file
+pacman -Qe	List the packages you chose (Arch)	Elenca i pacchetti scelti da te (Arch)
+sudo apt update	Refresh the list of packages (Debian)	Aggiorna l'elenco dei pacchetti (Debian)
+sudo pacman -Syu	Update the whole system (Arch)	Aggiorna tutto il sistema (Arch)
+dpkg -l 'python3*'	List packages by name (Debian)	Elenca i pacchetti per nome (Debian)
+pacman -Ss '^python-'	Search the packages by name (Arch)	Cerca i pacchetti per nome (Arch)
+apt list --upgradable	List the updates that are ready (Debian)	Elenca gli aggiornamenti pronti (Debian)
+sudo dnf install gcc make	Install two packages (Fedora)	Installa due pacchetti (Fedora)
+systemctl --failed	List the services that failed	Elenca i servizi andati in errore
+journalctl -b -p err	Show the errors since the last start	Mostra gli errori dall'ultimo avvio
+journalctl -u sshd -f	Follow the messages of a service	Segue i messaggi di un servizio
+systemctl status sshd.service	Show how a service is doing	Mostra lo stato di un servizio
+journalctl --since "1 hour ago"	Show the messages of the last hour	Mostra i messaggi dell'ultima ora
+sudo systemctl enable --now cups.service	Start a service now and at every start	Avvia un servizio adesso e a ogni accensione
+ssh ada@example.com	Open a shell on another computer	Apre una shell su un altro computer
+ssh -p 2222 ada@example.com	Connect through another port	Si collega attraverso un'altra porta
+ssh ada@example.com 'df -h; uptime'	Run two commands on a server	Esegue due comandi su un server
+ssh-keygen -t ed25519 -C "laptop key"	Create a pair of keys	Crea una coppia di chiavi
+ssh-copy-id -i key.pub ada@example.com	Install your public key on a server	Installa la tua chiave pubblica su un server
+ssh -L 8080:localhost:80 ada@example.com	Reach a port of the server from your computer	Rende una porta del server raggiungibile dal tuo computer
+scp report.pdf ada@example.com:/srv/docs/	Copy a file to a server	Copia un file su un server
+rsync -avn --exclude='.git/' src/ ada@example.com:/srv/src/	Rehearse a copy to a server	Prova una copia su un server senza farla
+rsync -az --progress --exclude='*.tmp' photos/ ada@example.com:/srv/backup/photos/	Copy only what changed to a server	Copia su un server solo ciò che è cambiato
+date +%F	Print the date as year-month-day	Stampa la data come anno-mese-giorno
+ls -l !$	List the last word of the previous command	Elenca l'ultima parola del comando precedente
+echo "${#PATH}"	Count the characters of a variable	Conta i caratteri di una variabile
+echo $((7 * 6))	Do a small calculation	Fa un piccolo calcolo
+alias ll='ls -lah'	Give a short name to a command	Dà un nome breve a un comando
+echo "${name:-guest}"	Print a variable or a default value	Stampa una variabile o un valore predefinito
+diff <(ls old/) <(ls new/)	Compare the names in two folders	Confronta i nomi in due cartelle
+seq 1 10 | paste -sd+ | bc	Add the numbers from 1 to 10	Somma i numeri da 1 a 10
+./test.sh 2>&1 | tee test.log	Show the output and save it too	Mostra il risultato e lo salva anche
+export PATH="$HOME/bin:$PATH"	Add a folder to those with programs	Aggiunge una cartella a quelle dei programmi
+make && ./app || echo "Failed"	Build and run, or say that it failed	Compila ed esegue, o dice che è fallito
+[ $? != 0 ] && echo "It failed"	Warn if the last command failed	Avvisa se l'ultimo comando è fallito
+greet() { echo "Hi, $1"; }; greet Ada	Define a function and call it	Definisce una funzione e la chiama
+today=$(date +%Y-%m-%d); echo "$today"	Save the date in a variable and print it	Salva la data in una variabile e la stampa
+for i in {1..5}; do echo "Row #$i"; done	Print five numbered rows	Stampa cinque righe numerate
+while ! nc -z localhost 5432; do sleep 1; done	Wait until a port answers	Aspetta che una porta risponda
+find . -name '*.log' -print0 | xargs -0 gzip -k	Compress all the logs, keeping them	Comprime tutti i log tenendo gli originali
+[[ -f app.conf ]] && echo "Found" || echo "Missing"	Tell whether a file exists	Dice se un file esiste
+for f in *.jpeg; do mv -n "$f" "${f%.jpeg}.jpg"; done	Change the extension of many files	Cambia l'estensione di molti file
+while read -r line; do echo "> $line"; done < notes.txt	Print a text with an arrow before every line	Stampa un testo con una freccia davanti a ogni riga
+case "$answer" in [yY]*) echo "Yes";; *) echo "No";; esac	Print Yes if the answer starts with y	Stampa Yes se la risposta inizia con y
+if [ "$n" -gt 10 ]; then echo "big"; else echo "small"; fi	Choose what to print from a number	Sceglie cosa stampare in base a un numero
+cut -d' ' -f1 access.log | sort | uniq -c | sort -rn | head	List the most frequent visitors	Elenca i visitatori più frequenti
+git help rebase	Open the manual of a command	Apre il manuale di un comando
+git init -b main	Create a repository with a main branch	Crea un repository con il ramo main
+git config user.name "Ada"	Set your name in this repository	Imposta il tuo nome in questo repository
+git config --list --show-origin	List the settings and where they are	Elenca le impostazioni e dove si trovano
+git config alias.last 'log -1 HEAD'	Make git last show the last commit	Fa mostrare a git last l'ultimo commit
+git submodule update --init --recursive	Download the repositories inside this one	Scarica i repository contenuti in questo
+git clone https://example.com/cats/app.git	Copy a repository to your computer	Copia un repository sul tuo computer
+git clone --depth 1 https://example.com/cats/app.git	Copy only the latest version	Copia solo l'ultima versione
+git config alias.graph "log --graph --all --pretty='%h%d %s (%an)'"	Create a command that draws the history	Crea un comando che disegna la cronologia
+git add .	Add every change to the next commit	Aggiunge ogni modifica al prossimo commit
+git add -p	Choose which changes to add	Sceglie quali modifiche aggiungere
+git status -sb	Show the changes and the branch in short	Mostra in breve le modifiche e il ramo
+git add . ':!*.log'	Add every change except the logs	Aggiunge ogni modifica tranne i log
+git mv old.js new.js	Rename a file in the repository	Rinomina un file nel repository
+git rm --cached notes.tmp	Stop tracking a file without deleting it	Smette di tracciare un file senza cancellarlo
+echo "*.log" >> .gitignore	Ignore all the logs from now on	Ignora tutti i log da ora in poi
+git commit --fixup=a1b2c3d	Commit a correction to an older commit	Fa un commit che ne corregge uno precedente
+git commit --amend --no-edit	Add the changes to the last commit	Aggiunge le modifiche all'ultimo commit
+git check-ignore -v debug.log	Tell which rule ignores a file	Dice quale regola ignora un file
+git commit -m "Add the login page"	Commit with a message	Fa un commit con un messaggio
+git commit -am "Fix a typo in README.md"	Commit every tracked file that changed	Fa un commit di tutti i file tracciati che sono cambiati
+git ls-files --others --exclude-standard	List the new files that Git does not track yet	Elenca i file nuovi che Git non traccia ancora
+git commit -m "Fix #17: what if the list is empty?"	Commit and name the problem it solves	Fa un commit che cita il problema risolto
+git commit -m "Close #42: trim spaces" -m "The form kept them."	Commit with a title and an explanation	Fa un commit con un titolo e una spiegazione
+git log -3	Show the last three commits	Mostra gli ultimi tre commit
+git show HEAD	Show the last commit	Mostra l'ultimo commit
+git shortlog -sn	Count the commits of each author	Conta i commit di ogni autore
+git reflog -n 10	Show where you have been lately	Mostra dove sei stato di recente
+git log --stat -n 5	List the files changed by five commits	Elenca i file cambiati da cinque commit
+git log main..search	List the commits missing from main	Elenca i commit che mancano a main
+git log -p src/app.js	Show the changes of a file over time	Mostra le modifiche di un file nel tempo
+git show --stat HEAD^	Sum up the last commit but one	Riassume il penultimo commit
+git rev-list --count HEAD	Count the commits so far	Conta i commit fino a qui
+git show HEAD:package.json	Print a file as it was in the last commit	Stampa un file com'era nell'ultimo commit
+git rev-parse --short HEAD	Print the short code of the commit	Stampa il codice breve del commit
+git log -S"getUser" -- src/	Find when a word came or went	Trova quando una parola è apparsa o sparita
+git log -L 10,20:src/app.js	Show the history of a few lines	Mostra la cronologia di alcune righe
+git show 'HEAD@{yesterday}'	Show the commit where you were yesterday	Mostra il commit in cui eri ieri
+git log --follow -- README.md	Follow a file even when it was renamed	Segue un file anche se ha cambiato nome
+git blame -L 10,20 src/app.js	Show who wrote lines 10 to 20	Mostra chi ha scritto le righe da 10 a 20
+git log --oneline --graph --all	Draw the branches as a graph	Disegna i rami come un grafico
+git log --oneline -i --grep='menu'	Search in the messages of the commits	Cerca nei messaggi dei commit
+git log --pretty=format:'%h %an: %s'	Print the history in your own format	Stampa la cronologia in un formato tuo
+git log --author="Ada" --since="2 weeks ago"	Find the recent work of a person	Trova il lavoro recente di una persona
+git log --diff-filter=D --name-only --oneline	List the files deleted over time	Elenca i file cancellati nel tempo
+git log --graph -n 20 --pretty=format:"%C(yellow)%h%Creset %s (%ar)"	Draw the last twenty commits in color	Disegna a colori gli ultimi venti commit
+git diff	Show the changes not added yet	Mostra le modifiche non ancora aggiunte
+git diff -w	Compare, ignoring the spaces	Confronta ignorando gli spazi
+git diff --check	Find spaces left at the end of lines	Trova gli spazi rimasti a fine riga
+git diff --staged	Show what the next commit will contain	Mostra cosa conterrà il prossimo commit
+git diff HEAD^ HEAD	Compare the last two commits	Confronta gli ultimi due commit
+git diff main...search	Show what a branch has added	Mostra cosa ha aggiunto un ramo
+git diff > changes.patch	Save the changes in a file	Salva le modifiche in un file
+git diff --name-only main	List the files that differ from main	Elenca i file diversi da main
+git diff --word-diff poem.txt	Compare a text word by word	Confronta un testo parola per parola
+git switch -	Go back to the previous branch	Torna al ramo precedente
+git branch -vv	List the branches and the remote ones they track	Elenca i rami e quelli remoti che tracciano
+git switch main	Move to the main branch	Passa al ramo main
+git rebase main	Move your commits on top of main	Sposta i tuoi commit in cima a main
+git merge --abort	Give up a merge with conflicts	Rinuncia a un merge con conflitti
+git rebase --continue	Go on after solving a conflict	Continua dopo aver risolto un conflitto
+git rebase -i HEAD^^^	Reorder or join the last three commits	Riordina o unisce gli ultimi tre commit
+git cherry-pick a1b2c3d	Copy one commit to this branch	Copia un commit in questo ramo
+git branch --merged main	List the branches already in main	Elenca i rami già uniti a main
+git branch -d feature/search	Delete a branch already merged	Cancella un ramo già unito
+git switch -c feature/search	Create a branch and move to it	Crea un ramo e ci si sposta
+git branch --sort=-committerdate	List the latest branches first	Elenca prima i rami più recenti
+git merge --no-ff feature/search	Merge a branch, always with a merge commit	Unisce un ramo creando sempre un commit di merge
+git switch -c fix/menu origin/main	Start a branch from the shared one	Crea un ramo a partire da quello condiviso
+git worktree add ../app-fix fix/menu	Open a branch in another folder	Apre un ramo in un'altra cartella
+git push	Send your commits to the server	Invia i tuoi commit al server
+git remote -v	List the servers and their addresses	Elenca i server e i loro indirizzi
+git pull --rebase	Download and put your commits on top	Scarica e rimette in cima i tuoi commit
+git pull --ff-only	Update only if there is nothing to merge	Aggiorna solo se non c'è nulla da unire
+git push origin v1.2.0	Publish a tag	Pubblica un tag
+git fetch --all --prune	Get the news and forget deleted branches	Scarica le novità e dimentica i rami cancellati
+git push -u origin HEAD	Publish this branch and link it to the server	Pubblica questo ramo e lo collega al server
+git ls-remote --tags origin	List the tags on the server	Elenca i tag sul server
+git remote set-url origin git@example.com:cats/app.git	Change the address of the server	Cambia l'indirizzo del server
+git remote add upstream https://example.com/cats/app.git	Add a second server	Aggiunge un secondo server
+git stash pop	Bring back the last changes set aside	Riprende le ultime modifiche messe da parte
+git stash list	List the changes set aside	Elenca le modifiche messe da parte
+git stash apply 'stash@{0}'	Bring back changes and keep the copy	Riprende le modifiche e tiene la copia
+git stash show -p 'stash@{1}'	Show the changes set aside before the last ones	Mostra le penultime modifiche messe da parte
+git stash push -u -m "Half of the menu"	Set aside your work, new files included	Mette da parte il lavoro, file nuovi compresi
+git clean -nd	Show what a cleanup would delete	Mostra cosa cancellerebbe una pulizia
+git revert HEAD	Undo the last commit with a new one	Annulla l'ultimo commit con uno nuovo
+git reset --soft HEAD^	Undo the last commit, keeping its changes	Annulla l'ultimo commit tenendo le modifiche
+git restore --staged index.html	Take a file out of the next commit	Toglie un file dal prossimo commit
+git revert --no-commit HEAD^^..HEAD	Undo the last two commits without committing yet	Annulla gli ultimi due commit senza farne ancora uno nuovo
+git restore --source=v1.0.0 -- logo.svg	Bring back a file from an old version	Recupera un file da una vecchia versione
+git tag -l 'v1.*'	List the tags of version 1	Elenca i tag della versione 1
+git describe --tags	Name the commit after the nearest tag	Descrive il commit a partire dal tag più vicino
+git bisect good v1.0.0	Mark a version that worked	Segna una versione che funzionava
+git format-patch -1 HEAD	Turn the last commit into a patch file	Trasforma l'ultimo commit in un file di patch
+git bisect run ./test.sh	Find the commit that broke the test	Trova il commit che ha rotto il test
+git archive -o app.zip HEAD	Export the project as a zip	Esporta il progetto in uno zip
+git grep -n "TODO" -- '*.js'	Search in the files that Git tracks	Cerca nei file che Git traccia
+git apply --check changes.patch	Check whether a patch would apply	Controlla se una patch si può applicare
+git tag -a v1.2.0 -m "Version 1.2.0"	Mark a version with a message	Segna una versione con un messaggio

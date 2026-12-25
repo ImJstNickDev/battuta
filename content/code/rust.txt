@@ -1,0 +1,344 @@
+# A book on the shelf
+pub struct Book {
+    pub title: String,
+    pub pages: u32,
+    pub finished: bool,
+}
+# The four seasons
+pub enum Season {
+    Spring,
+    Summer,
+    Autumn,
+    Winter,
+}
+# Keep the volume in range
+const LOUDEST: u8 = 100;
+fn clamp_volume(level: u8) -> u8 {
+    level.min(LOUDEST)
+}
+# Fibonacci as an iterator
+impl Iterator for Fibonacci {
+    type Item = u64;
+    fn next(&mut self) -> Option<Self::Item> {
+        let current = self.current;
+        self.current = self.next;
+        self.next += current;
+        Some(current)
+    }
+}
+# Capitalize a word
+fn capitalize(word: &str) -> String {
+    let mut letters = word.chars();
+    let Some(first) = letters.next() else {
+        return String::new();
+    };
+    first.to_uppercase().chain(letters).collect()
+}
+# Say goodbye when dropped
+struct Guest(String);
+impl Drop for Guest {
+    fn drop(&mut self) {
+        println!("{} leaves the party", self.0);
+    }
+}
+# Celsius to Fahrenheit
+fn to_fahrenheit(celsius: f64) -> f64 {
+    celsius * 1.8 + 32.0
+}
+# Add two points
+use std::ops::Add;
+impl Add for Point {
+    type Output = Self;
+    fn add(self, other: Self) -> Self {
+        Self::new(self.x + other.x, self.y + other.y)
+    }
+}
+# Best players first
+use std::cmp::Reverse;
+fn rank(players: &mut [Player]) {
+    players.sort_by_key(|player| Reverse(player.score));
+}
+# Default settings
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            theme: String::from("light"),
+            font_size: 16,
+            autosave: true,
+        }
+    }
+}
+# Greatest common divisor
+fn gcd(mut a: u64, mut b: u64) -> u64 {
+    while b > 0 {
+        let rest = a % b;
+        a = b;
+        b = rest;
+    }
+    a
+}
+# Shift the letters
+fn shift(letter: char, by: u8) -> char {
+    if !letter.is_ascii_lowercase() {
+        return letter;
+    }
+    let place = (letter as u8 - b'a' + by % 26) % 26;
+    char::from(b'a' + place)
+}
+# Builder with owned self
+impl Request {
+    pub fn header(mut self, name: &str, value: &str) -> Self {
+        self.headers.push((name.into(), value.into()));
+        self
+    }
+    pub fn timeout(self, seconds: u64) -> Self {
+        Self { seconds, ..self }
+    }
+}
+# A tiny macro
+macro_rules! square {
+    ($value:expr) => {{
+        let value = $value;
+        value * value
+    }};
+}
+# Walk a queue of neighbors
+let mut queue = VecDeque::from([start]);
+let mut seen = HashSet::from([start]);
+while let Some(room) = queue.pop_front() {
+    for &next in &doors[room] {
+        if seen.insert(next) {
+            queue.push_back(next);
+        }
+    }
+}
+# Count every word
+use std::collections::HashMap;
+fn count_words(text: &str) -> HashMap<&str, usize> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+# Depth of a tree
+struct Node {
+    children: Vec<Node>,
+}
+fn depth(node: &Node) -> usize {
+    1 + node.children.iter().map(depth).max().unwrap_or(0)
+}
+# Read a file or fail
+use std::fs;
+use std::io;
+fn count_lines(path: &str) -> io::Result<usize> {
+    let text = fs::read_to_string(path)?;
+    Ok(text.lines().count())
+}
+# Messages between threads
+use std::{sync::mpsc, thread};
+fn main() {
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || sender.send("The tea is ready"));
+    if let Ok(message) = receiver.recv() {
+        println!("{message}");
+    }
+}
+# How long it takes
+use std::time::Instant;
+fn main() {
+    let start = Instant::now();
+    let total: u64 = (1..=1_000_000).sum();
+    let elapsed = start.elapsed().as_millis();
+    println!("{total} in {elapsed} ms");
+}
+# A function that makes functions
+fn multiply_by(factor: i32) -> impl Fn(i32) -> i32 {
+    move |number| number * factor
+}
+fn main() {
+    let triple = multiply_by(3);
+    println!("{}", triple(14));
+}
+# Greet or give up
+fn greet(user: Option<&User>) -> String {
+    let Some(user) = user else {
+        return "Please log in".to_string();
+    };
+    format!("Welcome back, {}!", user.name)
+}
+# The largest item
+fn largest<T: PartialOrd>(items: &[T]) -> Option<&T> {
+    let mut best = items.first()?;
+    for item in items {
+        if item > best {
+            best = item;
+        }
+    }
+    Some(best)
+}
+# Count down to launch
+fn count_down(from: u32) {
+    for number in (1..=from).rev() {
+        println!("{number}");
+    }
+    println!("Lift off");
+}
+# Sum of even squares
+fn even_squares(numbers: &[i64]) -> i64 {
+    numbers
+        .iter()
+        .filter(|number| *number % 2 == 0)
+        .map(|number| number * number)
+        .sum()
+}
+# The longer of two words
+fn longer<'a>(left: &'a str, right: &'a str) -> &'a str {
+    if left.len() >= right.len() {
+        left
+    } else {
+        right
+    }
+}
+# Next traffic light
+impl Light {
+    fn next(self) -> Self {
+        match self {
+            Self::Red => Self::Green,
+            Self::Green => Self::Yellow,
+            Self::Yellow => Self::Red,
+        }
+    }
+}
+# Test the empty case
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn empty_cart_costs_nothing() {
+        let cart = Cart::new();
+        assert_eq!(cart.total(), 0);
+    }
+}
+# A trait for shapes
+pub trait Shape {
+    fn area(&self) -> f64;
+    fn name(&self) -> String;
+    fn describe(&self) -> String {
+        format!("{} of area {:.1}", self.name(), self.area())
+    }
+}
+# Shared notebook
+let notes = Rc::new(RefCell::new(vec!["buy bread"]));
+let copy = Rc::clone(&notes);
+copy.borrow_mut().push("water the plants");
+for (index, note) in notes.borrow().iter().enumerate() {
+    println!("{}. {note}", index + 1);
+}
+# Parse a whole list
+fn parse_all(text: &str) -> Result<Vec<i32>, ParseIntError> {
+    text.split(',').map(|part| part.trim().parse()).collect()
+}
+# Is it always growing
+fn is_growing(heights: &[u32]) -> bool {
+    heights.windows(2).all(|pair| pair[0] < pair[1])
+}
+# Split a setting
+fn parse_setting(line: &str) -> Option<(&str, &str)> {
+    let (key, value) = line.split_once('=')?;
+    Some((key.trim(), value.trim()))
+}
+# A port from the environment
+use std::env;
+fn port() -> u16 {
+    env::var("PORT")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(8080)
+}
+# Errors with a message
+impl fmt::Display for OrderError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Empty => write!(f, "the order is empty"),
+            Self::SoldOut(item) => write!(f, "no more {item}"),
+        }
+    }
+}
+# Ten threads, one counter
+let total = Arc::new(Mutex::new(0));
+let workers = (1..=10).map(|step| {
+    let total = Arc::clone(&total);
+    thread::spawn(move || *total.lock().unwrap() += step)
+});
+for worker in workers.collect::<Vec<_>>() {
+    worker.join().unwrap();
+}
+# A color from hex
+fn parse_color(text: &str) -> Option<[u8; 3]> {
+    let hex = text.strip_prefix('#').filter(|hex| hex.len() == 6)?;
+    let value = u32::from_str_radix(hex, 16).ok()?;
+    let [_, red, green, blue] = value.to_be_bytes();
+    Some([red, green, blue])
+}
+# Ask for a name
+use std::io;
+fn main() -> io::Result<()> {
+    println!("What is your name?");
+    let mut name = String::new();
+    io::stdin().read_line(&mut name)?;
+    println!("Hello, {}!", name.trim());
+    Ok(())
+}
+# Two halves in parallel
+fn parallel_sum(numbers: &[u64]) -> u64 {
+    let (left, right) = numbers.split_at(numbers.len() / 2);
+    thread::scope(|scope| {
+        let half = scope.spawn(|| left.iter().sum::<u64>());
+        right.iter().sum::<u64>() + half.join().unwrap()
+    })
+}
+# Names by first letter
+let mut index: BTreeMap<char, Vec<&str>> = BTreeMap::new();
+for name in ["plum", "pear", "apple", "fig"] {
+    if let Some(letter) = name.chars().next() {
+        index.entry(letter).or_default().push(name);
+    }
+}
+println!("{index:?}");
+# Neighbors of a cell
+fn neighbors(x: i32, y: i32) -> impl Iterator<Item = (i32, i32)> {
+    [(0, -1), (1, 0), (0, 1), (-1, 0)]
+        .into_iter()
+        .map(move |(dx, dy)| (x + dx, y + dy))
+}
+# Fizz and buzz
+fn fizz_buzz(number: u32) -> String {
+    match (number % 3, number % 5) {
+        (0, 0) => "FizzBuzz".to_string(),
+        (0, _) => "Fizz".to_string(),
+        (_, 0) => "Buzz".to_string(),
+        _ => number.to_string(),
+    }
+}
+# Dot product
+fn dot(left: &[f32], right: &[f32]) -> f32 {
+    left.iter().zip(right).map(|(a, b)| a * b).sum()
+}
+# Turn a grid on its side
+fn transpose(grid: &[Vec<i32>]) -> Vec<Vec<i32>> {
+    let width = grid.first().map_or(0, Vec::len);
+    (0..width)
+        .map(|x| grid.iter().map(|row| row[x]).collect())
+        .collect()
+}
+# A small calculator
+fn apply(operator: char, a: f64, b: f64) -> Option<f64> {
+    match operator {
+        '+' => Some(a + b),
+        '-' => Some(a - b),
+        '*' => Some(a * b),
+        '/' if b != 0.0 => Some(a / b),
+        _ => None,
+    }
+}

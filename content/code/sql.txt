@@ -1,0 +1,285 @@
+# Pair employees with managers
+SELECT employee.name AS employee, manager.name AS manager
+FROM employees AS employee
+LEFT JOIN employees AS manager
+    ON manager.id = employee.manager_id
+ORDER BY manager.name, employee.name;
+# Find countries without suppliers
+SELECT country
+FROM customers
+EXCEPT
+SELECT country
+FROM suppliers
+ORDER BY country;
+# Find recipes by ingredient
+SELECT recipes.name, recipe_ingredients.grams
+FROM recipes
+INNER JOIN recipe_ingredients
+    ON recipe_ingredients.recipe_id = recipes.id
+INNER JOIN ingredients
+    ON ingredients.id = recipe_ingredients.ingredient_id
+WHERE ingredients.name = 'flour';
+# Summarise weather readings
+SELECT
+    station,
+    MIN(temperature) AS coldest,
+    MAX(temperature) AS warmest,
+    AVG(temperature) AS average
+FROM readings
+GROUP BY station;
+# Walk a tree of categories
+WITH RECURSIVE tree AS (
+    SELECT id, name FROM categories WHERE id = 1
+    UNION ALL
+    SELECT child.id, child.name
+    FROM categories AS child
+    INNER JOIN tree ON child.parent_id = tree.id
+)
+SELECT name FROM tree;
+# Find books in a price range
+SELECT title, price
+FROM books
+WHERE price BETWEEN 10 AND 20
+ORDER BY price DESC;
+# List each city once
+SELECT DISTINCT country, city
+FROM suppliers
+WHERE is_active
+ORDER BY country, city;
+# Find customers without orders
+SELECT name
+FROM customers
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM orders
+    WHERE orders.customer_id = customers.id
+);
+# Label parcels by weight
+SELECT
+    id,
+    CASE
+        WHEN weight_kg < 2 THEN 'small'
+        WHEN weight_kg < 10 THEN 'medium'
+        ELSE 'large'
+    END AS parcel_size
+FROM parcels;
+# Get the latest reading
+SELECT station, temperature
+FROM (
+    SELECT station, temperature, ROW_NUMBER() OVER (
+        PARTITION BY station ORDER BY taken_at DESC
+    ) AS recency
+    FROM readings
+) AS ranked
+WHERE recency = 1;
+# Change prices by category
+UPDATE products
+SET price = CASE category
+    WHEN 'garden' THEN price * 0.80
+    WHEN 'kitchen' THEN price * 0.90
+    ELSE price
+END
+WHERE stock > 0;
+# Join two lists into one
+SELECT name, 'customer' AS kind
+FROM customers
+UNION ALL
+SELECT name, 'supplier' AS kind
+FROM suppliers
+ORDER BY name;
+# Join orders with customers
+SELECT orders.id, customers.name, orders.ordered_on
+FROM orders
+INNER JOIN customers ON customers.id = orders.customer_id
+WHERE orders.status = 'paid';
+# Compare with the month before
+SELECT
+    month_start,
+    revenue,
+    revenue - LAG(revenue) OVER (ORDER BY month_start) AS growth
+FROM monthly_sales
+ORDER BY month_start;
+# Save a query as a view
+CREATE VIEW open_tickets AS
+SELECT id, subject, priority, opened_at
+FROM tickets
+WHERE closed_at IS NULL;
+# Count visitors by country
+SELECT country, COUNT(*) AS visitor_count
+FROM visitors
+GROUP BY country
+ORDER BY visitor_count DESC, country;
+# Smooth a week of steps
+SELECT
+    walked_on,
+    AVG(steps) OVER (
+        ORDER BY walked_on
+        ROWS BETWEEN 6 PRECEDING AND CURRENT ROW
+    ) AS weekly_average
+FROM daily_steps
+ORDER BY walked_on;
+# Count books for every author
+SELECT authors.name, COUNT(books.id) AS book_count
+FROM authors
+LEFT JOIN books ON books.author_id = authors.id
+GROUP BY authors.id, authors.name
+ORDER BY book_count DESC;
+# Move money between accounts
+BEGIN;
+UPDATE accounts SET balance = balance - 50 WHERE id = 1;
+UPDATE accounts SET balance = balance + 50 WHERE id = 2;
+COMMIT;
+# Find products above average
+SELECT name, price
+FROM products
+WHERE price > (SELECT AVG(price) FROM products)
+ORDER BY price;
+# Find the busiest days
+WITH daily_orders AS (
+    SELECT ordered_on, COUNT(*) AS order_count
+    FROM orders
+    GROUP BY ordered_on
+)
+SELECT ordered_on, order_count
+FROM daily_orders
+WHERE order_count > (SELECT AVG(order_count) FROM daily_orders)
+ORDER BY order_count DESC;
+# Fill in missing values
+SELECT
+    name,
+    COALESCE(nickname, name) AS shown_name,
+    COALESCE(bio, 'Nothing here yet') AS bio
+FROM profiles;
+# Keep a running total
+SELECT
+    paid_on,
+    amount,
+    SUM(amount) OVER (ORDER BY paid_on, id) AS running_total
+FROM payments
+ORDER BY paid_on, id;
+# Add a column
+ALTER TABLE products
+ADD COLUMN weight_grams INTEGER DEFAULT 0 NOT NULL;
+# Speed up a search
+CREATE INDEX orders_by_customer
+ON orders (customer_id, ordered_on DESC);
+# Delete expired sessions
+DELETE FROM sessions
+WHERE expires_at < CURRENT_TIMESTAMP
+    OR revoked_at IS NOT NULL;
+# Show the ten best scores
+SELECT player, score
+FROM games
+WHERE finished_on >= '2026-01-01'
+ORDER BY score DESC, player
+FETCH FIRST 10 ROWS ONLY;
+# Copy old orders to an archive
+INSERT INTO archived_orders (id, customer_id, ordered_on)
+SELECT id, customer_id, ordered_on
+FROM orders
+WHERE ordered_on < '2025-01-01';
+# Avoid a division by zero
+SELECT
+    campaign,
+    ROUND(100.0 * clicks / NULLIF(views, 0), 1) AS click_rate
+FROM adverts
+ORDER BY click_rate DESC;
+# Find late tasks
+SELECT title, due_on
+FROM tasks
+WHERE finished_on IS NULL
+    AND due_on < CURRENT_DATE
+ORDER BY due_on;
+# Mark an invoice as paid
+UPDATE invoices
+SET status = 'paid',
+    paid_on = CURRENT_DATE
+WHERE id = 1042
+    AND status = 'open';
+# Show the share of each product
+SELECT
+    product_id,
+    SUM(amount) AS revenue,
+    100.0 * SUM(amount) / SUM(SUM(amount)) OVER () AS share
+FROM sales
+GROUP BY product_id
+ORDER BY revenue DESC;
+# Refresh a stored total
+UPDATE carts
+SET total = (
+    SELECT COALESCE(SUM(cart_items.price * cart_items.quantity), 0)
+    FROM cart_items
+    WHERE cart_items.cart_id = carts.id
+);
+# Remove old tables
+DROP VIEW IF EXISTS open_orders;
+DROP TABLE IF EXISTS old_sessions;
+DROP TABLE IF EXISTS old_orders;
+# Create a table of plants
+CREATE TABLE plants (
+    id INTEGER PRIMARY KEY,
+    name VARCHAR(80) NOT NULL,
+    height_cm INTEGER,
+    planted_on DATE NOT NULL
+);
+# Link students and courses
+CREATE TABLE enrolments (
+    student_id INTEGER NOT NULL,
+    course_id INTEGER NOT NULL,
+    enrolled_on DATE NOT NULL,
+    PRIMARY KEY (student_id, course_id),
+    FOREIGN KEY (student_id) REFERENCES students (id),
+    FOREIGN KEY (course_id) REFERENCES courses (id)
+);
+# Search inside a title
+SELECT id, title
+FROM articles
+WHERE LOWER(title) LIKE '%garden%'
+ORDER BY title;
+# Pick orders by status
+SELECT id, status, ordered_on
+FROM orders
+WHERE status IN ('paid', 'packed', 'shipped')
+ORDER BY ordered_on DESC;
+# Create a table with checks
+CREATE TABLE reviews (
+    id INTEGER PRIMARY KEY,
+    book_id INTEGER NOT NULL REFERENCES books (id),
+    stars INTEGER NOT NULL CHECK (stars BETWEEN 1 AND 5),
+    body VARCHAR(2000) DEFAULT '' NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+# Count tickets for every team
+SELECT
+    team,
+    COUNT(*) FILTER (WHERE closed_at IS NULL) AS still_open,
+    COUNT(*) FILTER (WHERE priority = 'high') AS urgent
+FROM tickets
+GROUP BY team;
+# Check if a room is free
+SELECT COUNT(*) = 0 AS is_free
+FROM bookings
+WHERE room_id = 7
+    AND starts_at < '2026-05-04 11:00'
+    AND ends_at > '2026-05-04 09:30';
+# Find repeated addresses
+SELECT LOWER(email) AS address, COUNT(*) AS copies
+FROM subscribers
+GROUP BY LOWER(email)
+HAVING COUNT(*) > 1
+ORDER BY copies DESC;
+# Add a product
+INSERT INTO products (name, category, price, stock)
+VALUES ('Desk lamp', 'lighting', 34.90, 12);
+# Build a label from columns
+SELECT
+    UPPER(code) || ' - ' || TRIM(name) AS label,
+    CAST(price AS DECIMAL(10, 2)) AS price
+FROM products
+WHERE code IS NOT NULL;
+# Add several rooms
+INSERT INTO rooms (name, floor, seats)
+VALUES
+    ('Library', 1, 24),
+    ('Studio', 2, 8),
+    ('Terrace', 3, 40);

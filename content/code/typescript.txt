@@ -1,0 +1,368 @@
+# Describe a book
+interface Book {
+  title: string;
+  author: string;
+  pages: number;
+  translated: boolean;
+  published?: Date;
+}
+# Message of an unknown error
+function messageOf(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string") return error;
+  return "Something went wrong";
+}
+# Extend an interface
+interface Animal {
+  name: string;
+  legs: number;
+}
+interface Bird extends Animal {
+  canFly: boolean;
+}
+const penguin: Bird = { name: "Pico", legs: 2, canFly: false };
+# Read a field on the page
+const input = document.querySelector<HTMLInputElement>("#guests");
+const guests = input?.valueAsNumber ?? 1;
+const message = guests > 8 ? "Call us for a large table" : "";
+input?.setCustomValidity(message);
+# Type of an awaited result
+async function loadWeather(city: string) {
+  return { city, degrees: 21, rain: false };
+}
+type Weather = Awaited<ReturnType<typeof loadWeather>>;
+function advice(weather: Weather): string {
+  return weather.rain ? "Take an umbrella" : "Enjoy the sun";
+}
+# Change part of an object
+interface Settings {
+  volume: number;
+  language: string;
+  notifications: boolean;
+}
+function update(old: Settings, next: Partial<Settings>): Settings {
+  return { ...old, ...next };
+}
+# Class that implements an interface
+interface Logger {
+  write(message: string): void;
+}
+class MemoryLogger implements Logger {
+  readonly messages: string[] = [];
+  write(message: string): void {
+    this.messages.push(message);
+  }
+}
+# Walk a tree of folders
+interface Folder {
+  name: string;
+  children: Folder[];
+}
+function countFolders(folder: Folder): number {
+  const inside = folder.children.map(countFolders);
+  return inside.reduce((total, count) => total + count, 1);
+}
+# Abstract class for shapes
+abstract class Shape {
+  abstract area(): number;
+  isLargerThan(other: Shape): boolean {
+    return this.area() > other.area();
+  }
+}
+# Import a type and a function
+import { createServer, type Server } from "node:http";
+export function startServer(port: number): Server {
+  const server = createServer((_request, response) => {
+    response.end("ready");
+  });
+  return server.listen(port);
+}
+# Make every field nullable
+type Nullable<Type> = {
+  [Key in keyof Type]: Type[Key] | null;
+};
+interface Address {
+  street: string;
+  postcode: string;
+}
+const empty: Nullable<Address> = { street: null, postcode: null };
+# Guard for a type
+interface Song {
+  title: string;
+}
+function isSong(value: unknown): value is Song {
+  if (typeof value !== "object" || value === null) return false;
+  return "title" in value && typeof value.title === "string";
+}
+# Typed answer from a server
+interface Product {
+  id: number;
+  name: string;
+}
+async function getProducts(): Promise<Product[]> {
+  const response = await fetch("https://example.com/api/products");
+  if (!response.ok) throw new Error(response.statusText);
+  return (await response.json()) as Product[];
+}
+# Assert a value is there
+function assertDefined<Value>(
+  value: Value,
+  message = "Missing value",
+): asserts value is NonNullable<Value> {
+  if (value === undefined || value === null) {
+    throw new Error(message);
+  }
+}
+# Account with a safe balance
+class Account {
+  #balance = 0;
+  deposit(amount: number): number {
+    if (amount <= 0) throw new RangeError("Invalid amount");
+    this.#balance += amount;
+    return this.#balance;
+  }
+}
+# Tuple with named places
+type Range = [start: number, end: number];
+function overlaps(a: Range, b: Range): boolean {
+  const [startA, endA] = a;
+  const [startB, endB] = b;
+  return startA < endB && startB < endA;
+}
+# Reducer for a counter
+type Action = { type: "add"; amount: number } | { type: "reset" };
+function reducer(count: number, action: Action): number {
+  switch (action.type) {
+    case "add":
+      return count + action.amount;
+    case "reset":
+      return 0;
+  }
+}
+# Routes and their keys
+const routes = {
+  home: "/",
+  about: "/about",
+  contact: "/contact",
+} as const;
+type RouteName = keyof typeof routes;
+function linkTo(name: RouteName): string {
+  return new URL(routes[name], "https://example.com").href;
+}
+# Type made from a list
+const seasons = ["spring", "summer", "autumn", "winter"] as const;
+type Season = (typeof seasons)[number];
+function isSeason(text: string): text is Season {
+  return seasons.some((season) => season === text);
+}
+# Create without an id
+interface Note {
+  id: string;
+  text: string;
+  created: Date;
+}
+type NewNote = Omit<Note, "id" | "created">;
+function createNote(note: NewNote): Note {
+  return { ...note, id: crypto.randomUUID(), created: new Date() };
+}
+# Every level is optional
+type DeepPartial<Type> = Type extends object
+  ? { [Key in keyof Type]?: DeepPartial<Type[Key]> }
+  : Type;
+interface Theme {
+  font: { family: string; size: number };
+  colors: { text: string; page: string };
+}
+const patch: DeepPartial<Theme> = { font: { size: 18 } };
+# Close a resource by itself
+function startTimer(label: string): Disposable {
+  const start = performance.now();
+  const stop = () => console.log(label, performance.now() - start);
+  return { [Symbol.dispose]: stop };
+}
+function buildPages(): void {
+  using _timer = startTimer("Build");
+  console.log("Building the pages");
+}
+# Do not mix two ids
+type Brand<Base, Name extends string> = Base & { __brand: Name };
+type UserId = Brand<string, "UserId">;
+type OrderId = Brand<string, "OrderId">;
+const toOrderId = (value: string) => value as OrderId;
+function cancelOrder(id: OrderId): void {
+  console.log("Cancelled", id);
+}
+cancelOrder(toOrderId("A-1042"));
+# Forget no case
+function assertNever(value: never): never {
+  throw new Error(`Unexpected value: ${value}`);
+}
+function countWheels(vehicle: "bike" | "car"): number {
+  if (vehicle === "bike") return 2;
+  if (vehicle === "car") return 4;
+  return assertNever(vehicle);
+}
+# Dictionary of translations
+interface Dictionary {
+  [word: string]: string | undefined;
+}
+const italian: Dictionary = {
+  bread: "pane",
+  water: "acqua",
+};
+const translate = (word: string) => italian[word] ?? word;
+# Compare versions of a program
+type Version = `${number}.${number}.${number}`;
+function isNewer(version: Version, than: Version): boolean {
+  const options = { numeric: true };
+  return version.localeCompare(than, "en", options) > 0;
+}
+# Type for a callback
+type Listener = (progress: number) => void;
+async function preload(urls: string[], onProgress: Listener) {
+  for (const [index, url] of urls.entries()) {
+    await fetch(url);
+    onProgress((index + 1) / urls.length);
+  }
+}
+# Area of two shapes
+type Shape =
+  | { kind: "circle"; radius: number }
+  | { kind: "square"; side: number };
+function area(shape: Shape): number {
+  if (shape.kind === "circle") return Math.PI * shape.radius ** 2;
+  return shape.side ** 2;
+}
+# Only a few words allowed
+type Size = "small" | "medium" | "large";
+function minutesToBake(size: Size): number {
+  if (size === "small") return 12;
+  if (size === "medium") return 18;
+  return 25;
+}
+# Interface of a repository
+interface Repository<Entity, Id = string> {
+  find(id: Id): Promise<Entity | undefined>;
+  list(): Promise<Entity[]>;
+  save(entity: Entity): Promise<void>;
+  remove(id: Id): Promise<boolean>;
+}
+# Random item of any list
+function pick<Item>(items: readonly Item[]): Item | undefined {
+  const index = Math.floor(Math.random() * items.length);
+  return items[index];
+}
+const dinner = pick(["pizza", "soup", "salad"]);
+# Queue for any type
+class Queue<Item> {
+  private items: Item[] = [];
+  enqueue(item: Item): number {
+    return this.items.push(item);
+  }
+  dequeue(): Item | undefined {
+    return this.items.shift();
+  }
+}
+# Point that never changes
+type Point = Readonly<{ x: number; y: number }>;
+function move(point: Point, dx: number, dy: number): Point {
+  return { x: point.x + dx, y: point.y + dy };
+}
+const origin: Point = { x: 0, y: 0 };
+# Check a palette of colours
+type Color = string | readonly [number, number, number];
+const palette = {
+  ink: "#1d1d1f",
+  leaf: [46, 139, 87],
+  sand: "#f4e9d8",
+} satisfies Record<string, Color>;
+const ink = palette.ink.toUpperCase();
+# Any value in JSON
+type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | Json[]
+  | { [key: string]: Json };
+const parseJson = (text: string): Json => JSON.parse(text);
+# Two ways to call it
+function parse(value: string): number;
+function parse(value: string[]): number[];
+function parse(value: string | string[]): number | number[] {
+  return Array.isArray(value) ? value.map(Number) : Number(value);
+}
+const [width, height] = parse(["640", "480"]);
+# Endless numbers with a generator
+function* fibonacci(): Generator<number, never> {
+  let [current, next] = [0, 1];
+  while (true) {
+    yield current;
+    [current, next] = [next, current + next];
+  }
+}
+const firstTen: number[] = fibonacci().take(10).toArray();
+# Result instead of an exception
+type Result<Value, Problem = string> =
+  | { ok: true; value: Value }
+  | { ok: false; error: Problem };
+function parseWhole(text: string): Result<number> {
+  if (/^\d+$/.test(text)) return { ok: true, value: Number(text) };
+  return { ok: false, error: "Not a whole number" };
+}
+# Pluck one field from each
+function pluck<Row, Key extends keyof Row>(
+  rows: readonly Row[],
+  key: Key,
+): Row[Key][] {
+  return rows.map((row) => row[key]);
+}
+# Parameters taken from a path
+type Params<Path extends string> =
+  Path extends `${string}:${infer Name}/${infer Rest}`
+    ? Name | Params<Rest>
+    : Path extends `${string}:${infer Name}`
+      ? Name
+      : never;
+type Keys = Params<"/shops/:shop/items/:item">;
+const values: Record<Keys, string> = { shop: "12", item: "7" };
+# Greet with an optional name
+function greet(name?: string, polite = false): string {
+  const start = polite ? "Good evening" : "Hi";
+  return name ? `${start}, ${name}!` : `${start}!`;
+}
+# Run it only once
+function once<Args extends unknown[], Value>(
+  action: (...args: Args) => Value,
+): (...args: Args) => Value {
+  let result: { value: Value } | undefined;
+  return (...args) => {
+    result ??= { value: action(...args) };
+    return result.value;
+  };
+}
+# Names of event handlers
+type EventName = "click" | "focus" | "blur";
+type Handlers = {
+  [Name in EventName as `on${Capitalize<Name>}`]?: () => void;
+};
+const handlers: Handlers = {
+  onClick: () => console.log("clicked"),
+};
+# Sort by any key
+function sortBy<Item>(
+  items: readonly Item[],
+  key: (item: Item) => number,
+): Item[] {
+  return items.toSorted((a, b) => key(a) - key(b));
+}
+const byLength = sortBy(["pear", "fig", "banana"], (w) => w.length);
+# One value for each day
+type Weekday = "mon" | "tue" | "wed" | "thu" | "fri";
+const openingHours: Record<Weekday, string> = {
+  mon: "closed",
+  tue: "9-18",
+  wed: "9-18",
+  thu: "9-22",
+  fri: "9-20",
+};

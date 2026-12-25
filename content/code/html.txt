@@ -1,0 +1,320 @@
+# Page header
+<header>
+  <h1>Garden diary</h1>
+  <p>Notes on what grows here, and on what the snails eat first.</p>
+</header>
+# Quote with its source
+<figure>
+  <blockquote>
+    <p>A good map tells you what to leave out.</p>
+  </blockquote>
+  <figcaption>From <cite>The Quiet Atlas</cite></figcaption>
+</figure>
+# New password field
+<label for="password">New password, 12 characters or more</label>
+<input
+  id="password"
+  name="password"
+  type="password"
+  autocomplete="new-password"
+  minlength="12"
+  required
+/>
+# Numbered recipe steps
+<ol>
+  <li>Whisk the eggs with the sugar.</li>
+  <li>Fold in the flour, a spoon at a time.</li>
+  <li>Bake until the top is golden.</li>
+</ol>
+# Side note in an article
+<aside aria-labelledby="before">
+  <h2 id="before">Before you start</h2>
+  <p>Soak the beans overnight, or they will never get soft.</p>
+</aside>
+# Button that opens a popover
+<button type="button" popovertarget="share">Share</button>
+<div id="share" popover>
+  <p>Anyone with the link can see this album.</p>
+  <button type="button">Copy the link</button>
+</div>
+# Checkbox for the terms
+<p>Please read the <a href="/terms">terms of use</a> first.</p>
+<label>
+  <input type="checkbox" name="terms" required />
+  I accept the terms of use
+</label>
+# Live status message
+<div role="status">
+  <p>Your changes were saved a moment ago.</p>
+</div>
+# Questions that open one by one
+<details name="faq" open>
+  <summary>Do you ship abroad?</summary>
+  <p>Yes, to most of Europe.</p>
+</details>
+<details name="faq">
+  <summary>Can I return a gift?</summary>
+  <p>Of course, within a month.</p>
+</details>
+# Image upload field
+<label for="photos">Add some photos</label>
+<input
+  id="photos"
+  name="photos"
+  type="file"
+  accept="image/png, image/jpeg"
+  multiple
+/>
+# Confirmation dialog
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <h2 id="confirm-title">Delete this photo?</h2>
+  <form method="dialog">
+    <button value="cancel" autofocus>Keep it</button>
+    <button value="delete">Delete</button>
+  </form>
+</dialog>
+# Newsletter sign-up form
+<form action="/newsletter" method="post">
+  <label for="email">Email address</label>
+  <input id="email" name="email" type="email" required />
+  <button>Subscribe</button>
+</form>
+# Skip link for keyboard users
+<a class="skip-link" href="#content">Skip to the content</a>
+<main id="content" tabindex="-1">
+  <h1>Opening hours</h1>
+  <p>We are open every day from nine to six.</p>
+</main>
+# Social preview tags
+<meta property="og:title" content="Ten easy soups" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://example.com/soups" />
+<meta property="og:image" content="https://example.com/soups.png" />
+# Small glossary
+<dl>
+  <dt>Kerning</dt>
+  <dd>The space between two letters.</dd>
+  <dt>Leading</dt>
+  <dd>The space between two lines.</dd>
+</dl>
+# Radio buttons in a group
+<fieldset>
+  <legend>Delivery</legend>
+  <label>
+    <input type="radio" name="speed" value="slow" checked /> Slow
+  </label>
+  <label>
+    <input type="radio" name="speed" value="fast" /> Fast
+  </label>
+</fieldset>
+# Select with groups
+<label for="snack">Snack</label>
+<select id="snack" name="snack">
+  <optgroup label="Sweet">
+    <option>Plum cake</option>
+  </optgroup>
+  <optgroup label="Salty">
+    <option>Olives</option>
+  </optgroup>
+</select>
+# Audio with a fallback link
+<audio controls preload="none" src="/episode-12.mp3">
+  <a href="/episode-12.mp3" download>Download the episode</a>
+</audio>
+# Text area with a limit
+<label for="message">Your message</label>
+<textarea
+  id="message"
+  name="message"
+  rows="5"
+  maxlength="500"
+></textarea>
+# Embedded map in a frame
+<iframe
+  src="https://example.com/map"
+  title="Map of the harbor"
+  width="600"
+  height="400"
+  loading="lazy"
+  sandbox="allow-scripts"
+></iframe>
+# Theme colors for both modes
+<meta name="color-scheme" content="light dark" />
+<meta
+  name="theme-color"
+  media="(prefers-color-scheme: light)"
+  content="#fffaf0"
+/>
+<meta name="theme-color" content="#1b1b1f" />
+# Shopping list
+<h2>Shopping list</h2>
+<ul>
+  <li>Bread and butter</li>
+  <li>Six lemons</li>
+  <li>Oats for the porridge</li>
+</ul>
+# Old and new price
+<p>
+  Garden chair: <s>48 euros</s> <strong>36 euros</strong>
+  <small>Only until Sunday</small>
+</p>
+# Site search
+<search>
+  <form action="/search">
+    <label for="query">Search the recipes</label>
+    <input id="query" name="q" type="search" />
+    <button>Search</button>
+  </form>
+</search>
+# One-time code field
+<label for="code">Six-digit code</label>
+<input
+  id="code"
+  name="code"
+  inputmode="numeric"
+  autocomplete="one-time-code"
+  pattern="[0-9]{6}"
+  required
+/>
+# Import map for modules
+<script type="importmap">
+  { "imports": { "charts": "/vendor/charts.js" } }
+</script>
+<script type="module">
+  import { draw } from "charts";
+  draw(document.querySelector("#sales"));
+</script>
+# Picture with a modern format
+<picture>
+  <source srcset="/owl.avif" type="image/avif" />
+  <source srcset="/owl.webp" type="image/webp" />
+  <img src="/owl.jpg" alt="An owl on a fence" loading="lazy" />
+</picture>
+# Card with a shadow root
+<user-card>
+  <template shadowrootmode="open">
+    <link rel="stylesheet" href="/card.css" />
+    <h2><slot name="title">Guest</slot></h2>
+    <slot></slot>
+  </template>
+  <span slot="title">Head gardener</span>
+  <p>Waters the roses at dawn.</p>
+</user-card>
+# Essential head tags
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width" />
+  <title>Tide tables</title>
+  <link rel="stylesheet" href="/main.css" />
+  <script type="module" src="/main.js"></script>
+</head>
+# Upload progress
+<label for="upload">Uploading the photos</label>
+<progress id="upload" value="35" max="100">35%</progress>
+# Links to the translations
+<link rel="canonical" href="https://example.com/en" />
+<link rel="alternate" hreflang="en" href="https://example.com/en" />
+<link rel="alternate" hreflang="it" href="https://example.com/it" />
+# Input with suggestions
+<label for="city">City</label>
+<input id="city" name="city" list="cities" />
+<datalist id="cities">
+  <option value="Lisbon"></option>
+  <option value="Oslo"></option>
+  <option value="Turin"></option>
+</datalist>
+# Keyboard shortcut hint
+<p>
+  Press <kbd>Ctrl</kbd> and <kbd>S</kbd> to save, or
+  <kbd>Esc</kbd> to go back.
+</p>
+# Video with captions
+<video controls width="640" poster="/kite.jpg">
+  <source src="/kite.webm" type="video/webm" />
+  <source src="/kite.mp4" type="video/mp4" />
+  <track kind="captions" src="/kite.vtt" srclang="en" default />
+</video>
+# Volume slider with a value
+<form oninput="level.value = volume.value">
+  <label for="volume">Volume</label>
+  <input id="volume" type="range" min="0" max="10" value="4" />
+  <output name="level" for="volume">4</output>
+</form>
+# Icon button with a name
+<button type="button" aria-label="Close">
+  <svg viewBox="0 0 24 24" width="24" aria-hidden="true">
+    <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" />
+  </svg>
+</button>
+# Template for a new task
+<template id="task">
+  <li>
+    <label><input type="checkbox" /> <span></span></label>
+    <button type="button">Remove</button>
+  </li>
+</template>
+# Previous and next links
+<nav aria-label="Pages">
+  <a href="/news?page=2" rel="prev">Newer posts</a>
+  <span>Page 3 of 9</span>
+  <a href="/news?page=4" rel="next">Older posts</a>
+</nav>
+# Disk space meter
+<label for="disk">Disk space</label>
+<meter id="disk" max="512" high="450" value="380">
+  380 of 512 GB used
+</meter>
+# Responsive image
+<img
+  src="/lake-800.jpg"
+  srcset="/lake-800.jpg 800w, /lake-1600.jpg 1600w"
+  sizes="(min-width: 60rem) 50vw, 100vw"
+  width="800"
+  height="600"
+  alt="A wooden boat on a still lake"
+/>
+# Smallest complete page
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>Hello</title>
+  </head>
+  <body>
+    <p>Hello, world!</p>
+  </body>
+</html>
+# Blog post with a date
+<article>
+  <h2><a href="/posts/first-frost">First frost</a></h2>
+  <p>
+    Published on
+    <time datetime="2024-11-08">8 November 2024</time>
+  </p>
+</article>
+# Table row with its header
+<table>
+  <caption>
+    Opening hours
+  </caption>
+  <tr>
+    <th scope="row">Monday</th>
+    <td>9:00 to 18:00</td>
+  </tr>
+</table>
+# Main navigation
+<nav aria-label="Main">
+  <ul>
+    <li><a href="/" aria-current="page">Home</a></li>
+    <li><a href="/shop">Shop</a></li>
+    <li><a href="/about">About</a></li>
+  </ul>
+</nav>
+# Fraction in a formula
+<math display="block">
+  <mi>v</mi>
+  <mo>=</mo>
+  <mfrac>
+    <mi>s</mi>
+    <mi>t</mi>
+  </mfrac>
+</math>

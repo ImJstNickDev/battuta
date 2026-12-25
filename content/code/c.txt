@@ -1,0 +1,353 @@
+# A point on a map
+typedef struct {
+    double latitude;
+    double longitude;
+    char name[32];
+} Place;
+# Celsius to Fahrenheit
+double to_fahrenheit(double celsius) {
+    return celsius * 9 / 5 + 32;
+}
+# Search a sorted array
+const int *find(const int *sorted, size_t count, int target) {
+    return bsearch(&target, sorted, count, sizeof(int), by_value);
+}
+# The four seasons
+enum season {
+    SPRING,
+    SUMMER,
+    AUTUMN,
+    WINTER,
+};
+# Greatest common divisor
+unsigned gcd(unsigned a, unsigned b) {
+    while (b != 0) {
+        unsigned rest = a % b;
+        a = b;
+        b = rest;
+    }
+    return a;
+}
+# Fields with names
+struct window {
+    int width, height;
+    const char *title;
+};
+const struct window editor = {
+    .width = 800,
+    .height = 600,
+    .title = "Editor",
+};
+# Read, use, clean up
+int result = -1;
+char *buffer = malloc(size);
+if (buffer && fread(buffer, 1, size, file) == size) {
+    result = process(buffer, size);
+}
+free(buffer);
+fclose(file);
+return result;
+# Say good morning
+#include <stdio.h>
+int main(void) {
+    puts("Good morning, sleepy computer");
+    return 0;
+}
+# Name of a color
+const char *color_name(enum color color) {
+    switch (color) {
+    case RED:
+        return "red";
+    case GREEN:
+        return "green";
+    }
+    return "unknown";
+}
+# A shape is one of two
+double area(const struct shape *shape) {
+    switch (shape->kind) {
+    case CIRCLE:
+        return PI * shape->radius * shape->radius;
+    case RECTANGLE:
+        return shape->size.width * shape->size.height;
+    }
+    return 0;
+}
+# Swap two numbers
+void swap(int *left, int *right) {
+    int saved = *left;
+    *left = *right;
+    *right = saved;
+}
+# Free a linked list
+void free_list(struct node *head) {
+    while (head != NULL) {
+        struct node *next = head->next;
+        free(head);
+        head = next;
+    }
+}
+# Depth of a tree
+int depth(const struct tree *tree) {
+    if (tree == NULL) {
+        return 0;
+    }
+    int left = depth(tree->left);
+    int right = depth(tree->right);
+    return 1 + (left > right ? left : right);
+}
+# Add to a linked list
+bool push(struct node **head, int value) {
+    struct node *node = malloc(sizeof *node);
+    if (node == NULL) {
+        return false;
+    }
+    *node = (struct node){.value = value, .next = *head};
+    *head = node;
+    return true;
+}
+# Compare for sorting
+int by_value(const void *a, const void *b) {
+    int left = *(const int *)a;
+    int right = *(const int *)b;
+    return (left > right) - (left < right);
+}
+# Count the bits
+int count_bits(uint64_t bits) {
+    int count = 0;
+    while (bits != 0) {
+        bits &= bits - 1;
+        count++;
+    }
+    return count;
+}
+# Average of an array
+double average(const double *values, size_t count) {
+    double total = 0;
+    for (size_t i = 0; i < count; i++) {
+        total += values[i];
+    }
+    return count > 0 ? total / count : 0;
+}
+# Leap years
+bool is_leap(int year) {
+    if (year % 100 == 0) {
+        return year % 400 == 0;
+    }
+    return year % 4 == 0;
+}
+# Hash a string
+uint32_t hash(const char *text) {
+    uint32_t value = 2166136261u;
+    while (*text) {
+        value ^= (unsigned char)*text++;
+        value *= 16777619u;
+    }
+    return value;
+}
+# Roll a die
+int roll(int sides) { return rand() % sides + 1; }
+int main(void) {
+    srand((unsigned)time(NULL));
+    printf("You rolled %d\n", roll(6));
+}
+# A list that grows
+bool grow(struct list *list) {
+    size_t bigger = list->capacity ? list->capacity * 2 : 8;
+    int *items = realloc(list->items, bigger * sizeof *items);
+    if (items != NULL) {
+        list->items = items;
+        list->capacity = bigger;
+    }
+    return items != NULL;
+}
+# Write today's date
+char today[11];
+time_t now = time(NULL);
+struct tm *local = localtime(&now);
+strftime(today, sizeof today, "%Y-%m-%d", local);
+puts(today);
+# Copy a file
+bool copy(FILE *source, FILE *target) {
+    char buffer[4096];
+    size_t size;
+    while ((size = fread(buffer, 1, sizeof buffer, source)) > 0) {
+        fwrite(buffer, 1, size, target);
+    }
+    return !ferror(source) && !ferror(target);
+}
+# A table of functions
+double add(double a, double b) { return a + b; }
+double multiply(double a, double b) { return a * b; }
+double (*const operations[])(double, double) = {
+    ['+'] = add,
+    ['*'] = multiply,
+};
+# Wait for a thread
+void *work(void *data) {
+    printf("Working on %s\n", (char *)data);
+    return NULL;
+}
+int main(void) {
+    pthread_t worker;
+    pthread_create(&worker, NULL, work, "the report");
+    pthread_join(worker, NULL);
+}
+# Log with a format
+void log_info(const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    fputs("[info] ", stderr);
+    vfprintf(stderr, format, args);
+    fputc('\n', stderr);
+    va_end(args);
+}
+# A ring buffer
+bool put(struct ring *ring, uint8_t byte) {
+    size_t next = (ring->head + 1) % RING_SIZE;
+    if (next == ring->tail) {
+        return false;
+    }
+    ring->bytes[ring->head] = byte;
+    ring->head = next;
+    return true;
+}
+# Length of a string
+size_t length(const char *text) {
+    const char *end = text;
+    while (*end != '\0') {
+        end++;
+    }
+    return (size_t)(end - text);
+}
+# Text to number
+bool parse_long(const char *text, long *result) {
+    char *end;
+    errno = 0;
+    *result = strtol(text, &end, 10);
+    return errno == 0 && end != text && *end == '\0';
+}
+# Reverse in place
+void reverse(char *text) {
+    size_t length = strlen(text);
+    for (size_t i = 0; i < length / 2; i++) {
+        char saved = text[i];
+        text[i] = text[length - 1 - i];
+        text[length - 1 - i] = saved;
+    }
+}
+# Trim spaces at the end
+void trim_end(char *text) {
+    size_t length = strlen(text);
+    while (length > 0 && isspace((unsigned char)text[length - 1])) {
+        length--;
+    }
+    text[length] = '\0';
+}
+# Open a file or explain
+FILE *file = fopen("notes.txt", "r");
+if (file == NULL) {
+    perror("notes.txt");
+    return EXIT_FAILURE;
+}
+# Set and test flags
+enum { BOLD = 1 << 0, ITALIC = 1 << 1, UNDERLINE = 1 << 2 };
+unsigned style = BOLD | UNDERLINE;
+style ^= BOLD;
+if (style & UNDERLINE && !(style & ITALIC)) {
+    puts("Only underlined");
+}
+# Count the lines
+int lines = 0;
+int letter;
+while ((letter = getchar()) != EOF) {
+    if (letter == '\n') {
+        lines++;
+    }
+}
+printf("%d lines\n", lines);
+# Size of an array
+#define COUNT(array) (sizeof(array) / sizeof((array)[0]))
+int main(void) {
+    int primes[] = {2, 3, 5, 7, 11};
+    printf("%zu primes\n", COUNT(primes));
+}
+# Multiplication table
+for (int row = 1; row <= 10; row++) {
+    for (int column = 1; column <= 10; column++) {
+        printf("%4d", row * column);
+    }
+    putchar('\n');
+}
+# Read a line safely
+char name[64];
+printf("What is your name? ");
+if (fgets(name, sizeof name, stdin) != NULL) {
+    name[strcspn(name, "\n")] = '\0';
+    printf("Hello, %s!\n", name);
+}
+# Swap the bytes
+uint32_t swap_bytes(uint32_t value) {
+    return (value >> 24) | ((value >> 8) & 0xFF00) |
+           ((value << 8) & 0xFF0000) | (value << 24);
+}
+# Split at the commas
+char list[] = "bread,milk,apples";
+char *item = strtok(list, ",");
+while (item != NULL) {
+    printf("- %s\n", item);
+    item = strtok(NULL, ",");
+}
+# Print the arguments
+int main(int argc, char *argv[]) {
+    for (int i = 1; i < argc; i++) {
+        printf("%2d: %s\n", i, argv[i]);
+    }
+    return argc > 1 ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+# Bubble sort
+void sort(int *items, int count) {
+    for (int end = count - 1; end > 0; end--) {
+        for (int i = 0; i < end; i++) {
+            if (items[i] > items[i + 1]) {
+                swap(&items[i], &items[i + 1]);
+            }
+        }
+    }
+}
+# Find small primes
+bool composite[1000] = {false};
+for (int i = 2; i < 1000; i++) {
+    if (!composite[i]) {
+        printf("%d\n", i);
+        for (int j = i * i; j < 1000; j += i) {
+            composite[j] = true;
+        }
+    }
+}
+# One name, many types
+#define print_value(value) \
+    printf(_Generic((value), \
+               int: "%d\n", \
+               double: "%.2f\n", \
+               char *: "%s\n"), \
+           value)
+# Multiply two matrices
+for (int i = 0; i < SIZE; i++) {
+    for (int j = 0; j < SIZE; j++) {
+        result[i][j] = 0;
+        for (int k = 0; k < SIZE; k++) {
+            result[i][j] += left[i][k] * right[k][j];
+        }
+    }
+}
+# Fizz and buzz
+for (int i = 1; i <= 100; i++) {
+    const char *fizz = i % 3 == 0 ? "Fizz" : "";
+    const char *buzz = i % 5 == 0 ? "Buzz" : "";
+    if (*fizz || *buzz) {
+        printf("%s%s\n", fizz, buzz);
+    } else {
+        printf("%d\n", i);
+    }
+}

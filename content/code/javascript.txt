@@ -1,0 +1,361 @@
+# Make a custom element
+class CurrentTime extends HTMLElement {
+  connectedCallback() {
+    const now = new Date();
+    this.textContent = now.toLocaleTimeString();
+  }
+}
+customElements.define("current-time", CurrentTime);
+# Options with default values
+function makeButton({ label, type = "button", disabled = false }) {
+  const button = document.createElement("button");
+  Object.assign(button, { type, disabled });
+  button.textContent = label;
+  return button;
+}
+# Error class with a cause
+class StorageError extends Error {
+  constructor(message, cause) {
+    super(message, { cause });
+    this.name = "StorageError";
+  }
+}
+# Read a settings file
+import { readFile } from "node:fs/promises";
+export async function readSettings(path) {
+  const text = await readFile(path, "utf8");
+  return JSON.parse(text);
+}
+# Reveal sections while scrolling
+const observer = new IntersectionObserver((entries) => {
+  for (const { isIntersecting, target } of entries) {
+    if (isIntersecting) target.classList.add("visible");
+  }
+});
+const sections = document.querySelectorAll("section");
+sections.forEach((section) => observer.observe(section));
+# Greatest common divisor
+function greatestDivisor(first, second) {
+  while (second !== 0) {
+    const rest = first % second;
+    first = second;
+    second = rest;
+  }
+  return first;
+}
+# Keep a draft in the browser
+function saveDraft(draft) {
+  localStorage.setItem("draft", JSON.stringify(draft));
+}
+function loadDraft() {
+  const saved = localStorage.getItem("draft");
+  return saved ? JSON.parse(saved) : null;
+}
+# Load two things at once
+async function loadDashboard(userId) {
+  const [profile, orders] = await Promise.all([
+    loadProfile(userId),
+    loadOrders(userId),
+  ]);
+  return { ...profile, orders };
+}
+# Upload and count failures
+async function uploadAll(files) {
+  const results = await Promise.allSettled(files.map(upload));
+  const failed = results.filter(
+    (result) => result.status === "rejected",
+  );
+  return { sent: files.length - failed.length, failed };
+}
+# Choose with a switch
+function priceOf(ticket) {
+  switch (ticket) {
+    case "child":
+    case "student":
+      return 8;
+    default:
+      return 12;
+  }
+}
+# Give up after five seconds
+async function fetchQuickly(url) {
+  try {
+    const signal = AbortSignal.timeout(5000);
+    return await fetch(url, { signal });
+  } catch (error) {
+    if (error.name === "TimeoutError") return null;
+    throw error;
+  }
+}
+# Always hide the spinner
+async function saveChanges(data) {
+  spinner.show();
+  try {
+    await save(data);
+  } finally {
+    spinner.hide();
+  }
+}
+# Send a form without reloading
+const form = document.querySelector("form");
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const request = { method: "POST", body: new FormData(form) };
+  const response = await fetch(form.action, request);
+  if (response.ok) form.reset();
+});
+# Switch the dark theme
+const toggle = document.getElementById("theme");
+toggle.addEventListener("click", () => {
+  const dark = document.body.classList.toggle("dark");
+  toggle.setAttribute("aria-pressed", dark);
+});
+# Try again when it fails
+async function retry(action, attempts = 3) {
+  try {
+    return await action();
+  } catch (error) {
+    if (attempts <= 1) throw error;
+    return retry(action, attempts - 1);
+  }
+}
+# Wait between two steps
+function wait(delay) {
+  return new Promise((resolve) => setTimeout(resolve, delay));
+}
+async function blink(light) {
+  light.turnOn();
+  await wait(500);
+  light.turnOff();
+}
+# Read a file by lines
+import { open } from "node:fs/promises";
+const file = await open("access.log");
+let errors = 0;
+for await (const line of file.readLines()) {
+  if (line.includes("error")) errors += 1;
+}
+console.log("Lines with an error:", errors);
+# Build a search address
+function searchUrl(query, page = 1) {
+  const url = new URL("/search", "https://example.com");
+  url.searchParams.set("q", query);
+  url.searchParams.set("page", page);
+  return url.href;
+}
+# Split a list into pages
+function paginate(items, size) {
+  const pages = [];
+  for (let start = 0; start < items.length; start += size) {
+    pages.push(items.slice(start, start + size));
+  }
+  return pages;
+}
+# Fetch a list of recipes
+async function loadRecipes() {
+  const response = await fetch("https://example.com/recipes");
+  if (!response.ok) {
+    throw new Error(`Request failed: ${response.status}`);
+  }
+  return response.json();
+}
+# One listener for many buttons
+const list = document.querySelector("#shopping-list");
+list.addEventListener("click", (event) => {
+  const button = event.target.closest("button.remove");
+  if (!button) return;
+  button.closest("li").remove();
+});
+# Group tasks by room
+const tasks = [
+  { room: "kitchen", title: "Wash the dishes" },
+  { room: "garden", title: "Water the roses" },
+  { room: "kitchen", title: "Clean the oven" },
+];
+const byRoom = Object.groupBy(tasks, (task) => task.room);
+console.log(byRoom.kitchen.length);
+# Count down to zero
+let seconds = 10;
+while (seconds > 0) {
+  console.log(seconds);
+  seconds -= 1;
+}
+console.log("Happy new year");
+# Answer web requests
+import { createServer } from "node:http";
+const server = createServer((request, response) => {
+  response.writeHead(200, { "Content-Type": "text/plain" });
+  response.end("Hello from the server\n");
+});
+server.listen(3000);
+# Debounce a function
+function debounce(action, delay) {
+  let timer;
+  return (...values) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => action(...values), delay);
+  };
+}
+# Format a price
+const euros = new Intl.NumberFormat("en-IE", {
+  style: "currency",
+  currency: "EUR",
+});
+console.log(euros.format(1299.5));
+# Remember past results
+function memoize(compute) {
+  const cache = new Map();
+  return (key) => {
+    if (!cache.has(key)) cache.set(key, compute(key));
+    return cache.get(key);
+  };
+}
+# Write a date in words
+const longDate = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
+console.log(longDate.format(new Date("2030-06-21")));
+# Test a small function
+import assert from "node:assert/strict";
+import { test } from "node:test";
+const double = (number) => number * 2;
+test("doubles a number", () => {
+  assert.equal(double(21), 42);
+});
+# Search a sorted list
+function binarySearch(items, target) {
+  let [low, high] = [0, items.length];
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (items[middle] < target) low = middle + 1;
+    else high = middle;
+  }
+  return items[low] === target ? low : -1;
+}
+# Counter with a private field
+class Counter {
+  #value = 0;
+  increment() {
+    this.#value += 1;
+  }
+  get value() {
+    return this.#value;
+  }
+}
+# Sort cities by name
+const cities = [
+  { name: "Turin", river: "Po" },
+  { name: "Lisbon", river: "Tagus" },
+];
+const sorted = cities.toSorted((a, b) =>
+  a.name.localeCompare(b.name),
+);
+# Range as a generator
+function* range(start, end, step = 1) {
+  for (let value = start; value < end; value += step) {
+    yield value;
+  }
+}
+const evens = [...range(0, 10, 2)];
+# Read a colour in hex
+function hexToRgb(hex) {
+  const value = Number.parseInt(hex.slice(1), 16);
+  return {
+    red: (value >> 16) & 0xff,
+    green: (value >> 8) & 0xff,
+    blue: value & 0xff,
+  };
+}
+# Count words with a map
+function countWords(text) {
+  const counts = new Map();
+  for (const word of text.toLowerCase().match(/\w+/g) ?? []) {
+    counts.set(word, (counts.get(word) ?? 0) + 1);
+  }
+  return counts;
+}
+# Discount every price
+const prices = { apples: 2.4, bread: 3, honey: 7.5 };
+const discounted = Object.fromEntries(
+  Object.entries(prices).map(([name, price]) => [
+    name,
+    Math.round(price * 80) / 100,
+  ]),
+);
+# Tell a leap year
+function isLeapYear(year) {
+  if (year % 400 === 0) return true;
+  if (year % 100 === 0) return false;
+  return year % 4 === 0;
+}
+# Total of a cart
+const cart = [
+  { name: "notebook", price: 3.5, quantity: 4 },
+  { name: "pencil", price: 0.8, quantity: 10 },
+];
+const total = cart.reduce(
+  (sum, { price, quantity }) => sum + price * quantity,
+  0,
+);
+# Tags without repetitions
+const posts = [
+  { title: "Fresh pasta", tags: ["food", "home"] },
+  { title: "Small balcony", tags: ["garden", "home"] },
+];
+const tags = new Set(posts.flatMap((post) => post.tags));
+console.log([...tags].join(", "));
+# Take a date apart
+const pattern = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/;
+function parseDate(text) {
+  const match = text.match(pattern);
+  if (!match) return null;
+  const { year, month, day } = match.groups;
+  return new Date(Date.UTC(year, month - 1, day));
+}
+# Shuffle a deck of cards
+function shuffle(cards) {
+  const deck = [...cards];
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+# Chain small functions
+const pipe =
+  (...steps) =>
+  (input) =>
+    steps.reduce((value, step) => step(value), input);
+const shout = pipe(
+  (text) => text.trim(),
+  (text) => text.toUpperCase(),
+  (text) => `${text}!`,
+);
+# Fizz and buzz
+for (let number = 1; number <= 100; number++) {
+  let word = "";
+  if (number % 3 === 0) word += "Fizz";
+  if (number % 5 === 0) word += "Buzz";
+  console.log(word || number);
+}
+# Turn a title into a slug
+const slugify = (title) =>
+  title
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+# Escape text for a page
+const entities = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
+const escapeHtml = (text) =>
+  text.replace(/[&<>"']/g, (symbol) => entities[symbol]);
