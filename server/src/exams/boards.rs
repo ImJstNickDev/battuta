@@ -2,7 +2,7 @@
 
 use std::{
     collections::HashMap,
-    sync::{Arc, Mutex, PoisonError},
+    sync::{Arc, Mutex},
 };
 
 use axum::{
@@ -13,7 +13,7 @@ use rusqlite::Connection;
 use url::form_urlencoded;
 
 use crate::{
-    app::{App, DAY_OF, now, read_in_turn},
+    app::{App, lock, now, read_in_turn},
     engine::{
         Practice,
         calendar::Day,
@@ -71,11 +71,8 @@ pub async fn read(
         if joined.iter().all(|(user, _)| *user != signed.id) {
             return Ok(None);
         }
-        let today = match day.filter(|day| check::is_day_of(day, at)) {
-            Some(day) => day,
-            None => connection.query_row(&format!("SELECT {DAY_OF}"), [at], |row| row.get(0))?,
-        };
-        let today = day_of(&today);
+        let today = day.filter(|day| check::is_day_of(day, at));
+        let today = today.map_or_else(|| Day::of(at), |day| day_of(&day));
         let rows = |list: Vec<Entry>| rows(connection, signed.id, list);
         let (rank, ranked) = rows(ranked(connection, &joined, &language, today)?)?;
         let (week, active) = rows(week(connection, &joined, today)?)?;
@@ -287,8 +284,7 @@ fn streaks(
     // The last day with a run that a streak can still hold on to, with all the pauses there are.
     let pauses = i32::try_from(PARAMS.streak.pauses).unwrap_or(i32::MAX);
     let oldest = today.plus(-1 - pauses);
-    let lock = || known.0.lock().unwrap_or_else(PoisonError::into_inner);
-    let before = lock().clone();
+    let before = lock(&known.0).clone();
     let mut entries = Vec::new();
     let mut counted = HashMap::new();
     for &(user, clock) in joined {
@@ -313,7 +309,7 @@ fn streaks(
             });
         }
     }
-    let mut known = lock();
+    let mut known = lock(&known.0);
     // Nobody can ask for a day further away than this.
     known.retain(|(_, day), _| day.until(today).abs() <= 2);
     known.extend(counted);

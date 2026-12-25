@@ -3,12 +3,13 @@
 
 use std::{borrow::Cow, collections::HashSet};
 
-use crate::{content, sync::mark};
+use crate::{
+    content::{self, LINE, wrap},
+    sync::mark,
+};
 
 /// Letters a second that nobody keeps up for two minutes, so the test always ends before its text.
 pub const FASTEST: u32 = 25;
-/// Letters in a line, as in the browser.
-const LINE: usize = 44;
 
 /// The sentences of a language that this person may be given, and when each was last seen.
 pub struct Shelf {
@@ -74,28 +75,14 @@ impl Shelf {
     pub fn text(&self, letters: usize, seed: u64) -> Vec<String> {
         let mut order: Vec<_> = self.seen.iter().zip(&self.sentences).collect();
         order.sort_by_cached_key(|(seen, one)| (**seen, mark(&format!("{seed} {}", one.code))));
-        let mut lines = vec![String::new()];
         let mut size = 0;
-        for word in order
-            .iter()
-            .cycle()
-            .map_while(|(_, one)| {
-                let short = size < letters;
-                size += one.text.chars().count() + 1;
-                short.then_some(&*one.text)
-            })
-            .flat_map(|sentence| sentence.split(' '))
-        {
-            let line = lines.last_mut().expect("there is always a line");
-            if line.is_empty() {
-                line.push_str(word);
-            } else if line.chars().count() + 1 + word.chars().count() <= LINE {
-                line.extend([" ", word]);
-            } else {
-                lines.push(word.to_owned());
-            }
-        }
-        lines
+        let sentences = order.iter().cycle().map_while(|(_, one)| {
+            let short = size < letters;
+            size += one.text.chars().count() + 1;
+            short.then_some(&*one.text)
+        });
+        let words: Vec<_> = sentences.flat_map(|text| text.split(' ')).collect();
+        wrap(&words, LINE)
     }
 }
 

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
+  import rules from "../../../../shared/params.json";
   import { answerDuel, ApiError, getDuel } from "../../api/client";
   import type { Duel } from "../../api/generated/Duel";
   import type { DuelRow } from "../../api/generated/DuelRow";
@@ -30,7 +31,7 @@
   const code = $derived(params["code"] ?? "");
   const place = $derived(`duel:${code}`);
   /** Milliseconds between two looks at the ghost: the lane glides from one to the next. */
-  const OFTEN = 250;
+  const OFTEN = rules.duel.look;
 
   type Doing = "open" | "typing" | "kept" | "again" | "refused" | "gone" | "away";
 

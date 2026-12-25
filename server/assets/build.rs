@@ -13,6 +13,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -268,29 +269,9 @@ fn inline_hashes(html: &str, tag: &str) -> String {
         };
         if !attributes.contains("src=") && !attributes.contains("application/json") {
             let digest = Sha256::digest(&content.as_bytes()[..end]);
-            write!(hashes, " 'sha256-{}'", base64(&digest)).expect("write to a string");
+            write!(hashes, " 'sha256-{}'", STANDARD.encode(digest)).expect("write to a string");
         }
         rest = &content[end + close.len()..];
     }
     hashes
-}
-
-fn base64(bytes: &[u8]) -> String {
-    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut text = String::new();
-    for chunk in bytes.chunks(3) {
-        let group = chunk
-            .iter()
-            .fold(0_u32, |group, byte| group << 8 | u32::from(*byte))
-            << (8 * (3 - chunk.len()));
-        for position in 0..4 {
-            if position <= chunk.len() {
-                let index = group >> (18 - 6 * position) & 63;
-                text.push(char::from(ALPHABET[index as usize]));
-            } else {
-                text.push('=');
-            }
-        }
-    }
-    text
 }

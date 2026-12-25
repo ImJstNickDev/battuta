@@ -15,11 +15,11 @@ pub static PARAMS: LazyLock<Params> = LazyLock::new(|| {
 pub struct Params {
     pub typing: Typing,
     pub points: Points,
-    pub level: Level,
     pub ranks: Vec<Rank>,
     pub exam: Exam,
     pub hard: Hard,
     pub streak: Streak,
+    pub duel: Duel,
 }
 
 #[derive(Deserialize)]
@@ -34,13 +34,6 @@ pub struct Typing {
 #[serde(rename_all = "camelCase")]
 pub struct Points {
     pub minutes_a_day: u32,
-}
-
-#[derive(Deserialize)]
-pub struct Level {
-    pub base: u32,
-    pub last: u32,
-    pub names: Vec<(u32, String)>,
 }
 
 #[derive(Deserialize)]
@@ -68,4 +61,10 @@ pub struct Hard {
 #[derive(Deserialize)]
 pub struct Streak {
     pub pauses: u32,
+}
+
+#[derive(Deserialize)]
+pub struct Duel {
+    /// Milliseconds between two looks at a ghost.
+    pub look: u32,
 }

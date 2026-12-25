@@ -9,9 +9,9 @@ use serde_json::{Value, json};
 
 use super::{
     Practice,
-    calendar::{Day, Season},
+    calendar::Day,
     log::Stroke,
-    points::{earned, level},
+    points::earned,
     ranks::{RankState, Standing, rank},
     replay::{Score, replay, to_tenths},
     streak::{DayState, Streak, streak},
@@ -39,7 +39,6 @@ struct Typed {
 struct Game {
     calendar: Vec<Value>,
     distances: Vec<Distance>,
-    levels: Vec<Reached>,
     points: Vec<Earned>,
     streaks: Vec<Kept>,
     ranks: Vec<Ranked>,
@@ -51,13 +50,6 @@ struct Distance {
     from: Day,
     to: Day,
     days: i32,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Reached {
-    points: u64,
-    want: Value,
 }
 
 #[derive(Deserialize)]
@@ -169,7 +161,6 @@ fn game(json: &str) -> usize {
     let Game {
         calendar,
         distances,
-        levels,
         points,
         streaks,
         ranks,
@@ -182,29 +173,13 @@ fn game(json: &str) -> usize {
             "day": day.to_string(),
             "week": day.week().to_string(),
             "monday": day.monday().to_string(),
-            "season": season(day.season()),
+            "season": day.season().to_string(),
         });
         assert_eq!(got, *want);
     }
     for Distance { from, to, days } in distances {
         assert_eq!(from.until(to), days);
         assert_eq!(from.plus(days), to);
-    }
-    for Reached { points, want } in levels {
-        let level = level(points);
-        // The last bit is lost when the file is read, not when the level is worked out.
-        let share = want["share"].as_f64().expect("a share");
-        assert!((level.share - share).abs() < 1e-12, "{points} points");
-        let mut got = json!({
-            "number": level.number,
-            "name": level.name,
-            "missing": level.missing,
-            "share": want["share"],
-        });
-        if let Some(opens) = level.opens {
-            got["opens"] = json!(opens);
-        }
-        assert_eq!(got, want, "{points} points");
     }
     for Earned { name, runs, want } in points {
         assert_eq!(earned(&practice(&runs)), want, "{name}");
@@ -254,14 +229,6 @@ fn practice(runs: &[Value]) -> Vec<Practice> {
         .collect()
 }
 
-fn season(season: Season) -> Value {
-    json!({
-        "id": season.to_string(),
-        "from": season.first().to_string(),
-        "to": season.last().to_string(),
-    })
-}
-
 fn streak_json(streak: &Streak) -> Value {
     let week = streak.week.map(|(day, state)| {
         let state = match state {
@@ -294,7 +261,7 @@ fn rank_json(state: &RankState) -> Value {
         .iter()
         .map(|(season, best)| json!({"season": season.to_string(), "standing": standing(*best)}));
     let mut all = json!({
-        "season": season(state.season),
+        "season": state.season.to_string(),
         "placement": state.placement,
         "past": past.collect::<Vec<_>>(),
     });

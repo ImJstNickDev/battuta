@@ -45,7 +45,7 @@ class Tests {
     if (this.waiting && (await this.handIn()) === "away") throw new ApiError("offline");
     const { language, layout } = app.settings;
     const asked = Date.now();
-    const paper = await askExam({ language, layout, passage: app.rank.next?.passage ?? false });
+    const paper = await askExam({ language, layout });
     return { ...paper, until: asked + paper.valid };
   }
 

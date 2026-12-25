@@ -5,7 +5,7 @@ use std::{
     convert::Infallible,
     future::{Future, ready},
     net::{IpAddr, Ipv4Addr, SocketAddr},
-    sync::{Mutex, PoisonError},
+    sync::Mutex,
 };
 
 use axum::{
@@ -14,7 +14,10 @@ use axum::{
 };
 
 use super::browsers::Mark;
-use crate::{app::App, guard};
+use crate::{
+    app::{App, lock},
+    guard,
+};
 
 /// Milliseconds after which one failure is forgotten.
 const EASE: i64 = 60_000;
@@ -26,6 +29,7 @@ const LONGEST_KEY: usize = 64;
 /// The first failures are free, then every wait is twice as long as the one before.
 pub struct Brake {
     free: u32,
+    clock: fn() -> i64,
     tries: Mutex<HashMap<String, Tries>>,
 }
 
@@ -63,17 +67,22 @@ impl Tries {
 }
 
 impl Brake {
-    pub fn new(free: u32) -> Self {
+    pub fn new(free: u32, clock: fn() -> i64) -> Self {
         Self {
             free,
+            clock,
             tries: Mutex::default(),
         }
     }
 
     /// Counts a try before it is made: a hundred at once must not all find the way free.
     /// The error is how many seconds to wait.
-    pub fn count(&self, key: &str, now: i64) -> Result<Try, u32> {
-        let mut tries = self.lock();
+    pub fn count(&self, key: &str) -> Result<Try, u32> {
+        self.count_at(key, (self.clock)())
+    }
+
+    pub fn count_at(&self, key: &str, now: i64) -> Result<Try, u32> {
+        let mut tries = lock(&self.tries);
         let key = cut(key);
         if tries.len() >= ROOM && !tries.contains_key(key) {
             tries.retain(|_, tries| tries.level(now) > 0.0);
@@ -109,17 +118,13 @@ impl Brake {
     /// Takes a try back, because it was not a failure: whoever comes next finds what this one had
     /// found. The failures of the others stay, or their waits would say who signs in, and when.
     pub fn forgive(&self, made: &Try) {
-        if let Some(known) = self.lock().get_mut(&made.key) {
+        if let Some(known) = lock(&self.tries).get_mut(&made.key) {
             if *known == made.after {
                 *known = made.before;
             } else {
                 known.level = (known.level - 1.0).max(0.0);
             }
         }
-    }
-
-    fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, Tries>> {
-        self.tries.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
@@ -223,8 +228,8 @@ mod tests {
 
     #[test]
     fn waits_grow_and_pass() {
-        let brake = Brake::new(3);
-        let count = |key, now| brake.count(key, now).map(drop);
+        let brake = Brake::new(3, || 0);
+        let count = |key, now| brake.count_at(key, now).map(drop);
         for _ in 0..3 {
             assert_eq!(count("a", 0), Ok(()));
         }
@@ -246,17 +251,17 @@ mod tests {
 
     #[test]
     fn a_wait_does_not_grow_while_somebody_insists() {
-        let brake = Brake::new(1);
-        assert!(brake.count("a", 0).is_ok());
+        let brake = Brake::new(1, || 0);
+        assert!(brake.count_at("a", 0).is_ok());
         for _ in 0..50 {
-            assert_eq!(brake.count("a", 0).map(drop), Err(2));
+            assert_eq!(brake.count_at("a", 0).map(drop), Err(2));
         }
     }
 
     #[test]
     fn what_was_not_a_failure_does_not_count() {
-        let brake = Brake::new(1);
-        let try_at = |key, now| brake.count(key, now).expect("a free try");
+        let brake = Brake::new(1, || 0);
+        let try_at = |key, now| brake.count_at(key, now).expect("a free try");
         for _ in 0..50 {
             brake.forgive(&try_at("a", 0));
         }
@@ -267,32 +272,36 @@ mod tests {
             brake.forgive(&try_at("b", 6_000));
         }
         // Two at once: the failure of the other one stays.
-        let brake = Brake::new(2);
-        let right = brake.count("c", 0).expect("a free try");
-        assert!(brake.count("c", 0).is_ok());
+        let brake = Brake::new(2, || 0);
+        let right = brake.count_at("c", 0).expect("a free try");
+        assert!(brake.count_at("c", 0).is_ok());
         brake.forgive(&right);
-        assert!(brake.count("c", 0).is_ok());
-        assert_eq!(brake.count("c", 0).map(drop), Err(2));
+        assert!(brake.count_at("c", 0).is_ok());
+        assert_eq!(brake.count_at("c", 0).map(drop), Err(2));
     }
 
     #[test]
     fn a_clock_put_right_keeps_nobody_out() {
-        let brake = Brake::new(1);
-        assert!(brake.count("a", 3_600_000).is_ok());
-        assert_eq!(brake.count("a", 0).map(drop), Err(2));
-        assert!(brake.count("a", 2_000).is_ok());
+        let brake = Brake::new(1, || 0);
+        assert!(brake.count_at("a", 3_600_000).is_ok());
+        assert_eq!(brake.count_at("a", 0).map(drop), Err(2));
+        assert!(brake.count_at("a", 2_000).is_ok());
     }
 
     #[test]
     fn strangers_do_not_fill_the_memory() {
-        let brake = Brake::new(1);
+        let brake = Brake::new(1, || 0);
         for number in 0..ROOM + 50 {
             brake
-                .count(&format!("{number:9}").repeat(100), 0)
+                .count_at(&format!("{number:9}").repeat(100), 0)
                 .expect("the first try");
         }
-        assert_eq!(brake.lock().len(), ROOM);
-        assert!(brake.lock().keys().all(|key| key.len() <= LONGEST_KEY));
+        assert_eq!(lock(&brake.tries).len(), ROOM);
+        assert!(
+            lock(&brake.tries)
+                .keys()
+                .all(|key| key.len() <= LONGEST_KEY)
+        );
     }
 
     #[test]

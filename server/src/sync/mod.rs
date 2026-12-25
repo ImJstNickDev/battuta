@@ -23,7 +23,7 @@ use axum::{
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use miniz_oxide::inflate::decompress_to_vec_zlib_with_limit;
-use rusqlite::{OptionalExtension as _, Row, Transaction, types::Type};
+use rusqlite::{OptionalExtension as _, Row, Transaction};
 use serde::{
     Deserialize, Deserializer, Serialize,
     de::{DeserializeOwned, SeqAccess, Visitor},
@@ -33,6 +33,7 @@ use tokio::time::timeout;
 
 use crate::{
     app::{App, now, to_the_end},
+    db::from_json,
     engine::{
         check::{check as retype, judge},
         replay::Score,
@@ -45,7 +46,6 @@ use crate::{
     },
 };
 
-pub use check::is_day_of;
 pub use mark::mark;
 
 const BODY: usize = 8 << 20;
@@ -56,7 +56,7 @@ const FACTS: usize = 1000;
 /// comes after this time is worth nothing.
 const PATIENCE: Duration = Duration::from_secs(5);
 /// How long a request waits for the ones before it.
-const LINE: Duration = Duration::from_millis(if cfg!(test) { 300 } else { 3_000 });
+const LINE: Duration = Duration::from_secs(3);
 /// How long its body can take. A connection can also be gone without a word, and the next request
 /// of the same person waits for it.
 const ARRIVAL: Duration = Duration::from_secs(60);
@@ -328,12 +328,6 @@ pub fn worth(body: &str, keys: &[u8]) -> Option<String> {
 fn json<T: Serialize>(value: &T) -> rusqlite::Result<String> {
     serde_json::to_string(value)
         .map_err(|error| rusqlite::Error::ToSqlConversionFailure(error.into()))
-}
-
-fn from_json<T: DeserializeOwned>(row: &Row<'_>, column: usize) -> rusqlite::Result<T> {
-    serde_json::from_str(row.get_ref(column)?.as_str()?).map_err(|error| {
-        rusqlite::Error::FromSqlConversionFailure(column, Type::Text, error.into())
-    })
 }
 
 /// Everything after a cursor, in order. Every part has an index on `seq`: the database merges

@@ -10,12 +10,11 @@ use serde::Deserialize;
 use uuid::{Uuid, Variant};
 
 use crate::{
-    engine::calendar::Day,
+    engine::calendar::{DAY, Day},
     wire::{EventRecord, RunRecord, SettingRecord},
 };
 
 const HOUR: i64 = 3_600_000;
-const DAY: i64 = 24 * HOUR;
 /// Longest time in a key log. Whoever leaves a lesson open and comes back after a holiday goes on
 /// from there.
 const PAUSE: f64 = 366.0 * 86_400_000.0;
@@ -173,14 +172,8 @@ fn moment(id: &str, at: i64, day: &str, now: i64) -> bool {
 
 /// Whether it can be that day somewhere: from one end of the world to the other, it lasts 50 hours.
 pub fn is_day_of(day: &str, at: i64) -> bool {
-    noon(day).is_some_and(|noon| (at - noon).abs() <= 26 * HOUR)
-}
-
-/// Noon UTC of a day such as `2026-12-25`.
-fn noon(day: &str) -> Option<i64> {
-    let day: Day = day.parse().ok()?;
-    let days = Day::new(1970, 1, 1)?.until(day);
-    Some(i64::from(days) * DAY + 12 * HOUR)
+    day.parse::<Day>()
+        .is_ok_and(|day| (at - day.noon()).abs() <= 26 * HOUR)
 }
 
 fn score(score: &serde_json::Value) -> bool {
@@ -204,19 +197,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn knows_the_calendar() {
-        assert_eq!(noon("1970-01-01"), Some(12 * HOUR));
-        assert_eq!(noon("2026-12-25"), Some(1_798_200_000_000));
-        assert_eq!(noon("2028-02-29"), Some(1_835_438_400_000));
-        for wrong in [
-            "2027-02-29",
-            "2026-13-01",
-            "2026-04-31",
-            "2026-1-011",
-            "+026-01-01",
-            "oggi",
-        ] {
-            assert_eq!(noon(wrong), None, "{wrong}");
-        }
+    fn a_day_begins_and_ends_far_from_greenwich() {
+        let noon = 1_798_200_000_000;
+        let is_christmas = |at| is_day_of("2026-12-25", at);
+        assert!(is_christmas(noon - 26 * HOUR) && is_christmas(noon + 26 * HOUR));
+        assert!(!is_christmas(noon - 26 * HOUR - 1) && !is_christmas(noon + 26 * HOUR + 1));
+        assert!(!is_day_of("oggi", noon));
     }
 }

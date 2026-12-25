@@ -1,4 +1,4 @@
-//! Points and level. Only typing gives points, and they never go down.
+//! Points. Only typing gives points, and they never go down.
 
 use std::collections::BTreeMap;
 
@@ -35,54 +35,4 @@ fn best_of(mut scores: Vec<Score>) -> u64 {
         left -= time;
     }
     points
-}
-
-#[derive(Debug, PartialEq)]
-pub struct Level {
-    /// From 0 to 100.
-    pub number: u32,
-    /// Key of its name: `novice`, `apprentice`, …
-    pub name: &'static str,
-    /// Points still missing for the next one.
-    pub missing: u64,
-    /// How much of the way to the next one is done, from 0 to 1.
-    pub share: f64,
-    /// Key of the name that comes with the next one, when it changes.
-    pub opens: Option<&'static str>,
-}
-
-pub fn level(points: u64) -> Level {
-    let rules = &PARAMS.level;
-    let base = u64::from(rules.base);
-    let number =
-        u32::try_from((points / base).isqrt()).map_or(rules.last, |number| number.min(rules.last));
-    let name = name_of(number);
-    if number == rules.last {
-        return Level {
-            number,
-            name,
-            missing: 0,
-            share: 1.0,
-            opens: None,
-        };
-    }
-    let points_for = |level: u32| base * u64::from(level) * u64::from(level);
-    let (from, to) = (points_for(number), points_for(number + 1));
-    // A level has a few thousand points: they fit.
-    let float = |points| f64::from(u32::try_from(points).unwrap_or(u32::MAX));
-    Level {
-        number,
-        name,
-        missing: to - points,
-        share: float(points - from) / float(to - from),
-        opens: Some(name_of(number + 1)).filter(|opens| *opens != name),
-    }
-}
-
-fn name_of(level: u32) -> &'static str {
-    let names = PARAMS.level.names.iter();
-    names
-        .rev()
-        .find(|(from, _)| *from <= level)
-        .map_or("", |(_, name)| name)
 }

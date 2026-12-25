@@ -167,6 +167,7 @@ pub mod tests {
     use crate::{
         app::now,
         engine::{
+            calendar::Day,
             replay::replay,
             typing::{Glue, Manner},
         },
@@ -200,7 +201,7 @@ pub mod tests {
         RunRecord {
             id: Uuid::now_v7().to_string(),
             at: now(),
-            day: today(),
+            day: Day::of(now()).to_string(),
             place: "test:60s".into(),
             language: "it".into(),
             layout: "it-linux".into(),
@@ -217,12 +218,6 @@ pub mod tests {
             grain: 1.0,
             keys: Some(STANDARD.encode(compress_to_vec(packed.as_bytes(), 6))),
         }
-    }
-
-    fn today() -> String {
-        rusqlite::Connection::open_in_memory()
-            .and_then(|calendar| calendar.query_row("SELECT date()", [], |row| row.get(0)))
-            .expect("a calendar")
     }
 
     fn lines(lines: &[&str]) -> Vec<String> {

@@ -804,6 +804,22 @@ mod tests {
     }
 
     #[test]
+    fn a_room_waits_for_whoever_was_there() {
+        let mut track = Track::new(2);
+        let (id, turn) = track.seats[0];
+        track.room.leave(track.after(1), id, turn, true);
+        let (id, turn) = track.seats[1];
+        track.room.leave(track.after(1), id, turn, false);
+        track.room.pass(track.after(20));
+        assert_eq!(track.room.people(), 1);
+        track.room.pass(track.after(21));
+        assert_eq!(track.room.people(), 0);
+        assert_eq!(track.room.next(), Some(track.after(81)));
+        assert!(!track.room.is_over(track.after(80)));
+        assert!(track.room.is_over(track.after(81)));
+    }
+
+    #[test]
     fn whoever_leaves_right_after_the_last_letter_has_arrived() {
         let mut track = Track::new(2);
         track.arrive(0, track.after(30), 200.0);

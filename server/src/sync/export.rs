@@ -13,8 +13,9 @@ use serde_json::json;
 
 use super::check::{unpack, unpack_text};
 use crate::{
-    app::{App, DAY_OF, now, read_in_turn},
+    app::{App, now, read_in_turn},
     db::DbError,
+    engine::calendar::Day,
     error::Answer,
     guard::Signed,
 };
@@ -113,9 +114,8 @@ fn pieces(
 }
 
 /// The day, and everything that comes before the texts.
-fn head(connection: &Connection, user: i64) -> rusqlite::Result<(String, String)> {
+fn head(connection: &Connection, user: i64) -> rusqlite::Result<(Day, String)> {
     let at = now();
-    let day = connection.query_row(&format!("SELECT {DAY_OF}"), [at], |row| row.get(0))?;
     let person: String = connection.query_row(
         "SELECT json_object('name', name, 'role', role, 'created_at', created_at,
              'seen_day', seen_day, 'runs', runs, 'password', json((
@@ -138,7 +138,7 @@ fn head(connection: &Connection, user: i64) -> rusqlite::Result<(String, String)
         text.extend(["\"", name, "\": [\n", &rows.join(",\n"), "\n],\n"]);
     }
     text += "\"texts\": [";
-    Ok((day, text))
+    Ok((Day::of(at), text))
 }
 
 /// One text of the person's own at a time: their titles are in `events`.

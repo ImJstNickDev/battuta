@@ -13,12 +13,12 @@ use super::{audit, link, number};
 use crate::{
     accounts::tokens::{self, ANY, Kind, New},
     app::{App, Body, now},
+    engine::calendar::DAY,
     error::Answer,
     guard::{Admin, Signed},
     wire::{ErrorCode, InviteRequest, InviteRow, Link, Role},
 };
 
-const DAY: i64 = 24 * 60 * 60 * 1000;
 /// Letters.
 const LONGEST_NOTE: usize = 200;
 

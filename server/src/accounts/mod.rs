@@ -11,7 +11,7 @@ pub mod setup;
 mod tests;
 pub mod tokens;
 
-use std::sync::Once;
+use std::{error::Error, sync::Once};
 
 use axum::{
     Json, Router,
@@ -85,10 +85,10 @@ pub fn routes() -> Router<App> {
 }
 
 impl Accounts {
-    pub fn new(config: &Config) -> Self {
+    pub fn new(config: &Config, clock: fn() -> i64) -> Self {
         Self {
-            names: Brake::new(FREE_FOR_NAME),
-            addresses: Brake::new(FREE_FOR_ADDRESS),
+            names: Brake::new(FREE_FOR_NAME, clock),
+            addresses: Brake::new(FREE_FOR_ADDRESS, clock),
             hasher: Hasher::default(),
             questions: passkeys::Questions::default(),
             new_passkeys: passkeys::Questions::default(),
@@ -113,7 +113,7 @@ impl Accounts {
             }
         };
         for (brake, key) in whose {
-            match brake.count(key, now()) {
+            match brake.count(key) {
                 Ok(made) => tries.push((*brake, made)),
                 Err(wait) => {
                     forgive(&tries);
@@ -272,7 +272,7 @@ async fn join(
     known(&app, &[Kind::Invite], &request.token).await?;
     // Or one invite would be enough to find out who is here, name by name.
     let guess = format!("\njoin {}", client.address);
-    let guess = app.accounts.addresses.count(&guess, now());
+    let guess = app.accounts.addresses.count(&guess);
     let guess = guess.map_err(ApiError::Wait)?;
     let name = free_name(&app, &request.name).await;
     if !matches!(name, Err(ApiError::Refused(ErrorCode::NameTaken))) {
@@ -348,7 +348,7 @@ async fn rename(
     let changed_at = prove_again(&app, &signed, &client, &request.password).await?;
     // Counted also when it works: it must not say who is here, name by name, nor fill the audit.
     let whose = format!("\nname {}", signed.id);
-    let counted = app.accounts.names.count(&whose, now());
+    let counted = app.accounts.names.count(&whose);
     counted.map_err(ApiError::Wait)?;
     let shown = name.shown.clone();
     app.db
@@ -435,10 +435,7 @@ fn erase(change: &Transaction<'_>, signed: &Signed, changed_at: i64) -> rusqlite
         return Ok(false);
     }
     // An administrator who has left lets nobody in any more.
-    change.execute(
-        "UPDATE token SET revoked_at = ?2 WHERE created_by = ?1 AND revoked_at IS NULL",
-        (signed.id, now()),
-    )?;
+    tokens::revoke_made_by(change, signed.id)?;
     // Everything else hangs from this row, and goes with it.
     change.execute("DELETE FROM user WHERE id = ?1", [signed.id])?;
     audit(change, &signed.name, "leave", &signed.name)?;
@@ -446,27 +443,23 @@ fn erase(change: &Transaction<'_>, signed: &Signed, changed_at: i64) -> rusqlite
 }
 
 /// `battuta reset-link <name>`
-pub fn reset_link(config: &Config, name: &str) -> Result<String, String> {
+pub fn reset_link(config: &Config, name: &str) -> Result<String, Box<dyn Error>> {
     if name.is_empty() {
         return Err("missing name: battuta reset-link <name>".into());
     }
-    let failed = |error: rusqlite::Error| error.to_string();
-    let mut connection = db::beside(&config.data).map_err(|error| error.to_string())?;
-    let change = connection
-        .transaction_with_behavior(TransactionBehavior::Immediate)
-        .map_err(failed)?;
+    let mut connection = db::beside(&config.data)?;
+    let change = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let (user, shown) = change
         .query_row(
             "SELECT id, name FROM user WHERE folded = ?1",
             [names::fold(name)],
             |row| Ok((row.get(0)?, row.get::<_, String>(1)?)),
         )
-        .optional()
-        .map_err(failed)?
+        .optional()?
         .ok_or_else(|| format!("no account is called \"{name}\""))?;
-    let secret = tokens::create_reset(&change, user, None).map_err(failed)?;
-    audit(&change, "$ battuta reset-link", "reset_link", &shown).map_err(failed)?;
-    change.commit().map_err(failed)?;
+    let secret = tokens::create_reset(&change, user, None)?;
+    audit(&change, "$ battuta reset-link", "reset_link", &shown)?;
+    change.commit()?;
     Ok(tokens::address(&config.public_url, Kind::Reset, &secret))
 }
 

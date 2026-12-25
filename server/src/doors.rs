@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::{
     app::{App, PLACES},
-    testing::{app, ask, person, send},
+    testing::{app, ask, change, person, send},
     wire::Role,
 };
 
@@ -105,11 +105,6 @@ fn written() -> Vec<(String, String)> {
         }
     }
     doors
-}
-
-async fn change(app: &App, sql: &'static str) {
-    let done = app.db.write(move |change| change.execute(sql, [])).await;
-    done.expect(sql);
 }
 
 #[test]
@@ -223,7 +218,7 @@ async fn a_right_taken_away_stops_a_request_on_its_way() {
             (
                 Method::POST,
                 "/exams",
-                json!({"language": "it", "layout": "it-linux", "passage": false}),
+                json!({"language": "it", "layout": "it-linux"}),
             ),
             (Method::POST, "/duels", json!({"to": null, "run": run})),
             (
@@ -269,7 +264,7 @@ async fn a_right_taken_away_stops_a_request_on_its_way() {
     assert_eq!(left.await.expect("a count"), 0);
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn one_person_does_not_take_every_place() {
     let (app, _folder) = app();
     let ada = person(&app, "Ada", Role::User).await;
@@ -296,11 +291,11 @@ async fn one_person_does_not_take_every_place() {
 }
 
 /// Four connections read for everybody: one person has one of them at most.
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn long_reading_waits_for_its_turn() {
     let (app, _folder) = app();
     let ada = person(&app, "Ada", Role::User).await;
-    let wanted = json!({"language": "it", "layout": "it-linux", "passage": false});
+    let wanted = json!({"language": "it", "layout": "it-linux"});
     // The first person has the number 1.
     let turn = app.turns.of(1).acquire_owned().await.expect("a turn");
     for (method, path, body) in [

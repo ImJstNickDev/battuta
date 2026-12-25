@@ -4,7 +4,8 @@ use rusqlite::{OptionalExtension as _, Transaction};
 
 use super::{Batch, Log, RunBody, json};
 use crate::{
-    app::{DAY_OF, now},
+    app::now,
+    engine::calendar::Day,
     wire::{EventRecord, RunRecord, SettingRecord},
 };
 
@@ -119,11 +120,9 @@ pub(super) fn store(
         }
     }
     change.execute(
-        &format!(
-            "UPDATE user SET clock = ?2, seen_day = {DAY_OF}
-             WHERE id = ?3 AND (clock != ?2 OR seen_day IS NOT {DAY_OF})"
-        ),
-        (now, writer.clock, user),
+        "UPDATE user SET clock = ?2, seen_day = ?1
+         WHERE id = ?3 AND (clock != ?2 OR seen_day IS NOT ?1)",
+        (Day::of(now).to_string(), writer.clock, user),
     )?;
     Ok(!limits.is_empty() || events.iter().any(|(event, _)| event.kind == "drop"))
 }

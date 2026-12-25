@@ -70,6 +70,9 @@
     "pauses": 3,
     "repairMinutes": 10
   },
+  "duel": {
+    "look": 250
+  },
   "rest": {
     "every": 30,
     "lasting": 5

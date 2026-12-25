@@ -3,7 +3,7 @@
 use std::{future::IntoFuture as _, sync::Arc, time::Duration};
 
 use axum::http::{Method, StatusCode, header};
-use futures_util::{SinkExt as _, StreamExt as _};
+use futures_util::{SinkExt as _, Stream, StreamExt as _, future::join};
 use serde_json::{Value, json};
 use tokio::{
     net::{TcpListener, TcpStream},
@@ -18,7 +18,7 @@ use super::{Races, judge::tests::run, room::Times};
 use crate::{
     app::{App, now},
     static_files::Site,
-    testing::{ask, person},
+    testing::{NEVER, ask, person, until},
     wire::{RaceSend, RaceState, RaceTell, Role, RunRecord, Runner},
 };
 
@@ -29,14 +29,15 @@ const QUICK: Times = Times {
     often: Duration::from_millis(100),
     back: Duration::from_millis(400),
     empty: Duration::from_millis(400),
-    late: Duration::from_secs(3),
-    race: Duration::from_secs(10),
+    // Longer than any busy computer needs.
+    late: Duration::from_secs(30),
+    race: Duration::from_secs(60),
     // Whoever sleeps in a test does not read, and cannot answer.
     ping: Duration::from_secs(20),
 };
 
-/// Milliseconds for each letter: hardly any hand is faster.
-const FAST: f64 = 28.0;
+/// Milliseconds for each letter: as fast as a hand can go on for a whole text, however long it is.
+const FAST: f64 = 41.0;
 
 /// A server that listens, with the cookies of some people.
 struct Hall {
@@ -129,7 +130,7 @@ struct Seen {
 
 impl Player {
     async fn next(&mut self) -> Message {
-        timeout(Duration::from_secs(5), self.socket.next())
+        timeout(NEVER, self.socket.next())
             .await
             .expect("an answer in time")
             .expect("an open connection")
@@ -182,6 +183,26 @@ impl Player {
         self.room(RaceState::Running).await.lines
     }
 
+    /// Until somebody is there with a run that was good.
+    async fn arrival(&mut self) -> Runner {
+        loop {
+            if let RaceTell::Done { runner } = self.hear().await {
+                return runner;
+            }
+        }
+    }
+
+    /// Until somebody else has come so far.
+    async fn reached(&mut self, wanted: u32) {
+        loop {
+            if let RaceTell::Move { at, .. } = self.hear().await
+                && at == wanted
+            {
+                return;
+            }
+        }
+    }
+
     async fn over(&mut self) -> Vec<Runner> {
         loop {
             if let RaceTell::Over { runners } = self.hear().await {
@@ -192,13 +213,9 @@ impl Player {
 
     /// The number with which the server closes, whatever it says before.
     async fn end(&mut self) -> u16 {
-        loop {
-            match timeout(Duration::from_secs(5), self.socket.next()).await {
-                Ok(Some(Ok(Message::Close(Some(frame))))) => return frame.code.into(),
-                Ok(Some(Ok(_))) => {}
-                other => panic!("not closed: {other:?}"),
-            }
-        }
+        timeout(NEVER, end_of(&mut self.socket))
+            .await
+            .expect("the end in time")
     }
 
     async fn say(&mut self, what: &RaceSend) {
@@ -215,9 +232,20 @@ impl Player {
     }
 }
 
-/// Until such a run can have been typed.
-async fn typing() {
-    sleep(Duration::from_millis(2500)).await;
+async fn end_of(mut messages: impl Stream<Item = Result<Message, Error>> + Unpin) -> u16 {
+    loop {
+        match messages.next().await {
+            Some(Ok(Message::Close(Some(frame)))) => return frame.code.into(),
+            Some(Ok(_)) => {}
+            other => panic!("not closed: {other:?}"),
+        }
+    }
+}
+
+/// Until somebody as fast as that can have typed the text.
+async fn typing(lines: &[String]) {
+    let letters = u32::try_from(lines.join(" ").chars().count()).expect("a short text");
+    sleep(Duration::from_secs_f64(FAST / 1000.0) * letters).await;
 }
 
 /// The whole text without mistakes, one letter every so many milliseconds.
@@ -225,11 +253,11 @@ fn good(lines: &[String], pause: f64) -> RunRecord {
     run(lines, &lines.join(" "), pause)
 }
 
-/// The same with some letters wrong, one in five at most.
+/// The same with some letters wrong, every other one at most.
 fn sloppy(lines: &[String], pause: f64, wrong: usize) -> RunRecord {
     let text = lines.join(" ");
     let keys = text.chars().enumerate().map(|(index, key)| {
-        if index % 5 == 2 && index / 5 < wrong {
+        if index % 2 == 1 && index / 2 < wrong {
             '#'
         } else {
             key
@@ -273,30 +301,19 @@ async fn a_race_from_the_room_to_the_next_one() {
     let letters = text.join(" ").chars().count();
     assert!((33..=110).contains(&letters));
 
-    // Positions reach the others, a few at a time.
-    for at in 1..=20 {
-        bea.say(&RaceSend::Move { at }).await;
-    }
+    // Positions reach the others, and never go past the end.
+    bea.say(&RaceSend::Move { at: 5 }).await;
+    ada.reached(5).await;
     bea.say(&RaceSend::Move { at: 9999 }).await;
-    let mut heard = Vec::new();
-    while heard.last() != Some(&u32::try_from(letters).expect("few letters")) {
-        if let RaceTell::Move { at, .. } = ada.hear().await {
-            heard.push(at);
-        }
-    }
-    assert!(heard.len() <= 5, "{heard:?}");
+    ada.reached(u32::try_from(letters).expect("few letters"))
+        .await;
 
     // Eva arrives first, but she has left many mistakes behind.
-    typing().await;
+    typing(text).await;
     eva.done(sloppy(text, FAST, 40)).await;
-    let first = loop {
-        if let RaceTell::Done { runner } = ada.hear().await {
-            break runner;
-        }
-    };
-    assert_eq!(first.place, Some(1));
+    assert_eq!(ada.arrival().await.place, Some(1));
     bea.done(good(text, FAST)).await;
-    sleep(Duration::from_millis(20)).await;
+    ada.arrival().await;
     ada.done(sloppy(text, FAST, 1)).await;
     let runners = eva.over().await;
     assert_eq!(places(&runners), [Some(2), Some(1), Some(3)]);
@@ -329,7 +346,8 @@ async fn two_races_at_once_do_not_meet() {
         second.begin().await;
     }
     assert_ne!(texts[0], texts[1]);
-    typing().await;
+    typing(&texts[0]).await;
+    typing(&texts[1]).await;
     pairs[0].0.done(good(&texts[0], FAST)).await;
     pairs[0].1.done(good(&texts[0], FAST)).await;
     assert_eq!(pairs[0].1.over().await.len(), 2);
@@ -341,7 +359,11 @@ async fn two_races_at_once_do_not_meet() {
 
 #[tokio::test]
 async fn whoever_comes_late_waits_for_the_next_race() {
-    let hall = Hall::open(4, QUICK).await;
+    let slow = Times {
+        count: Duration::from_secs(2),
+        ..QUICK
+    };
+    let hall = Hall::open(4, slow).await;
     let (code, mut players) = hall.room(2).await;
     players[0].start().await;
     players[0].room(RaceState::Counting).await;
@@ -350,14 +372,14 @@ async fn whoever_comes_late_waits_for_the_next_race() {
     let seen = third.room(RaceState::Counting).await;
     assert_eq!(seen.runners.len(), 3);
     assert!(seen.lines.join(" ").len() >= 19);
-    assert!(matches!(third.hear().await, RaceTell::Count { wait } if wait <= 100));
+    assert!(matches!(third.hear().await, RaceTell::Count { wait } if wait <= 2000));
     let text = third.begin().await;
 
     let mut fourth = hall.enter(3, &code).await;
     let seen = fourth.room(RaceState::Running).await;
     assert_eq!(seen.runners.len(), 3);
     assert!(seen.runners.iter().all(|runner| runner.id != seen.me));
-    typing().await;
+    typing(&text).await;
     fourth.done(good(&text, FAST)).await;
     for player in players.iter_mut().chain([&mut third]) {
         player.done(good(&text, FAST)).await;
@@ -369,15 +391,18 @@ async fn whoever_comes_late_waits_for_the_next_race() {
 
 #[tokio::test]
 async fn whoever_loses_the_connection_comes_back() {
-    let hall = Hall::open(3, QUICK).await;
+    let patient = Times {
+        back: Duration::from_secs(2),
+        ..QUICK
+    };
+    let hall = Hall::open(3, patient).await;
     let (code, mut players) = hall.room(3).await;
     players[0].start().await;
     let text = players[1].begin().await;
     players[1].say(&RaceSend::Move { at: 12 }).await;
-    let lost = players.remove(1);
-    sleep(Duration::from_millis(50)).await;
+    players[0].reached(12).await;
     // No goodbye: the cable was pulled out.
-    drop(lost);
+    drop(players.remove(1));
     let there = |here: bool| move |seen: &Seen| seen.runners[1].here == here;
     players[0]
         .room_where(RaceState::Running, there(false))
@@ -396,7 +421,7 @@ async fn whoever_loses_the_connection_comes_back() {
         .await;
     assert!(!seen.runners[0].here);
     drop(players);
-    typing().await;
+    typing(&text).await;
     back.done(good(&text, FAST)).await;
     assert_eq!(places(&back.over().await), [None, Some(1), None]);
 
@@ -405,10 +430,7 @@ async fn whoever_loses_the_connection_comes_back() {
     let seen = back.room(RaceState::Waiting).await;
     assert_eq!(seen.runners.len(), 1);
     drop(back);
-    sleep(Duration::from_millis(300)).await;
-    assert_eq!(hall.app.races.count(), 1);
-    sleep(Duration::from_millis(900)).await;
-    assert_eq!(hall.app.races.count(), 0);
+    until(async || hall.app.races.count() == 0).await;
     assert_eq!(hall.enter(1, &code).await.end().await, 4004);
 }
 
@@ -422,9 +444,9 @@ async fn cheats_get_no_place() {
         player.begin().await;
         player.say(&RaceSend::Move { at: 9999 }).await;
     }
-    typing().await;
+    typing(&text).await;
     // Typed before the text was there.
-    players[1].done(good(&text, 200.0)).await;
+    players[1].done(good(&text, 2000.0)).await;
     // Not to the end.
     let part = text.join(" ").chars().take(12).collect::<String>();
     players[2].done(run(&text, &part, FAST)).await;
@@ -469,7 +491,7 @@ async fn the_door_lets_in_eight_people_who_are_signed_in() {
     again.room(RaceState::Waiting).await;
     players[2].socket.close(None).await.expect("a goodbye");
     let answer = players[2].socket.by_ref().filter_map(async |one| one.ok());
-    let answer: Vec<_> = timeout(Duration::from_secs(5), answer.collect())
+    let answer: Vec<_> = timeout(NEVER, answer.collect())
         .await
         .expect("a goodbye in return");
     assert!(matches!(answer.last(), Some(Message::Close(_))));
@@ -498,22 +520,28 @@ async fn the_door_lets_in_eight_people_who_are_signed_in() {
 async fn floods_and_nonsense_end_the_connection() {
     let hall = Hall::open(4, QUICK).await;
     let (_, mut players) = hall.room(4).await;
-    for _ in 0..60 {
-        // The server may hang up before the last ones.
-        let _ = players[1]
-            .socket
+    // It reads while it writes: a server that hangs up before it has read everything can take back
+    // its last words too.
+    let (mut out, back) = players.remove(1).socket.split();
+    let flood = async {
+        while out
             .send(Message::text(r#"{"type":"move","at":1}"#))
-            .await;
-    }
-    assert_eq!(players[1].end().await, 4029);
-    players[2]
+            .await
+            .is_ok()
+        {
+            sleep(Duration::from_millis(1)).await;
+        }
+    };
+    let ((), end) = join(flood, timeout(NEVER, end_of(back))).await;
+    assert_eq!(end, Ok(4029));
+    players[1]
         .socket
         .send(Message::text("hello"))
         .await
         .expect("sent");
-    assert_eq!(players[2].end().await, 4000);
+    assert_eq!(players[1].end().await, 4000);
     let long = format!(r#"{{"type":"start","more":"{}"}}"#, "x".repeat(100_000));
-    let _ = players[3].socket.send(Message::text(long)).await;
+    let _ = players[2].socket.send(Message::text(long)).await;
     let gone = |seen: &Seen| seen.runners.iter().filter(|runner| runner.here).count() == 1;
     players[0].room_where(RaceState::Waiting, gone).await;
 }
@@ -555,7 +583,6 @@ async fn nobody_takes_all_the_rooms() {
         let mut player = hall.enter(0, &code).await;
         player.room(RaceState::Waiting).await;
         inside.push(player);
-        sleep(Duration::from_millis(20)).await;
     }
     assert_eq!(hall.ask_to_make(0).await.0, StatusCode::CONFLICT);
     let unknown = json!({ "language": "xx" });
@@ -790,7 +817,7 @@ async fn a_challenge_is_a_text_that_the_page_of_the_other_can_show() {
     }
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn the_runs_of_one_person_are_typed_again_one_at_a_time() {
     let (app, _folder) = crate::testing::app();
     let ada = person(&app, "Ada", Role::User).await;

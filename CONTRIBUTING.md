@@ -21,11 +21,11 @@ The project uses pnpm only. Do not add files of npm or Yarn.
 | `pnpm build` | builds the web app into `web/dist` |
 | `pnpm e2e` | builds the web app, then tests it on the real server in Chromium, Firefox and WebKit |
 | `pnpm bench` | types 200 characters and counts what the browser does for each |
-| `pnpm compare` | lets the engine of the browser type 20,000 random texts and checks that the server finds the same results |
+| `pnpm compare` | lets the engine of the browser type 20,000 random texts and checks that the server finds the same results; `pnpm check` does it with 2,000 |
 | `STORIES=50000 pnpm --filter @battuta/web stories` | looks for faults of the sync in as many random stories as you like |
 | `LEARNERS=100 pnpm --filter @battuta/web learners` | lets as many made-up people live a year of the course, and prints [their numbers](docs/research/course.md) |
 
-Browser tests need the browsers once: `pnpm --filter @battuta/web exec playwright install`. Add `--project chromium` to use only one.
+Browser tests need the browsers once: `pnpm --filter @battuta/web exec playwright install`. Add `--project chromium` to use only one. To run one file, write its whole path, `pnpm --filter @battuta/web exec playwright test tests/ranks.spec.ts`: a single word is looked for in the names of the folders above too.
 
 ## See a page with a past
 

@@ -13,8 +13,9 @@ use tokio::sync::OwnedSemaphorePermit;
 
 use crate::{
     accounts::{browsers::Mark, sessions},
-    app::{App, DAY_OF, now, sha256},
+    app::{App, now, sha256},
     db::DbError,
+    engine::calendar::Day,
     error::{Answer, ApiError},
     wire::{ErrorCode, Role},
 };
@@ -85,12 +86,9 @@ pub async fn signed(app: &App, headers: &HeaderMap) -> Result<Option<Signed>, Ap
         .read(move |connection| {
             connection
                 .query_row(
-                    &format!(
-                        "SELECT user.id, user.name, user.role,
-                             strftime('%Y-%m-%d', session.seen_at / 1000, 'unixepoch') <> {DAY_OF}
-                         FROM session JOIN user ON user.id = session.user
-                         WHERE session.hash = ?2 AND session.expires_at > ?1 AND user.suspended = 0"
-                    ),
+                    "SELECT user.id, user.name, user.role, session.seen_at
+                     FROM session JOIN user ON user.id = session.user
+                     WHERE session.hash = ?2 AND session.expires_at > ?1 AND user.suspended = 0",
                     (at, hash),
                     |row| {
                         Ok(Signed {
@@ -98,7 +96,7 @@ pub async fn signed(app: &App, headers: &HeaderMap) -> Result<Option<Signed>, Ap
                             name: row.get(1)?,
                             role: row.get(2)?,
                             session: hash,
-                            first_today: row.get(3)?,
+                            first_today: Day::of(row.get(3)?) != Day::of(at),
                             place: None,
                         })
                     },
@@ -136,8 +134,8 @@ async fn seen(app: &App, signed: &Signed, at: i64) -> Result<(), DbError> {
                 (at, sessions::LASTS, session),
             )?;
             change.execute(
-                &format!("UPDATE user SET seen_day = {DAY_OF} WHERE id = ?2"),
-                (at, user),
+                "UPDATE user SET seen_day = ?1 WHERE id = ?2",
+                (Day::of(at).to_string(), user),
             )?;
             Ok(())
         })

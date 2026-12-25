@@ -14,7 +14,8 @@ use crate::{
     accounts::names,
     app::{App, Body, in_turn, now},
     content,
-    db::{Db, DbError},
+    db::{Db, DbError, from_json},
+    engine::{calendar::DAY, params::PARAMS},
     error::Answer,
     guard::Signed,
     person::person,
@@ -23,7 +24,7 @@ use crate::{
 };
 
 /// Milliseconds after which a challenge goes away, answered or not.
-const LASTS: i64 = 60 * 24 * 60 * 60 * 1000;
+const LASTS: i64 = 60 * DAY;
 /// Letters: a shorter text says nothing about speed, a longer one is a book.
 const TEXT: std::ops::RangeInclusive<usize> = 40..=5000;
 /// Challenges of one person that wait for an answer, and those that wait for the same person.
@@ -32,9 +33,6 @@ const OPEN_FOR_ONE: u32 = 5;
 /// Challenges of one person that have not gone away yet, answered ones too: each has a text.
 const MOST: u32 = 500;
 const LIST: u32 = 200;
-
-/// Milliseconds between two looks of the page at a ghost: `OFTEN` in web/src/pages/rivals/Duel.svelte.
-const LOOK: u32 = 250;
 
 const COLUMNS: &str = "code, at, language, maker, rival, speed, answer";
 
@@ -239,7 +237,7 @@ fn blurred(ghost: &[u32]) -> Vec<u32> {
     let last = ghost.last().map_or(0, |at| at / 10);
     ghost
         .iter()
-        .map(|at| (at / 10).next_multiple_of(LOOK).min(last))
+        .map(|at| (at / 10).next_multiple_of(PARAMS.duel.look).min(last))
         .collect()
 }
 
@@ -248,14 +246,8 @@ fn text(connection: &Connection, code: &str) -> rusqlite::Result<(Vec<String>, V
     connection.query_row(
         "SELECT lines, ghost FROM duel WHERE code = ?1",
         [code],
-        |row| Ok((json(row, 0)?, json(row, 1)?)),
+        |row| Ok((from_json(row, 0)?, from_json(row, 1)?)),
     )
-}
-
-fn json<T: serde::de::DeserializeOwned>(row: &Row<'_>, index: usize) -> rusqlite::Result<T> {
-    serde_json::from_str(row.get_ref(index)?.as_str()?).map_err(|error| {
-        rusqlite::Error::FromSqlConversionFailure(index, rusqlite::types::Type::Text, error.into())
-    })
 }
 
 /// A challenge as the database has it, without its text.

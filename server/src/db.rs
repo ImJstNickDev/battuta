@@ -7,15 +7,19 @@ use std::{
     fmt, fs, io,
     os::unix::fs::PermissionsExt as _,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, PoisonError},
+    sync::{Arc, Mutex},
     time::Duration,
 };
 
-use rusqlite::{Connection, OpenFlags, Transaction, TransactionBehavior, functions::FunctionFlags};
+use rusqlite::{
+    Connection, OpenFlags, Row, Transaction, TransactionBehavior, functions::FunctionFlags,
+    types::Type,
+};
+use serde::de::DeserializeOwned;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
 use crate::{
-    app::now,
+    app::{lock, now},
     backup::{self, Shelf},
     sync::{mark, worth},
     wire::{BackupKind, BackupRow, Backups},
@@ -56,6 +60,8 @@ struct Inner {
     readers: Mutex<Vec<Connection>>,
     /// Declared after the readers, so that it closes last: only a connection
     /// that may write can fold the `-wal` file back into the database.
+    /// A panic in the middle of a change leaves it usable: the transaction rolls back when it is
+    /// dropped.
     writer: Mutex<Connection>,
     permits: Arc<Semaphore>,
     /// One backup at a time. The others wait here, and not on a thread that requests need.
@@ -384,12 +390,6 @@ where
         .map_err(|error| DbError(error.to_string()))?
 }
 
-/// A panic while holding the lock leaves the connection usable: an open
-/// transaction rolls back when it is dropped.
-fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
 pub fn connect(path: &Path, mode: OpenFlags) -> rusqlite::Result<Connection> {
     // The locks of `Db` already keep a connection on one thread at a time.
     let connection = Connection::open_with_flags(path, mode | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
@@ -467,6 +467,13 @@ fn on_network_drive(_folder: &Path) -> bool {
     false
 }
 
+/// A column that holds JSON.
+pub fn from_json<T: DeserializeOwned>(row: &Row<'_>, column: usize) -> rusqlite::Result<T> {
+    serde_json::from_str(row.get_ref(column)?.as_str()?).map_err(|error| {
+        rusqlite::Error::FromSqlConversionFailure(column, Type::Text, error.into())
+    })
+}
+
 /// Refuses a database made by a newer release.
 pub fn known(version: i64) -> Result<(), OpenError> {
     if usize::try_from(version).is_ok_and(|version| version <= MIGRATIONS.len()) {
@@ -520,6 +527,7 @@ fn migrate(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::NEVER;
 
     #[test]
     fn only_the_server_reads_its_files() {
@@ -635,7 +643,7 @@ mod tests {
             async move { db.forget_deleted().await }
         });
         tokio::time::sleep(Duration::from_millis(50)).await;
-        tokio::time::timeout(Duration::from_secs(1), db.write(touch))
+        tokio::time::timeout(NEVER, db.write(touch))
             .await
             .expect("nobody waits")
             .expect("write");

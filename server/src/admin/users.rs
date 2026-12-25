@@ -82,7 +82,7 @@ pub async fn change(
             };
             change.execute("UPDATE user SET role = ?2 WHERE id = ?1", (id, role))?;
             if role == Role::User {
-                revoke_links_of(change, id)?;
+                tokens::revoke_made_by(change, id)?;
             } else {
                 tokens::revoke_resets(change, id)?;
                 change.execute("DELETE FROM session WHERE user = ?1", [id])?;
@@ -99,7 +99,7 @@ pub async fn change(
             )?;
             if suspended {
                 change.execute("DELETE FROM session WHERE user = ?1", [id])?;
-                revoke_links_of(change, id)?;
+                tokens::revoke_made_by(change, id)?;
             }
             let action = if suspended {
                 "user_suspended"
@@ -125,14 +125,6 @@ fn is_given(change: &Transaction<'_>, owner: &Signed, user: i64) -> rusqlite::Re
     )
 }
 
-/// Whoever may not administer any more could still hold links that they made before.
-fn revoke_links_of(change: &Transaction<'_>, user: i64) -> rusqlite::Result<usize> {
-    change.execute(
-        "UPDATE token SET revoked_at = ?2 WHERE created_by = ?1 AND revoked_at IS NULL",
-        (user, now()),
-    )
-}
-
 pub async fn erase(
     State(app): State<App>,
     admin: Admin,
@@ -142,7 +134,7 @@ pub async fn erase(
     to_the_end(async move {
         super::change(&app, admin, move |change, actor| {
             let user = reach(change, actor, id)?;
-            revoke_links_of(change, id)?;
+            tokens::revoke_made_by(change, id)?;
             // Everything else about them goes with this row.
             change.execute("DELETE FROM user WHERE id = ?1", [id])?;
             Ok(audit(change, &actor.name, "user_erased", &user.name)?)

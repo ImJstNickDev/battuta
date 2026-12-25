@@ -12,17 +12,18 @@ use sha2::{Digest as _, Sha256};
 
 use super::{browsers::Mark, limits::Client};
 use crate::{
-    app::{App, DAY_OF, now, random_text, sha256},
+    app::{App, now, random_text, sha256},
+    engine::calendar::{DAY, Day},
     error::Answer,
     guard::{Signed, cookie_name, mark_name},
     wire::{ErrorCode, Me, ResetNote, SessionRow},
 };
 
 /// Milliseconds without use after which a session is over.
-pub const LASTS: i64 = 90 * 86_400_000;
-const COOKIE_SECONDS: i64 = 365 * 86_400;
+pub const LASTS: i64 = 90 * DAY;
+const COOKIE_SECONDS: i64 = 365 * DAY / 1000;
 /// How long people are told that a link gave them a new password.
-const TOLD: i64 = 30 * 86_400_000;
+const TOLD: i64 = 30 * DAY;
 
 /// Sessions of one person: the ones used last.
 const MOST: i64 = 50;
@@ -55,8 +56,8 @@ pub fn enter(change: &Transaction<'_>, user: i64, client: &Client) -> rusqlite::
         (user, sha256(&secret), MOST),
     )?;
     change.execute(
-        &format!("UPDATE user SET seen_day = {DAY_OF} WHERE id = ?2"),
-        (at, user),
+        "UPDATE user SET seen_day = ?1 WHERE id = ?2",
+        (Day::of(at).to_string(), user),
     )?;
     let stored: String =
         change.query_row("SELECT hash FROM password WHERE user = ?1", [user], |row| {

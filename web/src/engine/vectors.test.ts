@@ -239,6 +239,7 @@ const folder = process.env["BATTUTA_CASES"];
 it.runIf(folder)("writes many more examples", { timeout: 600_000 }, () => {
   const seed = Number(process.env["BATTUTA_SEED"]);
   const random = randomFrom(seed);
-  const some = Array.from({ length: 20_000 }, () => wild(random));
+  const length = Number(process.env["BATTUTA_TEXTS"]);
+  const some = Array.from({ length }, () => wild(random));
   writeFileSync(join(folder ?? "", "typing.json"), fileOf(some));
 });

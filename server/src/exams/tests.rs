@@ -6,46 +6,24 @@ use uuid::Uuid;
 
 use super::VALID;
 use crate::{
-    app::{App, DAY_OF, now},
+    app::{App, now},
     engine::{
-        calendar::Day,
+        calendar::{DAY, Day},
         log::Stroke,
         replay::replay,
         typing::{Glue, Manner},
     },
-    testing::{app, ask, person},
+    testing::{app, ask, change, count, person},
     wire::Role,
 };
 
-const DAY: i64 = 86_400_000;
-
-fn day(at: i64) -> String {
-    rusqlite::Connection::open_in_memory()
-        .and_then(|sqlite| sqlite.query_row(&format!("SELECT {DAY_OF}"), [at], |row| row.get(0)))
-        .expect("a day")
-}
-
 fn today() -> Day {
-    day(now()).parse().expect("a day")
-}
-
-async fn change(app: &App, sql: &'static str) {
-    app.db
-        .write(move |change| change.execute_batch(sql))
-        .await
-        .expect(sql);
-}
-
-async fn number(app: &App, sql: &'static str) -> i64 {
-    app.db
-        .read(move |connection| connection.query_row(sql, [], |row| row.get(0)))
-        .await
-        .expect(sql)
+    Day::of(now())
 }
 
 /// A paper that was given two and a half minutes ago.
 async fn paper(app: &App, cookie: &str) -> Value {
-    let wanted = json!({"language": "it", "layout": "it-linux", "passage": true});
+    let wanted = json!({"language": "it", "layout": "it-linux"});
     let (status, _, paper) = ask(app, Method::POST, "/api/exams", cookie, Some(wanted)).await;
     assert_eq!(status, StatusCode::OK, "{paper}");
     change(
@@ -105,7 +83,7 @@ fn run(paper: &Value, keys: &Keys) -> Value {
     let score = replay(&text(paper), Manner::Flow, &strokes, Glue::Space).score;
     let at = now() - 130_000;
     json!({
-        "id": Uuid::now_v7().to_string(), "at": at, "day": day(at),
+        "id": Uuid::now_v7().to_string(), "at": at, "day": Day::of(at).to_string(),
         "place": format!("exam:{}", paper["id"].as_str().expect("an id")),
         "language": "it", "layout": "it-linux", "lines": paper["lines"], "glue": " ",
         "manner": "flow", "grain": 1, "keys": log(keys),
@@ -150,7 +128,7 @@ async fn a_test_is_given_typed_and_judged() {
     assert_eq!(record["accuracy"], 98);
     assert_eq!(record["day"], run["day"]);
     assert_eq!(record["counts"], true);
-    // Nobody has a rank yet, whatever the browser says.
+    // Nobody has a rank yet.
     assert_eq!(record["passage"], false);
 
     // The other devices hear of it, and the run is one like the others, with its points.
@@ -158,13 +136,13 @@ async fn a_test_is_given_typed_and_judged() {
     assert_eq!(reply["exams"], json!([record]));
     assert_eq!(reply["runs"][0]["id"], run["id"]);
     assert_eq!(reply["runs"][0]["place"], run["place"]);
-    assert_eq!(number(&app, "SELECT points FROM run").await, 588);
-    assert_eq!(number(&app, "SELECT keys IS NOT NULL FROM run").await, 1);
+    assert_eq!(count(&app, "SELECT points FROM run").await, 588);
+    assert_eq!(count(&app, "SELECT keys IS NOT NULL FROM run").await, 1);
 
     // The answer was lost: the browser asks again.
     let again = hand_in(&app, &ada, &paper, run).await;
     assert_eq!(again, (StatusCode::OK, record));
-    assert_eq!(number(&app, "SELECT count(*) FROM run").await, 1);
+    assert_eq!(count(&app, "SELECT count(*) FROM run").await, 1);
 }
 
 #[tokio::test]
@@ -182,7 +160,7 @@ async fn a_text_is_good_for_one_run() {
     let mut answers = [one.0, other.0];
     answers.sort();
     assert_eq!(answers, [StatusCode::OK, StatusCode::GONE]);
-    assert_eq!(number(&app, "SELECT count(*) FROM run").await, 1);
+    assert_eq!(count(&app, "SELECT count(*) FROM run").await, 1);
     let third = run(&paper, &typed(&paper, 950, 0));
     let (status, answer) = hand_in(&app, &ada, &paper, third).await;
     assert_eq!(
@@ -209,7 +187,7 @@ async fn a_run_is_good_for_one_text() {
     assert_eq!(status, StatusCode::BAD_REQUEST, "{answer}");
     run["id"] = id;
     assert_eq!(hand_in(&app, &ada, &second, run).await.0, StatusCode::OK);
-    assert_eq!(number(&app, "SELECT count(*) FROM run").await, 2);
+    assert_eq!(count(&app, "SELECT count(*) FROM run").await, 2);
 }
 
 #[tokio::test]
@@ -219,13 +197,13 @@ async fn a_run_can_arrive_with_a_sync_before_its_test() {
     // Another browser, whose clock runs ahead, has erased everything.
     let ahead = now() + 3_600_000;
     let reset = json!({
-        "id": Uuid::now_v7().to_string(), "at": ahead, "day": day(ahead), "kind": "reset",
+        "id": Uuid::now_v7().to_string(), "at": ahead, "day": Day::of(ahead).to_string(), "kind": "reset",
         "data": {"before": ahead},
     });
     let paper = paper(&app, &ada).await;
     let mut run = run(&paper, &typed(&paper, 300, 0));
     run["at"] = json!(ahead);
-    run["day"] = json!(day(ahead));
+    run["day"] = json!(Day::of(ahead).to_string());
     let body = json!({
         "user": 1, "cursor": 0, "count": 0, "digest": 0,
         "runs": [run], "events": [reset], "settings": [],
@@ -287,7 +265,7 @@ async fn only_the_last_text_is_open_and_not_for_long() {
     change(&app, "UPDATE exam SET expires_at = given_at + 1").await;
     let (status, _) = hand_in(&app, &ada, &second, stolen).await;
     assert_eq!(status, StatusCode::GONE);
-    assert_eq!(number(&app, "SELECT count(*) FROM run").await, 0);
+    assert_eq!(count(&app, "SELECT count(*) FROM run").await, 0);
 }
 
 #[tokio::test]
@@ -344,7 +322,7 @@ async fn nobody_gets_a_text_that_cannot_be() {
         (&*ada, "it", "xx", StatusCode::BAD_REQUEST),
         ("", "it", "it-linux", StatusCode::UNAUTHORIZED),
     ] {
-        let body = json!({"language": language, "layout": layout, "passage": false});
+        let body = json!({"language": language, "layout": layout});
         let (status, ..) = ask(&app, Method::POST, "/api/exams", cookie, Some(body)).await;
         assert_eq!(status, wanted, "{language} {layout}");
     }
@@ -372,7 +350,7 @@ async fn forged_runs_are_refused_and_leave_the_text_open() {
     let mut other = paper["lines"].clone();
     other[70] = json!("un'altra riga");
     let long_ago = now() - 100 * DAY;
-    let mut last_season = with("day", json!(day(long_ago)));
+    let mut last_season = with("day", json!(Day::of(long_ago).to_string()));
     last_season["at"] = json!(long_ago);
     let less = log(&typed(&paper, 300, 0));
     let forged = [
@@ -389,7 +367,7 @@ async fn forged_runs_are_refused_and_leave_the_text_open() {
         ("a better score", with("score", better)),
         (
             "a day that is not its own",
-            with("day", json!(day(long_ago))),
+            with("day", json!(Day::of(long_ago).to_string())),
         ),
         ("a day of another season", last_season),
         ("everything pasted", retimed(&|_, _| 1)),
@@ -414,7 +392,7 @@ async fn forged_runs_are_refused_and_leave_the_text_open() {
         let (status, answer) = hand_in(&app, &ada, &paper, run).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{what}: {answer}");
     }
-    assert_eq!(number(&app, "SELECT count(*) FROM run").await, 0);
+    assert_eq!(count(&app, "SELECT count(*) FROM run").await, 0);
     let (status, record) = hand_in(&app, &ada, &paper, good).await;
     assert_eq!((status, &record["accuracy"]), (StatusCode::OK, &json!(99)));
 }
@@ -503,7 +481,7 @@ async fn judged(app: &App, tests: &[(i64, &str, u32, bool)]) {
 async fn the_server_decides_what_opens_the_next_rank() {
     let (app, _folder) = app();
     let ada = person(&app, "Ada", Role::User).await;
-    let today = day(now() - 130_000);
+    let today = Day::of(now() - 130_000).to_string();
     // Adagio 3: after it comes Andante.
     judged(&app, &[(1, &*today, 24, false); 3]).await;
     let paper = paper(&app, &ada).await;
@@ -545,7 +523,7 @@ async fn practised(app: &App, runs: Vec<(i64, Day, u32, u32)>) {
                 change.execute(
                     "INSERT INTO run (user, id, seq, at, day, place, language, layout, body,
                          points, typed, time)
-                     SELECT ?1, ?2, count(*) + 1, 1, ?3, 'test:60s', 'it', 'it', ?6, ?4, ?4, ?5
+                     SELECT ?1, ?2, coalesce(max(seq), 0) + 1, 1, ?3, 'test:60s', 'it', 'it', ?6, ?4, ?4, ?5
                      FROM run WHERE user = ?1",
                     (
                         user,
@@ -738,9 +716,14 @@ async fn a_rank_has_its_season_and_the_speed_that_gave_it() {
         person(&app, name, Role::User).await;
     }
     join(&app).await;
-    let season = today().season();
-    let (first, last) = (season.first().to_string(), season.last().to_string());
-    let before = season.first().plus(-1).to_string();
+    // The furthest day of this season, one day at a time.
+    let end = |step: i32| {
+        let days = (0..).map(|days| today().plus(step * days));
+        let season = days.take_while(|day| day.season() == today().season());
+        season.last().expect("today")
+    };
+    let (first, last) = (end(-1).to_string(), end(1).to_string());
+    let before = end(-1).plus(-1).to_string();
     let tests = [
         // The middle one of the first three.
         (1, &*first, 60, false),
@@ -845,7 +828,7 @@ async fn a_thousand_people() {
 }
 
 /// A log of a few kilobytes opens into tens of megabytes: two hundred at once were gigabytes.
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn the_tests_of_one_person_are_typed_again_one_at_a_time() {
     let (app, _folder) = app();
     let ada = person(&app, "Ada", Role::User).await;

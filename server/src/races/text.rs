@@ -3,10 +3,10 @@
 
 use std::collections::HashSet;
 
-use crate::{app::random, content::Sentence};
-
-/// The longest line, as in `web/src/learn/lines.ts`.
-const LINE: usize = 44;
+use crate::{
+    app::random,
+    content::{LINE, Sentence, wrap},
+};
 
 /// The sentences of a language in an order that nobody knows. They end one at a time, and then
 /// they begin again.
@@ -63,20 +63,6 @@ fn lines_of(words: &[&str]) -> Vec<String> {
         .map(|width| wrap(words, width))
         .find(|lines| lines.len() == widest.len())
         .unwrap_or(widest)
-}
-
-fn wrap(words: &[&str], width: usize) -> Vec<String> {
-    let mut lines: Vec<String> = Vec::new();
-    for word in words {
-        match lines.last_mut() {
-            Some(line) if line.chars().count() + 1 + word.chars().count() <= width => {
-                line.push(' ');
-                line.push_str(word);
-            }
-            _ => lines.push((*word).to_owned()),
-        }
-    }
-    lines
 }
 
 #[cfg(test)]

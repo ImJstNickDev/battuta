@@ -20,6 +20,21 @@ use crate::{
     wire::Role,
 };
 
+/// After which something that should have happened never will: no computer is that busy.
+pub const NEVER: Duration = Duration::from_secs(30);
+
+/// Waits for something to become true. A test that only waits for a while fails on a busy computer.
+pub async fn until(mut is_true: impl AsyncFnMut() -> bool) {
+    let seen = async {
+        while !is_true().await {
+            time::sleep(Duration::from_millis(1)).await;
+        }
+    };
+    time::timeout(NEVER, seen)
+        .await
+        .expect("something that should have happened");
+}
+
 /// A new installation in a folder that disappears with the second value.
 pub fn app() -> (App, tempfile::TempDir) {
     let folder = tempfile::tempdir().expect("temporary folder");
@@ -92,29 +107,34 @@ pub async fn send(app: &App, request: Request<Body>) -> (StatusCode, HeaderMap, 
     (parts.status, parts.headers, json)
 }
 
+pub async fn count(app: &App, sql: &'static str) -> i64 {
+    app.db
+        .read(move |connection| connection.query_row(sql, [], |row| row.get(0)))
+        .await
+        .expect(sql)
+}
+
+pub async fn change(app: &App, sql: &'static str) {
+    app.db
+        .write(move |change| change.execute_batch(sql))
+        .await
+        .expect(sql);
+}
+
 /// Asks for something that erases, and leaves as soon as it is gone from the tables. A reader has
-/// kept it on the disk until then. False when it stays there.
+/// kept it on the disk until then.
 pub async fn erased_after_leaving(
     app: &App,
     request: impl Future,
     gone: &'static str,
     text: &[u8],
-) -> bool {
+) {
     let file = app.config.data.join(crate::db::FILE);
     let reader = rusqlite::Connection::open(&file).expect("a database");
     reader
         .execute_batch("BEGIN; SELECT count(*) FROM user;")
         .expect("a reader");
-    let until_gone = async {
-        while !app
-            .db
-            .read(move |connection| connection.query_row(gone, [], |row| row.get::<_, bool>(0)))
-            .await
-            .expect("a look")
-        {
-            time::sleep(Duration::from_millis(1)).await;
-        }
-    };
+    let until_gone = until(async || count(app, gone).await == 1);
     tokio::select! {
         _ = request => panic!("it answered before the end"),
         () = until_gone => {}
@@ -122,17 +142,11 @@ pub async fn erased_after_leaving(
     // Whatever had begun without waiting for anybody has failed by now.
     time::sleep(Duration::from_millis(50)).await;
     drop(reader);
-    let on_disk = || {
-        ["", "-wal"].iter().any(|end| {
+    until(async || {
+        ["", "-wal"].iter().all(|end| {
             let bytes = std::fs::read(format!("{}{end}", file.display())).unwrap_or_default();
-            bytes.windows(text.len()).any(|part| part == text)
+            !bytes.windows(text.len()).any(|part| part == text)
         })
-    };
-    for _ in 0..100 {
-        if !on_disk() {
-            return true;
-        }
-        time::sleep(Duration::from_millis(20)).await;
-    }
-    false
+    })
+    .await;
 }

@@ -1,7 +1,5 @@
 //! Who may do what, through the whole server.
 
-use std::time::Duration;
-
 use axum::http::{Method, StatusCode, header};
 use serde_json::{Value, json};
 
@@ -10,7 +8,7 @@ use crate::{
     app::App,
     error::ApiError,
     guard::{self, Admin},
-    testing::{app, ask, erased_after_leaving, person},
+    testing::{NEVER, app, ask, count, erased_after_leaving, person},
     wire::{BackupKind, ErrorCode, Role},
 };
 
@@ -70,14 +68,6 @@ impl World {
             })
             .await
             .expect("somebody with this name")
-    }
-
-    async fn count(&self, sql: &'static str) -> i64 {
-        self.app
-            .db
-            .read(move |connection| connection.query_row(sql, [], |row| row.get(0)))
-            .await
-            .expect("a number")
     }
 
     /// Action and subject, the latest first.
@@ -181,13 +171,13 @@ async fn the_rules_about_roles() {
                 continue;
             }
             // Whatever was refused has changed nothing, and nobody writes that it happened.
-            let marks = world
-                .count(
-                    "SELECT (SELECT count(*) FROM audit) + (SELECT count(*) FROM token)
+            let marks = count(
+                &world.app,
+                "SELECT (SELECT count(*) FROM audit) + (SELECT count(*) FROM token)
                          + (SELECT 5 - count(*) FROM user) + (SELECT sum(suspended) FROM user)
                          + (SELECT abs(count(*) - 2) FROM user WHERE role = 'admin')",
-                )
-                .await;
+            )
+            .await;
             assert_eq!(marks, 0, "{who}: {rule}");
         }
     }
@@ -255,9 +245,11 @@ async fn a_request_that_began_before_does_not_get_through() {
         let refused = late.await.expect_err("nobody may do this any more");
         assert!(matches!(refused, ApiError::Refused(code) if code == expected));
         assert_eq!(
-            world
-                .count("SELECT count(*) FROM audit WHERE subject = 'late'")
-                .await,
+            count(
+                &world.app,
+                "SELECT count(*) FROM audit WHERE subject = 'late'"
+            )
+            .await,
             0
         );
     }
@@ -272,11 +264,11 @@ async fn a_new_administrator_has_no_old_reset_links() {
         .ask("admin", "POST", &format!("{path}/reset"), None)
         .await;
     let open = "SELECT count(*) FROM token WHERE revoked_at IS NULL";
-    assert_eq!(world.count(open).await, 1);
+    assert_eq!(count(&world.app, open).await, 1);
     world
         .ask("owner", "PATCH", &path, Some(json!({"role": "admin"})))
         .await;
-    assert_eq!(world.count(open).await, 0);
+    assert_eq!(count(&world.app, open).await, 0);
 }
 
 #[tokio::test]
@@ -299,8 +291,8 @@ async fn erasing_takes_everything_away() {
     let path = format!("/users/{id}");
     let (status, _) = world.ask("admin", "DELETE", &path, None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
-    assert_eq!(world.count("SELECT count(*) FROM run").await, 0);
-    assert_eq!(world.count("SELECT count(*) FROM session").await, 4);
+    assert_eq!(count(&world.app, "SELECT count(*) FROM run").await, 0);
+    assert_eq!(count(&world.app, "SELECT count(*) FROM session").await, 4);
     for file in ["battuta.db", "battuta.db-wal"] {
         let bytes = std::fs::read(world.app.config.data.join(file)).unwrap_or_default();
         let found = bytes.windows(17).any(|part| part == b"secret keystrokes");
@@ -323,13 +315,13 @@ async fn erasing_goes_on_when_the_page_is_closed() {
         .write(move |change| change.execute(secret, [id]));
     written.await.expect("a setting");
     let path = format!("/users/{id}");
-    let erased = erased_after_leaving(
+    erased_after_leaving(
         &world.app,
         world.ask("admin", "DELETE", &path, None),
         "SELECT NOT EXISTS (SELECT 1 FROM setting)",
         b"secret keystrokes",
-    );
-    assert!(erased.await);
+    )
+    .await;
 }
 
 #[tokio::test]
@@ -503,9 +495,10 @@ async fn one_backup_at_a_time() {
     lock.lock().expect("a lock");
     let db = world.app.db.clone();
     let first = tokio::spawn(async move { db.backup(BackupKind::Night).await });
-    tokio::time::sleep(Duration::from_millis(50)).await;
+    // The first one begins before this test goes on.
+    tokio::task::yield_now().await;
     let second = world.ask("admin", "POST", "/backups", None);
-    let second = tokio::time::timeout(Duration::from_secs(5), second).await;
+    let second = tokio::time::timeout(NEVER, second).await;
     let (status, reply) = second.expect("an answer at once");
     assert_eq!(
         (status, &reply["error"]),

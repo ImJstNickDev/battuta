@@ -3,7 +3,7 @@
 
 use std::{
     collections::{HashMap, VecDeque},
-    sync::{Mutex, PoisonError},
+    sync::Mutex,
 };
 
 use axum::{
@@ -28,7 +28,7 @@ use super::{
     sessions::{self, device},
 };
 use crate::{
-    app::{App, Body, now, random_text},
+    app::{App, Body, lock, now, random_text},
     error::{Answer, ApiError},
     guard::Signed,
     wire::{ErrorCode, PasskeyAnswer, PasskeyQuestion, PasskeyRequest, PasskeyRow},
@@ -73,7 +73,7 @@ impl<T> Default for Questions<T> {
 impl<T> Questions<T> {
     fn ask(&self, from: &str, question: T, now: i64) -> String {
         let id = random_text::<16>();
-        let mut open = self.lock();
+        let mut open = lock(&self.0);
         open.retain(|open| open.until > now);
         if open.len() >= OPEN {
             let mut each = HashMap::<_, usize>::new();
@@ -95,14 +95,10 @@ impl<T> Questions<T> {
 
     /// Each question can be answered once.
     fn take(&self, id: &str, now: i64) -> Option<T> {
-        let mut open = self.lock();
+        let mut open = lock(&self.0);
         let place = open.iter().position(|open| open.id == id)?;
         let found = open.remove(place)?;
         (found.until > now).then_some(found.question)
-    }
-
-    fn lock(&self) -> std::sync::MutexGuard<'_, VecDeque<Open<T>>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
@@ -372,19 +368,19 @@ mod tests {
     fn one_network_does_not_push_out_the_others() {
         let questions = Questions::default();
         let first = questions.ask("a", (), 0);
-        for _ in 0..OPEN * 2 {
+        for _ in 0..OPEN + 100 {
             questions.ask("b", (), 0);
         }
-        assert_eq!(questions.lock().len(), OPEN);
+        assert_eq!(lock(&questions.0).len(), OPEN);
         // Not even from as many networks as somebody can get hold of.
-        for number in 0..OPEN * 2 {
+        for number in 0..1000 {
             questions.ask(&(number % 500).to_string(), (), 0);
         }
         assert!(questions.take(&first, 0).is_some());
-        for number in 0..OPEN * 2 {
+        for number in 0..100 {
             questions.ask(&number.to_string(), (), 0);
         }
-        assert_eq!(questions.lock().len(), OPEN);
+        assert_eq!(lock(&questions.0).len(), OPEN);
     }
 
     #[test]

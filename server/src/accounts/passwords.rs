@@ -2,7 +2,7 @@
 
 use std::{
     collections::HashMap,
-    sync::{Arc, Mutex, PoisonError},
+    sync::{Arc, Mutex},
     time::Duration,
 };
 
@@ -15,7 +15,7 @@ use tokio::{sync::Semaphore, time::timeout};
 
 use super::names;
 use crate::{
-    app::random,
+    app::{lock, random},
     error::{Answer, ApiError},
     wire::ErrorCode,
 };
@@ -26,7 +26,7 @@ const LONGEST: usize = 256;
 const AT_ONCE: usize = 2;
 /// In line from one network, and no more: the others have to find a place too.
 const LINE_EACH: usize = 20;
-const LINE: Duration = Duration::from_millis(if cfg!(test) { 300 } else { 3_000 });
+const LINE: Duration = Duration::from_secs(3);
 
 /// The same letters give the same password, however the keyboard put them together.
 fn normal(text: &str) -> String {
@@ -79,7 +79,7 @@ struct Waiting<'a> {
 
 impl Drop for Waiting<'_> {
     fn drop(&mut self) {
-        let mut line = self.hasher.line();
+        let mut line = lock(&self.hasher.line);
         if let Some(count) = line.get_mut(self.network) {
             *count -= 1;
             if *count == 0 {
@@ -135,12 +135,13 @@ impl Hasher {
         permits.expect("an open semaphore")
     }
 
-    fn line(&self) -> std::sync::MutexGuard<'_, HashMap<String, usize>> {
-        self.line.lock().unwrap_or_else(PoisonError::into_inner)
+    #[cfg(test)]
+    pub fn has_a_line(&self) -> bool {
+        !lock(&self.line).is_empty()
     }
 
     fn wait<'a>(&'a self, network: &'a str) -> Answer<Waiting<'a>> {
-        let mut line = self.line();
+        let mut line = lock(&self.line);
         let count = line.entry(network.to_owned()).or_default();
         if *count == LINE_EACH {
             return Err(ApiError::Wait(2));
@@ -205,6 +206,8 @@ pub fn weaker_hash(password: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use futures_util::FutureExt as _;
+
     use super::*;
 
     #[tokio::test]
@@ -214,13 +217,12 @@ mod tests {
         let crowd: Vec<_> = (0..LINE_EACH)
             .map(|_| hasher.wait("a").expect("a place"))
             .collect();
-        let start = std::time::Instant::now();
-        assert!(matches!(hasher.hash("a", "").await, Err(ApiError::Wait(2))));
-        assert!(start.elapsed() < LINE, "at once");
+        let at_once = hasher.hash("a", "").now_or_never();
+        assert!(matches!(at_once, Some(Err(ApiError::Wait(2)))));
         assert!(hasher.wait("b").is_ok(), "somebody else");
         drop((crowd, others));
         hasher.hash("a", "").await.expect("a hash");
-        assert!(hasher.line().is_empty());
+        assert!(!hasher.has_a_line());
     }
 
     #[test]

@@ -17,16 +17,16 @@ use super::audit;
 use crate::{
     app::{App, now, to_the_end},
     db::{self, Db, DbError},
+    engine::calendar::DAY,
     error::{Answer, ApiError},
     guard::{Admin, Signed},
     races,
     wire::{BackupKind, BackupRow, Backups, ErrorCode, Role},
 };
 
-const HOUR: i64 = 60 * 60 * 1000;
 /// Three in the morning in UTC. It stops nobody who is typing, so it does not have to be night
 /// everywhere.
-const QUIET: i64 = 3 * HOUR;
+const QUIET: i64 = 3 * 60 * 60 * 1000;
 const PIECE: usize = 64 * 1024;
 
 pub async fn list(State(app): State<App>, Admin(actor): Admin) -> Answer<Json<Backups>> {
@@ -158,7 +158,7 @@ pub async fn every_night(db: Db) {
 /// Names stay in the audit after their people have left, and in links that opened nothing: none of
 /// them is of use to anybody after half a year.
 fn forget(change: &Transaction<'_>, now: i64) -> rusqlite::Result<()> {
-    let before = now - 180 * 24 * HOUR;
+    let before = now - 180 * DAY;
     change.execute("DELETE FROM audit WHERE at < ?1", [before])?;
     change.execute(
         "DELETE FROM token WHERE min(expires_at, coalesce(revoked_at, expires_at)) < ?1",
@@ -169,7 +169,7 @@ fn forget(change: &Transaction<'_>, now: i64) -> rusqlite::Result<()> {
 
 /// Whether no night has made a copy since the last quiet hour.
 fn due(rows: &[BackupRow], now: i64) -> bool {
-    let quiet = (now - QUIET).div_euclid(24 * HOUR) * 24 * HOUR + QUIET;
+    let quiet = (now - QUIET).div_euclid(DAY) * DAY + QUIET;
     !rows
         .iter()
         .any(|row| row.kind == BackupKind::Night && (quiet..=now).contains(&row.at))
@@ -196,14 +196,13 @@ mod tests {
                 .await
                 .expect("a change")
         };
-        let day = 24 * HOUR;
         app.db
             .write(move |change| {
                 change.execute_batch(
                     "DELETE FROM audit; DELETE FROM token;
                      INSERT INTO audit (at, actor, action, subject) VALUES (0, 'Ada', 'join', '');",
                 )?;
-                for (id, expires, revoked) in [(1, day, None), (2, 90 * day, Some(day))] {
+                for (id, expires, revoked) in [(1, DAY, None), (2, 90 * DAY, Some(DAY))] {
                     change.execute(
                         "INSERT INTO token (hash, kind, max_uses, created_at, expires_at, revoked_at)
                          VALUES (?1, 'invite', 1, 0, ?2, ?3)",
@@ -214,9 +213,9 @@ mod tests {
             })
             .await
             .expect("a change");
-        assert_eq!(left(180 * day).await, (1, 2));
-        assert_eq!(left(180 * day + 1).await, (0, 2));
-        assert_eq!(left(181 * day + 1).await, (0, 0));
+        assert_eq!(left(180 * DAY).await, (1, 2));
+        assert_eq!(left(180 * DAY + 1).await, (0, 2));
+        assert_eq!(left(181 * DAY + 1).await, (0, 0));
     }
 
     #[test]
@@ -227,16 +226,15 @@ mod tests {
             size: 0,
             at,
         };
-        let day = 24 * HOUR;
-        let three = 20_000 * day + QUIET;
+        let three = 20_000 * DAY + QUIET;
         let night = |at| row(BackupKind::Night, at);
         assert!(due(&[], three));
         assert!(due(&[night(three - 1)], three));
         assert!(!due(&[night(three - 1)], three - 1));
-        assert!(!due(&[night(three)], three + day - 1));
-        assert!(due(&[night(three)], three + day));
+        assert!(!due(&[night(three)], three + DAY - 1));
+        assert!(due(&[night(three)], three + DAY));
         // One made by hand does not count, nor one from a clock that was wrong.
         assert!(due(&[row(BackupKind::Hand, three)], three));
-        assert!(due(&[night(three + 30 * day)], three));
+        assert!(due(&[night(three + 30 * DAY)], three));
     }
 }

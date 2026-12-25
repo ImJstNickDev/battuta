@@ -20,7 +20,7 @@ Research from December 2026. Status lines say whether an independent review conf
 - Capitals, punctuation, accents and digits arrive as soon as real sentences can be typed, with exercises of their own (PACK-5, CUR-7).
 - The sentences of the first lessons are picked by hand (CUR-5).
 - Vulgar words are always excluded (PACK-7).
-- Keyboards come from CLDR 43.1 and are compared with xkeyboard-config. The launch set is Italian (Windows, Linux, macOS), US, UK and US International (LAY-1, LAY-2, LAY-3, LAY-5).
+- Keyboards come from CLDR 43.1 and are compared with xkeyboard-config. `it-linux` and `us-intl-linux` were also typed key by key, with real key events of an X server (`setxkbmap it`, `us intl`), in Chromium, and `it-linux` in Firefox too: every character and every dead key gives what `content/layouts` says. Those of Windows and macOS were only compared. The launch set is Italian (Windows, Linux, macOS), US, UK and US International (LAY-1, LAY-2, LAY-3, LAY-5).
 - The layout is detected automatically in Chromium and with three key presses elsewhere, and can always be corrected by hand (LAY-4).
 - Every text is filtered by what the active keyboard can type (PACK-6, CUR-11, LAY-3).
 - A new typing language is a folder in `content/languages/<code>/`, with no code change. CI checks licence, characters, duplicates, vulgar words, and how many words are available with 6 and 10 letters (CON-1).

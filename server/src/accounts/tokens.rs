@@ -5,13 +5,14 @@ use url::Url;
 
 use crate::{
     app::{now, random_text, sha256},
+    engine::calendar::DAY,
     wire::Role,
 };
 
 /// How many times a link without a limit can be used.
 pub const ANY: i64 = i64::MAX;
 
-pub const RESET_LASTS: i64 = 24 * 60 * 60 * 1000;
+pub const RESET_LASTS: i64 = DAY;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -76,6 +77,14 @@ pub fn revoke_resets(change: &Transaction<'_>, user: i64) -> rusqlite::Result<us
     change.execute(
         "UPDATE token SET revoked_at = ?2
          WHERE kind = 'reset' AND user = ?1 AND revoked_at IS NULL",
+        (user, now()),
+    )
+}
+
+/// Whoever does not administer any more could still hold links that they made before.
+pub fn revoke_made_by(change: &Transaction<'_>, user: i64) -> rusqlite::Result<usize> {
+    change.execute(
+        "UPDATE token SET revoked_at = ?2 WHERE created_by = ?1 AND revoked_at IS NULL",
         (user, now()),
     )
 }

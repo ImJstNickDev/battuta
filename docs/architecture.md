@@ -28,8 +28,9 @@ How the parts of Battuta fit together. Read it before you change something that 
 | `web/messages/<locale>/<area>.json` | the words of the interface, keys start with the area: `path_start` | |
 | `server/src/wire.rs` | every JSON shape of the API; `cargo test` writes the TypeScript ones | |
 | `server/src/engine/` | the same typing, replay and rules as in the browser, checked on the same examples | `wire` |
-| `server/src/content.rs` | the sentences and the keyboards of `content/`, built into the server | |
+| `server/src/content.rs` | the sentences and the keyboards of `content/`, built into the server, and which sentences are hidden | |
 | `server/src/{accounts,admin,sync,exams,races,push}/` | one folder for each part of the API | `engine`, `wire`, `db` |
+| `server/src/doors.rs` | only for tests: every address of the API, and who may ask for it | |
 | `shared/` | `params.json`, the thresholds; `vectors/`, examples that both sides must agree on | |
 | `content/` | words, sentences, books, code, keyboards ([rules](../content/README.md)) | |
 
@@ -80,7 +81,7 @@ What somebody typed in one go. `web/src/model.ts` has the exact type.
 
 Times are exact to a tenth of a millisecond, and the browser writes whole milliseconds: no keyboard tells more, and the rest would be noise. Presses that did nothing are in the log too, except the spaces and the Backspaces before the first letter, and the spaces and the Tab that somebody presses where a line of code is indented by itself.
 
-`replay(text, manner, strokes, glue)` types the log again on an empty text and says what every press did, where `text` is the lines joined by `glue`. Every number comes from there, in the browser and on the server, so a better formula also improves the past. `shared/vectors/typing.json` holds the examples that both have to agree on. After a change in either engine, `pnpm compare` makes twenty thousand more by chance and checks them.
+`replay(text, manner, strokes, glue)` types the log again on an empty text and says what every press did, where `text` is the lines joined by `glue`. Every number comes from there, in the browser and on the server, so a better formula also improves the past. `shared/vectors/typing.json` holds the examples that both have to agree on. `pnpm check` makes two thousand more by chance; after a change in either engine, `pnpm compare` makes twenty thousand.
 
 ### What the server believes
 
@@ -185,7 +186,7 @@ The rank says how fast somebody writes. It comes only from official tests: two m
 ### Official tests
 
 1. `POST /exams` gives a text of 3,000 letters, more than anybody types in two minutes: real sentences of the reserve (`exam` in [content](../content/README.md)), which nothing else in the app uses, without the hidden ones and the ones that the keyboard cannot type. First those that the person has never typed, then those typed longest ago. A language that keeps none aside uses all its sentences. A text that was given and never handed in counts as seen. Where there is a reserve, only the tests say what was typed: a browser could say anything about the rest, and choose its own text.
-2. The text is good for ten minutes and for one run: `valid` says how long is left, and the browser counts it from when it asked, because its clock may be wrong. A page where nobody has begun closes while there is still time for the two minutes. Asking for another text closes the one before. `passage` in the request changes nothing: the server knows where somebody stands.
+2. The text is good for ten minutes and for one run: `valid` says how long is left, and the browser counts it from when it asked, because its clock may be wrong. A page where nobody has begun closes while there is still time for the two minutes. Asking for another text closes the one before.
 3. The browser types it in `flow`, stops after `seconds` from the first key, and sends the run to `POST /exams/{id}`, with the place `exam:<id>` and its key log. If the answer is lost, the same run gets the same answer again.
 4. The server types the log again. Speed is the letters right in the end over the whole two minutes, so whoever stops early gains nothing, and what comes after the end is left out. The season is the one of the `day` in the run, `at` is the clock of the server.
 
@@ -419,13 +420,3 @@ The address says what is on the screen, without any language in it. `web/src/app
 - **Who may open what** is decided in one place, `web/src/app/gate.ts`. Whoever has to sign in finds the question at the address they wanted: once `app.change` knows who they are, the page is there. The page itself does not change the address. The question never takes the place of a lesson that has begun: it waits for the next page.
 - **A page stays until the next one is here.** Then its title takes the focus, unless the new page has already put it somewhere.
 - **A new version** is taken at the next change of page, never in the middle of one: when `info.version` changes, `go` reads the address again instead of changing it. A part of the app that is gone after an update does the same, once.
-
-## Work in groups
-
-1. The path: engine, course, texts, lesson, path as steps or as a road.
-2. Accounts: first start, sign in, invites, passkeys, admin, sync, backups.
-3. Streak, points, shop, ranks and seasons.
-4. Branches: typing, code, books, office, numbers, finger twisters, terminal, names and places.
-5. Speed tests, own texts, games, leaderboards, challenges, live races.
-6. Offline, accessibility, reminders, progress on the phone.
-7. Guides, and version 1.0.

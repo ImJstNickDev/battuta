@@ -12,7 +12,7 @@ const run: Run = { ...runOf(typedOn("2027-01-10", "exam:one")), keys: "AA==" };
 const record: ExamRecord = { ...examOn("2027-01-10", 40), id: "one", counts: true };
 const sync = vi.fn(async () => undefined);
 vi.mock("./app.svelte", () => ({
-  app: { settings: { language: "it", layout: "us" }, rank: {}, runs: [], sync },
+  app: { settings: { language: "it", layout: "us" }, runs: [], sync },
 }));
 
 /** What the server answers to a test: a record, or the code of an error. */

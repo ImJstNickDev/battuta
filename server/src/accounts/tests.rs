@@ -1,6 +1,6 @@
 //! Every promise of the accounts, asked through the whole server.
 
-use std::{net::SocketAddr, os::unix::fs::PermissionsExt as _, time::Duration};
+use std::{net::SocketAddr, os::unix::fs::PermissionsExt as _, sync::Arc};
 
 use axum::{
     body::Body,
@@ -13,19 +13,28 @@ use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 
 use super::{
-    FREE_FOR_NAME, Kind, erase, reset_link, sessions, setup,
+    Accounts, FREE_FOR_NAME, Kind, erase, reset_link, sessions, setup,
     tokens::{self, New},
 };
 use crate::{
     app::{App, now, sha256},
     guard,
-    testing::{app, ask, erased_after_leaving, send},
+    testing::{self, ask, change, count, erased_after_leaving, send, until},
     wire::Role,
 };
 
 const PASSWORD: &str = "four slow green snails";
 const OTHER: &str = "five quick blue snails";
 const FIREFOX: &str = "Mozilla/5.0 (X11; Linux x86_64; rv:145.0) Gecko/20100101 Firefox/145.0";
+
+/// The hour of whatever counts wrong passwords: the waits last seconds, and so can a test.
+const NOON: i64 = 1_798_200_000_000;
+
+fn app() -> (App, tempfile::TempDir) {
+    let (mut app, folder) = testing::app();
+    app.accounts = Arc::new(Accounts::new(&app.config, || NOON));
+    (app, folder)
+}
 
 type Reply = (StatusCode, HeaderMap, Value);
 
@@ -119,20 +128,6 @@ async fn login(app: &App, name: &str, password: &str) -> Reply {
     .await
 }
 
-async fn count(app: &App, query: &'static str) -> i64 {
-    app.db
-        .read(move |connection| connection.query_row(query, [], |row| row.get(0)))
-        .await
-        .expect("a number")
-}
-
-async fn change(app: &App, statement: &'static str) {
-    app.db
-        .write(move |change| change.execute_batch(statement))
-        .await
-        .expect("a change");
-}
-
 async fn audit(app: &App) -> Vec<String> {
     app.db
         .read(|connection| {
@@ -157,7 +152,7 @@ async fn the_first_start_creates_the_owner_once() {
     let secret = line.rsplit(' ').next().expect("a token").to_owned();
     let mode = file.metadata().expect("a file").permissions().mode();
     assert_eq!(mode & 0o777, 0o600);
-    assert_eq!(setup::command(&app.config), Ok(line.clone()));
+    assert_eq!(setup::command(&app.config).expect("a start"), line);
     // The same after a restart, another one if somebody deleted the file.
     assert_eq!(setup::prepare(&app).await.expect("a start"), Some(line));
     std::fs::remove_file(&file).expect("a file");
@@ -255,7 +250,7 @@ async fn names_are_compared_as_people_see_them() {
     }
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn a_wrong_name_and_a_wrong_password_look_the_same() {
     let (app, _folder) = app();
     owner(&app).await;
@@ -336,10 +331,9 @@ async fn guessing_gets_slower_for_an_address() {
 
 /// What somebody who has guessed for a minute leaves: nobody can try again for half a minute.
 fn besiege(brake: &super::limits::Brake, key: &str) {
-    let now = now();
-    let mut at = now - 70_000;
-    while at <= now {
-        if let Err(wait) = brake.count(key, at) {
+    let mut at = NOON - 70_000;
+    while at <= NOON {
+        if let Err(wait) = brake.count_at(key, at) {
             at += i64::from(wait) * 1000;
         }
     }
@@ -1172,13 +1166,13 @@ async fn leaving_goes_on_when_the_page_is_closed() {
          SELECT id, 'words', 1, 1, '\"a secret of hers\"' FROM user WHERE name = 'Ada'",
     )
     .await;
-    let erased = erased_after_leaving(
+    erased_after_leaving(
         &app,
         post(&app, "/leave", &ada, json!({ "password": PASSWORD })),
         "SELECT NOT EXISTS (SELECT 1 FROM setting)",
         b"a secret of hers",
-    );
-    assert!(erased.await);
+    )
+    .await;
 }
 
 /// A browser keeps what somebody typed under their number, and a page left open acts on it.
@@ -1609,7 +1603,7 @@ async fn hashes_wait_in_line() {
     owner(&app).await;
     let permits = app.accounts.hasher.hold().await;
     let (reply, ()) = tokio::join!(login(&app, "Olga", PASSWORD), async {
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        until(async || app.accounts.hasher.has_a_line()).await;
         drop(permits);
     });
     assert_eq!(reply.0, StatusCode::OK);

@@ -1,6 +1,6 @@
 //! First start: whoever can read the log, or enter the container, creates the owner.
 
-use std::{fs, io, io::Write as _, os::unix::fs::OpenOptionsExt as _, path::Path};
+use std::{error::Error, fs, io, io::Write as _, os::unix::fs::OpenOptionsExt as _, path::Path};
 
 use rusqlite::Connection;
 use url::Url;
@@ -93,13 +93,12 @@ pub fn forget(folder: &Path) {
 }
 
 /// `battuta setup-token`
-pub fn command(config: &Config) -> Result<String, String> {
+pub fn command(config: &Config) -> Result<String, Box<dyn Error>> {
     kept(&config.data)
         .map(|secret| invitation(&config.public_url, &secret))
         .ok_or_else(|| {
-            format!(
-                "no token in {}: either the owner already exists or the server has never started",
-                config.data.display()
-            )
+            let data = config.data.display();
+            format!("no token in {data}: either the owner already exists or the server has never started")
+                .into()
         })
 }

@@ -556,18 +556,15 @@ const seeds = (count: number) => Array.from({ length: count }, (_, index) => 202
 const streakFor = (runs: readonly Typed[], events: readonly Bought[], today: string) =>
   streakOf(runs.map(runOf), events.map(eventOf), today);
 
+/** The server knows a season by its name only. */
+const rankFor = (exams: readonly Exam[], today: string) => {
+  const state = rankOf(exams, LANGUAGE, LAYOUT, today);
+  return { ...state, season: state.season.id };
+};
+
 const file: Record<string, unknown[]> = {
-  calendar: calendar.map(([day, week, monday, id, from, to]) => ({
-    day,
-    week,
-    monday,
-    season: { id, from, to },
-  })),
+  calendar: calendar.map(([day, week, monday, season]) => ({ day, week, monday, season })),
   distances: distances.map(([from, to, days]) => ({ from, to, days })),
-  levels: levels.map(([of, number, name, missing, share, opens]) => ({
-    points: of,
-    want: { number, name, missing, share, ...(opens && { opens }) },
-  })),
 };
 
 test("days, weeks and seasons", () => {
@@ -651,7 +648,7 @@ function fileOf(
       layout: LAYOUT,
       today,
       exams,
-      want: rankOf(exams, LANGUAGE, LAYOUT, today),
+      want: rankFor(exams, today),
     })),
   };
   // One example for each line, so that a change shows what it changes.
@@ -694,7 +691,8 @@ const folder = process.env["BATTUTA_CASES"];
 
 test.runIf(folder)("writes many more examples", { timeout: 600_000 }, () => {
   const first = Number(process.env["BATTUTA_SEED"]);
-  const many = Array.from({ length: 3000 }, (_, index) => first + index);
+  const length = Number(process.env["BATTUTA_GAMES"]);
+  const many = Array.from({ length }, (_, index) => first + index);
   const days = many.map((_, index) => addDays("1999-12-01", 5 * index));
   const text = fileOf(
     {
@@ -702,10 +700,9 @@ test.runIf(folder)("writes many more examples", { timeout: 600_000 }, () => {
         day,
         week: weekOf(day),
         monday: mondayOf(day),
-        season: seasonOf(day),
+        season: seasonOf(day).id,
       })),
       distances: days.map((from, index) => ({ from, to: addDays(from, index), days: index })),
-      levels: many.map((_, index) => index * 347).map((of) => ({ points: of, want: levelOf(of) })),
     },
     many.map(pointsOf),
     many.map(seededStreak),

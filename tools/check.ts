@@ -53,6 +53,7 @@ const GROUPS: Record<string, Group> = {
           command: "cargo clippy --workspace --all-targets --locked --quiet -- --deny warnings",
         },
         { name: "rust tests", command: "cargo test --workspace --locked --quiet" },
+        { name: "browser and server", command: "node tools/compare.ts --few" },
         {
           name: "API types",
           command: `diff --recursive ${API_TYPES} web/src/api/generated || (echo "Run cargo test, delete the files that only the second folder has, and commit." && false)`,

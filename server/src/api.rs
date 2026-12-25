@@ -10,7 +10,6 @@ use axum::{
     response::{IntoResponse as _, Response},
     routing::get,
 };
-
 use rusqlite::OptionalExtension as _;
 
 use crate::{

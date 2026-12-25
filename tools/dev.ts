@@ -22,17 +22,18 @@ const start = (command: string, args: string[]) =>
   });
 
 const web = start("pnpm", ["--filter", "@battuta/web", "exec", "vite"]);
-let server = start("cargo", ["run", "--package", "battuta"]);
+const serve = () => start("cargo", ["run", "--package", "battuta"]);
+let server = serve();
 let pending: NodeJS.Timeout | undefined;
 
-for (const folder of ["server/src", "server/migrations"]) {
+// The server has the sentences and the parameters inside.
+for (const folder of ["server", "content", "shared"]) {
   watch(folder, { recursive: true }, () => {
     clearTimeout(pending);
     // Editors write a file in several steps: wait until they are done.
     pending = setTimeout(() => {
-      server.once("exit", () => {
-        server = start("cargo", ["run", "--package", "battuta"]);
-      });
+      // Only once, also after two changes while it was stopping: two servers want the same port.
+      server.removeAllListeners("exit").once("exit", () => (server = serve()));
       const running = server.exitCode === null && server.signalCode === null;
       if (running) server.kill("SIGTERM");
       else server.emit("exit");

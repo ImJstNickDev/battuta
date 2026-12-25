@@ -4,7 +4,11 @@ use std::{fmt, str::FromStr};
 
 use serde::{Deserialize, Deserializer, de::Error as _};
 
-/// A local day. No time zones inside: the browser says which day it is.
+/// Milliseconds.
+pub const DAY: i64 = 24 * 60 * 60 * 1000;
+
+/// A local day, as the days since the first one of 1970. No time zones inside: the browser says
+/// which day it is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Day(i32);
 
@@ -29,6 +33,16 @@ impl Day {
             - 1;
         let day = Self(days - TO_1970);
         (day.parts() == (year, month, date)).then_some(day)
+    }
+
+    /// The day in Greenwich at a Unix time in milliseconds.
+    pub fn of(at: i64) -> Self {
+        Self(i32::try_from(at.div_euclid(DAY)).expect("a time that a clock can show"))
+    }
+
+    /// Unix time of its noon in Greenwich, in milliseconds.
+    pub fn noon(self) -> i64 {
+        i64::from(self.0) * DAY + DAY / 2
     }
 
     /// Year, month and date.
@@ -137,24 +151,9 @@ impl fmt::Display for Week {
 /// A quarter of a year.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Season {
-    pub year: i32,
+    year: i32,
     /// From 1 to 4.
-    pub quarter: i32,
-}
-
-impl Season {
-    pub fn first(self) -> Day {
-        Day::new(self.year, 3 * self.quarter - 2, 1).expect("every quarter has a first day")
-    }
-
-    pub fn last(self) -> Day {
-        let days = if matches!(self.quarter, 2 | 3) {
-            30
-        } else {
-            31
-        };
-        Day::new(self.year, 3 * self.quarter, days).expect("every quarter has a last day")
-    }
+    quarter: i32,
 }
 
 impl fmt::Display for Season {
@@ -176,6 +175,16 @@ mod tests {
             assert_eq!(day.to_string().parse(), Ok(day));
             assert!(day.to_string() < day.plus(1).to_string());
         }
+    }
+
+    #[test]
+    fn follows_the_clock_of_greenwich() {
+        let christmas = Day::new(2026, 12, 25).expect("a day");
+        let midnight = 1_798_156_800_000;
+        assert_eq!(christmas.noon(), midnight + DAY / 2);
+        assert_eq!(Day::of(midnight), christmas);
+        assert_eq!(Day::of(midnight - 1), christmas.plus(-1));
+        assert_eq!(Day::of(-1).to_string(), "1969-12-31");
     }
 
     #[test]

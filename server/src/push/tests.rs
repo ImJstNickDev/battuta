@@ -1,4 +1,4 @@
-use std::sync::{LazyLock, Mutex, PoisonError};
+use std::sync::{LazyLock, Mutex};
 
 use axum::{
     http::{HeaderMap, Method, Uri, header},
@@ -8,23 +8,16 @@ use serde_json::{Value, json};
 
 use super::*;
 use crate::{
-    app::DAY_OF,
-    testing::{self, ask, person},
+    app::lock,
+    engine::calendar::Day,
+    testing::{self, ask, count, person, until},
     wire::Role,
 };
 
 const MINUTE: i64 = 60_000;
-const DAY: i64 = 24 * 60 * MINUTE;
 /// The day of now, and the one after: the server refuses a day that is far from its moment.
-static DAYS: LazyLock<[String; 2]> = LazyLock::new(|| [now(), now() + DAY].map(day));
-
-fn day(at: i64) -> String {
-    rusqlite::Connection::open_in_memory()
-        .and_then(|calendar| {
-            calendar.query_row(&format!("SELECT {DAY_OF}"), [at], |row| row.get(0))
-        })
-        .expect("a day")
-}
+static DAYS: LazyLock<[String; 2]> =
+    LazyLock::new(|| [now(), now() + DAY].map(|at| Day::of(at).to_string()));
 
 fn today() -> &'static str {
     &DAYS[0]
@@ -42,7 +35,7 @@ async fn fake_service() -> (String, Calls) {
     let calls = Calls::default();
     let seen = Arc::clone(&calls);
     let answer = async move |uri: Uri, headers: HeaderMap| -> Response {
-        let mut seen = seen.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut seen = lock(&seen);
         let path = uri.path().to_owned();
         let before = seen.iter().filter(|(called, _)| *called == path).count();
         let answers: Vec<u16> = path
@@ -71,26 +64,24 @@ async fn fake_service() -> (String, Calls) {
 }
 
 fn paths(calls: &Calls) -> Vec<String> {
-    let mut paths: Vec<_> = calls
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .drain(..)
-        .map(|(path, _)| path)
-        .collect();
+    let mut paths: Vec<_> = lock(calls).drain(..).map(|(path, _)| path).collect();
     paths.sort();
     paths
 }
 
 async fn send_at(app: &App, now: i64) {
-    start_at(app, now).await.join_all().await;
+    let waits = &[const { Duration::from_millis(1) }; 2];
+    start_at(app, now, waits).await.join_all().await;
 }
 
-/// Leaves the caller the time to change something before the second try.
-async fn start_at(app: &App, now: i64) -> JoinSet<()> {
+/// Leaves whoever has seen the first try the time to change something before the second one.
+const SLOW: &[Duration] = &[Duration::from_secs(2)];
+
+async fn start_at(app: &App, now: i64, waits: &'static [Duration]) -> JoinSet<()> {
     let post = Arc::new(Post {
         agent: service::local_agent(),
         turns: Semaphore::new(AT_ONCE),
-        waits: &[const { Duration::from_millis(100) }; 2],
+        waits,
     });
     send_due(app, &post, now).await.expect("a database")
 }
@@ -148,22 +139,6 @@ async fn change<P: rusqlite::Params + Send + 'static>(
         .expect("a change")
 }
 
-/// Until the service has been called.
-async fn first_try(calls: &Calls) {
-    let called = async {
-        while calls
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .is_empty()
-        {
-            time::sleep(Duration::from_millis(1)).await;
-        }
-    };
-    time::timeout(Duration::from_secs(5), called)
-        .await
-        .expect("a call");
-}
-
 async fn typed(app: &App, name: &'static str, day: &'static str) {
     change(
         app,
@@ -172,13 +147,6 @@ async fn typed(app: &App, name: &'static str, day: &'static str) {
         (name, day),
     )
     .await;
-}
-
-async fn count(app: &App, sql: &'static str) -> i64 {
-    app.db
-        .read(|connection| connection.query_row(sql, [], |row| row.get(0)))
-        .await
-        .expect("a number")
 }
 
 #[tokio::test]
@@ -221,7 +189,10 @@ async fn one_reminder_a_day_whatever_a_browser_asks_for() {
     let endpoint = format!("{service}/201");
     let at = now();
     // Somewhere in the world it is one of them, and elsewhere the other.
-    let (before, day) = (day(at - DAY / 2), day(at + DAY / 2));
+    let (before, day) = (
+        Day::of(at - DAY / 2).to_string(),
+        Day::of(at + DAY / 2).to_string(),
+    );
     subscribe(&app, &anna, &endpoint, &[(&day, at)]).await;
     send_at(&app, at).await;
     assert_eq!(paths(&calls).len(), 1);
@@ -287,13 +258,13 @@ async fn nothing_about_a_day_that_is_over() {
     send_at(&app, at + 10 * MINUTE).await;
     assert!(paths(&calls).is_empty(), "it is midnight");
     send_at(&app, at + 9 * MINUTE).await;
-    let calls = calls.lock().unwrap_or_else(PoisonError::into_inner);
+    let calls = lock(&calls);
     let keep = calls[0].1["ttl"].to_str().expect("text");
     let keep: i64 = keep.parse().expect("seconds");
     assert!((590..=600).contains(&keep), "{keep}");
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn a_second_try_only_for_whoever_still_wants_it() {
     let (app, _folder) = testing::app();
     let (service, calls) = fake_service().await;
@@ -308,14 +279,14 @@ async fn a_second_try_only_for_whoever_still_wants_it() {
     )
     .await;
 
-    let sending = start_at(&app, at).await;
-    first_try(&calls).await;
+    let sending = start_at(&app, at, SLOW).await;
+    until(async || !lock(&calls).is_empty()).await;
     typed(&app, "Anna", today()).await;
     sending.join_all().await;
     assert_eq!(paths(&calls).len(), 1, "typed meanwhile");
 
-    let sending = start_at(&app, at + DAY).await;
-    first_try(&calls).await;
+    let sending = start_at(&app, at + DAY, SLOW).await;
+    until(async || !lock(&calls).is_empty()).await;
     let body = Some(json!({ "all": false }));
     ask(&app, Method::DELETE, "/api/push", &anna, body).await;
     sending.join_all().await;
@@ -415,7 +386,7 @@ async fn the_message_is_empty_and_signed() {
     send_at(&app, at).await;
 
     let (_, _, info) = ask(&app, Method::GET, "/api/push", &anna, None).await;
-    let calls = calls.lock().unwrap_or_else(PoisonError::into_inner);
+    let calls = lock(&calls);
     let headers = &calls[0].1;
     assert_eq!(headers["content-length"], "0");
     let keep: i64 = headers["ttl"]

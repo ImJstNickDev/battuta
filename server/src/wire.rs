@@ -4,11 +4,6 @@
 //! `docs/architecture.md` says what they mean, and `web/src/model.ts` has the
 //! types that the app uses for runs, events and exams.
 
-#![allow(
-    dead_code,
-    reason = "the parts of the API that use them arrive one at a time"
-)]
-
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
@@ -212,7 +207,7 @@ wire! {
         pub keys: Option<String>,
     }
 
-    struct ExamRequest { pub language: String, pub layout: String, pub passage: bool }
+    struct ExamRequest { pub language: String, pub layout: String }
 
     /// A text for an official test.
     struct ExamPaper {

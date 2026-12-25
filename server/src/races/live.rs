@@ -4,7 +4,7 @@
 use std::{
     collections::{HashMap, HashSet},
     sync::{
-        Arc, Mutex, MutexGuard, PoisonError,
+        Arc, Mutex,
         atomic::{AtomicUsize, Ordering},
     },
     time::Duration,
@@ -33,7 +33,7 @@ use super::{
     text::Deck,
 };
 use crate::{
-    app::{App, Body, now},
+    app::{App, Body, lock, now},
     content,
     db::blocking,
     engine::replay::Score,
@@ -126,16 +126,12 @@ impl Races {
 
     #[cfg(test)]
     pub fn count(&self) -> usize {
-        self.lock().len()
-    }
-
-    fn lock(&self) -> MutexGuard<'_, HashMap<String, Door>> {
-        self.rooms.lock().unwrap_or_else(PoisonError::into_inner)
+        lock(&self.rooms).len()
     }
 
     fn open(&self, app: &App, maker: i64, language: String) -> Result<String, ErrorCode> {
         let sentences = content::sentences(&language).ok_or(ErrorCode::BadRequest)?;
-        let mut rooms = self.lock();
+        let mut rooms = lock(&self.rooms);
         // Whoever makes another room has no use for the one where nobody came.
         rooms.retain(|_, room| room.maker != maker || room.people.load(Ordering::Relaxed) > 0);
         let own = rooms.values().filter(|room| room.maker == maker).count();
@@ -170,7 +166,7 @@ impl Races {
     }
 
     fn desk(&self, code: &str) -> Option<mpsc::Sender<Heard>> {
-        self.lock().get(code).map(|room| room.desk.clone())
+        lock(&self.rooms).get(code).map(|room| room.desk.clone())
     }
 }
 
@@ -349,7 +345,7 @@ impl Keeper {
             self.room.pass(Instant::now());
             self.people.store(self.room.people(), Ordering::Relaxed);
         }
-        self.app.races.lock().remove(&self.code);
+        lock(&self.app.races.rooms).remove(&self.code);
     }
 
     async fn hear(&mut self, what: Heard) {
@@ -414,16 +410,29 @@ impl Keeper {
     /// Sentences that this room has not seen, as long as there are any.
     async fn text(&mut self) -> Vec<String> {
         let language = self.room.language.clone();
-        let hidden = self.app.db.read(move |connection| {
-            connection
-                .prepare("SELECT code FROM hidden WHERE language = ?1")?
-                .query_map([language], |row| row.get(0))?
-                .collect::<rusqlite::Result<HashSet<String>>>()
-        });
+        let hidden = self
+            .app
+            .db
+            .read(move |connection| content::hidden(connection, &language));
         let hidden = hidden.await.unwrap_or_else(|error| {
             tracing::error!(%error, "cannot read which sentences are hidden");
             HashSet::new()
         });
         self.deck.text(self.app.races.times.letters, &hidden)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_purse_fills_again_with_time() {
+        let start = Instant::now();
+        let mut purse = Purse::new(start);
+        assert!((0..40).all(|_| purse.pay(start)));
+        let later = start + Duration::from_secs(1);
+        assert!((0..20).all(|_| purse.pay(later)));
+        assert!(!purse.pay(later));
     }
 }

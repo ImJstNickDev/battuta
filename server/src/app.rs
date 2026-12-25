@@ -3,7 +3,7 @@
 use std::{
     collections::HashMap,
     future::Future,
-    sync::{Arc, Mutex, PoisonError},
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
@@ -42,7 +42,7 @@ impl App {
     pub fn new(db: Db, config: Config) -> Self {
         Self {
             db,
-            accounts: Arc::new(Accounts::new(&config)),
+            accounts: Arc::new(Accounts::new(&config, now)),
             config: Arc::new(config),
             races: Arc::default(),
             streaks: Arc::default(),
@@ -55,7 +55,7 @@ impl App {
 /// Requests of one person at the same time, and how long one more waits for a place. A few windows
 /// on a few devices need less. Without a limit one person takes every connection to the database.
 pub const PLACES: usize = 16;
-const PATIENCE: Duration = Duration::from_millis(if cfg!(test) { 300 } else { 3_000 });
+const PATIENCE: Duration = Duration::from_secs(3);
 
 /// What one person can ask for at the same time.
 #[derive(Default)]
@@ -90,8 +90,7 @@ impl Turns {
     }
 
     fn find(&self, user: i64, which: impl Fn(&Turn) -> &Arc<Semaphore>) -> Arc<Semaphore> {
-        let mut people = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        Arc::clone(which(people.entry(user).or_insert_with(|| Turn {
+        Arc::clone(which(lock(&self.0).entry(user).or_insert_with(|| Turn {
             places: Arc::new(Semaphore::new(PLACES)),
             syncs: Arc::new(Semaphore::new(1)),
             heavy: Arc::new(Semaphore::new(1)),
@@ -138,6 +137,12 @@ pub async fn to_the_end<T: Send + 'static>(
         .map_err(|error| ApiError::Internal(error.to_string()))?
 }
 
+/// A panic in one request must not close the door to all the others: what every lock in here keeps
+/// is good after each step.
+pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// Unix time in milliseconds.
 pub fn now() -> i64 {
     SystemTime::now()
@@ -146,9 +151,6 @@ pub fn now() -> i64 {
             i64::try_from(time.as_millis()).unwrap_or(i64::MAX)
         })
 }
-
-/// The day of a time in UTC, such as `2026-12-25`. `SQLite` does the calendar.
-pub const DAY_OF: &str = "strftime('%Y-%m-%d', ?1 / 1000, 'unixepoch')";
 
 pub fn random<const N: usize>() -> [u8; N] {
     let mut bytes = [0; N];

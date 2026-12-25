@@ -1,10 +1,5 @@
 //! Battuta: the web app, its API and its database in one process.
 
-#![allow(
-    dead_code,
-    reason = "the contract between the parts comes before the parts"
-)]
-
 mod accounts;
 mod admin;
 mod api;
@@ -13,6 +8,8 @@ mod backup;
 mod config;
 mod content;
 mod db;
+#[cfg(test)]
+mod doors;
 mod engine;
 mod error;
 mod exams;
@@ -23,6 +20,8 @@ mod push;
 mod races;
 mod static_files;
 mod sync;
+#[cfg(test)]
+mod testing;
 mod wire;
 
 use std::{
@@ -81,14 +80,16 @@ fn main() -> ExitCode {
     let command = std::env::args().nth(1);
     match command.as_deref() {
         None | Some("serve") => serve_command(),
-        Some("health") => health_command(),
-        Some("setup-token") => account_command(accounts::setup::command),
+        Some("health") => end(health_command()),
+        Some("setup-token") => end(account_command(accounts::setup::command)),
         Some("reset-link") => {
             let name = std::env::args().skip(2).collect::<Vec<_>>().join(" ");
-            account_command(|config| accounts::reset_link(config, &name))
+            end(account_command(|config| {
+                accounts::reset_link(config, &name)
+            }))
         }
-        Some("backup") => report(backup_command(std::env::args().nth(2).as_deref())),
-        Some("restore") => report(restore_command(std::env::args().nth(2).as_deref())),
+        Some("backup") => end(backup_command(std::env::args().nth(2).as_deref())),
+        Some("restore") => end(restore_command(std::env::args().nth(2).as_deref())),
         Some("version" | "--version" | "-V") => {
             println!("battuta {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -104,56 +105,34 @@ fn main() -> ExitCode {
     }
 }
 
+/// How a command that prints something ends.
+fn end(done: Result<(), Box<dyn Error>>) -> ExitCode {
+    match done {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("battuta: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn health_command() -> Result<(), Box<dyn Error>> {
+    if health::check(config::listen_from_env()?)? {
+        Ok(())
+    } else {
+        Err("the server is running but not healthy".into())
+    }
+}
+
 /// These two work while the server runs, and also when it does not.
-fn account_command(command: impl FnOnce(&Config) -> Result<String, String>) -> ExitCode {
-    let done = Config::from_env()
-        .map_err(|error| error.to_string())
-        .and_then(|config| command(&config));
-    match done {
-        Ok(text) => {
-            println!("{text}");
-            ExitCode::SUCCESS
-        }
-        Err(error) => {
-            eprintln!("battuta: {error}");
-            ExitCode::FAILURE
-        }
-    }
+fn account_command(
+    command: impl FnOnce(&Config) -> Result<String, Box<dyn Error>>,
+) -> Result<(), Box<dyn Error>> {
+    println!("{}", command(&Config::from_env()?)?);
+    Ok(())
 }
 
-fn health_command() -> ExitCode {
-    let healthy = config::listen_from_env()
-        .map_err(|error| error.to_string())
-        .and_then(|listen| health::check(listen).map_err(|error| error.to_string()));
-    match healthy {
-        Ok(true) => ExitCode::SUCCESS,
-        Ok(false) => {
-            eprintln!("battuta: the server is running but not healthy");
-            ExitCode::FAILURE
-        }
-        Err(error) => {
-            eprintln!("battuta: {error}");
-            ExitCode::FAILURE
-        }
-    }
-}
-
-/// Says what came out of a command, or why nothing did.
-fn report(done: Result<String, Box<dyn Error>>) -> ExitCode {
-    match done {
-        Ok(text) => {
-            // Not on the standard output: a backup may be there.
-            eprintln!("{text}");
-            ExitCode::SUCCESS
-        }
-        Err(error) => {
-            eprintln!("battuta: {error}");
-            ExitCode::FAILURE
-        }
-    }
-}
-
-fn backup_command(to: Option<&str>) -> Result<String, Box<dyn Error>> {
+fn backup_command(to: Option<&str>) -> Result<(), Box<dyn Error>> {
     let data = config::data_from_env();
     let mut out = std::io::stdout();
     let out: Option<&mut dyn Write> = match to {
@@ -164,13 +143,15 @@ fn backup_command(to: Option<&str>) -> Result<String, Box<dyn Error>> {
         Some("-") => Some(&mut out),
         Some(_) => return Err("backup takes no argument, or - for standard output".into()),
     };
-    Ok(match backup::command(&data, out)? {
-        Some(name) => format!("Backup saved: {}", data.join("backup").join(name).display()),
-        None => "Backup sent to standard output.".into(),
-    })
+    // Not on the standard output: the backup may be there.
+    match backup::command(&data, out)? {
+        Some(name) => eprintln!("Backup saved: {}", data.join("backup").join(name).display()),
+        None => eprintln!("Backup sent to standard output."),
+    }
+    Ok(())
 }
 
-fn restore_command(from: Option<&str>) -> Result<String, Box<dyn Error>> {
+fn restore_command(from: Option<&str>) -> Result<(), Box<dyn Error>> {
     let data = config::data_from_env();
     // The container has no shell to look into the folder.
     let which = |said: &str| format!("{said}. {}", backups(&data));
@@ -189,14 +170,14 @@ fn restore_command(from: Option<&str>) -> Result<String, Box<dyn Error>> {
         let name = Path::new(from).file_name().unwrap_or_default();
         (Box::new(file), name.to_string_lossy())
     };
-    let aside = backup::restore(&data, &mut file, &name)?;
-    Ok(match aside {
-        Some(aside) => format!(
+    match backup::restore(&data, &mut file, &name)? {
+        Some(aside) => eprintln!(
             "Restored. The previous database is now {}",
             data.join("backup").join(aside).display()
         ),
-        None => "Restored.".into(),
-    })
+        None => eprintln!("Restored."),
+    }
+    Ok(())
 }
 
 /// The names that `battuta restore` takes, the latest first.
@@ -337,11 +318,6 @@ fn stop_signal() -> std::io::Result<watch::Receiver<bool>> {
     });
     Ok(receiver)
 }
-
-#[cfg(test)]
-mod doors;
-#[cfg(test)]
-mod testing;
 
 #[cfg(test)]
 mod tests {

@@ -4,6 +4,8 @@
 //! signed with the key of this installation.
 
 mod service;
+#[cfg(test)]
+mod tests;
 mod vapid;
 
 use std::{error::Error, sync::Arc, time::Duration};
@@ -19,9 +21,10 @@ use self::service::Outcome;
 use crate::{
     app::{App, Body, now},
     db::DbError,
+    engine::calendar::DAY,
     error::Answer,
     guard::Signed,
-    sync::is_day_of,
+    sync::check::is_day_of,
     wire::{ErrorCode, PushInfo, Reminder, ReminderStop},
 };
 
@@ -33,7 +36,7 @@ const MOST_MOMENTS: usize = 30;
 /// Browsers of one person: the ones used last.
 const MOST_BROWSERS: i64 = 10;
 /// Thirty days, and some room for a browser with a wrong clock.
-const FURTHEST: i64 = 32 * 24 * 60 * 60 * 1000;
+const FURTHEST: i64 = 32 * DAY;
 /// Requests to the services at the same time.
 const AT_ONCE: usize = 4;
 /// Before trying again.
@@ -211,7 +214,7 @@ fn take_due(change: &Transaction<'_>, now: i64) -> rusqlite::Result<Vec<(String,
         .prepare(
             "SELECT reminder.user, moment.value ->> 'day', reminder_browser.endpoint,
                     moment.value ->> 'at'
-                        + min(?2, 86400000 - 1000 * unixepoch('1970-01-01 ' || time)) AS until
+                        + min(?2, ?3 - 1000 * unixepoch('1970-01-01 ' || time)) AS until
              FROM reminder
              JOIN json_each(reminder.next) AS moment
              JOIN user ON user.id = reminder.user AND user.suspended = 0
@@ -225,7 +228,7 @@ fn take_due(change: &Transaction<'_>, now: i64) -> rusqlite::Result<Vec<(String,
                )
              GROUP BY reminder_browser.endpoint",
         )?
-        .query_map((now, millis(LATEST)), |row| {
+        .query_map((now, millis(LATEST), DAY), |row| {
             Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
         })?
         .collect::<Result<_, _>>()?;
@@ -322,6 +325,3 @@ async fn is_wanted(app: &App, endpoint: &Arc<str>) -> Result<bool, DbError> {
         })
         .await
 }
-
-#[cfg(test)]
-mod tests;

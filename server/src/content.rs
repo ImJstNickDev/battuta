@@ -5,6 +5,7 @@ use std::{borrow::Cow, collections::HashSet, sync::LazyLock};
 
 use battuta_assets::{KEYBOARDS, MISSING, RESERVE, SENTENCES};
 use icu_normalizer::DecomposingNormalizerBorrowed;
+use rusqlite::Connection;
 
 use crate::sync::mark;
 
@@ -62,6 +63,14 @@ pub fn kept(language: &str) -> Option<&'static [Sentence]> {
 /// The sentences of the official tests. A language that keeps none aside gives all.
 pub fn reserve(language: &str) -> Option<&'static [Sentence]> {
     kept(language).or_else(|| sentences(language))
+}
+
+/// The codes of the sentences that the administrators have taken out.
+pub fn hidden(connection: &Connection, language: &str) -> rusqlite::Result<HashSet<String>> {
+    connection
+        .prepare("SELECT code FROM hidden WHERE language = ?1")?
+        .query_map([language], |row| row.get(0))?
+        .collect()
 }
 
 /// Every character that a keyboard can type, the space too. Nothing if there is none like it.
@@ -134,6 +143,24 @@ pub fn bones(text: &str, language: &str) -> String {
         }
     }
     bones
+}
+
+/// Letters in the longest line of a text, as in `web/src/learn/lines.ts`.
+pub const LINE: usize = 44;
+
+/// Lines as full as they can be.
+pub fn wrap(words: &[&str], width: usize) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    for word in words {
+        match lines.last_mut() {
+            Some(line) if line.chars().count() + 1 + word.chars().count() <= width => {
+                line.push(' ');
+                line.push_str(word);
+            }
+            _ => lines.push((*word).to_owned()),
+        }
+    }
+    lines
 }
 
 #[cfg(test)]

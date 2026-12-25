@@ -21,15 +21,14 @@ use super::{
     *,
 };
 use crate::{
-    app::DAY_OF,
-    testing::{app, app_in, ask, person, send},
+    engine::calendar::{DAY, Day},
+    testing::{app, app_in, ask, count, person, send},
     wire::Role,
 };
 
 /// Each one is different, and always the same. Thousands of them pass too, in minutes.
 const STORIES: u64 = 60;
 const HOUR: i64 = 3_600_000;
-const DAY: i64 = 24 * HOUR;
 
 /// Chance that is the same at every run (`SplitMix64`).
 struct Dice(u64);
@@ -61,12 +60,6 @@ impl Dice {
     }
 }
 
-fn day(at: i64) -> String {
-    rusqlite::Connection::open_in_memory()
-        .and_then(|sqlite| sqlite.query_row(&format!("SELECT {DAY_OF}"), [at], |row| row.get(0)))
-        .expect("a day")
-}
-
 fn packed(log: &Value) -> String {
     STANDARD.encode(compress_to_vec(log.to_string().as_bytes(), 6))
 }
@@ -74,7 +67,7 @@ fn packed(log: &Value) -> String {
 fn run_at(dice: &mut Dice, at: i64) -> Value {
     let hold = dice.below(200);
     json!({
-        "id": dice.id(at), "at": at, "day": day(at), "place": "stop:it.fj.3",
+        "id": dice.id(at), "at": at, "day": Day::of(at).to_string(), "place": "stop:it.fj.3",
         "language": "it", "layout": "it-linux", "lines": ["fa già"], "glue": " ",
         "manner": "stop", "grain": 0.1,
         "score": {"version": 1, "typed": 2, "right": 1, "kept": 2, "time": 300.5},
@@ -83,7 +76,7 @@ fn run_at(dice: &mut Dice, at: i64) -> Value {
 }
 
 fn event_at(dice: &mut Dice, at: i64, kind: &str, data: &Value) -> Value {
-    json!({"id": dice.id(at), "at": at, "day": day(at), "kind": kind, "data": data})
+    json!({"id": dice.id(at), "at": at, "day": Day::of(at).to_string(), "kind": kind, "data": data})
 }
 
 /// A text of one's own. Its first event has its name.
@@ -105,13 +98,6 @@ async fn synced(app: &App, cookie: &str, body: Value) -> Value {
     let (status, _, reply) = ask(app, Method::POST, "/api/sync", cookie, Some(body)).await;
     assert_eq!(status, StatusCode::OK, "{reply}");
     reply
-}
-
-async fn count(app: &App, query: &'static str) -> i64 {
-    app.db
-        .read(move |connection| connection.query_row(query, [], |row| row.get(0)))
-        .await
-        .expect("a number")
 }
 
 /// A browser written from docs/architecture.md, "The browser, step by step".
@@ -365,7 +351,7 @@ async fn examined(app: &App, id: String, at: i64) {
     app.db
         .write(move |change| {
             let at = bounds(change, 1)?.1.max(at);
-            let day = day(at);
+            let day = Day::of(at).to_string();
             let seq = tick(change, 1)?;
             change.execute(
                 "INSERT INTO exam VALUES (?1, 1, 'it', 'us', 0, '[]', ?2, ?2, ?4,
@@ -709,9 +695,9 @@ async fn what_is_not_valid_is_refused_alone() {
     let changes = [
         json!({"id": "019B5B7E-6A3C-7F1D-9A55-0C2F8E4B7D61"}),
         json!({"id": "019b5b7e-6a3c-4f1d-9a55-0c2f8e4b7d61"}),
-        json!({"at": now() + 2 * DAY, "day": day(now() + 2 * DAY)}),
+        json!({"at": now() + 2 * DAY, "day": Day::of(now() + 2 * DAY).to_string()}),
         json!({"at": 0.5}),
-        json!({"day": day(now() - 3 * DAY)}),
+        json!({"day": Day::of(now() - 3 * DAY).to_string()}),
         json!({"day": "2026-02-30"}),
         json!({"place": "nowhere:it"}),
         json!({"place": "stop"}),
@@ -845,7 +831,7 @@ fn a_list_without_an_end_takes_no_room() {
     }
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn one_request_of_a_person_at_a_time() {
     let (app, _folder) = app();
     let cookie = person(&app, "Ada", Role::User).await;
@@ -889,7 +875,7 @@ async fn a_sync_on_its_way_does_not_hold_an_official_test() {
         .header(header::COOKIE, &cookie)
         .header(header::CONTENT_TYPE, "application/json")
         .body(body);
-    let wanted = json!({"language": "it", "layout": "it-linux", "passage": false});
+    let wanted = json!({"language": "it", "layout": "it-linux"});
     let exam = async {
         while app.turns.sync(1).available_permits() > 0 {
             tokio::task::yield_now().await;
@@ -948,13 +934,18 @@ async fn many_events_cost_little_after_a_long_life() {
     let name = json!({"id": dice.id(0), "title": "Diario", "author": ""});
     let gone = json!({"id": dice.id(0)});
     let mut took = async |kind: &str, data: Value| {
-        let events: Vec<_> = (0..300)
-            .map(|_| event_at(&mut dice, now(), kind, &data))
-            .collect();
-        let events: Vec<_> = events.iter().collect();
-        let start = Instant::now();
-        synced(&app, &cookie, request(&json!(0), &[], &events, &[])).await;
-        start.elapsed()
+        // The best of three: a busy computer makes one of them slow, not all.
+        let mut least = Duration::MAX;
+        for _ in 0..3 {
+            let events: Vec<_> = (0..300)
+                .map(|_| event_at(&mut dice, now(), kind, &data))
+                .collect();
+            let events: Vec<_> = events.iter().collect();
+            let start = Instant::now();
+            synced(&app, &cookie, request(&json!(0), &[], &events, &[])).await;
+            least = least.min(start.elapsed());
+        }
+        least
     };
     app.db
         .write(|change| {
@@ -1360,7 +1351,7 @@ async fn the_export_has_everything_of_one_person() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         headers[header::CONTENT_DISPOSITION],
-        format!("attachment; filename=\"battuta-{}.json\"", day(now())).as_str()
+        format!("attachment; filename=\"battuta-{}.json\"", Day::of(now())).as_str()
     );
     assert_eq!(
         (&file["app"], &file["format"]),

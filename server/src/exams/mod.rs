@@ -5,8 +5,6 @@ mod paper;
 #[cfg(test)]
 mod tests;
 
-use std::collections::HashSet;
-
 use axum::{
     Json, Router,
     extract::{Path, State},
@@ -54,13 +52,10 @@ pub fn routes() -> Router<App> {
 async fn give(
     State(app): State<App>,
     signed: Signed,
-    Body(wanted): Body<ExamRequest>,
+    Body(ExamRequest { language, layout }): Body<ExamRequest>,
 ) -> Answer<Json<ExamPaper>> {
     let user = signed.id;
     let seconds = PARAMS.exam.seconds;
-    let ExamRequest {
-        language, layout, ..
-    } = wanted;
     let seed = u64::from_le_bytes(random());
     // It reads a year of texts.
     let (language, layout, lines) = read_in_turn(&app, user, move |connection| {
@@ -119,10 +114,7 @@ fn shelf(
     language: &str,
     layout: &str,
 ) -> rusqlite::Result<Option<Shelf>> {
-    let hidden = connection
-        .prepare("SELECT code FROM hidden WHERE language = ?1")?
-        .query_map([language], |row| row.get(0))?
-        .collect::<rusqlite::Result<HashSet<String>>>()?;
+    let hidden = content::hidden(connection, language)?;
     let Some(mut shelf) = Shelf::new(language, layout, &hidden) else {
         return Ok(None);
     };
