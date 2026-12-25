@@ -73,7 +73,7 @@ Sandokan a quelle parole si scosse e, fermando con un gesto il portoghese, disse
 - Sai che voglio andare a Labuan?
 - Tu!... A Labuan!...
 - Perché tanta sorpresa?
-- Perché tu sei troppo audace e commetteresti qualche pazzia nel covo del tuoi più accaniti nemici.
+- Perché tu sei troppo audace e commetteresti qualche pazzia nel covo dei tuoi più accaniti nemici.
 Sandokan lo guardò con due occhi che mandavano fiamme ed emise una specie di sordo ruggito.
 - Fratello mio, - riprese il portoghese, - non tentare troppo la fortuna. Sta' in guardia! L'affamata Inghilterra ha messo gli occhi sulla nostra Mompracem e forse non aspetta che la tua morte per gettarsi sui tuoi tigrotti e distruggerli. Sta' in guardia, poiché ho veduto un incrociatore irto di cannoni e zeppo d'armati ronzare nelle nostre acque, e quello là è un leone che altro non attende che una preda.
 - Ma incontrerà la Tigre! - esclamò Sandokan, stringendo i pugni e fremendo dai piedi al capo.
@@ -395,7 +395,7 @@ Il tamburo continuava a rullare sul ponte del legno nemico. Si udivano le catene
 Il vascello si preparava a lasciar l'ancoraggio per assalire la piccola nave corsara.
 - Al tuo pezzo, Sabau! - comandò la Tigre della Malesia. - Otto uomini alle spingarde!
 Aveva appena dato quel comando, quando una fiamma brillò a prora dell'incrociatore, sopra il castello, illuminando bruscamente il trinchetto ed il bompresso. Una detonazione acuta rintronò, seguita subito dal ronfo metallico del proiettile sibilante attraverso gli strati d'aria.
-Il proiettile smussò l'estremità del pennone maestro e si perdette in mare, sollevando un grande sprazzo spumeggiarne.
+Il proiettile smussò l'estremità del pennone maestro e si perdette in mare, sollevando un grande sprazzo spumeggiante.
 Un urlo di furore echeggiò a bordo del legno corsaro. Ormai bisognava accettare la battaglia ed era ciò che desideravano quegli arditi schiumatori del mar Malese.
 Un fumo rossastro sfuggiva dalla ciminiera del vascello da guerra. Si udivano le ruote mordere affrettatamente le acque, i brontolii rauchi delle caldaie, i comandi degli ufficiali, i passi precipitati degli uomini. Tutti si affrettarono a correre ai loro posti di combattimento.
 I due fanali furono veduti cambiare posizione. Il vascello correva addosso al piccolo legno corsaro per tagliargli la ritirata.
@@ -462,7 +462,7 @@ Estinse la sete, bagnò nuovamente la ferita, poi si prese il capo fra le mani e
 "Tremino allora tutti gli inglesi di Labuan, perché mostrerò alla luce degli incendi la mia sanguinosa bandiera!"
 Il pirata, così parlando, si era nuovamente rialzato cogli occhi fiammeggianti, agitando minacciosamente la destra come se stringesse ancora la terribile scimitarra, fremente, tremendo. Anche ferito era pur sempre l'indomabile Tigre della Malesia.
 - Pazienza per ora, Sandokan - riprese egli, ricadendo fra le erbe e gli sterpi.
-- Guarirò, dovessi vivere un mese, due, tre in questa foresta e cibarmi di ostriche e di frutta; ma quando avrò ricuperate le mie forze tornerò a Mompracem, dovessi costruirmi una zattera o assalire una canoa ed espugnarla a colpi di kriss. Stette parecchie ore disteso sotto le larghe foglie dell'arecche, guardando cupamente le onde che venivano a morire quasi ai suoi piedi con mille mormoni. Pareva che cercasse, sotto quelle acque, gli scafi dei suoi due legni colati in quei paraggi o i cadaveri dei suoi disgraziati compagni.
+- Guarirò, dovessi vivere un mese, due, tre in questa foresta e cibarmi di ostriche e di frutta; ma quando avrò ricuperate le mie forze tornerò a Mompracem, dovessi costruirmi una zattera o assalire una canoa ed espugnarla a colpi di kriss. Stette parecchie ore disteso sotto le larghe foglie dell'arecche, guardando cupamente le onde che venivano a morire quasi ai suoi piedi con mille mormorii. Pareva che cercasse, sotto quelle acque, gli scafi dei suoi due legni colati in quei paraggi o i cadaveri dei suoi disgraziati compagni.
 Una febbre fortissima intanto lo assaliva, mentre sentiva ondate di sangue salirgli al cervello. La ferita gli produceva spasimi incessanti, ma nessun lamento usciva dalle labbra del formidabile uomo. Alle otto il sole precipitò all'orizzonte e, dopo un brevissimo crepuscolo, le tenebre calarono sul mare ed invasero la foresta.
 Quell'oscurità produsse un'inesplicabile impressione sull'animo di Sandokan. Ebbe paura della notte, lui, il fiero pirata, che non aveva mai temuto la morte e che aveva affrontato con coraggio disperato i pericoli della guerra ed i furori delle onde!
 - Le tenebre! - esclamò egli sollevando la terra colle unghie. - Io non voglio che scenda la notte!... Io non voglio morire!...
@@ -474,7 +474,7 @@ Credeva di vedere nemici dappertutto. Sotto gli alberi, sotto i cespugli, in mez
 Degli esseri umani sorgevano dal suolo gementi, urlanti, chi colle teste sanguinanti, chi colle membra tronche e coi fianchi squarciati. Tutti ridevano, sghignazzavano, come se si beffassero dell'impotenza della terribile Tigre della Malesia. Sandokan, in preda ad uno spaventevole accesso di delirio, si rotolava al suolo, si alzava, cadeva, tendeva le pugna e minacciava tutti.
 - Via di qua, cani! - urlava. - Cosa volete da me?... Io sono la Tigre della Malesia e non vi temo!... Venite ad assalirmi se l'osate!...
 "Ah! Voi ridete?... Mi credete impotente perché i leopardi hanno ferita e vinta la Tigre?... No, non ho paura!...
-"Perché mi guardate con quegli occhi di fuoco?... Perché venite a danzarmi intorno?... Anche tu Patan vieni a deridermi?.. Anche tu Ragno di Mare?... Maledetti, vi ricaccerò nell'inferno da cui siete usciti!... E tu Kimperlain, cosa vuoi?... non è bastata dunque la mia scimitarra ad ucciderti... Via tutti, tornate in fondo al mare... nel regno delle tenebre... negli abissi della terra o vi ucciderò ancora tutti!...
+"Perché mi guardate con quegli occhi di fuoco?... Perché venite a danzarmi intorno?... Anche tu Patan vieni a deridermi?... Anche tu Ragno di Mare?... Maledetti, vi ricaccerò nell'inferno da cui siete usciti!... E tu Kimperlain, cosa vuoi?... non è bastata dunque la mia scimitarra ad ucciderti... Via tutti, tornate in fondo al mare... nel regno delle tenebre... negli abissi della terra o vi ucciderò ancora tutti!...
 "E tu Giro-Batol cosa vuoi? La vendetta? Sì tu l'avrai perché la Tigre guarirà... tornerà a Mompracem... armerà i suoi prahos... verrà qui a esterminare i leopardi inglesi tutti... tutti fino all'ultimo!..."
 Il pirata si arrestò colle mani attorno ai capelli, gli occhi strambuzzati, i lineamenti spaventosamente alterati, quindi alzatosi di scatto riprese la sua pazza corsa, urlando:
 - Sangue!... Datemi del sangue che spenga la mia sete!... Io sono la Tigre del mar Malese... Corse per parecchio tempo, sempre urlando e minacciando. Uscì dalla foresta e si precipitò attraverso una prateria all'estremità della quale gli parve di vedere confusamente una palizzata, poi si arrestò ancora cadendo sulle ginocchia. Era sfinito, anelante.
@@ -571,7 +571,7 @@ Poi il pirata non si frenò più.
 Lady Marianna Guillonk era nata sotto il bel cielo d'Italia, sulle rive dello splendido golfo di Napoli, da madre italiana e da padre inglese. Rimasta orfana a undici anni ed erede di una cospicua sostanza, era stata raccolta da suo zio James, l'unico parente che allora si trovasse in Europa.
 In quei tempi James Guillonk era uno dei più intrepidi lupi di mare dei due mondi, proprietario di una nave armata ed equipaggiata da guerra, onde cooperare con James Brooke, diventato più tardi rajah di Sarawack, all'esterminio dei pirati malesi, terribili nemici del commercio inglese in quei lontani mari. Quantunque lord James, ruvido come tutti i marinai, incapace di nutrire un'affezione qualsiasi, non provasse tenerezze soverchie per la giovane nipote, piuttosto di affidarla a mani straniere, l'aveva imbarcata sul proprio legno conducendola al Borneo ed esponendola ai gravi pericoli di quelle dure crociere. Per tre anni la ragazzina era stata testimone di quelle sanguinose battaglie, nelle quali perivano migliaia di pirati e che diedero al futuro rajah Brooke quella triste celebrità che commosse profondamente e indegnò i suoi stessi compatrioti.
 Un giorno però lord James, stanco di carneficine e di pericoli, forse ricordandosi di avere una nipote, aveva abbandonato il mare e si era stabilito a Labuan, seppellendosi sotto i grandi boschi del centro.
-Lady Marianna, che toccava allora il quattordicesimo anno, e che in quella vita perigliosa aveva acquistata un fierezza ed energia unica, quantunque sembrasse un'esile bambina, aveva cercato di ribellarsi ai voleri dello zio, credendo di non potersi abituare a quell'isolamento e a quella vita quasi selvaggia, ma il lupo di mare, che pareva non nutrisse molta affezione per lei, era rimasto inflessibile.
+Lady Marianna, che toccava allora il quattordicesimo anno, e che in quella vita perigliosa aveva acquistata una fierezza ed energia unica, quantunque sembrasse un'esile bambina, aveva cercato di ribellarsi ai voleri dello zio, credendo di non potersi abituare a quell'isolamento e a quella vita quasi selvaggia, ma il lupo di mare, che pareva non nutrisse molta affezione per lei, era rimasto inflessibile.
 Costretta a subire quella strana prigionia, si era interamente data a completare la propria educazione, che fino allora non aveva avuto tempo di curare. Dotata di una tenace volontà, a poco a poco aveva modificato gl'impeti feroci, contratti in quelle aspre e sanguinose battaglie, e quella ruvidità contratta nel continuo contatto colla gente di mare. Era così diventata una appassionata cultrice della musica, dei fiori, delle arti belle, mercé le istruzioni di un'antica confidente di sua madre, spenta più tardi dall'ardente clima tropicale. Col progredire dell'educazione, pur conservando in fondo all'anima qualche cosa dell'antica fierezza, era diventata buona, generosa, caritatevole.
 Non aveva abbandonata la passione per le armi e gli esercizi violenti, e ben spesso, indomita amazzone, percorreva i grandi boschi, inseguendo perfino le tigri, o pari ad una najade si tuffava intrepidamente nelle azzurre onde del mar Malese; ma più sovente si trovava là ove la miseria o la sventura infieriva, recando soccorsi a tutti gli indigeni dei dintorni, a quegli indigeni che lord James odiava a morte, come discendenti di antichi pirati.
 E così quella fanciulla, colla sua intrepidezza e la sua bontà e per la sua bellezza, si era meritata quel soprannome di "Perla di Labuan", soprannome volato così lontano e che aveva fatto battere il cuore della formidabile Tigre della Malesia. Ma sotto quei boschi, quasi lontana da ogni creatura civile, la bambina, diventata ragazza, non si era mai accorta di essere donna; ma quando ebbe veduto quel fiero pirata, senza sapere il perché, ella aveva provato uno strano turbamento. Cos'era? Ella lo ignorava, ma si vedeva sempre dinanzi agli occhi, e alla notte le appariva in sogno, quell'uomo dalla figura così fiera, che aveva la nobiltà di un sultano e che possedeva la galanteria d'un cavaliere europeo, quell'uomo dagli occhi scintillanti, dai lunghi capelli neri e quel viso su cui leggevasi a chiare parole un coraggio più che indomito e un'energia più unica che rara. Dopo d'averlo affascinato coi suoi occhi, colla sua voce, colla sua bellezza, era rimasta a sua volta affascinata e vinta.
@@ -622,7 +622,7 @@ Un buffo d'aria tiepida, carico del profumo di mille fiori, entrò nella stanza.
 Si curvò sul davanzale ed ammirò in silenzio, fremente, delirante, la vaga lady. Una febbre intensa lo divorava, il fuoco gli guizzava per le vene riversandosi nel cuore, nubi rosse gli correvano dinanzi agli occhi, ma anche in mezzo a queste vedeva sempre colei che l'aveva stregato.
 Quanto rimase là? Molto tempo senza dubbio, poiché quando si scosse, la giovane lady non era più nel parco, il sole era tramontato, le tenebre erano calate e in cielo scintillavano miriadi di stelle.
 Si mise a passeggiare per la stanza, colle mani incrociate sul petto e la testa china, assorto in cupi pensieri.
-- Guarda! - esclamò, ritornando verso la finestra ed esponendo la fronte ardente alla fresca aria della notte. - Qui la felicità, qui una nuova vita, qui una nuova ebbrezza, dolce, tranquilla; laggiù Mompracem, una vita tempestosa, uragani di ferro, tuonar di artiglierie, carneficine sanguinose, i miei rapidi prahos, i miei tigrotti, il mio buon Yanez!.. Quale di queste due vite?
+- Guarda! - esclamò, ritornando verso la finestra ed esponendo la fronte ardente alla fresca aria della notte. - Qui la felicità, qui una nuova vita, qui una nuova ebbrezza, dolce, tranquilla; laggiù Mompracem, una vita tempestosa, uragani di ferro, tuonar di artiglierie, carneficine sanguinose, i miei rapidi prahos, i miei tigrotti, il mio buon Yanez!... Quale di queste due vite?
 "Eppure tutto il mio sangue arde, quando io penso a questi fanciulla che mi ha fatto battere il cuore ancora prima che la vedessi, e nelle vene mi sento correre del bronzo fuso, quando io penso a lei! Si direbbe che io l'antepongo ai miei tigrotti e alle mie vendette! Eppur sento vergogne di me, pensando che ella è figlia di quella razza che io odio così profondamente! Se la dimenticassi?
 "Ah! tu sanguini mio povero cuore, tu non lo vuoi adunque?
 "Prima ero il terrore di questi mari, prima non avevo mai saputo cosa fosse affetto, prima non avevo gustato che l'ebbrezza delle battaglie e del sangue... ed or sento che non potrei gustare più nulla lontano da lei!..."
@@ -771,7 +771,7 @@ Egli chinò il capo sul petto immergendosi in profondi pensieri, ma d'un tratto 
 Il pirata si mise a passeggiare nel parco, col viso sconvolto, in preda ad una agitazione violentissima che lo faceva tremare dai piedi al capo. Una voce ben nota, che sapeva trovargli la via del cuore anche attraverso le tempeste, lo richiamò in sé.
 Lady Marianna era apparsa allo svolto di un sentiero, accompagnata da due indigeni armati fino ai denti e l'aveva chiamato.
 - Milady! - esclamò Sandokan, correndole incontro.
-- Mio prode amico, vi cercavo - diss'ella, arrossendo. Poi accostò un dito alla labbra, come per raccomandargli il silenzio e presolo per una mano, lo condusse in un piccolo chiosco cinese, semisepolto fra un boschetto di aranci.
+- Mio prode amico, vi cercavo - diss'ella, arrossendo. Poi accostò un dito alle labbra, come per raccomandargli il silenzio e presolo per una mano, lo condusse in un piccolo chiosco cinese, semisepolto fra un boschetto di aranci.
 I due indigeni si fermarono a breve distanza, colle carabine montate.
 - Ascoltate - disse la giovanetta, che pareva atterrita. - Ieri sera vi ho udito... avete lasciato sfuggire dalle vostre labbra delle parole che hanno allarmato mio zio... Amico mio, mi è balenato un sospetto, che voi dovete strapparmi dal cuore. Ditemi, mio prode amico, se la donna alla quale voi avete giurato amore, vi chiedesse una confessione, la fareste voi?
 Il pirata, che nel mentre la lady parlava, le si era avvicinato, a quelle parole si ritrasse bruscamente indietro. I suoi lineamenti si scomposero e parve che vacillasse sotto un fiero colpo.
@@ -945,7 +945,7 @@ Il soldato obbedì. Sandokan bene o male indossò la divisa, si cinse la daga e 
 - Voi volete farmi divorare dalle tigri?
 - Bah! Le tigri non sono così numerose come credi. Eppoi bisogna che prenda le mie misure, per impedire di tradirmi.
 Afferrò fra le robuste braccia il soldato che non osava opporre resistenza, lo legò ad un albero con una solida corda, poi si allontanò a rapidi passi, senza volgersi indietro.
-- Affrettiamoci - disse. - Bisogna che questa notte raggiunga la costa e m'imbarchi, o domani sarà troppo tardi. Forse col costume che indosso mi sarà facile sfuggire agli inseguitori e prendere imbarco su qualche legno diretto alle Romades. Di là potrò raggiungere Mompracem e allora.. Ah! Marianna, mi rivedrai presto, ma terribile vincitore!...
+- Affrettiamoci - disse. - Bisogna che questa notte raggiunga la costa e m'imbarchi, o domani sarà troppo tardi. Forse col costume che indosso mi sarà facile sfuggire agli inseguitori e prendere imbarco su qualche legno diretto alle Romades. Di là potrò raggiungere Mompracem e allora... Ah! Marianna, mi rivedrai presto, ma terribile vincitore!...
 A quel nome, quasi involontariamente evocato, la fronte del pirata si oscurò e i lineamenti gli si contrassero dolorosamente. Portò le mani al cuore e sospirò.
 - Silenzio, silenzio - mormorò egli, con voce cupa. - Povera Marianna, chi sa a quest'ora quali ansie agiteranno il suo cuore. Forse mi crederà vinto, ferito, o incatenato come una belva feroce, fors'anche morto.
 "Darei tutto il mio sangue, goccia a goccia, per rivederla un solo istante, per dirle che la Tigre è viva ancora e che ritornerà!
@@ -1302,7 +1302,7 @@ Durante il giorno il vento cadde parecchie volte e la canoa, che affondava pesan
 Al cader del giorno il malese, che si teneva in piedi a prua, scosse finalmente una massa oscura che si elevava sul mare.
 - Mompracem!... - esclamò.
 A quel grido, Sandokan, per la prima volta da che aveva posto piede sulla canoa, si mosse alzandosi di scatto.
-Non era allora più l'uomo di prima: la malinconica espressione del suo viso era completamente scomparsa. I suoi occhi mandavano lampi e i suoi lineamenti non erano più alterati dal quel cupo dolore.
+Non era allora più l'uomo di prima: la malinconica espressione del suo viso era completamente scomparsa. I suoi occhi mandavano lampi e i suoi lineamenti non erano più alterati da quel cupo dolore.
 - Mompracem! - esclamò egli, raddrizzando l'alta statura.
 E rimase lì a contemplare la sua selvaggia isola, il baluardo della sua potenza, della sua grandezza in quel mare che non a torto chiamava suo. Egli sentiva di ritornare, in quel momento, la formidabile Tigre della Malesia dalle leggendarie imprese.
 I suoi sguardi, che sfidavano i migliori cannocchiali, scorsero le coste dell'isola, soffermandosi sull'alta rupe dove ondeggiava ancora la bandiera della pirateria, sulle fortificazioni che difendevano il villaggio e sui numerosi prahos che si cullavano nella baia.
@@ -1334,7 +1334,7 @@ Invece di rispondere a tutte quelle domande, Sandokan si mise a fissare in silen
 - Disgrazia! - esclamò Sandokan con voce rauca. - Ma ignori tu adunque che dei cinquanta tigrotti che io conducevo contro Labuan, non sopravvive che il solo Giro-Batol? Non sai tu adunque che sono caduti tutti sulle coste dell'isola maledetta, sventrati dal ferro degli inglesi, che io sono caduto gravemente ferito sul ponte di un incrociatore e che i miei legni riposano in fondo al mare della Malesia?
 - Battuto tu!... E' impossibile! E' impossibile!...
 - Sì, Yanez, sono stato vinto e ferito, i miei uomini sono stati distrutti ed io ritorno mortalmente malato!...
-Il pirata fece scorrere, con gesto convulso, una sedia fino al tavolo, vuotò uno dietro l'altro tre bicchieri di whisky, poi con voce rotta o animata, rauca o stridula, alternando gesti violenti e imprecazioni, narrò per filo e per segno tutto ciò che gli era accaduto, lo sbarco a Labuan, l'incontro coll'incrociatore, la pugna tremenda impegnata, l'abbordaggio, le ferita toccatagli, le sofferenze e la guarigione.
+Il pirata fece scorrere, con gesto convulso, una sedia fino al tavolo, vuotò uno dietro l'altro tre bicchieri di whisky, poi con voce rotta o animata, rauca o stridula, alternando gesti violenti e imprecazioni, narrò per filo e per segno tutto ciò che gli era accaduto, lo sbarco a Labuan, l'incontro coll'incrociatore, la pugna tremenda impegnata, l'abbordaggio, la ferita toccatagli, le sofferenze e la guarigione.
 Quando però venne a parlare della "Perla di Labuan", tutta la sua ira sfumò. La sua voce poco prima rauca, strozzata pel furore, prese allora un altro tono diventando dolce, carezzevole, appassionata.
 Descrisse con slancio poetico le bellezze della giovane lady, quegli occhi grandi, dolci, melanconici, azzurri come l'acqua del mare che lo avevano profondamente commosso; parlò di quei capelli lunghi, più biondi dell'oro, più sottili della seta, più profumati delle rose dei boschi; di quella voce incomparabile, angelica che aveva fatto stranamente vibrare le corde del suo cuore fino allora inaccessibile e di quelle mani che sapevano trarre dalla mandola quei suoni così soavi, così dolci che lo avevano affascinato, che lo avevano incantato.
 Dipinse colla viva passione i cari momenti passati accanto alla donna amata, momenti sublimi, durante i quali più non si ricordava né di Mompracem né dei suoi tigrotti e in cui dimenticava persino di essere la Tigre della Malesia, venendo poi man mano a narrare tutte le avventure che seguirono dopo, ossia dalla caccia alla tigre, alla confessione del suo amore, al tradimento del lord, alla fuga, all'incontro di Giro-Batol e all'imbarco per Mompracem.
@@ -1485,7 +1485,7 @@ Sandokan fece segno ai suoi uomini di allontanarsi, poi si sedette assieme a Yan
 - Continua.
 - Furono raccolti cento uomini e ci mandarono a circondare la villa per impedire a voi la fuga.
 - Questo lo so. Dimmi cos'è avvenuto dopo, quand'io riuscii a forzare le linee e mi rifugiai nei boschi.
-- Quando il baronetto entrò nella villa, trovò lord Guillonk in preda ad una tremenda eccitazione. Aveva un ferita alla gamba fattagli da voi.
+- Quando il baronetto entrò nella villa, trovò lord Guillonk in preda ad una tremenda eccitazione. Aveva una ferita alla gamba fattagli da voi.
 - Da me!... - esclamò Sandokan.
 - Forse inavvertitamente.
 - Lo credo, perché se avessi voluto ucciderlo nessuno avrebbe potuto impedirmelo. E lady Marianna?
@@ -1526,7 +1526,7 @@ Chiamò poi Giro-Batol e mostrandolo alle bande che rimanevano a difesa dell'iso
 - Ecco un uomo che ha la fortuna di essere uno dei più valenti della pirateria, l'unico che sopravvisse dei miei equipaggi nella disgraziata spedizione di Labuan. Durante la mia assenza obbedite a lui come fosse la mia persona. Ed ora, imbarchiamoci, Yanez.
 # Capitolo XVI - La spedizione contro Labuan
 I novanta uomini s'imbarcarono sui prahos: Yanez e Sandokan presero posto sul più grande e più solido, che portava doppi cannoni e una mezza dozzine di grosse spingarde e che per di più era difeso da grosse lamine di ferro.
-Le ancore vennero salpate, le vele orientate e la spedizione uscì dalla baia fra le acclamazioni delle bande affollate sulla riva e sui bastoni.
+Le ancore vennero salpate, le vele orientate e la spedizione uscì dalla baia fra le acclamazioni delle bande affollate sulla riva e sui bastioni.
 Il cielo era sereno e il mare liscio come se fosse d'olio, però verso il sud apparivano alcune nuvolette di una tinta particolare, di una forma strana e che nulla presagivano di buono.
 Sandokan, che oltre ad essere un cannocchiale eccellente era anche buon barometro, fiutò un prossimo perturbamento atmosferico, tuttavia non si inquietò.
 - Se gli uomini non sono capaci di arrestarmi, tanto meno lo farà la tempesta. Mi sento tanto forte da sfidare anche i furori della natura - disse.
@@ -1970,7 +1970,7 @@ Raccolse una manata di sassolini e ne lanciò uno contro i vetri producendo un l
 Nessuna risposta. Yanez lanciò un secondo sassolino, poi un terzo, indi un quarto.
 D'improvviso i vetri si aprirono e Sandokan, alla azzurra luce dell'astro notturno, scorse una forma bianca che riconobbe subito.
 - Marianna! - sibilò, alzando le braccia verso la giovanetta che si era curvata sull'inferriata.
-Quell'uomo così energico così forte, vacillai come se avesse ricevuto una palla in mezzo al petto e rimase lì, come trasognato, cogli occhi sbarrati, pallido, tremante.
+Quell'uomo così energico così forte, vacillò come se avesse ricevuto una palla in mezzo al petto e rimase lì, come trasognato, cogli occhi sbarrati, pallido, tremante.
 Un leggero grido irruppe dal petto della giovane lady che aveva subito riconosciuto il pirata.
 - Andiamo Sandokan - disse Yanez salutando galantemente la giovanetta.
 - Raggiungi la finestra, ma spicciati che qui non tira buon vento per noi. Sandokan si slanciò verso la palazzina, s'arrampicò sul pergolato e si aggrappò ai ferri della finestra.
@@ -2376,7 +2376,7 @@ Percorsi cinque o seicento metri, non senza aver corso più volte il pericolo di
 - In mezzo ai boschi. Un assalto può andare per le lunghe e costare dei sacrifici enormi.
 - Il consiglio è buono.
 - Distrutta o fugata la scorta, rapiremo la fanciulla e torneremo subito a Mompracem.
-- Ed il lord?..
+- Ed il lord?...
 - Lo lasceremo andare dove vorrà. Cosa importa a noi di lui?... Vada a Sarawack o in Inghilterra, poco monta.
 - Non andrà né in un luogo né nell'altro, Yanez.
 - Vuoi dire?
@@ -2760,7 +2760,7 @@ Sandokan si spinse verso il sentiero e si gettò in ginocchio appoggiando un ore
 - Vieni, Paranoa, va' a prendere una fune e raggiungimi subito.
 - Comprendo - disse Yanez. - Ah!... la splendida idea!... Sì, prendiamolo, Sandokan!... Per Giove, come lo utilizzeremo!... Non ci avevo pensato!...
 - Di quale idea parli, Yanez?
-- Lo saprai più tardi. Ah!.. Ah... Che bel gioco!...
+- Lo saprai più tardi. Ah!... Ah... Che bel gioco!...
 - Ridi?...
 - Ho motivo di ridere. Vedrai, Sandokan, come giuocheremo il lord?... Paranoa, sbrigati!...
 Il malese, aiutato da due uomini, aveva stesa una solida fune attraverso il sentiero, tenendola però così bassa da non potersi scorgere in causa delle alte erbe che crescevano in quel luogo.
@@ -3229,7 +3229,7 @@ Con un salto evitò la palla, poi roteando la sciabola, gridò:
 - Traditore, ti uccido! - rispose il lord.
 Si scagliarono l'uno contro l'altro, uno risoluto a sacrificarsi per salvare la giovanetta, l'altro deciso a tutto pur di strapparla alla Tigre della Malesia. Mentre si scambiavano tremendi fendenti con accanimento senza pari, inglesi e pirati combattevano con pari furore, tentando di respingersi vicendevolmente.
 I primi, ridotti a un pugno d'uomini, ma fortemente trincerati dietro i cavalli che erano tutti caduti, si difendevano animosamente aiutati dagli indigeni, che menavano ciecamente le mani, confondendo le loro grida selvagge con quelle tremende dei tigrotti. Colpivano di punta e di taglio, facevano roteare i fucili servendosene come fossero mazze, retrocedevano e avanzavano, ma tenevano saldo.
-Sandokan, colla scimitarra in pugno, tentava, ma invano, di sfondare quella. muraglia umana per portare aiuto al portoghese che si affannava a respingere i turbinosi attacchi del lupo di mare. Ruggiva come una belva, fendeva teste e squarciava petti, s'avventava pazzamente fra le punte delle baionette, trascinando seco la terribile sua banda che agitava le scuri insanguinate e le pesanti sciabole d'abbordaggio.
+Sandokan, colla scimitarra in pugno, tentava, ma invano, di sfondare quella muraglia umana per portare aiuto al portoghese che si affannava a respingere i turbinosi attacchi del lupo di mare. Ruggiva come una belva, fendeva teste e squarciava petti, s'avventava pazzamente fra le punte delle baionette, trascinando seco la terribile sua banda che agitava le scuri insanguinate e le pesanti sciabole d'abbordaggio.
 La resistenza degli inglesi non doveva durare però molto. La Tigre trascinando un'altra volta i suoi uomini all'assalto, riuscì finalmente a respingere i difensori che si ripiegarono confusamente gli uni addosso agli altri.
 - Tieni saldo, Yanez! - tuonò Sandokan tempestando colla scimitarra il nemico che tentava di chiudergli il passo. - Tieni saldo che sto per giungere.
 Ma proprio in quel momento la sciabola del portoghese si spezzava a metà. Egli si trovò disarmato con la fanciulla ancora svenuta e il lord dinanzi.
@@ -3453,7 +3453,7 @@ Era inquieto: profonde rughe solcavano la sua fronte e di tratto in tratto dei s
 - Tu gemi, tu non vorresti diventare di quegli uomini, tu non vorresti tornare tranquillo come prima che io qui giungessi, ma credi che anch'io non soffra? Se fossi capace di piangere, da questi occhi schizzerebbero non poche lagrime.
 "Orsù, a che lamentarsi ora? Questa fanciulla divina mi compenserà di tante perdite."
 Portò le mani alla fronte come se volesse scacciare i pensieri che gli tumultuavano nell'ardente cervello, poi si raddrizzò e a lenti passi scese nella cabina. S'arrestò udendo Marianna a parlare.
-- No, no - diceva la giovanetta con voce affannata. - Lasciatemi, non appartengo più a voi.. Sono della Tigre della Malesia... Perché volermi separare da lui?... Via quel William, io lo odio, via... via!...
+- No, no - diceva la giovanetta con voce affannata. - Lasciatemi, non appartengo più a voi... Sono della Tigre della Malesia... Perché volermi separare da lui?... Via quel William, io lo odio, via... via!...
 - Sogna - mormorò Sandokan. - Dormi sicura fanciulla che qui non corri pericolo alcuno. Io veglio e per strapparti a me bisognerà che passino sul mio cadavere.
 Aprì la porta della cabina e guardò. Marianna dormiva respirando affannosamente e agitava le braccia come se cercasse di allontanare una visione. Il pirata la contemplò alcuni istanti con indefinibile dolcezza, poi si ritirò senza far rumore ed entrò nella sua cabina.
 All'indomani il praho, che aveva navigato tutta la notte con velocità ragguardevole, si trovava a sole sessanta miglia da Mompracem. Ormai tutti si consideravano al sicuro, quando il portoghese che sorvegliava con grande attenzione, scorse una sottile colonna di fumo che pareva si dirigesse verso l'est.
@@ -4343,7 +4343,7 @@ Strinse la mano a Sandokan, si accomodò il turbante e gridò:
 Il legno entrò arditamente nel piccolo seno e si avvicinò all'incrociatore seguito a breve distanza dagli altri due.
 - Chi vive? - chiese una sentinella.
 - Borneo e Varauni - rispose Yanez. - Notizie importanti da Vittoria. Ehi, Paranoa, lascia andare l'ancorotto e fila catena e voi altri fuori i para bordi! Attenti alle tambure!...
-Prima che le sentinelle aprissero la bocca per impedire al prako di venire bordo contro bordo, la manovra era stata eseguita. Il legno andò a urtare l'incrociatore sotto l'ancora di tribordo e vi rimase come appiccicato.
+Prima che le sentinelle aprissero la bocca per impedire al praho di venire bordo contro bordo, la manovra era stata eseguita. Il legno andò a urtare l'incrociatore sotto l'ancora di tribordo e vi rimase come appiccicato.
 - Dov'è il comandante? - chiese Yanez, alle sentinelle.
 - Scostate il legno - disse un soldato.
 - Al diavolo i regolamenti - rispose Yanez. - Per Giove! Avete paura che i miei legni affondino il vostro? Su spicciatevi, chiamatemi il comandante che ho degli ordini da comunicargli.
@@ -4424,8 +4424,8 @@ Il brigantino si avanzava rapidamente cercando di tagliare la strada ai tre prah
 - Fuoco su quei miserabili! - si udì a gridare il lord.
 Un colpo di cannone partì e la palla abbattè la bandiera della pirateria, che Yanez aveva allora fatta spiegare.
 Sandokan portò la destra al cuore e il suo viso divenne più tetro.
-- Addio pirateria, addio Tigre della Malesia! - mormorò dolorosamente. Abbandonò bruscamente Marianna e si abbassò sul cannone di poppa mirando a lungo. Il brigantino tuonava allora furiosamente, lasciando sui tre legni palle e nembi di mitragli. Sandokan non si muoveva, mirava sempre. D'improvviso s'alzò accostando la miccia. Il cannone s'infiammò ruggendo e un istante dopo l'albero di trinchetto del brigantino, spaccato alla base, rovinava in mare schiantando le murate.
-- Guarda!.. Guarda!... - esclamò Sandokan. - Seguimi ora...
+- Addio pirateria, addio Tigre della Malesia! - mormorò dolorosamente. Abbandonò bruscamente Marianna e si abbassò sul cannone di poppa mirando a lungo. Il brigantino tuonava allora furiosamente, lasciando sui tre legni palle e nembi di mitraglia. Sandokan non si muoveva, mirava sempre. D'improvviso s'alzò accostando la miccia. Il cannone s'infiammò ruggendo e un istante dopo l'albero di trinchetto del brigantino, spaccato alla base, rovinava in mare schiantando le murate.
+- Guarda!... Guarda!... - esclamò Sandokan. - Seguimi ora...
 Il brigantino si era arrestato di colpo virando di bordo, ma continuava a cannoneggiare.
 Sandokan prese Marianna, la trasse a poppa e mostrandola al lord che urlava come un pazzo sulla prua del suo legno:
 - Guarda mia moglie! - disse.
