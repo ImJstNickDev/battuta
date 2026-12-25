@@ -77,7 +77,7 @@
   "lesson_mark_rain": "Presa",
   "lesson_mark_echo": "Memoria",
   "lesson_mark_beat": "Tempo",
-  "lesson_mark_words_more": "{kind, select, rain {{won} parole prese su {all}} echo {{won} parole ricordate su {all}} other {{won} lettere a tempo su {all}}}",
+  "lesson_mark_words_more": "{kind, select, rain {{won, plural, one {# parola presa} other {# parole prese}} su {all}} echo {{won, plural, one {# parola ricordata} other {# parole ricordate}} su {all}} other {{won, plural, one {# lettera} other {# lettere}} a tempo su {all}}}",
   "lesson_star": "{won, select, yes {, stella presa} other {, stella mancata}}",
   "lesson_points": "{count, plural, one {{points} punto} other {{points} punti}}",
   "lesson_points_unit": "{count, plural, one {punto} other {punti}}",

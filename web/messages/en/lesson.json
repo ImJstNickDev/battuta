@@ -77,7 +77,7 @@
   "lesson_mark_rain": "Catch",
   "lesson_mark_echo": "Memory",
   "lesson_mark_beat": "Timing",
-  "lesson_mark_words_more": "{kind, select, rain {{won} words taken out of {all}} echo {{won} words remembered out of {all}} other {{won} letters on time out of {all}}}",
+  "lesson_mark_words_more": "{kind, select, rain {{won, plural, one {# word} other {# words}} taken out of {all}} echo {{won, plural, one {# word} other {# words}} remembered out of {all}} other {{won, plural, one {# letter} other {# letters}} on time out of {all}}}",
   "lesson_star": "{won, select, yes {, star won} other {, star missed}}",
   "lesson_points": "{count, plural, one {{points} point} other {{points} points}}",
   "lesson_points_unit": "{count, plural, one {point} other {points}}",
