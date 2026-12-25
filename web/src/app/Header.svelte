@@ -91,6 +91,9 @@
 
 <style>
   header {
+    /* The size of the news. */
+    --said: max(1.125rem, calc(20 * var(--d)));
+
     position: relative;
     z-index: 3;
     display: flex;
@@ -251,6 +254,7 @@
     flex-wrap: wrap;
     gap: 0 0.75rem;
     align-items: center;
+    font-weight: 500;
   }
 
   /* How far the next level is. */
@@ -269,7 +273,7 @@
     margin-bottom: 0.25rem;
     padding: 0.3em 1.5em 0.3em 0;
     color: var(--on-done);
-    font-size: max(1.125rem, calc(20 * var(--d)));
+    font-size: var(--said);
     font-weight: 600;
     line-height: 1.2;
   }
@@ -283,18 +287,17 @@
     transform: skewX(var(--lean));
   }
 
-  /* There is room below the name, on the other side of the title: nothing moves when it comes. */
+  /* Names and points stay on their line, and the page makes room below them. */
   @media (min-width: 1180px) {
-    .news::before {
-      inset: 0 -4rem 0 0;
+    header:has(.news) {
+      padding-bottom: calc(2.2 * var(--said));
     }
 
     .news {
       position: absolute;
-      top: 3.625rem;
-      right: 0;
+      bottom: 0;
+      left: var(--margin);
       margin: 0;
-      padding: 0.3em var(--margin) 0.3em 1.5em;
     }
   }
 

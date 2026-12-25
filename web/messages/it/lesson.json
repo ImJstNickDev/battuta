@@ -107,7 +107,7 @@
   "lesson_scene_pause": "Hai vinto una pausa",
   "lesson_scene_pause_more": "Se salti un giorno, una pausa salva i tuoi giorni di fila.",
   "lesson_scene_pause_name": "{count, plural, one {# pausa} other {# pause}}",
-  "lesson_scene_level": "Adesso sei {name}",
+  "lesson_scene_level": "Nuovo livello: {name}",
   "lesson_scene_level_name": "Livello {level}",
   "lesson_scene_shop": "Puoi comprare qualcosa",
   "lesson_scene_shop_more": "Con i punti si comprano palline, colori e suoni.",

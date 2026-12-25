@@ -80,7 +80,7 @@ describe("the scenes after a stop", () => {
       "Si apre Riga",
       "5 giorni di",
       "Hai vinto una",
-      expect.stringMatching(/^Adesso sei/u),
+      expect.stringMatching(/^Nuovo livello/u),
       "Hai vinto un",
       "Un’ora di esercizio",
       "Riposa le mani",

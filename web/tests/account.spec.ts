@@ -258,12 +258,15 @@ test("guests are switched off while a lesson is on its way", async ({ page, inst
   await page.goto(installation.address);
   await expect(page.getByRole("button", { name: "Press space" })).toBeVisible();
   await installation.letGuestsIn(false);
-  const heard = page.waitForResponse("**/api/info");
+  // The lesson arrives when the question is there already, and does not take its place.
   await page.route("**/assets/Lesson*", async (route) => {
-    await (await heard).finished();
+    await name(page).waitFor();
     await route.continue();
   });
+  const lesson = page.waitForResponse("**/assets/Lesson*.js");
   await page.goto(`${installation.address}/type/stop:en.fj.1`, { waitUntil: "commit" });
+  await (await lesson).finished();
+  await expect(page.locator("#text")).toHaveCount(0);
   await expect(name(page)).toBeVisible();
 });
 
