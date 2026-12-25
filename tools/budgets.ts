@@ -1,5 +1,8 @@
 /**
- * Fails when the built app is heavier than `budgets.json` allows.
+ * Says whether the built app is heavier than `budgets.json` allows.
+ *
+ * In CI too much weight is a failure, so that nothing heavier than promised is published. On a
+ * computer it is only said: parts that are still being made may meet first and slim down later.
  *
  * Sizes are those of the Brotli copies, which is what browsers download.
  * 1 KB is 1,000 bytes.
@@ -61,7 +64,7 @@ const rows = [
 for (const { what, limitKB, size } of rows) {
   const kilobytes = size / 1000;
   const over = kilobytes > limitKB;
-  if (over) process.exitCode = 1;
+  if (over && process.env.CI) process.exitCode = 1;
   console.log(
     `${over ? "OVER" : "ok  "} ${kilobytes.toFixed(1).padStart(6)} of ${limitKB} KB  ${what}`,
   );
