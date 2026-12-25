@@ -215,8 +215,11 @@ describe("textFor", () => {
       expect(back).toEqual(rare.slice(0, 3));
       for (const key of back) expect(lines.slice(0, 2).join(" ").toLowerCase()).toContain(key);
       expect(Math.abs(lines.join(" ").length - before.length)).toBeLessThan(40);
-      // One line would be most of a short text.
-      expect(await typed(rare, 60)).not.toHaveProperty("back");
+      // One line would be most of a short text: it has room for one of them.
+      const short = await typed(rare, 60);
+      expect(short.back).toEqual(rare.slice(0, 1));
+      expect(short.lines[0]?.toLowerCase()).toContain(rare[0]);
+      expect(joined(short).length - joined(await typed([], 60)).length).toBeLessThan(20);
     },
   );
 
@@ -230,15 +233,12 @@ describe("textFor", () => {
     const real = courseFor(await loadCourse(language), own);
     const lost: string[] = [];
     // While the letters are taught nothing real has a `j` in Italian, nor a `;` in English.
+    // The shortest texts have the least by themselves, but half of a short review has no room.
     for (const [index, unit] of real.units.toReversed().entries()) {
       if (index % 3 !== 0) continue;
-      const kind = index % 2 === 0 ? "words" : "review";
+      const [kind, usual] = index % 2 === 0 ? (["words", 40] as const) : (["review", 200] as const);
       for (const key of new Set([...unit.known].map((one) => one.toLowerCase()))) {
-        const asked = ask(
-          unit,
-          { id: `${unit.id}.old`, kind, minutes: 1 },
-          { usual: 200, due: [key] },
-        );
+        const asked = ask(unit, { id: `${unit.id}.old`, kind, minutes: 1 }, { usual, due: [key] });
         const text = await textFor({ ...asked, course: real, layout: own });
         if (!joined(text).toLowerCase().includes(key)) lost.push(`${unit.id} ${kind}: ${key}`);
       }

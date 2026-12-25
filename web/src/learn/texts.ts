@@ -121,9 +121,9 @@ async function comingBack(
   const { stop, unit, seed, letters, allowed } = kitchen;
   const text = lines.join(" ").toLowerCase();
   const missing = due.filter((key) => allowed.has(key) && !text.includes(key));
-  // One line of a short text would be most of it.
-  if (missing.length === 0 || !OPEN.has(stop.kind) || isCode(unit) || letters < 2 * LINE.longest)
-    return { back: [], items: [] };
+  if (missing.length === 0 || !OPEN.has(stop.kind) || isCode(unit)) return { back: [], items: [] };
+  // One line of a short text would be most of it: there it is one key, in two or three words.
+  const [most, room] = letters < 2 * LINE.longest ? [1, 12] : [dues.keys, LINE.shortest];
   const dice = diceOf(`${stop.id} ${seed} back`);
   const [all, ...told] = await Promise.all([
     vocabulary(kitchen),
@@ -135,7 +135,7 @@ async function comingBack(
   const lists: string[][] = [];
   const whole: string[] = [];
   for (const key of missing) {
-    if (back.length === dues.keys) break;
+    if (back.length === most) break;
     const real = all.filter((word) => word.length > 2 && word.includes(key)).slice(0, 60);
     // A digit is not in a word, and a mark only in a sentence.
     const some = /\d/u.test(key)
@@ -156,7 +156,7 @@ async function comingBack(
   }
   const line: string[] = [];
   const size = () => line.join(" ").length;
-  for (let turn = 0; lists.length > 0 && turn < 12 && size() < LINE.shortest; turn++)
+  for (let turn = 0; lists.length > 0 && turn < 12 && size() < room; turn++)
     for (const list of lists) {
       const word = list[turn % list.length];
       if (word && !line.includes(word) && size() + word.length < LINE.longest) line.push(word);
