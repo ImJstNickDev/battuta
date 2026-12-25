@@ -34,6 +34,7 @@ const info = (): Info => ({
   boards: true,
   language: "it",
   password: 10,
+  contact: "",
   hidden: {},
   me,
 });

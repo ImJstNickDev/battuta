@@ -75,7 +75,7 @@ async fn info(State(app): State<App>, headers: HeaderMap) -> Answer<Json<Info>> 
                 |row| row.get(0),
             )?;
             connection.query_row(
-                "SELECT guests, boards, language, password,
+                "SELECT guests, boards, language, password, contact,
                      NOT EXISTS (SELECT 1 FROM user WHERE role = 'owner')
                  FROM platform",
                 [],
@@ -86,7 +86,8 @@ async fn info(State(app): State<App>, headers: HeaderMap) -> Answer<Json<Info>> 
                         boards: row.get(1)?,
                         language: row.get(2)?,
                         password: row.get(3)?,
-                        setup: row.get(4)?,
+                        contact: row.get(4)?,
+                        setup: row.get(5)?,
                         hidden,
                         me: signed.map(|signed| Me {
                             id: signed.id,

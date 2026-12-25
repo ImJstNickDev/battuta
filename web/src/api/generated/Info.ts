@@ -26,6 +26,10 @@ language: string,
  */
 password: number, 
 /**
+ * Who runs the installation and how to reach them, in their own words. Often empty.
+ */
+contact: string, 
+/**
  * Codes of the sentences that the administrators have hidden, by language.
  */
 hidden: { [key in string]: Array<string> }, 

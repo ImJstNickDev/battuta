@@ -134,7 +134,7 @@ The spaces at the beginning of a line of code are never typed and never counted.
 | the course, each keyboard | nothing |
 | the early words | nothing: the most frequent come first. With the course and a keyboard, they are all that the first lesson needs |
 | words | the frequency, because it is only their order. The first thousand are apart |
-| sentences, one part for each file | the address that proves a fact |
+| sentences, one part for each file | the address that proves a fact: it is in a part of its own, for the administrators |
 | branches, code, numbers | nothing |
 | books | the list of the chapters, then a part for each chapter |
 

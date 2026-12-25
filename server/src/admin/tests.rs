@@ -105,7 +105,7 @@ const RULES: &str = r#"
 200 200 403 401 GET /audit
 200 200 403 401 GET /backups
 200 200 403 401 POST /backups
-200 200 403 401 PATCH /platform {"guests": true, "boards": true, "language": "it", "password": 10}
+200 200 403 401 PATCH /platform {"guests": true, "boards": true, "language": "it", "password": 10, "contact": ""}
 204 204 403 401 POST /hidden {"language": "it", "code": "12", "hidden": true}
 
 Only the owner may take a backup away. There is none with this name.
@@ -404,7 +404,10 @@ async fn invites_have_limits_and_say_who_came() {
 async fn settings_and_hidden_sentences_reach_everybody() {
     let world = World::new().await;
     let platform = |password: u32, language: &str| {
-        Some(json!({"guests": true, "boards": true, "language": language, "password": password}))
+        Some(json!({
+            "guests": true, "boards": true, "language": language, "password": password,
+            "contact": " Marta, marta@example.org\n",
+        }))
     };
     for (password, language) in [(7, "it"), (65, "it"), (300, "it"), (8, ""), (8, "../it")] {
         let (status, _) = world
@@ -422,8 +425,8 @@ async fn settings_and_hidden_sentences_reach_everybody() {
     }
     let (_, _, info) = ask(&world.app, Method::GET, "/api/info", "", None).await;
     assert_eq!(
-        (&info["guests"], &info["password"]),
-        (&json!(true), &json!(8))
+        (&info["guests"], &info["password"], &info["contact"]),
+        (&json!(true), &json!(8), &json!("Marta, marta@example.org"))
     );
     assert_eq!(info["hidden"], json!({"it": ["12"]}));
     world.ask("admin", "POST", "/hidden", hide(false)).await;
@@ -432,6 +435,7 @@ async fn settings_and_hidden_sentences_reach_everybody() {
     let expected = [
         ("sentence_shown", "it 12"),
         ("sentence_hidden", "it 12"),
+        ("contact", "Marta, marta@example.org"),
         ("password", "8"),
         ("language", "it"),
         ("guests_on", ""),

@@ -3,4 +3,8 @@
 /**
  * Settings of the installation.
  */
-export type Platform = { guests: boolean, boards: boolean, language: string, password: number, };
+export type Platform = { guests: boolean, boards: boolean, language: string, password: number, 
+/**
+ * Who runs the installation and how to reach them: everybody reads it.
+ */
+contact: string, };

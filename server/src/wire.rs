@@ -40,6 +40,8 @@ wire! {
         pub language: String,
         /// Shortest password allowed.
         pub password: u8,
+        /// Who runs the installation and how to reach them, in their own words. Often empty.
+        pub contact: String,
         /// Codes of the sentences that the administrators have hidden, by language.
         pub hidden: BTreeMap<String, Vec<String>>,
         /// Who is signed in.
@@ -351,7 +353,14 @@ wire! {
     }
 
     /// Settings of the installation.
-    struct Platform { pub guests: bool, pub boards: bool, pub language: String, pub password: u8 }
+    struct Platform {
+        pub guests: bool,
+        pub boards: bool,
+        pub language: String,
+        pub password: u8,
+        /// Who runs the installation and how to reach them: everybody reads it.
+        pub contact: String,
+    }
 
     /// Hides a sentence, or shows it again.
     struct HiddenChange { pub language: String, pub code: String, pub hidden: bool }

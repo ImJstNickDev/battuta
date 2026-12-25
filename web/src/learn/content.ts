@@ -83,6 +83,11 @@ const kindsOf = (language: string) => {
     .map((name) => ({ name, kind: name.slice(folder.length).split("-")[0] ?? "" }));
 };
 
+/** The names of the kinds of sentences of a language, also those apart. */
+export const sentenceKinds = (language: string): string[] => [
+  ...new Set(kindsOf(language).map(({ kind }) => kind)),
+];
+
 /** Sentences of some kinds. Without any, all of them except those apart. */
 export async function loadSentences(
   language: string,
@@ -94,6 +99,20 @@ export async function loadSentences(
   const lists = await Promise.all(files.map(({ name }) => linesIn(name)));
   return lists.flatMap((texts, index) =>
     texts.map((text) => ({ text, kind: files[index]?.kind ?? "" })),
+  );
+}
+
+/** The page that proves each fact, by its sentence. */
+export async function loadSources(language: string): Promise<ReadonlyMap<string, string>> {
+  const files = Object.keys(parts).filter((name) =>
+    name.startsWith(`languages/${language}/sources/`),
+  );
+  const lists = await Promise.all(files.map(linesIn));
+  return new Map(
+    lists.flat().map((line) => {
+      const [text = "", address = ""] = line.split("\t");
+      return [text, address];
+    }),
   );
 }
 

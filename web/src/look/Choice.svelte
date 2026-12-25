@@ -107,7 +107,7 @@
 
   .many {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--widest, 14rem)), 1fr));
     max-width: 64rem;
   }
 

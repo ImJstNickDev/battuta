@@ -39,7 +39,7 @@
 
   li {
     /* Room for the focus and for the corners that lean out: what is far away is not drawn. */
-    --room: 2.25rem;
+    --room: 2.5rem;
 
     position: relative;
     z-index: 0;

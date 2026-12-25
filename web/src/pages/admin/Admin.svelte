@@ -1,13 +1,23 @@
 <script lang="ts">
-  import Header from "../../app/Header.svelte";
   import type { PageProps } from "../../app/routes";
-  import { m } from "../../paraglide/messages";
+  import Backups from "./Backups.svelte";
+  import Installation from "./Installation.svelte";
+  import Invites from "./Invites.svelte";
+  import Log from "./Log.svelte";
+  import People from "./People.svelte";
+  import Sentences from "./Sentences.svelte";
 
   const { params }: PageProps = $props();
+
+  const PAGES = {
+    people: People,
+    sentences: Sentences,
+    installation: Installation,
+    backups: Backups,
+    log: Log,
+  };
+  // An address written wrongly shows the first page: the names of the others are at its top.
+  const Part = $derived(PAGES[params["part"] as keyof typeof PAGES] ?? Invites);
 </script>
 
-<main class="battuta sky">
-  <Header here="admin" />
-  <h1>{m.admin_name()}</h1>
-  <p>{JSON.stringify(params)}</p>
-</main>
+<Part />

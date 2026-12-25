@@ -213,6 +213,17 @@
     -webkit-text-fill-color: var(--on-strike);
   }
 
+  /* The cross that empties a search, in our ink: the one of the browser is blue. */
+  input::-webkit-search-cancel-button {
+    width: 1rem;
+    height: 1rem;
+    margin-left: 0.75rem;
+    appearance: none;
+    background: var(--on-strike);
+    clip-path: polygon(16% 0, 50% 34%, 84% 0, 100% 16%, 66% 50%, 100% 84%, 84% 100%, 50% 66%, 16% 100%, 0 84%, 34% 50%, 0 16%);
+    cursor: pointer;
+  }
+
   input::-ms-reveal {
     display: none;
   }

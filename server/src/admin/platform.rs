@@ -11,9 +11,12 @@ use crate::{
     wire::{ErrorCode, HiddenChange, Platform},
 };
 
+/// A name, an address, and a line about when to write.
+const LONGEST_CONTACT: usize = 300;
+
 fn stored(connection: &Connection) -> rusqlite::Result<Platform> {
     connection.query_row(
-        "SELECT guests, boards, language, password FROM platform",
+        "SELECT guests, boards, language, password, contact FROM platform",
         [],
         |row| {
             Ok(Platform {
@@ -21,6 +24,7 @@ fn stored(connection: &Connection) -> rusqlite::Result<Platform> {
                 boards: row.get(1)?,
                 language: row.get(2)?,
                 password: row.get(3)?,
+                contact: row.get(4)?,
             })
         },
     )
@@ -38,8 +42,12 @@ fn is_language(code: &str) -> bool {
 pub async fn change(
     State(app): State<App>,
     admin: Admin,
-    Body(wanted): Body<Platform>,
+    Body(mut wanted): Body<Platform>,
 ) -> Answer<Json<Platform>> {
+    wanted.contact = wanted.contact.trim().into();
+    if wanted.contact.chars().count() > LONGEST_CONTACT {
+        return Err(ErrorCode::BadRequest.into());
+    }
     if !(8..=64).contains(&wanted.password) || !is_language(&wanted.language) {
         return Err(ErrorCode::BadRequest.into());
     }
@@ -72,13 +80,18 @@ pub async fn change(
         if wanted.password != now.password {
             note("password", &wanted.password.to_string())?;
         }
+        if wanted.contact != now.contact {
+            note("contact", &wanted.contact)?;
+        }
         change.execute(
-            "UPDATE platform SET guests = ?1, boards = ?2, language = ?3, password = ?4",
+            "UPDATE platform
+             SET guests = ?1, boards = ?2, language = ?3, password = ?4, contact = ?5",
             (
                 wanted.guests,
                 wanted.boards,
                 &wanted.language,
                 wanted.password,
+                &wanted.contact,
             ),
         )?;
         Ok(wanted)

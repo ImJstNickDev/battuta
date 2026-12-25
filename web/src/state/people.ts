@@ -108,6 +108,7 @@ export async function personIn(
     boards: true,
     language: "en",
     password: 10,
+    contact: "",
     hidden: {},
     me: person.days > 0 ? me : null,
   };

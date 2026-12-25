@@ -86,8 +86,10 @@ function partsIn(): ReadonlyMap<string, () => string> {
         add(`${name}-rare`, () => words().slice(COMMON).join("\n"));
       }
     } else if (path.includes("/sentences/")) {
-      // The second column says where a fact was checked.
+      // The second column says where a fact was checked: only the administrators read it.
       add(name, () => firstColumn(path).join("\n"));
+      if (read(path).includes("\t"))
+        add(name.replace("/sentences/", "/sources/"), () => read(path).trimEnd());
     } else {
       add(name, () => read(path).trimEnd());
     }
