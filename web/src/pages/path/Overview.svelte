@@ -1,6 +1,7 @@
 <script lang="ts">
   import Page from "../../app/Page.svelte";
   import type { Section } from "../../learn/types";
+  import Disc from "../../look/Disc.svelte";
   import TextButton from "../../look/TextButton.svelte";
   import Upright from "../../look/Upright.svelte";
   import { m } from "../../paraglide/messages";
@@ -47,10 +48,12 @@
           <ol class="units">
             {#each section.units as unit, index (unit.id)}
               {@const state = path.stateOf(unit)}
-              <li class:here={state === "now" && !path.finished} style:--rise={index}>
+              {@const here = state === "now" && !path.finished}
+              <li style:--rise={index}>
+                {#if here}<i><Disc /></i>{/if}
                 <a
                   class={state}
-                  href={state === "now" && !path.finished ? "/" : `/path/${unit.id}`}
+                  href={here ? "/" : `/path/${unit.id}`}
                   aria-current={state === "now" ? "step" : undefined}
                   ><span><Upright text={named(unit.names)} /></span><span class="unseen">, {TOLD[state]()}</span></a
                 >
@@ -126,15 +129,12 @@
   }
 
   /* You are here. */
-  .here::before {
+  i {
     position: absolute;
     bottom: calc(100% + 1px);
     left: 1.75em;
     width: 1.25em;
     height: 1.25em;
-    border-radius: 50%;
-    background: var(--you);
-    content: "";
   }
 
   a:hover {
@@ -175,7 +175,7 @@
       padding-left: 0.5em;
     }
 
-    .here::before {
+    i {
       display: none;
     }
 

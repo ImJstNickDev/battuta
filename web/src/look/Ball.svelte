@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Disc from "./Disc.svelte";
+  import { worn } from "./worn.svelte";
+
   interface Props {
     /** Where it touches, from the left end of the ground line of its box. */
     x: number;
@@ -10,9 +13,19 @@
     grown?: boolean;
     /** The word under the points. */
     unit?: string;
+    /** Another look than the one that is worn. */
+    look?: string | undefined;
   }
 
-  const { x, y, tempo = 0, points = 0, grown = false, unit = "" }: Props = $props();
+  const {
+    x,
+    y,
+    tempo = 0,
+    points = 0,
+    grown = false,
+    unit = "",
+    look = worn.ball,
+  }: Props = $props();
 </script>
 
 <!-- You: it climbs the stairs, follows the letters, and gives the five. -->
@@ -20,10 +33,13 @@
   class="ball"
   class:waiting={tempo > 0}
   class:grown
+  class:plain={look === "plain"}
+  class:sun={look === "ball.sun"}
+  class:record={look === "ball.record"}
   style:transform="translate({x}px, {y}px)"
   style:--beat="{60 / Math.max(1, tempo)}s"
   aria-hidden="true"
-  ><i></i>{#if points > 0}<b>+{points}<small>{unit}</small></b>{/if}</span
+  ><i><Disc {look} /></i>{#if points > 0}<b>+{points}<small>{unit}</small></b>{/if}</span
 >
 
 <style>
@@ -43,8 +59,6 @@
     display: block;
     width: 100%;
     height: 100%;
-    border-radius: 50%;
-    background: var(--you);
     transform-origin: 50% 100%;
   }
 
@@ -53,23 +67,49 @@
     transition: transform 320ms cubic-bezier(0.2, 1.5, 0.4, 1);
   }
 
-  /* As large as the ball once it has grown. */
+  /* Across the foot of the ball: the drawing stays in sight, and the points can be read on any. */
   b {
     position: absolute;
-    bottom: 0;
+    bottom: calc(0.05 * var(--size));
     left: 50%;
-    display: grid;
-    place-content: center;
-    width: calc(1.78 * var(--size));
-    height: calc(1.78 * var(--size));
+    display: flex;
+    gap: 0.2em;
+    align-items: baseline;
+    padding: 0.06em 0.4em 0.1em;
     color: var(--on-you);
-    font-size: calc(0.6 * var(--size));
+    font-size: calc(0.5 * var(--size));
     font-weight: 800;
     letter-spacing: -0.03em;
     line-height: 0.95;
-    text-align: center;
+    white-space: nowrap;
     opacity: 0;
     transform: translateX(-50%);
+  }
+
+  b::before {
+    position: absolute;
+    z-index: -1;
+    background: var(--you);
+    content: "";
+    inset: 0;
+    transform: skewX(var(--lean));
+  }
+
+  /* Nothing is drawn on this one: the ball itself carries the points, as large as it has grown. */
+  .plain b {
+    bottom: 0;
+    flex-direction: column;
+    gap: 0;
+    align-items: center;
+    justify-content: center;
+    width: calc(1.78 * var(--size));
+    height: calc(1.78 * var(--size));
+    padding: 0;
+    font-size: calc(0.6 * var(--size));
+  }
+
+  .plain b::before {
+    content: none;
   }
 
   small {
@@ -99,8 +139,29 @@
     }
   }
 
+  /* It turns when it lands. */
+  .sun:is(.waiting, .grown) i > :global(svg) {
+    --turn: -90deg;
+
+    animation: turn 620ms cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+
+  /* It spins while it waits, and slows down until it rests. */
+  .record.waiting i > :global(svg) {
+    --turn: -720deg;
+
+    animation: turn calc(4 * var(--beat)) 500ms ease-out;
+  }
+
+  @keyframes turn {
+    from {
+      rotate: var(--turn);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .waiting i {
+    .waiting i,
+    .ball i > :global(svg) {
       animation: none;
     }
 

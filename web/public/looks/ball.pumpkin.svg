@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">
+  <g id="look">
+    <circle r="50" fill="#f07a12"/>
+    <path fill="#c45703" d="M-6-49C-46-34-46 34-6 49C-34 30-34-30-6-49zM6-49C46-34 46 34 6 49C34 30 34-30 6-49zM-3-46H3V48H-3z"/>
+    <path fill="#1f7a45" d="M-9-38L-19-62H-3L9-38z"/>
+  </g>
+</svg>

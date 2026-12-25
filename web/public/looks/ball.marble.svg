@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">
+  <g id="look">
+    <circle r="50" fill="#4f94c6"/>
+    <circle r="43" fill="#bfe0f2"/>
+    <path fill="#ee7a1a" transform="rotate(-45)" d="M-43 0C-24-38 0-28 0 0S24 38 43 0C24 10 10 12 0 0S-24-10-43 0z"/>
+    <path fill="#00606b" transform="rotate(-45)" d="M-43 0C-24 38 0 28 0 0S24-38 43 0C24-10 10-12 0 0S-24 10-43 0z"/>
+  </g>
+</svg>

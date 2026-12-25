@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-42 -108 84 108">
+  <g id="arm">
+    <path fill="#a05c22" d="M-4-20L-3-108H3L4-20z"/>
+    <path fill="currentColor" d="M-26-32H26V-8H-26z"/>
+    <path fill="#e8720c" d="M-26-32H-16V-8H-26zM16-32H26V-8H16z"/>
+  </g>
+</svg>

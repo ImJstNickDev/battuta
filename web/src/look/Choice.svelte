@@ -1,4 +1,5 @@
 <script lang="ts" generics="Value extends string | number | boolean">
+  import Disc from "./Disc.svelte";
   import { calm, during, LEAN, type Point } from "./stairs";
   import Upright from "./Upright.svelte";
 
@@ -80,7 +81,7 @@
           onchange={() => choose(option.value)}
         />
         <span><Upright text={option.label} /></span>
-        {#if on && held}<i {@attach hop}></i>{/if}
+        {#if on && held}<i {@attach hop}><Disc /></i>{/if}
       </label>
     {/each}
   </div>
@@ -169,8 +170,6 @@
     left: calc(50% - 0.5625rem);
     width: 1.125rem;
     height: 1.125rem;
-    border-radius: 50%;
-    background: var(--you);
     pointer-events: none;
     transform: skewX(calc(-1 * var(--lean)));
     transform-origin: 50% 100%;

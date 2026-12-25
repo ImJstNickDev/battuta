@@ -110,6 +110,7 @@ In `web/src/look/`. Use them before you draw something new, and extend them rath
 | `Page` | in `web/src/app/`: ground, header, title, two sentences, and what the page is about |
 | `Stairs` | the steps, their jumps and the ball |
 | `Ball` | you: it waits, jumps, grows with the points |
+| `Disc` | a ball that stays still, of any size and look: in a lesson, beside a name, in the shop |
 | `Metronome` | you, on the road: the path as keys on a winding road, for whoever prefers it to the steps |
 | `SpaceBar` | the one button of a page, pressed by the space bar too |
 | `Stars` | three stars, won or not |
@@ -128,6 +129,16 @@ In `web/src/look/`. Use them before you draw something new, and extend them rath
 `pnpm dev` shows all of them, in every state, at `/look`.
 
 A field that is wrong gets a thick edge of ink and a sentence, never red. The first wrong one takes the focus.
+
+## Balls and metronomes of the shop
+
+One file for each, `web/public/looks/<id>.svg`, named after its id in the shop. `Disc` and `Metronome` take a part out of it with `use`, so that it wears the colours of the page and nobody downloads what nobody wears. `/look/balls` shows all of them.
+
+- A ball is a disc of radius 50 around the middle, in the group `look`. A ring or a stalk may stick out by 15, the disc stays full.
+- A metronome is 84 wide and 108 tall and stands on the middle of its lower edge. The group `arm` swings on a point 20 above the ground, only the pendulum hangs from the top; the group `stand` does not move and is petrol: it is yours.
+- Two tones at least, and one of them in sight on each of the grounds, light, dark and yellow. Look at it at 24 pixels first.
+- The points at the end of a stop stand on a petrol band across the foot of the ball, never on the drawing.
+- One drawing for light and dark, with its colours as attributes: the server blocks styles written in a page, and Safari does not tell a file which theme the page has. In a metronome, a shape without a colour is ink, and `currentColor` is your petrol.
 
 ## What we never do
 

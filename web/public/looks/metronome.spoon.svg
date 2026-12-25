@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-42 -108 84 108">
+  <g id="stand">
+    <path fill="currentColor" d="M-34-26H34L42 0H-42z"/>
+  </g>
+  <g id="arm">
+    <path fill="#a05c22" d="M-4.5-18L-3-70H3L4.5-18z"/>
+    <ellipse cy="-86" rx="15" ry="22" fill="#a05c22"/>
+    <ellipse cy="-87" rx="10" ry="16" fill="#dba063"/>
+  </g>
+</svg>
