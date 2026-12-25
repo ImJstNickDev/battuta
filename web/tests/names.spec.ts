@@ -32,7 +32,9 @@ async function openStop(page: Page, unit: string, stop: number): Promise<string>
 
 test("a teacher finds names that everybody knows, and no key alone for two minutes", async ({
   page,
+  browserName,
 }) => {
+  test.skip(browserName !== "chromium", "only Chromium accepts keys of another layout");
   await page.addInitScript(() => sessionStorage.setItem("battuta:later", "1"));
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
