@@ -53,7 +53,7 @@ A long path in the classic order, from F and J to whole pages, cut into stops of
 - Leaderboards only for people who join them. Guests only if the administrator allows them.
 - Key timings are kept until the person deletes them, and are never shown in the administration.
 - Light, without counting bytes: no heavy libraries, less than 180 KB for a first visit. No layout per key press: that one is measured at every change.
-- Oldest browsers: Chrome 123, Firefox 128, Safari 18.
+- Oldest browsers: Chrome 123, Firefox 128, Safari 18. Every page was tried in each of them on 25 December 2026, with the images of Playwright 1.42 and 1.46.
 
 The look is decided and written down in [DESIGN.md](DESIGN.md).
 

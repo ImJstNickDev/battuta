@@ -38,10 +38,13 @@ impl Site {
     }
 
     fn new(assets: &'static [Asset], scripts: &str, styles: &str) -> Self {
+        // Not 'none' to begin with: Firefox 128 has no name for the drawings that a page takes
+        // from another file of ours, such as a ball, and goes by the default.
         let policy = format!(
-            "default-src 'none'; script-src 'self'{scripts}; style-src 'self'{styles}; \
+            "default-src 'self'; script-src 'self'{scripts}; style-src 'self'{styles}; \
              connect-src 'self'; font-src 'self'; img-src 'self' data:; manifest-src 'self'; \
-             worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; \
+             worker-src 'self'; object-src 'none'; frame-src 'none'; media-src 'none'; \
+             base-uri 'none'; form-action 'self'; frame-ancestors 'none'; \
              require-trusted-types-for 'script'; \
              trusted-types svelte-trusted-html battuta-book battuta-worker"
         );
