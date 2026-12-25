@@ -10,15 +10,15 @@ Fixed rules, valid for any visual direction:
 
 - Every mark on the screen carries information. If removing it loses nothing, it is removed (A7).
 - The text to type is the most readable thing on the screen: at least 32 px, with a contrast of at least 7:1. Text already typed recedes but stays easy to read (B1, E2, E4).
-- No live numbers by default. They can be switched on in the settings (A3, A6).
-- The caret jumps together with the letter, and nothing moves around the text while the user types (A3, E3).
+- While somebody types, one number at most: the words right in a row, or the speed, or nothing. It is a setting (A3, A6).
+- The caret, a ball, jumps together with the letter, and nothing else moves while the user types (A3, E3).
 - No gradients, blurs, shadows, pills, card grids, emoji or uppercase labels (A1, A2, A4, A6).
 - An error is recognisable by its shape, never only by its colour. The same holds for every other piece of information (E8).
-- The keyboard and the fingers are drawn from the data of the user's real keyboard, without fake keycaps (A5, B3, E7). The first version of this rule also banned drawn hands. The current prototype has them, flat and with the letters on the nails: they say which finger moves without a word.
+- The keyboard and the fingers are drawn from the data of the user's real keyboard, without fake keycaps (A5, B3, E7). The first version of this rule also banned drawn hands. The app has them, flat and with the letters on the nails: they say which finger moves without a word.
 - Light and dark are designed together, and the default follows the operating system (E1).
 - Never more than five thick stripes side by side over more than a quarter of the screen. This is the strictest limit in the ITU-R BT.1702 guidelines for photosensitive people. It comes from the approved plan and rests on no finding on this page.
 
-The product follows a guided path, with one session a day already prepared (B4).
+The product follows a guided path: the next stop is always ready (B4).
 
 Two directions were built as prototypes in which people can really type. The project owner found both confusing, and a third one replaced them: see [Visual directions considered](visual-directions.md). The two were:
 

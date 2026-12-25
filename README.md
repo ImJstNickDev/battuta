@@ -1,52 +1,72 @@
 # Battuta
 
-A self-hosted web app that teaches you to type without looking at the keyboard, as a game: a ball bounces along the words and climbs a flight of steps.
+Battuta teaches you to type without looking at the keyboard, as a game: a ball bounces along the words and climbs a flight of steps. It runs in the browser, in Italian and in English, and you install it on your own server.
 
 [Leggi in italiano](README.it.md)
 
-![The path: one step for each exercise, and the ball on the step of today](docs/pictures/path.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/path-dark.webp">
+  <img src="docs/pictures/path.webp" alt="The path: a flight of steps, one for each exercise. The ball stands on the next one, which has a button to start." width="100%">
+</picture>
 
-- **A long path, in small steps.** From F and J to whole pages, in stops of one to three minutes. Press the space bar and the next one starts. Whoever already knows a part takes its challenge and jumps over it.
-- **Then it forks.** Typing, code, books, office, numbers, tongue twisters, terminal, names and places.
-- **A game all the way.** Stars, points, a shop, days in a row, ranks and seasons, challenges against a friend, live races. Nothing costs real money, ever.
-- **Honest.** How much you practised and how well you type are two separate scales, and progress is announced only when it is larger than the noise.
-- **Fast and light.** Nothing between the key and the screen: no network, no framework. A first visit downloads less than 180 KB, and it works offline.
-- **Private.** Your key timings are yours: download or delete them at any time. Admins never see them in the app. No telemetry, and no external service unless somebody asks for a reminder.
-- **Italian and English**, for the interface and for the words you type, as two separate settings. [New languages need no code](docs/translate.md).
+## What is in it
 
-Each choice has its reasons and its sources in [docs/research](docs/research/README.md).
+- **The path**: 70 units, from F and J to whole texts, in stops of one to three minutes. If you already know a unit, win its challenge to skip it.
+- **The branches after it**: typing, code in nine languages, whole books, office, numbers, tongue twisters, the terminal, names and places.
+- **Points and a shop**: balls, metronomes, colours, sounds and typefaces, bought with the points of your exercises. There is nothing to pay.
+- **Official tests**: two minutes on a text that you have never typed. They give you a rank, from Largo to Prestissimo, and a new season begins every three months.
+- **The others on your server**: one-to-one challenges, live races for up to eight people, and leaderboards for whoever joins them.
+- **Practice**: speed tests, three games, code, and texts of your own.
+- **Your numbers**: speed, letters right out of 100, slow pairs of letters, and where the time goes.
+- **Your fingers**: you can say that you use fewer than ten, or one hand. The path and the drawn hands follow.
+- **Nine keyboards**: Italian, UK, US and US International, each for the systems where it differs.
 
-## Run it
+The path works offline too. A first visit downloads less than 180 KB.
 
-You need a small server with Docker, a domain, and a reverse proxy with HTTPS such as Nginx Proxy Manager. It is one container of about 20 MB, with its data in one folder: no other database, no e-mail.
+| A lesson | The end of a stop |
+| --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/pictures/lesson-dark.webp"><img src="docs/pictures/lesson.webp" alt="A lesson: the line to type, the ball on the next letter, and two hands that show which finger to use."></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/pictures/end-dark.webp"><img src="docs/pictures/end.webp" alt="The end of a stop: three steps with a star each, and the points inside the ball."></picture> |
 
-[The guide](docs/install.md) takes you from an empty folder to your first invite, and then through backups, upgrades and restores.
+| A rank | A live race |
+| --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/pictures/rank-dark.webp"><img src="docs/pictures/rank.webp" alt="The ranks: each step has an emblem and the words a minute that it asks for."></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/pictures/race-dark.webp"><img src="docs/pictures/race.webp" alt="A live race: four people type the same text, and a ball for each shows where they are."></picture> |
 
-To have a look on your own computer, clone the repository and run this, then open <http://localhost:8420>:
+## Try it
+
+With Docker and Git, on your own computer:
 
 ```sh
+git clone https://github.com/ImJstNickDev/battuta.git
+cd battuta
 docker compose -f compose.dev.yml up --build
 ```
 
-## Work on it
+The first build takes some minutes. Then open <http://localhost:8420>: the page asks for a token, which is in the terminal.
 
-```sh
-docker compose -f compose.dev.yml up --build --watch web server # reloads at every change
-```
+## Install it
 
-Without Docker you need [pnpm](https://pnpm.io) and [Rust](https://rustup.rs). [CONTRIBUTING.md](CONTRIBUTING.md) explains the rest.
+You need a small server with Docker, a domain, and a reverse proxy with HTTPS, such as Nginx Proxy Manager. Battuta is one container of less than 30 MB, with one volume for its data.
 
-| Folder | What is inside |
+[The guide](docs/install.md) goes from an empty folder to the first invite. Then it explains backups, upgrades and how to change the address.
+
+**What it keeps.** Your exercises, with the time of every key, stay on your server. You can download or delete them. Admins do not see in Battuta what people type or how well, but whoever has access to the server can open its files. There is no telemetry and no e-mail. Only reminders use an outside service, the one of your browser, and only if you ask for them. If you install it for others, there is a [privacy notice](docs/privacy.md) to fill in.
+
+## Change it
+
+| You want to | Read |
 | --- | --- |
-| `web/` | The app: Svelte 5, with a typing engine in plain TypeScript |
-| `server/` | The API, the SQLite database and the embedded web app, in Rust |
-| `content/` | Words, sentences, books and keyboards, each with its own licence |
-| `shared/` | Numbers and examples on which browser and server have to agree |
-| `tools/` | Build and check scripts |
-| `docs/` | Installation, architecture, roadmap, research, and [what was checked for accessibility](docs/accessibility.md) |
+| correct a sentence, or the code | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| add a language or a keyboard, without code | [docs/translate.md](docs/translate.md) |
+| know how it is made | [docs/architecture.md](docs/architecture.md) |
+| know why it teaches this way, with the sources | [docs/research](docs/research/README.md) |
+| know what was checked for accessibility | [docs/accessibility.md](docs/accessibility.md) |
+| know what is missing | [docs/roadmap.md](docs/roadmap.md) |
+| report a security fault | [SECURITY.md](SECURITY.md) |
+
+The server is written in Rust with SQLite, the app in TypeScript with Svelte.
 
 ## Licence
 
-The code is under the [AGPL-3.0](LICENSE): if you change Battuta and let others use it over a network, share your changes with them. Words and sentences keep the licences of their sources, listed next to each file in `content/`.
+The code is under the [AGPL-3.0](LICENSE): if you change Battuta and let others use it over a network, share your changes with them. Words, sentences and books keep the licences of their sources, written next to each file in `content/`.
 
 Battuta starts from ideas of two projects: [keyflow](https://github.com/Dinoopdas/keyflow) and [touch-typing-tutor](https://github.com/khangtu22/touch-typing-tutor). It contains no code from either.

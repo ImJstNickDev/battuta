@@ -6,7 +6,7 @@ Battuta aims at WCAG 2.2, level AA. This is what was checked, how, and what is n
 
 ## How it was checked
 
-In a browser, on the real pages, in light and dark: the path, a lesson and its end, the games, the shop, ranks, challenges, free practice, progress, settings, administration, setup and a live race.
+In a browser, on the real pages, in light and dark: the path, a lesson and its end, the games, the shop, ranks, challenges, practice, progress, settings, administration, setup and a live race.
 
 - Only with the keyboard, writing down where the focus goes and whether it can be seen. The main line was also walked in Firefox and WebKit.
 - The names, roles, headings and landmarks of every page, and every sentence said while it is used.

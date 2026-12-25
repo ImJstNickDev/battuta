@@ -1,6 +1,6 @@
 <script lang="ts">
   import Upright from "../../look/Upright.svelte";
-  import { fitted, type Prize } from "./items";
+  import { fitsBelow, fitted, type Prize } from "./items";
 
   interface Props {
     prize: Prize;
@@ -24,7 +24,7 @@
   <p class="name" style:font-size="max(1rem, min({size} * var(--d), {name.size}px / (1 + 1.8 * var(--spaced))))">
     {#each name.lines as line, index (index)}{index > 0 ? " " : ""}<span><Upright text={line} /></span>{/each}
   </p>
-  <p><Upright text={prize.hint} /></p>
+  <p class:cut={!fitsBelow(prize.hint, name, width - 28)}><Upright text={prize.hint} /></p>
 </div>
 
 <style>

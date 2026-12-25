@@ -357,8 +357,8 @@
   @media (min-width: 1200px) {
     :global(:root:not([data-spaced])) .me {
       position: absolute;
-      top: 4rem;
-      left: 52vw;
+      top: 4.75rem;
+      right: var(--margin);
       margin: 0;
     }
   }

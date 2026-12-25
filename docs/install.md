@@ -49,7 +49,7 @@ Only want to have a look? `http://localhost` works without HTTPS: clone the repo
    docker compose exec battuta /battuta setup-token
    ```
 
-Everybody else joins with an invite, which you make in **Administration**. It is at the top of the first questions, and behind your name after them.
+Everybody else joins with an invite, which you make in **Admin**. That link is at the top of the first questions. After them, press your name: it is at the bottom of that page.
 
 ### When it does not open
 
@@ -102,11 +102,22 @@ Whoever has the link chooses the password, so an admin could use it before the p
 
 Suspending an admin closes their sessions, their links and their invites, but they may still know a password that they gave to somebody. The **Log** page has a line for each link that they made. Make new ones for those people.
 
-Suspending or erasing somebody does not close the invite with which they joined. If it is still open, the page says so. Revoke it too, or they can join again with another name.
+Suspending or deleting somebody does not close the invite with which they joined. If it is still open, the page says so. Revoke it too, or they can join again with another name.
 
 ## Reminders
 
 People can ask for a reminder at the hour they like. Then, and only then, the server calls the notification service of their browser: `fcm.googleapis.com` (`jmt17.google.com` for test versions of Chrome), `*.push.services.mozilla.com`, `*.push.apple.com` or `*.notify.windows.com`, on port 443. If a firewall stops outgoing requests, let these through. The message is empty: those services learn that a browser has a reminder from your address, and nothing else. Apple only accepts them from an address with HTTPS.
+
+## Changing the address
+
+The data stays, but passkeys, installed apps and links belong to the old address. Tell everybody some days before:
+
+- **Open Battuta once more at the old address, online.** Exercises done offline are only in that browser until then. Whoever plays without an account has all of them there, and needs an invite, used in that same browser.
+- **Know your password.** No passkey works at the new address: everybody signs in with the password, then makes new passkeys in **Settings, Your account**. For a forgotten password, [make a link](#forgotten-passwords) after the change.
+- **Install the app again.** The one on the phone or computer stays at the old address, and so do its reminders: delete it, then choose the hour again at the new one. If the old reminders still arrive, **Sign out all the others**, in **Settings, Your account**, stops them.
+- **Links have the address in them.** Make new invites, links for a password and links to a challenge.
+
+Then point the new domain to your server, add it to the proxy with its certificate, change `BATTUTA_URL` in `.env`, and run `docker compose up -d`. From then on nobody can sign in at the old address.
 
 ## Privacy
 
@@ -148,7 +159,7 @@ docker compose exec battuta /battuta backup
 docker compose exec -T battuta /battuta backup - > battuta.db
 ```
 
-A backup contains everybody's data. Passwords and links are in it only as hashes. What somebody erases, or a whole erased account, stays in the backups for about four weeks. The name of an erased account stays in the log for six months. Battuta cannot delete the backups that you keep elsewhere.
+A backup contains everybody's data. Passwords and links are in it only as hashes. What somebody deletes, or a whole deleted account, stays in the backups for about four weeks. The name of a deleted account stays in the log for six months. Battuta cannot delete the backups that you keep elsewhere.
 
 ## Restore
 
@@ -171,10 +182,10 @@ docker compose run --rm -T battuta restore - < battuta.db
 - If the power goes in the middle, the next start finds either the old database or the new one, whole.
 - What people typed after the backup comes back from their browsers, when they next open Battuta.
 - Official tests taken after the backup do not come back, because only the server can judge them: a rank won with them has to be won again.
-- What people erased after the backup is there again. A browser in which they are still signed in erases it once more, when they next open Battuta. The others have to erase it again.
+- What people deleted after the backup is there again. A browser in which they are still signed in deletes it once more, when they next open Battuta. The others have to delete it again.
 - Whoever joined after the backup is not in it: they need a new invite, and what they typed does not come back.
 - Links for a new password that were still open stop working: make new ones.
-- Whatever was closed after the backup is open again: erased and suspended accounts, former admins, old passwords and passkeys, invites, sessions. Check people and invites after a restore.
+- Whatever was closed after the backup is open again: deleted and suspended accounts, former admins, old passwords and passkeys, invites, sessions. Check people and invites after a restore.
 
 ## Upgrade
 

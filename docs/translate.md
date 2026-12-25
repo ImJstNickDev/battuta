@@ -58,7 +58,7 @@ A test takes about 55 sentences out of the reserve, and three of them place some
 
 One file for each system where it differs, `content/layouts/<id>.json`. `id` is the name of the file: the keyboard and its system, such as `es-windows`. Without a system it is the same on all of them, like `us`.
 
-1. Copy the nearest one. `shape` is `iso` if there is a key between the left Shift and Z, `ansi` if there is not.
+1. Copy the nearest one. `system` is `windows`, `mac`, `linux`, or `any`. `shape` is `iso` if there is a key between the left Shift and Z, `ansi` if there is not.
 2. Write what each key gives alone, with Shift, with AltGr, and with both. A dead key is `{ "dead": "´" }`, and `dead` says what it makes with each letter. Look at the keyboard viewer of your system rather than at a picture.
 3. `suggest` has the languages of a browser for which this keyboard is the first guess: `["es"]`, or `["en-gb"]` for a region. Browsers that tell which keys they have are believed first.
 4. Add its id to `keyboards` in the `language.json` of the languages that it can type whole.

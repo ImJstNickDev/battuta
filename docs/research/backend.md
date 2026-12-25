@@ -9,7 +9,7 @@ Research from December 2026. Status lines say whether an independent review conf
 **Server and image**
 
 - The server is written in Rust with axum 0.8 and ships as one static binary. Go is the runner-up. (load, idle-memory, image-size, benchmarks-disagree, build-speed, dependencies, advisories, existence-proof)
-- At the end of phase 0 the skeleton is measured. If the image exceeds 12 MB compressed or idle memory exceeds 20 MB, it is compared with Go before more server code is written. (own-size-estimate)
+- The image stays below 30 MB, and the memory of an idle server below 20 MB: CI checks both. (own-size-estimate)
 - One container serves both the web app and the API on port 8080, behind Nginx Proxy Manager. The proxy handles certificates and HTTP/2, and its "Cache Assets" option stays off because it removes the cache headers sent by the server. (axum-timeout, servedir)
 - The final image is `gcr.io/distroless/static-debian13:nonroot` with a read-only root file system. `/data` is created in the image and owned by the non-root user, and SQLite's temporary files go there too. Anyone who prefers a host directory assigns it to user 65532. (temp-dir)
 - Releases are built for amd64 and arm64 on native machines, with provenance attestation. (ci-native-arm)
@@ -28,10 +28,10 @@ Research from December 2026. Status lines say whether an independent review conf
 - Login uses a user name and password, with passkeys as an addition and never as the only method. (passkey-domain, webauthn-rs)
 - HTTPS is required everywhere except on `localhost`. (plain-http-limits, encoding-needs-https)
 - Passwords are hashed with argon2id. The minimum length is 15 characters, the admin can lower it to no less than 8, and common passwords are refused. (argon2, password-length)
-- The first admin is created through a one-time link printed in the container log. (first-admin)
+- The first account, the owner, is created with a token printed in the log of the container. It works once. (first-admin)
 - There is no e-mail. Only admins create invites and reset links. Invites have a role, an expiry, a number of uses, a note and revocation. Reset links last 24 hours and can also be created with `battuta reset-link <name>`. The database stores only a hash, and the code sits after the `#` of the address so that it does not reach the proxy log. (token-table, reset-and-limits)
 - The login cookie uses the `__Host-` prefix and cannot be read by scripts. Every write checks the origin and accepts only JSON bodies. The Content Security Policy is restrictive, with hashes for content inlined in the page. Limits apply per IP address, a growing delay applies per account, and admin actions are logged. (csrf, reset-and-limits)
-- The roles are admin and user. The admin panel shows no training data.
+- The roles are owner, admin and user. The administration shows no training data.
 
 **Sync**
 

@@ -1,16 +1,21 @@
 # Roadmap
 
-Version 1.0 has everything that was planned for it: nothing was left for later. What comes next are the languages and the keyboards that people bring ([how](translate.md)), and what they ask for in the [issues](https://github.com/ImJstNickDev/battuta/issues). [What is not there yet](translate.md#what-is-not-there-yet) says which languages need more than a folder.
+Everything planned for version 1.0 is built. [PRODUCT.md](../PRODUCT.md) says what that is, and the [releases](https://github.com/ImJstNickDev/battuta/releases) say which version is the latest. After it come the languages and the keyboards that people [bring](translate.md), and what they ask for in the [issues](https://github.com/ImJstNickDev/battuta/issues).
 
-| Part | Contents | How we know that it works |
-| --- | --- | --- |
-| The path | Typing, keyboards, key log, course, texts, lesson, the path as steps or as a road | made-up learners with different weaknesses reach the end of the path, and every character of the Italian keyboard passes the tests |
-| Accounts | First start, sign in, passkeys, invites, sync, administration, guests, export, backups | two browsers agree after working offline, and a backup can be restored |
-| The game | Points, levels, streak, shop, ranks and seasons | the server gives the same numbers as the browser from the same key logs |
-| Branches | Typing, code, books, office, numbers, tongue twisters, terminal, names and places | every branch can be typed on every keyboard of its language |
-| With others | Speed tests, own texts, games, leaderboards, challenges, live races | the server rejects an inconsistent key log |
-| Everywhere | Offline use, WCAG 2.2 AA, reminders, progress on the phone | a day of practice works offline and with the keyboard alone |
-| Guides | Installation, backup and translation | an installation that follows the guide runs behind a proxy |
+## Before 1.0
+
+- **A trial with real keyboards on Windows and macOS.** The [keyboards](../content/layouts) come from the data of the systems, and the tests press their keys in Chromium, Firefox and WebKit. Nobody has tried them by hand on those two systems yet.
+
+## What we do not know yet
+
+- **How people learn with it.** The [numbers about the course](research/course.md) come from made-up people. How long a stop lasts, how many reviews it asks for and which thresholds are right, in `shared/params.json`, wait for real exercises.
+- **How it works for somebody who uses a screen reader every day.** [What was checked](accessibility.md) comes from the browser. Nobody has tried it yet.
+
+## Not in 1.0
+
+- Languages written from right to left, alphabets whose letters join, Chinese, Japanese and Korean: [what is not there yet](translate.md#what-is-not-there-yet).
+- Lessons on a touch screen. On a phone you read your progress and change your settings; with a keyboard connected to it you can type.
+- E-mail. Links for invites and for new passwords are sent by hand.
 
 ## Limits checked at every change
 

@@ -16,8 +16,8 @@ Research from December 2026. Status lines say whether an independent review conf
 - Progress is measured on words never seen before, on different days. Below a 10% difference the app says that there is no measurable change for now (L12, M24).
 - No best score is put in evidence. The speed test shows the recent median, not the record (M14, M35).
 - The consistency percentage, peak speed, lifetime stars and the certificate are dropped (M08, M07, M11, M34).
-- Levels exist, but they measure practice only. Ability is measured by a separate grade that depends only on official tests. The level can be hidden (M12).
-- Motivation rests on a weekly rhythm of 4 days out of 7, adjustable, in which a missed day resets nothing (M27, M28).
+- Levels exist, but they measure practice only. Ability is measured by a separate rank that depends only on official tests (M12).
+- Motivation rests on days in a row, with pauses and a long exercise that save a missed day (M27, M28).
 - For every key press the raw log stores the key, the time since the previous press and the hold time. All metrics come from the log through one pure, versioned function, `replay()` (R01, R02, R03, R08).
 - Raw logs are kept without expiry. Users can download and delete them, and the admin panel never shows them (R01, M25).
 - Each session records the precision of its clock. On Firefox for Windows, rhythm, overlap and hold time are not calculated (R05).

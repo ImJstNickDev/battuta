@@ -9,12 +9,12 @@ Research from December 2026. Status lines say whether an independent review conf
 - No network request and no UI framework sits between the key and the screen. The typing engine is plain TypeScript (P1-scheduling, P5-frame-math, M1-metric-cost).
 - `keydown` is the clock, read from `event.timeStamp`. Composition events are used only for dead keys, input methods and Android (E1-order, E2-input-lag, E7-dead-keys, L7-android).
 - The passage has one element per character, and positions are measured once. Each key changes at most two classes and one transform (R3-span-cost, R4-shaping, R5-transform-caret).
-- The caret jumps together with the letter. Nothing around the text moves while the user types, and live numbers are off by default (R6-smooth-caret).
-- Limits: 1 ms of our own work per key (p95), 32 ms from key to screen at 60 Hz (p95), and 0 layout recalculations per key. Counts block CI from the start; times are calibrated in phase 0 (P4-ci-trace, P5-frame-math).
+- The caret, a ball, jumps together with the letter. Nothing else moves while the user types. What is counted live, words right in a row, the speed or nothing, is a setting (R6-smooth-caret).
+- Limits: 1 ms of our own work per key (p95) and 0 layout recalculations per key, both checked by CI. [The bench](../latency-bench.md) has the numbers (P4-ci-trace, P5-frame-math).
 - Every session stores the precision of its clock. Firefox on Windows measures in steps of about 16 ms, so rhythm, overlap and key hold time are not calculated there (E4-firefox-windows, E5-usb-grid).
 - Cross-origin isolation (the COOP and COEP headers) is not used as a timing feature (E3-resolution, E5-usb-grid).
 - The raw log stores, for each press, the key, the time since the previous press and the hold time. It takes about 3 bytes per press compressed. Data leaves the browser at the end of the session (E9-rollover, M2-persistence).
-- Metrics are calculated in a Web Worker at the end of the session (M1-metric-cost).
+- Metrics are calculated when a page needs them, in the page itself: it takes some tens of milliseconds, after the exercise (M1-metric-cost).
 - The keyboard layout is detected automatically in Chromium and with three key presses elsewhere, and can always be corrected by hand (L8-layout-map, L1-italian-codes, L6-apple-iso).
 - Every text is filtered by what the user's keyboard can type. On Windows Italian this excludes È, the tilde and the isolated backtick (L2-italian-windows, L5-accented-capitals).
 - Phones show progress and settings. Training needs a physical keyboard (L7-android).

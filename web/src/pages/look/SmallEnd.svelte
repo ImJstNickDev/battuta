@@ -13,7 +13,7 @@
 
 <div class="battuta sun">
   <h1>Tappa finita!</h1>
-  <p>Hai finito la fila di casa.</p>
+  <p>Hai finito la riga centrale.</p>
   <div class="hand"><HighFive /></div>
   {#each MARKS as { name, detail, won }, index (name)}
     <i class:won style:left="{70 + index * 210}px" style:bottom="{100 + index * 26}px"></i>

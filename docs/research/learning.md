@@ -10,7 +10,6 @@ The promise and the starting point
 
 - The promise is typing without looking at the keyboard. Higher speed is not guaranteed to everyone. (F02, F03, F05)
 - The app states expected times from zero on new text, with errors not deducted: 14 to 20 WPM after about 10 hours, 23 to 33 after 40 to 75 hours. (F21)
-- At about 20 WPM the app suggests moving everyday typing to the new technique, because that is the real source of practice hours. The threshold is a hypothesis to be tested. (F04, F22)
 - A placement step picks one of three paths. The learner types one line in their own way. Above 20 WPM they type a second line with their hands covered, and the difference shows how much they rely on sight. (F03, F05, F13) The 20 WPM and the other limits, `start` in `shared/params.json`, are guesses: no study has measured them.
 - Learners starting from zero may look at their hands in the first hours. (F09)
 - People who type fast but look at the keys are told in advance that they will drop below half their speed. Their old and new technique have separate curves, and their exercises can only be solved with the eyes on the screen. (F05, F10)
@@ -18,21 +17,20 @@ The promise and the starting point
 
 The session
 
-- The default session lasts about 12 minutes: 1 minute of warm-up or an unannounced measurement, 2 to 3 of new keys or slow pairs, 5 to 6 of unseen real text, 2 of speed bursts (four of 30 seconds, errors ignored), 1 to 2 at a comfortable pace with as few errors as possible, then a one-screen summary with one piece of advice. (F06, F08, F14)
+- There is no session of a fixed length. The path is cut into stops of one to three minutes, and one is enough for a day. A stop does one thing: new keys, a rhythm, words that fall, words from memory, a sprint, sentences, a challenge. (F06, F08, F14)
 - The app suggests a break after half an hour without a pause. (no finding, ergonomic choice)
 
 Content and keys
 
-- At least 70% of practice is real text. Targeted practice uses complete real sentences that are dense in the pair being trained. (F08, F11, F18, F27)
-- Half of a learner's slow pairs are deliberately left without targeted practice, in turns of two weeks, to measure whether targeting works. The app explains this and it can be switched off. (F11, F27, F34)
-- The course starts with six letters shown in pairs. In Italian these are I and S, A and M, E and T. Further letters come two at a time, when the active ones are fast and accurate enough, and in any case after 35 minutes. The app warns that each addition slows typing by 20 to 35%. (F05, F17, F32)
-- The letter order is computed for each language and keyboard: real words as early as possible, different fingers, never two neighbouring keys together. This is a product decision without learning evidence. The classic row-by-row order stays available. (F08, F32)
+- Words and sentences are real, from the first unit in which some can be written. A review, and the page about slow pairs, choose real words and sentences that are dense in the pairs of that person. (F08, F11, F18, F27)
+- The course begins with F and J and goes row by row: D and K, S and L, the little fingers, the whole home row, then the row above and the row below. The first plan had six letters in pairs, chosen for the words they give. The owner preferred the classic order: every key is next to one already known, and no study says that another order teaches better. (F08, F32)
+- New keys come one pair for each unit, and the challenge at its end opens the next one. Whoever knows a unit already takes its challenge at once. (F05, F17)
 - Capitals, punctuation, accents and digits arrive as soon as real sentences can be typed. (F30)
-- Finger guidance fades key by key and returns after a hesitation. (F13; the fading itself is untested)
+- The hands show the finger for new keys, and again after a hesitation. In the settings: always, or never. (F13; the fading itself is untested)
 
 Errors and measurement
 
-- An error is visible at once and does not block. Backspace works. Blocking on errors is an option. (F08, F12)
+- In lessons a mistake stops the ball until the right key comes. In the settings: the text goes on, or the word starts again. In speed tests and official tests the text always goes on. (F08, F12)
 - Weak spots are looked for in letter pairs, treated as reliable after about 20 presses. (F25, F26, F34)
 - Progress is measured on unseen words, on different days. Below a 10% difference the app says that there is no measurable change yet. (F28)
 - Starting thresholds are provisional and live in one versioned file, `shared/params.json`. (F24, F26, F29)
@@ -40,9 +38,9 @@ Errors and measurement
 
 Motivation
 
-- The rhythm is weekly, 4 days out of 7, adjustable, with free recovery. There are no lives to lose and no guilt messages. (F38, F41)
-- Practice points raise a level and official tests on unseen text raise a separate grade. Speed earns no points. Because points and leaderboards have reported negative effects, the level appears only at the end of a session and in the profile, can be hidden, and counts at most 60 minutes a day. (F39, F40)
-- Leaderboards are opt-in and use the median of recent official tests. (F40)
+- Days in a row count, and one stop is enough for a day. A pause saves a missed day; without pauses, a long exercise on the day after does. There are no lives to lose and no guilt messages. The first plan had a weekly goal of 4 days, which the findings favour: the owner chose the days in a row, with these ways back. (F38, F41)
+- Practice points raise a level, and official tests on unseen text give a rank. Points count letters right at the first strike, for sixty minutes a day at most, and speed earns none by itself. (F39, F40)
+- Leaderboards are only for whoever joins them: rank, points of the week, days in a row. (F40)
 
 ## Findings
 

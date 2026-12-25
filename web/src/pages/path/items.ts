@@ -150,6 +150,8 @@ export function widestOfTwo(name: string): number {
 
 /** Parts of its size: how wide a letter is, how much further right each line begins, its height. */
 const [LETTER, SHIFT, LINE] = [0.6, 0.46, 1.1];
+/** The size of what is written below a name, in pixels. */
+const HINT = 19;
 
 /**
  * The lines on which a name can be written largest in a leaning box, and that size, in pixels.
@@ -171,6 +173,11 @@ export function fitted(name: string, width: number, height: number, enough: numb
     if (size > more * best.size) best = { lines, size };
   }
   return best;
+}
+
+/** Whether a line below that name stays inside the same width. A guess, on the large side. */
+export function fitsBelow(hint: string, name: ReturnType<typeof fitted>, width: number): boolean {
+  return SHIFT * name.size * name.lines.length + 0.5 * HINT * hint.length <= width;
 }
 
 /** What the steps and the road are given. */

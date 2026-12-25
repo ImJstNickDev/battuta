@@ -24,7 +24,7 @@
   "ranks_guest": "Senza grado",
   "ranks_guest_like": "La tua velocità è da {rank}. Per avere il grado serve un account.",
   "ranks_guest_more": "Per avere un grado serve un account.",
-  "ranks_free": "Premi spazio per un test",
+  "ranks_free": "Premi spazio per un test di velocità",
   "ranks_login": "Entra",
   "ranks_offline": "Il server non risponde. Riprova più tardi.",
   "ranks_waiting": "La tua ultima prova non è ancora arrivata al server. Battuta riprova da sola fino alle {time}.",

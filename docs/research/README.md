@@ -1,6 +1,6 @@
 # Research
 
-What we found before writing the first line of code, and what we decided from it.
+What we found before writing the first line of code, and what the app does with it.
 
 Battuta makes claims about learning, latency, typing metrics and design. These pages say where each one comes from, so that anyone can check it, disagree, and change the app with better evidence.
 
@@ -25,4 +25,4 @@ The research was done in December 2026, with AI agents reading sources, running 
 - **Corrected**: the second review found it wrong or imprecise. The text is the corrected version.
 - **Not re-checked**: nobody verified it twice. Do not build on it without checking.
 
-Where a page and the running code disagree, the code wins and the page needs a fix.
+"What we decided", at the top of each page, says what the app does today, and where the owner chose something else than the findings. The findings stay as they were in December 2026, with the first plan in them. Where the top of a page and the running code disagree, the code wins and the page needs a fix.

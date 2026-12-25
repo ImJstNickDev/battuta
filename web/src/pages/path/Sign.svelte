@@ -56,7 +56,8 @@
     font-size: max(1rem, min(calc(0.83 * var(--name) * var(--d)), calc(100cqi / ((0.6 + var(--spaced)) * var(--letters)))));
   }
 
-  .name:not(.whole) {
+  .name:not(.whole),
+  .hint {
     padding-right: 0.25em;
   }
 

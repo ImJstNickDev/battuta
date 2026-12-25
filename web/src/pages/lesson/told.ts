@@ -20,8 +20,6 @@ export interface Mark {
   readonly won: boolean;
 }
 
-const inUnit = (letters: number, unit: Settings["unit"]) => inFigures(figureOf(letters, unit));
-
 function fastOf(run: Run, usual: number, unit: Settings["unit"], game: Game, first: boolean) {
   const { score } = run;
   const { words } = score;
@@ -41,14 +39,14 @@ function fastOf(run: Run, usual: number, unit: Settings["unit"], game: Game, fir
         wrong ?? (quick ? told : m.lesson_mark_words_missing({ told, needed: wordsNeeded(run) })),
     };
   }
-  const speed = inUnit(speedOf(score), unit);
+  const speed = figureOf(speedOf(score), unit);
   return {
     name: m.lesson_mark_fast(),
     detail:
       wrong ??
       (first
         ? m.lesson_mark_fast_first({ unit, speed })
-        : m.lesson_mark_fast_more({ unit, speed, usual: inUnit(usual, unit) })),
+        : m.lesson_mark_fast_more({ unit, speed, usual: inFigures(figureOf(usual, unit)) })),
   };
 }
 

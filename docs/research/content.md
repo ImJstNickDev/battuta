@@ -8,17 +8,16 @@ Research from December 2026. Status lines say whether an independent review conf
 
 - The code is AGPL-3.0. Words and sentences carry their own separate licences (LIC-6, CON-2).
 - Words come from Google Books n-grams, CC BY 3.0, and from the sentences of Tatoeba, CC BY 2.0 FR, of which only the words are counted (LIC-1, CUR-4). The frequency is the geometric mean of the two. In the Italian list made from books alone, *comma* was the 128th word, *giudice* the 283rd and *ciao* the 2,391st; *buongiorno* was not among the first 6,000. After the blend the list is read and corrected by hand.
-- Sentences come from Tatoeba, CC BY 2.0 FR, and from the files written by Mozilla Common Voice volunteers, CC0. The Common Voice files extracted from Wikipedia are left out (LIC-1, PACK-8).
+- Sentences are written for Battuta, under CC BY-SA 4.0. The facts have the address of the page that proves them. The research had pointed to Tatoeba and to Mozilla Common Voice (LIC-1, PACK-8).
 - The keybr, Monkeytype, wordfreq and FrequencyWords lists are excluded for licence or origin (LIC-2, LIC-3).
 - `khangtu22/touch-typing-tutor` has no licence, so only ideas are taken from it, never code or texts. keyflow serves as a list of features and everything is rewritten (LIC-7).
 - A "Sources" page in the app credits every source (LIC-1, CON-2).
-- A word pack holds 5,000 words with their frequency in about 11 KB. The first 300 words are already in the page (PACK-1, PACK-3).
-- The key order is computed for each language and keyboard: real words as early as possible, different fingers, and never two neighbouring keys introduced together. The rules on fingers and neighbouring keys were not part of the generator measured below. The classic order stays available as a setting (CUR-2, CUR-3, CUR-4, CUR-8, CUR-10).
-- The course starts with six letters shown in pairs in the first lesson. In Italian they are I and S, A and M, E and T, which give about seventy real words. Every exercise starts with the index fingers on the bumps of F and J (CUR-2, CUR-7). This differs from the first six letters the research generator chose; see "Risks and open points".
-- Later letters arrive two at a time, when the active ones are fast and accurate enough, and after 35 minutes in any case. No finding on this page sets these two values; the research here proposed one key at a time.
-- New keys and slow pairs are practised inside real words. Targeted exercises are complete real sentences, chosen because they are dense in the pair being trained (CUR-5, CUR-10).
+- A language has 6,000 words with their frequency, and the first thousand are a file apart, because the first units need no more (PACK-1, PACK-3).
+- The keys come in the classic order, row by row, from F and J: see [learning](learning.md). The findings about a computed order (CUR-2, CUR-3, CUR-4, CUR-8, CUR-10) are not used.
+- Later letters arrive two at a time, one pair for each unit. No finding on this page sets this value; the research here proposed one key at a time.
+- Slow pairs are practised in real words and sentences that are dense in them. New keys come alone first, then in words as soon as there are some (CUR-5, CUR-10).
 - Capitals, punctuation, accents and digits arrive as soon as real sentences can be typed, with exercises of their own (PACK-5, CUR-7).
-- The sentences of the first lessons are picked by hand (CUR-5).
+- The words and the sentences of the first units are written and chosen by hand (CUR-5).
 - Vulgar words are always excluded (PACK-7).
 - Keyboards come from CLDR 43.1 and are compared with xkeyboard-config. `it-linux` and `us-intl-linux` were also typed key by key, with real key events of an X server (`setxkbmap it`, `us intl`), in Chromium, and `it-linux` in Firefox too: every character and every dead key gives what `content/layouts` says. Those of Windows and macOS were only compared. The launch set is Italian (Windows, Linux, macOS), US, UK and US International (LAY-1, LAY-2, LAY-3, LAY-5).
 - The layout is detected automatically in Chromium and with three key presses elsewhere, and can always be corrected by hand (LAY-4).

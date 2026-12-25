@@ -230,7 +230,7 @@ Everything is below `/api`, JSON in and out, never cached. A wrong answer is `{"
 | `GET /export` | everything about the person, in one file |
 | `POST /exams`, `POST /exams/{id}` | asks for an official test, hands it in |
 | `GET /boards?language=it&day=2026-12-25` | the three leaderboards, for whoever has joined |
-| `GET /duels`, `POST /duels`, `GET /duels/{code}`, `POST /duels/{code}` | challenges at a distance: own list, new one, its text, the answer |
+| `GET /duels`, `POST /duels`, `GET /duels/{code}`, `POST /duels/{code}` | one-to-one challenges: own list, new one, its text, the answer |
 | `POST /races`, `GET /races/{code}` (WebSocket) | live races: a new room, the way in |
 | `GET /push` | the key to subscribe with, and the hour that the person has chosen |
 | `POST /push`, `DELETE /push` | reminders on this browser; no more of them here, or on all browsers |
@@ -345,7 +345,7 @@ An answer holds at most 2000 facts, or about 1 MB, and travels with `Content-Enc
 
 A guest gets the same from their browser, without what only the server has. Settings, events and runs have the shape that they have in a sync. The body of a text is not in its event but in `texts`, unpacked. There are two differences in a run: `keys` is the key log itself, `{"k", "t", "h"}`, so that no tool is needed to read it, and `points` is what the server has worked out, or `null`. Exams and duels also have their texts. Of the password there is when it was changed, and who made the last link that gave one. Secrets are left out: no password, no passkey, no address for reminders. The audit is left out too: its lines have only names, and a name can go to somebody else later.
 
-### Challenges at a distance
+### One-to-one challenges
 
 A run that somebody has just typed becomes a text for somebody else. The server types it again and keeps the text, the speed, and the *ghost*: when each letter was reached, to a quarter of a second, as often as the page looks at it. The exact times would show the other person how somebody types. A text left in the middle ends with its last whole word.
 

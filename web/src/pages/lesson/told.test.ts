@@ -44,3 +44,11 @@ describe("the numbers of a game", () => {
     expect(said("beat", 1, "en")).toBe("1 letter on the beat out of 40");
   });
 });
+
+it("says one word a minute, and one letter right", () => {
+  const slow = { ...run, score: { ...run.score, kept: 5 } };
+  expect(detailsOf("text", { run: slow, first: true })[2]).toMatch(/^1 word a minute/u);
+  const one = { ...run, score: { ...run.score, typed: 1, right: 1 } };
+  expect(detailsOf("text", { run: one })[1]).toBe("1 letter right out of 1");
+  expect(m.me_right({ right: 1 }, { locale: "it" })).toMatch(/^1.lettera giusta su 100$/u);
+});

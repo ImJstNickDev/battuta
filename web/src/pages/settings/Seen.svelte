@@ -1,6 +1,5 @@
 <script lang="ts">
   import { levelName } from "../../app/levels";
-  import { inFigures } from "../../app/numbers";
   import Choice from "../../look/Choice.svelte";
   import TextButton from "../../look/TextButton.svelte";
   import { figureOf, LETTERS_IN_A_WORD } from "../../model";
@@ -39,7 +38,7 @@
   const units = $derived.by(() => {
     const letters = app.path?.usual ?? 0;
     const said = letters >= LETTERS_IN_A_WORD;
-    const words = inFigures(figureOf(letters, "words"));
+    const words = figureOf(letters, "words");
     return [
       {
         value: "words",
@@ -48,7 +47,7 @@
       {
         value: "letters",
         label: said
-          ? m.settings_unit_letters({ speed: inFigures(figureOf(letters, "letters")) })
+          ? m.settings_unit_letters({ speed: figureOf(letters, "letters") })
           : m.settings_unit_letters_plain(),
       },
     ] as const;

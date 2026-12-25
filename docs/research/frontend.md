@@ -8,26 +8,26 @@ Sizes are brotli-compressed unless a line says gzip or raw. Browser versions are
 
 ## What we decided
 
-These come from the approved plan.
+The numbers in brackets are the findings behind each choice.
 
 - The interface is a client-only single-page app in TypeScript, built with Svelte 5 and Vite 8, without SvelteKit. (F01, F02, F03, F04, F06)
 - The typing engine is pure TypeScript with no framework. Each key updates the page immediately, and the framework stays replaceable. (F09, F10)
 - The typing surface has one element per character. Positions are measured once, and each key changes at most two classes and one caret movement. (F10, F26)
-- After a session, a Web Worker computes the metrics. (No finding in this topic.)
+- The metrics are worked out in the page, when one needs them. A Web Worker was planned, and is not needed for some tens of milliseconds. (No finding in this topic.)
 - Local data is stored in IndexedDB. idb was planned; the store needs so few of its functions that about forty lines of our own replace it. The app works locally and sends data to the server after each session. (F22, F22a)
 - Interface text uses Paraglide 3 with messages in ICU format. A missing translation fails CI. The version is pinned and plugins are loaded from `node_modules`, not from the network. (F12, F13)
 - With two languages, all translations ship together, at a cost of about 3 KB. A separate build per language is worth considering only at around five languages. (F12, F14)
-- A new interface language is added by copying `web/messages/en.json`, translating it and adding the code to the list of languages. (F13)
-- Charts are SVG components written in the project, estimated at 2 to 4 KB. (F21)
+- A new interface language is added by copying the folder `web/messages/en`, translating it and adding the code to the list of languages: see [the guide](../translate.md). (F13)
+- Charts are components written in the project. (F21)
 - The tools are pnpm 12, oxlint, oxfmt, Vitest 5 and Playwright. (F01, F16)
-- Type checking with TypeScript 7 is a technical trial in phase 0. (F15)
+- Types are checked with TypeScript 7. (F15)
 - The minimum browsers are Chrome 123, Firefox 128 and Safari 18. (F17, F18)
-- JavaScript up to the first typed character is limited to 35 KB, and a complete first visit until typing is possible to 110 KB. (F11, F29)
-- Fonts are limited to 40 KB in two files, plus 12 KB in the code section only. The prototype needs one, Atkinson Hyperlegible Next, 25.7 KB. (F24)
-- For each key, the app's own work is limited to 1 ms at p95, key to screen at 60 Hz to 32 ms at p95, and layout recalculations to 0. (F10, F25)
-- Size limits and layout counts block CI from the start. Time limits are calibrated in phase 0. (F25, F28)
+- JavaScript up to the first typed character is limited to 120 KB, and a complete first visit until typing is possible to 180 KB. The plan said 35 and 110: it did not have the hands, the game and the sync yet. `tools/budgets.json` has the limits. (F11, F29)
+- Fonts of a first visit are limited to 50 KB. There is one, Atkinson Hyperlegible Next, 26.8 KB. (F24)
+- For each key, the app's own work is limited to 1 ms at p95, and layout recalculations to 0. (F10, F25)
+- CI checks the sizes, the layouts and the time of our own work. (F25, F28)
 
-The plan does not settle the router, the styling approach, the native UI primitives or how the service worker is written. For those, F17, F18, F20 and F23 are recommendations of the research, not decisions.
+The plan did not settle the router, the styling, the native UI primitives and the service worker. The router and the worker are our own (`web/src/app/router.svelte.ts`, `web/worker/`), and the styles are plain CSS (F17, F18, F20, F23).
 
 ## Findings
 

@@ -81,7 +81,7 @@ Keys have the names of [`KeyboardEvent.code`](https://developer.mozilla.org/en-U
   "sections": [
     {
       "id": "it.home",
-      "names": { "en": "Home row", "it": "Riga di casa" },
+      "names": { "en": "Home row", "it": "Riga centrale" },
       "hard": true,
       "units": [
         { "id": "it.fj", "kind": "keys", "names": { "en": "F and J", "it": "F e J" }, "keys": ["f", "j"] },

@@ -123,3 +123,13 @@ test("a finger tries what it touches", async ({ browser }) => {
   await expect(name(page)).toHaveText("Lemon");
   await context.close();
 });
+
+test("the name keeps clear of a title with many points", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/shop?as=sixtieth");
+  const [title, me] = await Promise.all([
+    page.locator("h1").boundingBox(),
+    page.locator(".me").boundingBox(),
+  ]);
+  expect(me?.x).toBeGreaterThan((title?.x ?? 0) + (title?.width ?? 0));
+});

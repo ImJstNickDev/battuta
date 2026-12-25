@@ -43,7 +43,7 @@ A long path in the classic order, from F and J to whole pages, cut into stops of
 - Two views of the same path, as steps or as a road of keys. The person chooses.
 - The length of a stop follows the speed of the person: the minutes stay the same, the text grows.
 - In lessons a mistake stops the ball until the right key comes. In the settings: go on, or restart the word. In speed tests the text goes on, and a skipped or added letter never spoils the rest.
-- Speed tests, own texts, games, challenges at a distance against a ghost, live races for up to eight people.
+- Speed tests, own texts, games, one-to-one challenges, live races for up to eight people.
 - Four headline numbers: typical speed with its range, accuracy at the first strike, time lost per minute by cause, minutes of practice. Everything else is in the details.
 - Level, from 0 to 100: practice only. Names from Novice to Master (Novizio to Maestro). It counts all the points ever earned.
 - Points are also money: balls and metronomes, colours, key sounds, trails, celebrations, typefaces, titles, plates, pauses. Spending never lowers the level. Some looks can only be won. Nothing costs real money, ever.

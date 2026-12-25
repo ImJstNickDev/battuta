@@ -114,3 +114,18 @@ test("a tall step shows its name to the keyboard, and stays still under a finger
   await page.mouse.up();
   await expect(field(page)).toBeFocused();
 });
+
+test("what a small step says stays inside its slope", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/?as=sixtieth");
+  await expect(page.locator(".sign .hint").first()).toBeVisible();
+  // A word stands up in a box that leans: its foot is further right than its middle.
+  const out = await page.locator(".sign .hint span").evaluateAll((words) =>
+    words.flatMap((word) => {
+      if (!(word instanceof HTMLElement) || !word.offsetParent) return [];
+      const right = word.offsetLeft + word.offsetWidth + 0.21 * word.offsetHeight;
+      return right > word.offsetParent.clientWidth ? [word.textContent] : [];
+    }),
+  );
+  expect(out).toEqual([]);
+});

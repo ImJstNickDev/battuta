@@ -11,25 +11,25 @@ KeyFlow was never run in a browser during this research. Its behaviour was read 
 - KeyFlow is a checklist of features. Everything is rewritten and no code or text is copied (F01, F05, F06, F07, F30, F32).
 - `khangtu22/touch-typing-tutor` contributes ideas only, because it has no licence. This rests on the plan, not on a finding of this page.
 - A starting test chooses the learner's path (F02).
-- The key order is computed per language and keyboard: real words as early as possible, different fingers, never two neighbouring keys together. In Italian the first lesson presents six letters in pairs: I and S, A and M, E and T. Every exercise starts with the index fingers on the F and J bumps. The classic order stays available as an option (F03, F07, F08, F12).
-- Further letters arrive two at a time, when the active ones are fast and accurate enough, and in any case after 35 minutes (F04).
-- At least 70% of practice is real text. Targeted exercises are complete, real sentences, and new keys are always practised inside real words. The sentences of the first lessons are picked by hand (F23, F27, F28).
+- The keys come in the classic order, row by row, from F and J: see [learning](learning.md) (F03, F07, F08, F12).
+- Further letters arrive one pair for each unit, and the challenge at its end opens the next one (F04).
+- Words and sentences are real. Those of the first units are written and chosen by hand (F23, F27, F28).
 - Interface language, practice language and physical keyboard are three independent settings (F07, F30).
 - Layouts are built from CLDR 43.1 data compared with xkeyboard-config. At launch: Italian (Windows, Linux, macOS), US, UK and US international. The keyboard is recognised automatically in Chromium and with three key presses elsewhere, and can always be corrected by hand (F08, F09, F10, F11, F16).
 - Every text is filtered by what the keyboard can type. In a learner's own text, characters that cannot be typed are flagged before starting (F10, F17).
 - `keydown` is the source of input and its `event.timeStamp` is the clock. Composition events serve only dead keys, IMEs and Android (F13, F14, F15, F16).
-- An error shows at once but does not block, and Backspace works. Blocking on errors is an option (F13).
+- In lessons a mistake stops the ball until the right key comes; in tests the text goes on, and Backspace works. Both can be changed for the lessons (F13).
 - There is one element per character and positions are measured once. A keystroke changes at most two classes and one translation, with zero layout recalculations (F17, F18).
-- Keyboard and fingers are drawn from the data of the learner's real keyboard, without fake keys or cartoon hands. The finger guide fades key by key and returns after a hesitation (F19, F20).
+- Keyboard and hands are drawn from the data of the learner's real keyboard, without fake keys. The hands show the finger for new keys, and again after a hesitation (F19, F20).
 - All metrics come from a raw log of key presses through one versioned pure function, `replay()`. Error types include neighbouring key, skipped, doubled and swapped letters, and Shift. Time lost on Space is one of the reported causes (F21, F23).
 - Weak points are looked for in letter pairs, which become reliable after about 20 presses. With little data the app says it is still measuring (F23).
 - KeyFlow's kind of consistency percentage is dropped. Regularity appears only in the detail view, as an uncertain figure (F22).
-- Points come only from characters right at the first attempt, multiplied by an accuracy factor. Speed earns nothing. The habit goal is weekly, so a missed day resets nothing. Capability is a separate grade, awarded only by an official test (F06, F25, F26).
-- The first version has three games: following a rhythm, falling words, and typing a word from memory after seeing it. They use the learner's weak pairs and the same log as the lessons (F05).
+- Points come only from characters right at the first attempt. Speed earns nothing by itself. Days in a row have pauses that save a missed one. Capability is a separate rank, given only by official tests (F06, F25, F26).
+- There are three games: letters on the beat, falling words, and typing a word from memory after seeing it. They use the same log as the lessons (F05).
 - Interface text is compiled from message files, and a missing translation blocks CI (F30).
 - Accessibility targets WCAG 2.2 AA. One acceptance test is a full day of use with the keyboard only (F29).
 - No emoji, card grids, uppercase labels or decoration without information. Sounds are off by default (F33).
-- The budget is 35 KB of compressed JavaScript up to the first typed letter (F34).
+- CI checks how much a first visit downloads: see [frontend](frontend.md) (F34).
 
 ## Findings
 

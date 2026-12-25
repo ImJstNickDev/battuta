@@ -34,6 +34,7 @@ const GROUPS: Record<string, Group> = {
       [{ name: "tools types", command: "tsc --project tools" }],
       [{ name: "worker types", command: "tsc --project web/worker" }],
       [{ name: "content", command: "node tools/content.ts check" }],
+      [{ name: "documents", command: "node tools/documents.ts" }],
       [{ name: "lint", command: "oxlint --type-aware --deny-warnings" }],
       [{ name: "unit tests", command: "pnpm --filter @battuta/web test" }],
       [{ name: "translations", command: "pnpm --filter @battuta/web translations" }],

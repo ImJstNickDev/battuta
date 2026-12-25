@@ -85,8 +85,8 @@
     {#if cost}
       <p>
         {m.me_slip_cost({
-          seconds: count(cost.ms / 1000, 1),
-          letters: count(cost.letters, 1),
+          seconds: Math.round(cost.ms / 100) / 10,
+          letters: Math.round(10 * cost.letters) / 10,
         })}
       </p>
     {/if}

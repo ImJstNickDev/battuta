@@ -3,6 +3,7 @@ import type { Course, StopState, Unit } from "../../learn/types";
 import { overwriteGetLocale } from "../../paraglide/runtime";
 import {
   afterPath,
+  fitsBelow,
   fitted,
   lasting,
   named,
@@ -14,6 +15,9 @@ import {
 } from "./items";
 
 overwriteGetLocale(() => "it");
+
+const below = (hint: string, name: string, width: number) =>
+  fitsBelow(hint, fitted(name, width - 14, 224, 0.24 * (width + 28)), width);
 
 const PRIZE = { name: "D e K", hint: "" };
 const stop = (id: string, state: StopState["state"], more: Partial<StopState> = {}): StopState => ({
@@ -92,6 +96,12 @@ describe("the name at the end of a row", () => {
     expect(fitted("Dita vicine", 170, 300, 50).lines).toEqual(["Dita", "vicine"]);
     expect(fitted("Dita vicine", 300, 40, 50).lines).toEqual(["Dita vicine"]);
     expect(fitted("Punteggiatura", 50, 300, 50).lines).toEqual(["Punteggiatura"]);
+  });
+
+  it("has room below for a short line, not for one that would leave the window", () => {
+    expect(below("unità 6", "Trattini", 140)).toBe(true);
+    expect(below("Punteggiatura", "Il punto e la virgola", 140)).toBe(false);
+    expect(below("Punteggiatura", "Il punto e la virgola", 300)).toBe(true);
   });
 
   it("leaves no word out, and stays inside its box", () => {

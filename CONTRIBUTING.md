@@ -12,6 +12,8 @@ pnpm dev      # http://localhost:8420, reloads at every change
 pnpm check    # the quick checks; CI also runs the browser tests, the bench and the image check
 ```
 
+The first `pnpm dev` compiles the server, which takes some minutes. Then the page asks for a token: it is in the terminal, after `paste this token`. To look around without an account, open <http://localhost:8420/?as=sixtieth>: [somebody who has typed for sixty days](#see-a-page-with-a-past). Your data is in `target/dev-data`.
+
 The project uses pnpm only. Do not add files of npm or Yarn.
 
 | Command | What it does |
@@ -52,6 +54,11 @@ Their texts, runs and points come out of the same functions as everybody's (`web
 - **API types come from Rust.** `cargo test` writes them to `web/src/api/generated`. Commit them with the change.
 - **Migrations are never edited** once released: add a new file in `server/migrations`.
 - **Claims need sources.** If you change how the app teaches or measures, update the page in `docs/research`.
+
+## Correct a sentence
+
+- **A text to type** is in `content/languages/<code>/sentences/`, one sentence on each line. Change it, then run `node tools/content.ts check <code>`. [content/README.md](content/README.md) has the rules.
+- **A text of the interface** is in `web/messages/<code>/`, one file for each part of the app. Change every language that says the same thing. The rules are in [DESIGN.md](DESIGN.md#words).
 
 ## Bring a language
 

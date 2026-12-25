@@ -12,7 +12,7 @@
 
 <div class="battuta {ground}">
   <Header here="path" />
-  <h1>La fila di casa</h1>
+  <h1>La riga centrale</h1>
   <p>Le dita tornano sempre qui, e da qui arrivano a tutte le altre lettere.</p>
   <div class="steps">
     <Stairs count={STOPS.length} here={2} need={300}>
