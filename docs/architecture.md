@@ -99,15 +99,15 @@ A letter counts as right only at its first strike, whatever happens afterwards.
 
 ## Streak
 
-A day counts when at least one run was finished in it. A missed day is saved by a pause, if there is one, and spends it by itself. Pauses are won with hard challenges, or bought. Without pauses, whoever comes back the next day finds a page that offers to save the streak with a long exercise: about ten minutes, and it is the effort that counts. After two missed days the streak starts again; the longest one stays.
+A day counts when at least one run was finished in it. A missed day is saved by a pause, if there was one before that day ended, and spends it by itself. A saved day keeps the streak together, but it does not add to its days. Pauses are won with hard challenges, one for each section of a path and one for each week, at 95 letters right out of 100; or they are bought. Three can be put aside: more are neither taken nor paid. Without pauses, whoever comes back the next day finds a page that offers to save the streak with a long exercise: about ten minutes, and it is the effort that counts. After two missed days the streak starts again; the longest one stays. Only the day of a fact matters, not when it arrived: a run typed offline can bring a streak back.
 
 ## Points, level, shop
 
-One point for every letter right at the first strike, up to sixty minutes of typing a day. The level counts all the points ever earned: level *n* needs 100 × *n*². Points are also money, and spending them never lowers the level.
+One point for every letter right at the first strike, up to sixty minutes of typing a day. In a longer day the best sixty minutes count: if the first ones did, a run that arrives late from another device could take points away. The level counts all the points ever earned: level *n* needs 100 × *n*². Points are also money, and spending them never lowers the level.
 
 ## Ranks and seasons
 
-The rank says how fast somebody writes. It comes only from official tests: two minutes on a text that the server chose and that the person has not typed before, at least 200 characters, at least 95 letters right out of 100, on a connection. A season lasts a quarter of the year. In each one, the first three tests decide the rank (the middle one of the three); then two of the last three tests above a threshold give the next division, and three texts in a row, two of them above, open the next rank. It never goes down inside a season. One rank for each pair of language and keyboard.
+The rank says how fast somebody writes. It comes only from official tests: two minutes on a text that the server chose and that the person has not typed before, at least 200 characters, at least 95 letters right out of 100, on a connection. A season lasts a quarter of the year. In each one, the first three tests decide the rank (the middle one of the three); then two of the last three tests above a threshold give the next division, and three texts in a row, two of them above, open the next rank. A test without enough precision does not count, and every new place starts with no tests behind it. It never goes down inside a season. One rank for each pair of language and keyboard.
 
 ## API
 

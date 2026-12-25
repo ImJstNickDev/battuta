@@ -4,6 +4,7 @@
   "ignorePatterns": [
     "**/*.svelte",
     "**/*.md",
+    "shared/vectors",
     "web/src/api/generated",
     "web/src/paraglide",
     "pnpm-lock.yaml",
